@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Netball Register</title>
+<style>
+:root{--bg:#f6f4fb;--card:#fff;--tx:#1d1b26;--mut:#6b6880;--ac:#6d3fd1;--ok:#17803f;--okb:#dff4e7;--wa:#a35a00;--wab:#fdecd2;--grb:#e9e7f0;--bd:#dcd8e8;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14121b;--card:#1f1c2b;--tx:#efedf7;--mut:#a09cb8;--ac:#a98bff;--ok:#6fd89a;--okb:#1d3a2a;--wa:#f2b45e;--wab:#3d2d12;--grb:#2c2940;--bd:#35314a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14121b;--card:#1f1c2b;--tx:#efedf7;--mut:#a09cb8;--ac:#a98bff;--ok:#6fd89a;--okb:#1d3a2a;--wa:#f2b45e;--wab:#3d2d12;--grb:#2c2940;--bd:#35314a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:640px;margin-inline:auto;padding:0 12px 40px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;padding:12px 0 8px}
+h1{font-size:20px;margin:0 0 8px}
+.counts{display:flex;gap:8px}
+.c{flex:1;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px;text-align:center}
+.c b{display:block;font-size:24px}.c span{font-size:12px;color:var(--mut)}
+.chips{display:flex;gap:6px;margin-top:10px;overflow-x:auto}
+.chip{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:99px;padding:6px 14px;font-size:14px;white-space:nowrap}
+.chip.on{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+.row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin:8px 0}
+.nm{flex:1;min-width:0}.nm b{display:block;overflow-wrap:anywhere}
+.st{font-size:13px;color:var(--mut)}
+.st.in{color:var(--ok)}.st.exp{color:var(--wa)}
+button{font:inherit;cursor:pointer}
+.act{border:0;border-radius:10px;padding:12px 14px;min-width:96px;font-weight:600;color:#fff;background:var(--ac)}
+.act.out{background:var(--ok)}
+.act.undo{background:var(--grb);color:var(--tx);font-weight:500}
+.x{border:0;background:none;color:var(--mut);font-size:13px;padding:4px}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:16px}
+textarea,input{width:100%;font:inherit;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:10px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btn{border:1px solid var(--bd);background:var(--grb);color:var(--tx);border-radius:10px;padding:10px 14px}
+.btn.p{background:var(--ac);color:var(--bg);border-color:var(--ac);font-weight:600}
+.btn.d{color:#c0392b}
+.empty{text-align:center;color:var(--mut);padding:24px 0}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;z-index:20}
+#sheet.on{display:flex}
+#sheet>div{background:var(--card);width:100%;max-width:640px;margin:auto auto 0;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:14px;display:none;z-index:30}
+</style></head><body>
+<header>
+  <h1>🏐 Netball register</h1>
+  <div class="counts">
+    <div class="c"><b id="nExp">0</b><span>Expected</span></div>
+    <div class="c"><b id="nIn">0</b><span>Here now</span></div>
+    <div class="c"><b id="nOut">0</b><span>Collected</span></div>
+  </div>
+  <div class="chips" id="chips"></div>
+</header>
+<main id="list"></main>
+<div class="panel">
+  <b>Add players</b>
+  <textarea id="add" rows="3" placeholder="Paste a column from Google Sheets, or type one name per line"></textarea>
+  <div class="btns">
+    <button class="btn p" id="addBtn">Add</button>
+    <button class="btn" id="csv">Download CSV</button>
+    <button class="btn" id="copy">Copy summary</button>
+    <button class="btn" id="newSess">New session</button>
+    <button class="btn d" id="clearAll">Clear all</button>
+  </div>
+  <p class="st">Saved on this device only. New session keeps the names and resets the register.</p>
+</div>
+<div id="sheet"><div><b id="shT"></b><p class="st" id="shM"></p><div class="btns"><button class="btn p" id="shOk">Confirm</button><button class="btn" id="shNo">Cancel</button></div></div></div>
+<div id="toast"></div>
+<script>
+const KEY='haxbyregister_v1';
+let S={players:[],filter:'all'},pending=null;
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const status=p=>p.outAt?'out':p.inAt?'in':'exp';
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',1800)}
+function render(){
+  const c={exp:0,in:0,out:0};S.players.forEach(p=>c[status(p)]++);
+  $('nExp').textContent=c.exp;$('nIn').textContent=c.in;$('nOut').textContent=c.out;
+  const f=[['all','All'],['exp','Expected'],['in','Here now'],['out','Collected']];
+  $('chips').innerHTML=f.map(([k,l])=>`<button class="chip ${S.filter===k?'on':''}" data-f="${k}">${l}</button>`).join('');
+  const rows=S.players.filter(p=>S.filter==='all'||status(p)===S.filter);
+  $('list').innerHTML=rows.length?rows.map(p=>{
+    const s=status(p);
+    const info=s==='exp'?'Not arrived':s==='in'?'In since '+hm(p.inAt):'Out at '+hm(p.outAt);
+    const btn=s==='exp'?`<button class="act" data-a="in" data-id="${p.id}">Check in</button>`:
+      s==='in'?`<button class="act out" data-a="out" data-id="${p.id}">Check out</button>`:
+      `<button class="act undo" data-a="undo" data-id="${p.id}">Undo</button>`;
+    return `<div class="row"><div class="nm"><b>${esc(p.name)}</b><span class="st ${s}">${info}</span></div>${btn}<button class="x" data-a="del" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">✕</button></div>`}).join(''):
+    `<div class="empty">${S.players.length?'No players in this view.':'Add your players below to get started.'}</div>`;
+}
+$('chips').onclick=e=>{const f=e.target.dataset.f;if(f){S.filter=f;save();render()}};
+$('list').onclick=e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const p=S.players.find(x=>x.id==b.dataset.id);if(!p)return;
+  const a=b.dataset.a;
+  if(a==='in'){p.inAt=Date.now()}
+  else if(a==='out'){p.outAt=Date.now()}
+  else if(a==='undo'){p.outAt=null}
+  else if(a==='del'){ask('Remove player','Remove '+p.name+' from the list?',()=>{S.players=S.players.filter(x=>x!==p)});return}
+  save();render();
+};
+function addNames(names){
+  const have=new Set(S.players.map(p=>p.name.toLowerCase()));let n=0;
+  names.forEach((x,i)=>{x=String(x).trim();if(x&&!have.has(x.toLowerCase())){have.add(x.toLowerCase());S.players.push({id:Date.now()+i,name:x,inAt:null,outAt:null});n++}});
+  save();render();return n;
+}
+$('csv').onclick=async()=>{
+  if(!S.players.length){toast('No players yet');return}
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const t=x=>x?hm(x):'';
+  const rows=[['Date','Name','Status','Arrived','Left']].concat(S.players.map(p=>[new Date(p.inAt||Date.now()).toLocaleDateString('en-GB'),p.name,p.outAt?'Left':p.inAt?'Still here':'Not arrived',t(p.inAt),t(p.outAt)]));
+  const csv='\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n');
+  try{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    a.download='haxby-register-'+new Date().toISOString().slice(0,10)+'.csv';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  }catch(e){toast('Couldn\u2019t download the file')}
+};
+$('addBtn').onclick=()=>{
+  const raw=$('add').value;
+  const names=(/\t/.test(raw)?raw.split(/\r?\n/).map(l=>l.split('\t').map(c=>c.trim().replace(/^"(.*)"$/,'$1')).filter(Boolean).join(' ')):raw.split(/[\n,]+/)).map(s=>s.trim()).filter(x=>x&&!/^(players?|names?|first name|forename)(\s+(last name|surname|names?))?$/i.test(x));
+  const n=addNames(names);$('add').value='';toast(n?'Added '+n+(n===1?' player':' players'):'No new names to add');
+};
+let onYes=null;
+function ask(t,m,fn){$('shT').textContent=t;$('shM').textContent=m;onYes=fn;$('sheet').classList.add('on')}
+$('shNo').onclick=()=>{$('sheet').classList.remove('on');onYes=null};
+$('shOk').onclick=()=>{const f=onYes;$('sheet').classList.remove('on');onYes=null;if(f)f();save();render()};
+$('newSess').onclick=()=>ask('New session','This resets everyone to Expected. Names are kept.',()=>S.players.forEach(p=>{p.inAt=p.outAt=null}));
+$('clearAll').onclick=()=>ask('Clear all','This deletes every player and the register.',()=>{S.players=[]});
+$('copy').onclick=async()=>{
+  const d=new Date().toLocaleDateString('en-GB');
+  const t=`Netball register ${d}\n`+S.players.map(p=>`${p.name}: `+(p.outAt?`in ${hm(p.inAt)}, out ${hm(p.outAt)}`:p.inAt?`in ${hm(p.inAt)}, still here`:'not attended')).join('\n');
+  try{await navigator.clipboard.writeText(t);toast('Summary copied')}catch(e){toast('Couldn’t copy on this device')}
+};
+render();
+</script></body></html>
