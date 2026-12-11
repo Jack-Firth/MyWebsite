@@ -392,7 +392,7 @@ function parse(src){
   if(kw==='note'){
    const id=hdr[1]?.k==='w'?hdr[1].v:'note_'+ln;let k=hdr[1]?.k==='w'?2:1;let text='';if(hdr[k]?.k==='str'){text=hdr[k].v;k++}
    let st={};if(hdr[k]?.k==='set')st=parseSettings(hdr[k].v);
-   const n={kind:'note',id,text,color:st.color||'yellow',width:+st.width||0,ln,end:ln};M.notes.push(n);
+   const n={kind:'note',id,text,color:st.color||'yellow',width:+st.width||0,view:String(st.view||'').trim(),ln,end:ln};M.notes.push(n);
    if(oi>=0&&inlineBody===null)blk=n;continue}
   issue(ln,`Unknown statement “${head.v}”. Expected Table, Choice, Group, Ref, Note or Project`)}
  if(blk&&blk.kind!=='note')issue(blk.ln,`Missing closing } for ${blk.kind} ${blk.name||''}`);
@@ -533,9 +533,15 @@ const DEF={names:'logical',types:true,system:false,keys:false,labels:true,snap:t
 const store={projects:{},cur:null};
 let M=null,B=null,G={},NG={},GG=[],state={sel:null,hover:null,hoverR:null,cursor:null},cam={x:60,y:60,k:1},drag=null,cloud=null,lastTh=null,lastCtx=null;
 const proj=()=>store.projects[store.cur];
-const lay=()=>{const p=proj();p.layout=p.layout||{};p.layout.t=p.layout.t||{};p.layout.n=p.layout.n||{};p.layout.c=p.layout.c||{};p.layout.e=p.layout.e||{};return p.layout};
+const emptyLayout=()=>({t:{},n:{},c:{},e:{}});
+/* Each view keeps its own layout. A view saved before per-view layouts starts from the All tables positions of its tables. */
+function seedLayout(p,v){const L=p.layout||{},o=emptyLayout();for(const k of v.tables){if(L.t&&L.t[k])o.t[k]={...L.t[k]};if(L.c&&L.c[k])o.c[k]=L.c[k]}if(L.e)o.e=JSON.parse(JSON.stringify(L.e));return o}
+const lay=()=>{const p=proj();const v=curView();let o;if(v){if(!v.layout)v.layout=seedLayout(p,v);o=v.layout}else{p.layout=p.layout||{};o=p.layout}o.t=o.t||{};o.n=o.n||{};o.c=o.c||{};o.e=o.e||{};return o};
 const S=()=>{const p=proj();p.s={...DEF,...(p.s||{})};return p.s};
 const curView=()=>{const p=proj();return p.view&&p.view!=='all'?(p.views||[]).find(v=>v.id===p.view)||null:null};
+const sameView=(a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase();
+/* Notes with view: 'Name' show only in that view. The rest, and any whose view no longer exists, show in All tables. */
+function visNotes(){if(!B)return[];const v=curView();const vs=proj().views||[];return B.notes.filter(n=>v?sameView(n.view,v.name):!n.view||!vs.some(x=>sameView(x.name,n.view)))}
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.projects){store.projects=j.projects;store.cur=j.cur}}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}}
 function setStatus(k){const el=$('#st');el.className='st '+({cloud:'ok',saving:'busy',err:'bad'}[k]||'');el.textContent={local:'On this device',cloud:'Saved to your account',saving:'Saving…',err:'Couldn’t sync, saved on this device'}[k]||k}
@@ -805,7 +811,7 @@ function groupsSVG(th,cx){GG=[];let o='';const vis=visible();B.groups.forEach((g
  x0-=24;y0-=50;x1+=24;y1+=24;const c=col(g.color,th.muted);const sel=cx.gsel===gi;GG.push({x:x0,y:y0,w:x1-x0,h:y1-y0});
  o+=`<g><rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" rx="14" fill="${alpha(c,.07)}" stroke="${alpha(c,sel?.9:.45)}" stroke-width="${sel?2:1.2}" pointer-events="none"/>`;
  o+=`<g data-gh="${gi}" style="cursor:move"><rect x="${x0}" y="${y0}" width="${x1-x0}" height="38" rx="14" fill="#000" fill-opacity="0"/><text x="${x0+16}" y="${y0+25}" font-size="13.5" font-weight="600" fill="${c}">${esc(g.name)}<tspan dx="8" font-weight="400" fill="${th.muted}" font-size="12">${m.length} table${m.length>1?'s':''}</tspan></text></g></g>`});return o}
-function notesSVG(th,cx){NG={};let o='';const L=lay().n;let i=0;for(const n of B.notes){if(!L[n.id]){const b=bbox(true);L[n.id]={x:b?snap(b.x+b.w+40):0,y:b?snap(b.y+i*150):0}}i++;
+function notesSVG(th,cx){NG={};let o='';const L=lay().n;let i=0;for(const n of visNotes()){if(!L[n.id]){const b=bbox(true);L[n.id]={x:b?snap(b.x+b.w+40):0,y:b?snap(b.y+i*150):0}}i++;
  const p=L[n.id];const w=n.width||p.w||230;const lines=wrap(n.text||'(empty note)',w-28,F_NOTE);const h=lines.length*19+28;NG[n.id]={x:p.x,y:p.y,w,h};
  const [bg,ac]=NOTECOL[n.color]||[col(n.color,'#fff4ce'),'#8a8886'];const sel=cx.nsel===n.id;
  o+=`<g data-n="${esc(n.id)}" transform="translate(${p.x},${p.y})" style="cursor:move"><path d="M0,0H${w-16}L${w},16V${h}H0Z" fill="${bg}" filter="url(#sh)" stroke="${sel?th.accent:ac}" stroke-width="${sel?2:1}" stroke-opacity="${sel?1:.6}"/><path d="M${w-16},0V16H${w}" fill="${alpha(ac,.25)}" stroke="${ac}" stroke-opacity=".5"/>`;
@@ -816,7 +822,7 @@ function bbox(skipNotes){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add=(x,y,w,h)=>
 function render(){if(!B)return;const th=theme();computeGeo();const cx=ctxNow();
  $('#lt').innerHTML=[...visible()].map(k=>tableSVG(B.tables.get(k),G[k],th,cx)).join('');
  $('#lg').innerHTML=groupsSVG(th,cx);$('#le').innerHTML=edgesSVG(th,cx);$('#ln').innerHTML=notesSVG(th,cx);
- $('#empty').hidden=visible().size>0||B.notes.length>0;
+ $('#empty').hidden=visible().size>0||visNotes().length>0;
  const v=visible();const rc=B.rels.filter(r=>v.has(r.many)&&v.has(r.one)).length;$('#vinfo').textContent=`${v.size} table${v.size===1?'':'s'} · ${rc} relationship${rc===1?'':'s'}`}
 function liteEdges(){if(!lastTh||!lastCtx)return;$('#le').innerHTML=edgesSVG(lastTh,lastCtx);$('#lg').innerHTML=groupsSVG(lastTh,lastCtx)}
 let raf=0;const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
@@ -831,7 +837,9 @@ function applyCam(){$('#world').setAttribute('transform',`translate(${cam.x},${c
 function zoomAt(p,f){const k=clamp(cam.k*f,.1,3);cam.x=p.x-(p.x-cam.x)*k/cam.k;cam.y=p.y-(p.y-cam.y)*k/cam.k;cam.k=k;applyCam()}
 function fit(){const b=bbox();if(!b)return;const r=svg.getBoundingClientRect();if(r.width<40)return;const pad=40;const k=clamp(Math.min((r.width-pad*2)/b.w,(r.height-pad*2)/b.h),.12,1.1);cam.k=k;cam.x=(r.width-b.w*k)/2-b.x*k;cam.y=(r.height-b.h*k)/2-b.y*k;applyCam()}
 function centreOn(k){const g=G[k];if(!g)return;const r=svg.getBoundingClientRect();cam.x=r.width/2-(g.x+g.w/2)*cam.k;cam.y=r.height/2-(g.y+g.h/2)*cam.k;applyCam()}
-function loadCam(){try{const c=JSON.parse(localStorage.getItem('dvdiagram.cam.'+store.cur+'.'+(proj().view||'all'))||'null');if(c&&isFinite(c.k)){cam=c;applyCam();return true}}catch(e){}return false}
+function loadCam(){try{const c=JSON.parse(localStorage.getItem('dvdiagram.cam.'+store.cur+'.'+(proj().view||'all'))||'null');if(c&&isFinite(c.k)){const b=bbox(),r=svg.getBoundingClientRect();
+ if(b&&r.width>40){const x0=b.x*c.k+c.x,y0=b.y*c.k+c.y,x1=(b.x+b.w)*c.k+c.x,y1=(b.y+b.h)*c.k+c.y;if(x1<40||y1<40||x0>r.width-40||y0>r.height-40)return false}
+ cam=c;applyCam();return true}}catch(e){}return false}
 const ptrs=new Map();
 svg.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;svg.focus({preventScroll:true});ptrs.set(e.pointerId,pt(e));try{svg.setPointerCapture(e.pointerId)}catch(_){}hideTip();
  if(ptrs.size===2){const [a,b]=[...ptrs.values()];drag={k:'pinch',d:Math.hypot(a.x-b.x,a.y-b.y)||1,k0:cam.k,mid:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},cx:cam.x,cy:cam.y};return}
@@ -932,7 +940,9 @@ function appendBlock(text){const v=ed.value;const pre=!v?'':v.endsWith('\n\n')?'
 function insertBefore(ln,text){const a=lineStart(ln);replaceRange(a,a,text+'\n');reparse()}
 
 /* ---------- reparse + panels ---------- */
-function reparse(){const p=proj();M=parse(p.dsl);B=build(M,S());issueMap={};const rk={error:3,warning:2,info:1};for(const i of B.issues)if(i.ln&&(rk[i.sev]>(rk[issueMap[i.ln]]||0)))issueMap[i.ln]=i.sev;
+function reparse(){const p=proj();M=parse(p.dsl);B=build(M,S());
+ for(const n of B.notes)if(n.view&&!(p.views||[]).some(v=>sameView(v.name,n.view)))B.issues.push({ln:n.ln,msg:`Note ${n.id} is for view “${n.view}”, which doesn’t exist, so it shows in All tables`,sev:'warning'});
+ issueMap={};const rk={error:3,warning:2,info:1};for(const i of B.issues)if(i.ln&&(rk[i.sev]>(rk[issueMap[i.ln]]||0)))issueMap[i.ln]=i.sev;
  paintCode();renderChecks();renderExplorer();render();if(state.sel&&!selValid())state.sel=null;renderInspector();renderFoot();onCaret()}
 function selValid(){const s=state.sel;if(!s)return true;if(s.k==='t')return B.tables.has(s.id);if(s.k==='r')return B.rels.some(r=>r.id===s.id);if(s.k==='n')return B.notes.some(n=>n.id===s.id);if(s.k==='g')return !!B.groups[s.id];return false}
 function renderFoot(){const e=B.issues.filter(i=>i.sev==='error').length,w=B.issues.filter(i=>i.sev==='warning').length;
@@ -972,7 +982,7 @@ function renderInspector(){const el=$('#insp');const s=state.sel;if(!s||!B){el.h
    if(c&&!c.implied&&c.ln)h+=`<div class="isec"><label class="chk"><input type="checkbox" data-act="req"${r.req?' checked':''}> Lookup is business required</label></div>`}
   h+=`<div class="isec acts"><button class="btn sm" data-act="goto" data-ln="${r.ln}">Go to code</button><button class="btn sm" data-act="copy" data-v="${esc(r.schema)}">Copy schema name</button>${lay().e[r.id]?`<button class="btn sm" data-act="resetline">Reset line</button>`:''}</div><div class="isec"><p class="hint" style="margin:0">Drag any middle segment of the line to move it. Double-click a segment to add another bend.</p></div>`}
  else if(s.k==='n'){const n=B.notes.find(x=>x.id===s.id);if(!n){el.hidden=true;return}
-  h+=`<div class="ih" style="--hc:${(NOTECOL[n.color]||['','#e3c100'])[1]}"><div><b>Sticky note</b><code>${esc(n.id)}</code></div><button class="x" data-act="close" aria-label="Close">×</button></div><div class="isec"><h4>Colour</h4><div class="sw">${Object.keys(NOTECOL).map(k=>`<button data-act="ncolor" data-v="${k}" style="--c:${NOTECOL[k][0]};border-color:${n.color===k?'var(--ink)':NOTECOL[k][1]}" aria-label="${k}"></button>`).join('')}</div></div><div class="isec acts"><button class="btn sm" data-act="nwide" data-v="-40">Narrower</button><button class="btn sm" data-act="nwide" data-v="40">Wider</button><button class="btn sm" data-act="goto" data-ln="${n.ln}">Edit text</button></div>`}
+  h+=`<div class="ih" style="--hc:${(NOTECOL[n.color]||['','#e3c100'])[1]}"><div><b>Sticky note</b><code>${esc(n.id)}</code></div><button class="x" data-act="close" aria-label="Close">×</button></div><div class="isec"><h4>Colour</h4><div class="sw">${Object.keys(NOTECOL).map(k=>`<button data-act="ncolor" data-v="${k}" style="--c:${NOTECOL[k][0]};border-color:${n.color===k?'var(--ink)':NOTECOL[k][1]}" aria-label="${k}"></button>`).join('')}</div></div><div class="isec acts"><button class="btn sm" data-act="nwide" data-v="-40">Narrower</button><button class="btn sm" data-act="nwide" data-v="40">Wider</button><button class="btn sm" data-act="goto" data-ln="${n.ln}">Edit text</button></div>${(()=>{const vs=proj().views||[];if(!vs.length)return'';const cur=vs.find(x=>sameView(x.name,n.view));return `<div class="isec"><h4>Shown in</h4><select data-act="nview" aria-label="Show this note in"><option value="">All tables</option>${vs.map(x=>`<option value="${esc(x.name)}"${cur===x?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`})()}`}
  else if(s.k==='g'){const g=B.groups[s.id];if(!g){el.hidden=true;return}
   h+=`<div class="ih" style="--hc:${col(g.color,th.muted)}"><div><b>${esc(g.name)}</b><code>${g.tables.length} tables</code></div><button class="x" data-act="close" aria-label="Close">×</button></div><div class="isec"><h4>Colour</h4>${swatches('gcolor',g.color)}</div>${g.note?`<div class="isec"><p class="nt">${esc(g.note)}</p></div>`:''}<div class="isec acts"><button class="btn sm" data-act="gview">Make a view from this group</button><button class="btn sm" data-act="goto" data-ln="${g.ln}">Go to code</button></div>`}
  el.innerHTML=h;el.hidden=false}
@@ -980,13 +990,15 @@ function renderInspector(){const el=$('#insp');const s=state.sel;if(!s||!B){el.h
 /* ---------- views ---------- */
 function renderViewbar(){const p=proj();const vs=p.views||[];const cv=curView();
  $('#views').innerHTML=`<button class="vt ${!cv?'on':''}" data-act="view" data-v="all">All tables</button>`+vs.map(v=>`<button class="vt ${cv&&cv.id===v.id?'on':''}" data-act="view" data-v="${esc(v.id)}">${esc(v.name)}<span>${v.tables.length}</span></button>`).join('')+(cv?`<button class="vt" data-act="view-edit">Edit view</button>`:'')+`<button class="vt add" data-act="view-add">+ View</button>`}
-function setView(id){const p=proj();p.view=id;touch();state.sel=null;renderViewbar();render();renderInspector();if(!loadCam())requestAnimationFrame(fit)}
+function setView(id){const p=proj();p.view=id;touch();state.sel=null;renderViewbar();render();renderInspector();requestAnimationFrame(()=>{render();fit()})}
 function viewModal(v){const isNew=!v;v=v||{id:'v'+uid(),name:'',tables:state.sel&&state.sel.k==='t'?[state.sel.id]:[]};const sel=new Set(v.tables);
  const ts=[...B.tables.values()].sort((a,b)=>(b.defined-a.defined)||a.display.localeCompare(b.display));
  const body=`<label>View name<input id="vn" value="${esc(v.name)}" placeholder="e.g. Time tracking"></label>${B.groups.length?`<div><div class="hint" style="margin:0 0 6px">Add a whole group</div><div class="gbtns">${B.groups.map((g,i)=>`<button class="btn sm" data-g="${i}">${esc(g.name)}</button>`).join('')}</div></div>`:''}<div class="vlist">${ts.map(t=>`<label><input type="checkbox" value="${esc(t.key)}"${sel.has(t.key)?' checked':''}> ${esc(t.display)}<code>${esc(t.name)}</code></label>`).join('')}</div><p class="err" id="verr"></p>`;
- const md=modal(isNew?'New diagram view':'Edit view',body,[...(isNew?[]:[{label:'Delete view',danger:true,left:true,fn:()=>{const p=proj();p.views=p.views.filter(x=>x.id!==v.id);setView('all');}}]),{label:'Cancel'},{label:isNew?'Create view':'Save',pri:true,fn:m=>{const name=$('#vn',m).value.trim();const tables=$$('.vlist input:checked',m).map(i=>i.value);
+ const md=modal(isNew?'New diagram view':'Edit view',body,[...(isNew?[]:[{label:'Delete view',danger:true,left:true,fn:()=>{const p=proj();for(const n of B.notes)if(sameView(n.view,v.name))setLineSetting(n.ln,['view'],null);p.views=p.views.filter(x=>x.id!==v.id);setView('all');reparse()}}]),{label:'Cancel'},{label:isNew?'Create view':'Save',pri:true,fn:m=>{const name=$('#vn',m).value.trim();const tables=$$('.vlist input:checked',m).map(i=>i.value);
   if(!name){$('#verr',m).textContent='Give the view a name.';return false}if(!tables.length){$('#verr',m).textContent='Pick at least one table.';return false}
-  const p=proj();p.views=p.views||[];v.name=name;v.tables=tables;if(isNew)p.views.push(v);setView(v.id)}}]);
+  const p=proj();p.views=p.views||[];if(p.views.some(x=>x.id!==v.id&&sameView(x.name,name))){$('#verr',m).textContent='Another view already has that name.';return false}
+  if(!isNew&&!sameView(v.name,name))for(const n of B.notes)if(sameView(n.view,v.name))setLineSetting(n.ln,['view'],name);
+  if(isNew)v.layout=emptyLayout();v.name=name;v.tables=tables;if(isNew)p.views.push(v);setView(v.id);reparse()}}]);
  $$('[data-g]',md).forEach(b=>b.onclick=()=>{const g=B.groups[+b.dataset.g];for(const k of g.tables){const i=$(`.vlist input[value="${CSS.escape(k)}"]`,md);if(i)i.checked=true}if(!$('#vn',md).value)$('#vn',md).value=g.name})}
 
 /* ---------- forms ---------- */
@@ -1028,7 +1040,7 @@ const SNIP={table:()=>{const P=prefixOf();return `Table ${P}_newtable "New Table
  choice:()=>`Choice ${prefixOf()}_newchoice "New Choice" {\n  Active = 100000000 [color: green]\n  Inactive = 100000001 [color: grey]\n}`,
  nn:()=>{const ks=[...B.tables.values()].filter(t=>t.defined).map(t=>t.key);return `Ref ${prefixOf()}_${(ks[0]||'tablea').replace(/^[a-z0-9]+_/,'')}_${(ks[1]||'tableb').replace(/^[a-z0-9]+_/,'')}: ${ks[0]||'tablea'} <> ${ks[1]||'tableb'}`},
  group:()=>`Group "New group" [color: teal] {\n  ${[...B.tables.values()].filter(t=>t.defined).slice(0,2).map(t=>t.key).join(', ')}\n}`,
- note:()=>`Note note_${uid().slice(0,4)} 'Write your note here' [color: yellow]`};
+ note:()=>{const v=curView();return `Note note_${uid().slice(0,4)} 'Write your note here' [color: yellow${v?', view: '+fmtVal(v.name):''}]`}};
 
 /* ---------- modal, toast, menus ---------- */
 function modal(title,body,buttons,wide){const back=document.createElement('div');back.className='mb';back.innerHTML=`<div class="md${wide?' wide':''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><h3>${esc(title)}</h3><button class="x" aria-label="Close">×</button></header><div class="mbody">${body}</div><footer></footer></div>`;
@@ -1044,7 +1056,7 @@ function renderProjMenu(){const ps=Object.values(store.projects).sort((a,b)=>(b.
  $('#m-proj').innerHTML=`<div class="hd">Your diagrams</div>${ps.map(p=>`<button data-act="popen" data-v="${esc(p.id)}" class="${p.id===store.cur?'cur':''}">${esc(p.name)}</button>`).join('')}<div class="sep"></div><button data-act="pnew">New blank diagram</button><button data-act="psample">New from sample</button><button data-act="pdup">Duplicate this diagram</button><button data-act="psettings">Project settings and prefix…</button><button data-act="pren">Rename…</button><button data-act="pdel" style="color:var(--err)">Delete this diagram…</button>`}
 function syncDisp(){const s=S();$$('#m-arr [data-act=arrange]').forEach(b=>b.classList.toggle('cur',b.dataset.v===s.arrange));$$('#m-disp [data-set],#m-arr [data-set]').forEach(i=>{if(i.type==='radio')i.checked=s[i.dataset.set]===i.value;else i.checked=!!s[i.dataset.set]})}
 $('#m-arr').addEventListener('change',e=>{const i=e.target.closest('[data-set]');if(!i)return;S()[i.dataset.set]=i.value;doArrange(S().arrange||'lr',true)});
-function doArrange(mode,keepMenu){const s=S();s.arrange=mode;const vis=visible();arrange(mode,vis);for(const r of B.rels)if(vis.has(r.many)&&vis.has(r.one))delete lay().e[r.id];for(const n of B.notes)delete lay().n[n.id];touch();render();fit();if(keepMenu)syncDisp();else toast({lr:'Arranged left to right',pipeline:'Arranged as a pipeline',snowflake:'Arranged as a snowflake',compact:'Arranged compactly'}[mode])}
+function doArrange(mode,keepMenu){const s=S();s.arrange=mode;const vis=visible();arrange(mode,vis);for(const r of B.rels)if(vis.has(r.many)&&vis.has(r.one))delete lay().e[r.id];for(const n of visNotes())delete lay().n[n.id];touch();render();fit();if(keepMenu)syncDisp();else toast({lr:'Arranged left to right',pipeline:'Arranged as a pipeline',snowflake:'Arranged as a snowflake',compact:'Arranged compactly'}[mode])}
 $('#m-disp').addEventListener('change',e=>{const i=e.target.closest('[data-set]');if(!i)return;const s=S();s[i.dataset.set]=i.type==='radio'?i.value:i.checked;touch();if(i.dataset.set==='system'||i.dataset.set==='keys')reparse();else render()});
 
 /* ---------- export ---------- */
@@ -1112,7 +1124,7 @@ function applyProjectSettings(o){let src=proj().dsl;const L=src.split('\n');
  else{let at=0;while(at<L.length&&/^\s*(\/\/.*)?$/.test(L[at]))at++;L.splice(at,0,`Project "${o.name.replace(/"/g,"'")}" {`,`  prefix: ${o.prefix}`,`  optionprefix: ${o.optionprefix}`,'}','')}
  src=L.join('\n');
  if(o.rename){const re=new RegExp('\\b'+o.P0+'_','g');src=src.replace(re,o.prefix+'_');
-  const f=k=>k.replace(new RegExp('(^|[.>|<~])'+o.P0+'_','g'),'$1'+o.prefix+'_');const ly=lay();ly.t=renameKeys(ly.t,f);ly.c=renameKeys(ly.c,f);ly.e=renameKeys(ly.e,f);
+  const f=k=>k.replace(new RegExp('(^|[.>|<~])'+o.P0+'_','g'),'$1'+o.prefix+'_');for(const ly of [proj().layout,...(proj().views||[]).map(v=>v.layout)]){if(!ly)continue;ly.t=renameKeys(ly.t,f);ly.c=renameKeys(ly.c,f);ly.e=renameKeys(ly.e,f)}
   for(const v of proj().views||[])v.tables=v.tables.map(f);if(state.sel&&typeof state.sel.id==='string')state.sel.id=f(state.sel.id)}
  replaceRange(0,ed.value.length,src);reparse();toast(o.rename?`Renamed ${o.P0}_ to ${o.prefix}_ everywhere`:'Project settings saved')}
 
@@ -1261,7 +1273,7 @@ const ACT={
  addcol:()=>addColModal(B.tables.get(state.sel.id)),define:()=>defineTable(B.tables.get(state.sel.id)),
  collapse:()=>{const k=state.sel.id;const c=lay().c;if(c[k])delete c[k];else c[k]=1;touch();render();renderInspector()},
  unview:()=>{const v=curView();v.tables=v.tables.filter(k=>k!==state.sel.id);state.sel=null;touch();renderViewbar();render();renderInspector()},
- gview:()=>{const g=B.groups[state.sel.id];const p=proj();p.views=p.views||[];const v={id:'v'+uid(),name:g.name,tables:[...g.tables]};p.views.push(v);setView(v.id)},
+ gview:()=>{const g=B.groups[state.sel.id];const p=proj();p.views=p.views||[];const v={id:'v'+uid(),name:g.name,tables:[...g.tables],layout:emptyLayout()};p.views.push(v);setView(v.id)},
  copy:el=>copyText(el.dataset.v),
  view:el=>setView(el.dataset.v),'view-add':()=>viewModal(null),'view-edit':()=>viewModal(curView()),
  popen:el=>{closeMenus();openProject(el.dataset.v)},
@@ -1277,6 +1289,7 @@ document.addEventListener('change',e=>{const a=e.target.closest('#insp [data-act
   if(r.via==='lookup'&&sib.length>1){const id=r.id;gotoLineKeep(appendBlock(`Ref: ${r.many}.${r.mcol} > ${r.one} [behaviour: ${a.value}]`));state.sel={k:'r',id};render();renderInspector();toast(`Added a Ref so only the ${B.tables.get(r.one).display} target changes`)}
   else setLineSetting(r.ln,['behaviour','behavior','cascade'],a.value)}
  else if(a.dataset.act==='req'){const r=B.rels.find(x=>x.id===s.id);const c=B.tables.get(r.many).cols.find(x=>x.key===r.mcol);if(c&&c.ln)setLineSetting(c.ln,['required','req'],a.checked?true:null)}
+ else if(a.dataset.act==='nview'){const n=B.notes.find(x=>x.id===s.id);if(n){const to=a.value;setLineSetting(n.ln,['view'],to||null);state.sel=null;renderInspector();toast(to?`Note moved to “${to}”`:'Note moved to All tables')}}
  else if(a.dataset.act==='toview'&&a.value){const v=proj().views.find(x=>x.id===a.value);if(v&&!v.tables.includes(s.id)){v.tables.push(s.id);touch();renderViewbar();toast(`Added to “${v.name}”`);renderInspector()}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus();hideTip()}});
 window.addEventListener('resize',()=>{closeMenus()});
@@ -1286,7 +1299,7 @@ window.addEventListener('resize',()=>{closeMenus()});
  sp.addEventListener('pointerdown',e=>{sx=e.clientX;sw=$('#left').offsetWidth;sp.setPointerCapture(e.pointerId);const mv=ev=>{const w=clamp(sw+ev.clientX-sx,260,innerWidth-320);document.documentElement.style.setProperty('--lw',w+'px')};const up=()=>{sp.removeEventListener('pointermove',mv);sp.removeEventListener('pointerup',up);try{localStorage.setItem('dvdiagram.lw',$('#left').offsetWidth)}catch(e){}};sp.addEventListener('pointermove',mv);sp.addEventListener('pointerup',up)})}
 
 function showHelp(){modal('Diagram code',`<div class="help">
-<p>Everything on the canvas comes from the code. Positions, views and display options are saved alongside it. DBML from dbdiagram.io mostly works too: paste it in through Export ▸ Import.</p>
+<p>Everything on the canvas comes from the code. Positions, views and display options are saved alongside it. Each view has its own layout, so moving a table in one view leaves the others alone. DBML from dbdiagram.io mostly works too: paste it in through Export ▸ Import.</p>
 <h4>Project and publisher prefix</h4><pre>Project "Resource Planner" {
   prefix: rdp            // checks table and column names
   optionprefix: 10000    // choice values start at 100000000
@@ -1313,6 +1326,7 @@ Ref rdp_project_resource: rdp_project &lt;&gt; rdp_resource [intersect: rdp_proj
   rdp_project, rdp_task
 }
 Note intro 'Anything you like' [color: yellow]
+Note tip 'Only shows in one view' [view: 'Time tracking']
 Note longer [color: blue] {
   Several lines
   of text
