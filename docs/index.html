@@ -1,176 +1,362 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="en-GB">
 <head>
-
-  <style>
-    html {
-      scroll-behavior: smooth;
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jack Firth — Power Platform developer</title>
+<meta name="description" content="Jack Firth is a Power Platform developer in York, building model-driven apps, Power Automate flows and Dataverse solutions. Chemist by training.">
+<link rel="icon" type="image/png" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("theme"); } catch (e) {}
+    if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
+<style>
+  :root {
+    --bg: #F2F5F5;
+    --surface: #FFFFFF;
+    --ink: #17232B;
+    --muted: #56656B;
+    --rule: #D2DBDB;
+    --teal: #0E6A68;
+    --teal-soft: #DCEBEA;
+    --flame: #C47A12;
+    --on-teal: #FFFFFF;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121A1F;
+      --surface: #19242A;
+      --ink: #E6EEF0;
+      --muted: #97A7AD;
+      --rule: #2A3A41;
+      --teal: #5CC2BC;
+      --teal-soft: #1C3335;
+      --flame: #E9A64A;
+      --on-teal: #10201F;
+      color-scheme: dark;
     }
-  </style>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-  <title>Jack Firth</title>
-  <link rel="icon" type="image/png" href="assets/icon-16.png">
-  <link rel="apple-touch-icon" type="image/png" href="assets/icon-16.png" />
-  <link rel="stylesheet" href="css/bootstrap-4.5.0-dist/css/bootstrap-grid.min.css" />
-  <link rel="stylesheet" href="css/bootstrap-4.5.0-dist/css/bootstrap.min.css" />
-  <link rel="stylesheet" href="sass/main.css" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-  <script type="text/javascript" src="js/main.js"></script>
+  }
+  :root[data-theme="dark"] {
+    --bg: #121A1F;
+    --surface: #19242A;
+    --ink: #E6EEF0;
+    --muted: #97A7AD;
+    --rule: #2A3A41;
+    --teal: #5CC2BC;
+    --teal-soft: #1C3335;
+    --flame: #E9A64A;
+    --on-teal: #10201F;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 1.0625rem/1.6 "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--teal); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 3px solid var(--flame); outline-offset: 3px; border-radius: 2px; }
+
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 48px); }
+
+  /* Top bar */
+  .top { display: flex; justify-content: space-between; align-items: center; padding: 28px 0; }
+  .top .mark { font-weight: 600; text-decoration: none; color: var(--ink); }
+  .top nav { display: flex; gap: clamp(16px, 3vw, 32px); }
+  .top nav a { color: var(--muted); text-decoration: none; font-size: 0.95rem; }
+  .top nav a:hover { color: var(--ink); }
+  .top-right { display: flex; align-items: center; gap: clamp(16px, 3vw, 32px); }
+  .theme {
+    width: 38px; height: 38px; display: grid; place-items: center;
+    border: 1.5px solid var(--rule); border-radius: 50%;
+    background: transparent; color: var(--ink); cursor: pointer; padding: 0;
+  }
+  .theme:hover { border-color: var(--ink); }
+  .theme svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .theme .sun { display: none; }
+  .is-dark .theme .sun { display: block; }
+  .is-dark .theme .moon { display: none; }
+
+  /* Hero: the element tile */
+  .hero {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: clamp(28px, 6vw, 72px);
+    align-items: center;
+    padding: clamp(40px, 9vw, 112px) 0 clamp(56px, 10vw, 120px);
+  }
+  .tile {
+    position: relative;
+    width: clamp(168px, 26vw, 264px);
+    aspect-ratio: 1;
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    padding: 14px 16px;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    box-shadow: 10px 10px 0 var(--teal-soft);
+  }
+  .tile .z { display: flex; justify-content: space-between; font-size: clamp(0.8rem, 1.4vw, 1rem); font-weight: 500; }
+  .tile .sym {
+    align-self: center;
+    font-weight: 700;
+    font-size: clamp(4.5rem, 11vw, 7.75rem);
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+  .tile .sym span { color: var(--teal); }
+  .tile .nm { font-size: clamp(0.85rem, 1.5vw, 1.05rem); font-weight: 600; }
+  .tile .mass { font-size: clamp(0.72rem, 1.2vw, 0.85rem); color: var(--muted); }
+
+  .hero h1 {
+    margin: 0 0 18px;
+    font-size: clamp(2.4rem, 6vw, 4.25rem);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    font-weight: 700;
+    max-width: 14ch;
+  }
+  .hero p { margin: 0 0 12px; font-size: clamp(1.05rem, 1.8vw, 1.25rem); color: var(--muted); max-width: 44ch; }
+  .hero .links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 18px;
+    border: 1.5px solid var(--ink);
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.95rem;
+    border-radius: 999px;
+  }
+  .btn:hover { background: var(--ink); color: var(--bg); }
+  .btn.primary { background: var(--teal); border-color: var(--teal); color: var(--on-teal); }
+  .btn.primary:hover { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .btn svg { width: 18px; height: 18px; fill: currentColor; }
+
+  /* Sections */
+  section.block { border-top: 1px solid var(--rule); padding: clamp(48px, 8vw, 88px) 0; }
+  .block-grid { display: grid; grid-template-columns: 220px 1fr; gap: 32px clamp(24px, 5vw, 64px); }
+  .block h2 { margin: 0; font-size: 1.35rem; letter-spacing: -0.01em; font-weight: 600; }
+  .prose p { margin: 0 0 1em; max-width: 62ch; }
+  .prose p:last-child { margin-bottom: 0; }
+
+
+  .skills { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 40px; }
+  .skills li { padding: 14px 0; border-top: 1px solid var(--rule); }
+  .skills strong { display: block; font-weight: 600; }
+  .skills span { color: var(--muted); font-size: 0.95rem; }
+
+  /* Built things */
+  .builds { list-style: none; margin: 0; padding: 0; }
+  .builds li { border-top: 1px solid var(--rule); }
+  .builds li:last-child { border-bottom: 1px solid var(--rule); }
+  .builds a {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 24px;
+    padding: 22px 0;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .builds .t { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
+  .builds .d { grid-column: 1; color: var(--muted); max-width: 58ch; }
+  .builds .go { grid-row: 1 / span 2; grid-column: 2; align-self: center; color: var(--teal); font-weight: 500; font-size: 0.95rem; }
+  .builds a:hover .t { color: var(--teal); }
+  .builds a:hover .go { text-decoration: underline; }
+
+  footer { border-top: 1px solid var(--rule); padding: 28px 0 40px; color: var(--muted); font-size: 0.9rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+  @media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr; }
+    .block-grid { grid-template-columns: 1fr; gap: 20px; }
+    .top nav a.opt { display: none; }
+  }
+
+  /* Hover: quiet, short, and only where something can be clicked */
+  .top nav a { position: relative; }
+  .top nav a::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px;
+    background: currentColor; transform: scaleX(0); transform-origin: left;
+  }
+  .top nav a:hover::after, .top nav a:focus-visible::after { transform: scaleX(1); }
+
+  .prose a { text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
+  .prose a:hover { background-size: 100% 2px; }
+
+  .btn { transform: translateY(0); }
+  .btn:hover { transform: translateY(-2px); }
+
+  .tile:hover { transform: translate(-3px, -3px); box-shadow: 13px 13px 0 var(--teal-soft); }
+
+  .builds a { position: relative; }
+  .builds a::before {
+    content: ""; position: absolute; left: 0; top: -1px; height: 2px; width: 100%;
+    background: var(--teal); transform: scaleX(0); transform-origin: left;
+  }
+  .builds a:hover::before, .builds a:focus-visible::before { transform: scaleX(1); }
+  .builds a:hover .go { text-decoration: none; }
+  .builds .go { display: inline-block; }
+  .builds a:hover .go, .builds a:focus-visible .go { transform: translateX(4px); }
+
+  .theme:hover svg { transform: rotate(20deg); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .top nav a, .top nav a::after, .prose a, .btn, .builds .t, .builds .go, .builds a::before, .theme, .theme svg {
+      transition: color 200ms ease, background-color 200ms ease, border-color 200ms ease,
+                  background-size 200ms ease, transform 260ms cubic-bezier(.2,.7,.2,1);
+    }
+    .tile { transition: transform 320ms cubic-bezier(.2,.7,.2,1), box-shadow 320ms cubic-bezier(.2,.7,.2,1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .btn:hover, .tile:hover, .builds a:hover .go, .theme:hover svg { transform: none; }
+    .tile:hover { box-shadow: 10px 10px 0 var(--teal-soft); }
+  }
+
+  /* One moment: the tile settles into place on load */
+  @media (prefers-reduced-motion: no-preference) {
+    .tile { animation: settle 700ms cubic-bezier(.2,.7,.2,1) backwards; }
+    @keyframes settle {
+      from { transform: translate(10px, 10px); box-shadow: 0 0 0 var(--teal-soft); }
+      to   { transform: none; box-shadow: 10px 10px 0 var(--teal-soft); }
+    }
+  }
+</style>
 </head>
-
 <body>
-  <header class="nav-header">
-    <nav class="navbar fixed-top navbar-expand-lg navbar-light">
-      <a class="navbar-brand" href="#">Jack Firth</a>
-      <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNavAltMarkup"
-        aria-controls="navbarNavAltMarkup" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
-        <div class="nav-cont">
-          <div class="navbar-nav">
-            <a class="nav-link" href="#aboutMe-section">About Me</a>
-            <a class="nav-link" href="#workExperience-section">Work Experience</a>
-            <a class="nav-link" href="#portfolio-section">Portfolio</a>
-            <a class="nav-link" href="#contactMe-section">Contact Me</a>
-          </div>
-        </div>
+  <div class="wrap">
+    <header class="top">
+      <a class="mark" href="#">Jack Firth</a>
+      <div class="top-right">
+        <nav aria-label="Sections">
+          <a href="#about" class="opt">About</a>
+          <a href="#built">Things I've built</a>
+          <a href="#contact">Contact</a>
+        </nav>
+        <button class="theme" type="button" id="theme-toggle" aria-label="Switch to dark mode">
+          <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M1.5 12H4M20 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
+        </button>
       </div>
-    </nav>
-  </header>
+    </header>
 
-  <section class="container-fluid container welcome-container">
-    <h1 class="display-2">Jack Firth</h1>
-    <h2 class="display-4">Data Science and Analysis</h2>
-    <a href="#aboutMe-section" class="advance-arrow">&#11167</a>
-  </section>
-
-  <div class="bluesection">
-    <section class="container container-fluid blue-section-container" id="aboutMe-section">
-
-      <div class="blue-section-wrapper section-wrapper">
-        <div class="row">
-          <div class="col-12">
-            <div class="title-wrapper">
-              <h1 class="container-title">About Me</h1>
-            </div>
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="tile" aria-hidden="true">
+          <div class="z"><span>MChem</span><span>York</span></div>
+          <div class="sym">J<span>f</span></div>
+          <div>
+            <div class="nm">Jack Firth</div>
+            <div class="mass">Power Platform</div>
           </div>
         </div>
-        <div class="row">
-          <div class="col-12">
-            <div class="about-me-wrapper about-me">
+        <div>
+          <h1 id="hero-title">Power Platform developer in York</h1>
+          <p>I build model-driven Power Apps, Power Automate flows and Dataverse solutions. Chemist by training, developer by choice.</p>
+          <div class="links">
+            <a class="btn primary" href="#built">See what I've built</a>
+            <a class="btn" href="https://www.linkedin.com/in/jack-d-firth">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>
+              LinkedIn
+            </a>
+            <a class="btn" href="https://github.com/Jack-Firth">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.82-.26.82-.58v-2.02c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.62-5.48 5.92.42.36.81 1.1.81 2.22v3.29c0 .32.21.7.82.58A12 12 0 0 0 12 .3"/></svg>
+              GitHub
+            </a>
+          </div>
+        </div>
+      </section>
 
-              <div class="col-lg-4">
-                <img src="assets/Jack Headshot.png" class="img-fluid headshot" alt="Jack Firth">
-              </div>
-
-              <div class="col-lg-1"></div>
-
-              <div class="col-lg-7 col-12">
-
-                <div class="container-fluid">
-                  <p class="about-me-text">
-                    A trained chemist with a keen eye for data. I am a self-taught programmer who is highly-motivated
-                    with a
-                    strong and methodical work ethic.
-                  </p>
-                  <p>
-                    I am currently bulding out this website to better display my data skills.
-                  </p>
-                </div>
-              </div>
-
-
-              <div class="row">
-                <div class="col-12">
-                  <div class="socials-wrapper">
-                    <a class="social-link" href="https://www.linkedin.com/in/jack-d-firth">
-                      <i class="fa fa-inverse fa-2x fa-linkedin-square"></i></a>
-                    <a class="social-link" href="https://github.com/Jack-Firth" class="social-link">
-                      <i class="fa fa-inverse fa-2x fa-brands fa-github"></i></a>
-                  </div>
-                </div>
+      <section class="block" id="about" aria-labelledby="about-title">
+        <div class="block-grid">
+          <h2 id="about-title">About</h2>
+          <div>
+            <div class="about">
+              <div class="prose">
+                <p>I'm a Power Platform developer working on enterprise and public sector solutions, from shaping the data model in Dataverse through to the apps and flows people use every day. I review other developers' work and have led Power Platform teams.</p>
+                <p>Before software I trained as a chemist, with a master's in chemistry. The habits carried over: careful structure, a method for everything, and a fondness for a well-drawn diagram.</p>
+                <p>Outside work I build small web and mobile apps that solve real problems for the people around me.</p>
               </div>
             </div>
+            <ul class="skills">
+              <li><strong>Model-driven Power Apps</strong><span>Forms, views, business rules and custom PCF components in React and TypeScript</span></li>
+              <li><strong>Power Automate</strong><span>Cloud flows that move work between people and systems</span></li>
+              <li><strong>Dataverse</strong><span>Data modelling, security roles and solution management</span></li>
+            </ul>
           </div>
         </div>
-      </div>
+      </section>
 
-    </section>
+      <section class="block" id="built" aria-labelledby="built-title">
+        <div class="block-grid">
+          <h2 id="built-title">Things I've built</h2>
+          <ul class="builds">
+            <li>
+              <a href="DataverseDiagram/">
+                <span class="t">Dataverse Diagram</span>
+                <span class="d">Draw entity relationship diagrams for Dataverse projects, with tables, columns and relationships laid out across multiple views.</span>
+                <span class="go">Open</span>
+              </a>
+            </li>
+            <li>
+              <a href="Oathbound/">
+                <span class="t">Oathbound</span>
+                <span class="d">A study companion for the SQE1 law exams that tracks progress and syncs across devices with Google sign-in.</span>
+                <span class="go">Open</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="block" id="contact" aria-labelledby="contact-title">
+        <div class="block-grid">
+          <h2 id="contact-title">Contact</h2>
+          <div class="prose">
+            <p>The best way to reach me is on <a href="https://www.linkedin.com/in/jack-d-firth">LinkedIn</a>. My code lives on <a href="https://github.com/Jack-Firth">GitHub</a>.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>Jack Firth, York</span>
+    </footer>
   </div>
-
-  <div class="lightsection">
-    <section class="container container-fluid light-section-container" id="workExperience-section">
-
-      <div class="light-section-wrapper section-wrapper">
-        <div class="row">
-          <div class="col-12">
-            <div class="title-wrapper">
-              <h1 class="container-title">Work Experience and Training</h1>
-            </div>
-          </div>
-        </div>
-        <div class="row">
-          <div class="col-sm">
-          </div>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <div class="bluesection">
-    <section class="container container-fluid blue-section-container" id="portfolio-section">
-
-      <div class="blue-section-wrapper section-wrapper">
-        <div class="row">
-          <div class="col-12">
-            <div class="title-wrapper">
-              <h1 class="container-title">Portfolio</h1>
-            </div>
-          </div>
-        </div>
-        <div class="row">
-          <div class="col-sm">
-          </div>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <div class="lightsection">
-    <section class="container container-fluid light-section-container" id="contactMe-section">
-
-      <div class="light-section-wrapper section-wrapper">
-        <div class="row">
-          <div class="col-12">
-            <div class="title-wrapper">
-              <h1 class="container-title">Contact Me</h1>
-            </div>
-          </div>
-        </div>
-        <div class="row">
-          <div class="col-sm">
-          </div>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  </section>
-  </div>
-  <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"
-    integrity="sha384-DfXdz2htPH0lsSSs5nCTpuj/zy4C+OGpamoFVy38MVBnE+IbbVYUew+OrCXaRkfj"
-    crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.0/dist/umd/popper.min.js"
-    integrity="sha384-Q6E9RHvbIyZFJoft+2mJbHaEWldlvI9IOYy5n3zV9zzTtmI3UksdQRVvoxMfooAo"
-    crossorigin="anonymous"></script>
-  <script src="css/bootstrap-4.5.0-dist/js/bootstrap.min.js"></script>
+<script>
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById("theme-toggle");
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    function isDark() {
+      var t = root.getAttribute("data-theme");
+      return t ? t === "dark" : mq.matches;
+    }
+    function sync() {
+      var d = isDark();
+      root.classList.toggle("is-dark", d);
+      btn.setAttribute("aria-label", d ? "Switch to light mode" : "Switch to dark mode");
+    }
+    btn.addEventListener("click", function () {
+      var next = isDark() ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("theme", next); } catch (e) {}
+      sync();
+    });
+    if (mq.addEventListener) mq.addEventListener("change", sync);
+    sync();
+  })();
+</script>
 </body>
-
-<footer class="main-footer">
-  <h5>Designed and build by <a href="#">JackFirth</a></h5>
-</footer>
-
 </html>
