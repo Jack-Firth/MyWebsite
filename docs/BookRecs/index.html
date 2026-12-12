@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recommend me a book · Jack Firth</title>
+<meta name="description" content="Recommend a book (or a whole series) for Jack to read.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='3' width='5' height='18' rx='1' fill='%23b8322a'/%3E%3Crect x='9.5' y='5' width='5' height='16' rx='1' fill='%232f45f5'/%3E%3Crect x='16' y='4' width='5' height='17' rx='1' transform='rotate(8 18.5 12.5)' fill='%23c98a1b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15120f);--ink:light-dark(#1b1713,#f1ece4);--mute:light-dark(#6b625a,#a99f94);--line:light-dark(#e6e0d8,#2e2822);--wood:#2b1d14;--wood2:#3d2a1d;--acc:light-dark(#2f45f5,#7d8cff);--card:light-dark(#faf8f5,#1d1915)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+a{color:var(--acc)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.home{display:inline-block;margin-top:18px;font-size:14px;color:var(--mute);text-decoration:none}
+header{padding:20px 0 20px}
+header h1{font-size:clamp(34px,6vw,52px);margin-top:14px}
+header p{color:var(--mute);margin:10px 0 0;max-width:60ch}
+form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:10px;margin-top:22px}
+form textarea{grid-column:1/3}
+input,textarea{width:100%;min-height:48px;padding:11px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+textarea{resize:vertical}
+.btn{min-height:48px;padding:0 20px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:progress}
+.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+@media(max-width:700px){form{grid-template-columns:minmax(0,1fr)}form textarea{grid-column:auto}}
+#preview{margin-top:14px}
+.pv{border:1.5px solid var(--acc);border-radius:12px;padding:16px;background:var(--card)}
+.pv h3{margin:0 0 8px;font-size:17px}
+.pv label{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointer}
+.pv input[type=checkbox]{width:20px;height:20px;min-height:0;margin-top:3px;accent-color:var(--acc)}
+.pv .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.pv .addrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;margin-top:10px}
+@media(max-width:700px){.pv .addrow{grid-template-columns:minmax(0,1fr)}}
+.hint{color:var(--mute);font-size:14px;margin:10px 0 0}
+.msg{color:var(--mute);font-size:15px;margin-top:10px}
+
+.shelf{background:linear-gradient(var(--wood),var(--wood2));padding:30px 0 0;margin-top:10px}
+.row-s{display:flex;align-items:flex-end;gap:3px;min-height:220px;padding:0 6px;overflow-x:auto;scrollbar-width:thin}
+.plank{height:16px;background:#5a3e2a;box-shadow:0 6px 10px rgba(0,0,0,.35);margin-bottom:26px;border-radius:2px}
+.spine{flex:none;border:0;border-radius:3px 3px 1px 1px;padding:10px 0;cursor:pointer;writing-mode:vertical-rl;transform:rotate(180deg);font:600 13px/1.1 Figtree,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;box-shadow:inset -3px 0 0 rgba(0,0,0,.18),inset 3px 0 0 rgba(255,255,255,.12);transition:transform .15s}
+.spine:hover{transform:rotate(180deg) translateY(6px)}
+.spine.read{opacity:.45}
+.empty-s{color:#d8c6b5;padding:0 6px 30px;font-size:15px;align-self:center}
+.stats{display:flex;gap:28px;flex-wrap:wrap;color:#e9dccf;padding:0 6px 26px;font-size:14px}
+.stats b{display:block;font:400 30px/1 "Young Serif",serif;color:#fff}
+
+.list{padding:34px 20px 40px}
+.lh{display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap}
+.lh h2{font-size:32px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:transparent;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grp{margin-top:26px}
+.grp h3{font:500 14px/1.3 Figtree,sans-serif;color:var(--mute);margin:0 0 6px}
+.item{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:14px;padding:14px 0;border-top:1px solid var(--line);scroll-margin-top:20px}
+.item.flash{animation:fl 1.4s}
+@keyframes fl{0%{background:color-mix(in srgb,var(--acc) 18%,transparent)}100%{background:transparent}}
+.tag{border-radius:2px}
+.t{font-weight:600;font-size:17px}
+.a{color:var(--mute);font-size:15px}
+.recs{margin:6px 0 0;padding:0;list-style:none;font-size:15px}
+.recs li{margin-top:3px}
+.recs q{color:var(--mute);font-style:italic}
+.side{display:flex;flex-direction:column;align-items:end;gap:6px}
+.side select{min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);padding:0 8px}
+.pill{font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.pill.read{background:var(--ink);color:var(--bg)}
+.pill.reading{border-color:var(--acc);color:var(--acc)}
+.del{background:none;border:0;color:var(--mute);font-size:13px;cursor:pointer;min-height:32px;text-decoration:underline}
+.none{color:var(--mute);padding:30px 0}
+footer{border-top:1px solid var(--line);padding:18px 20px 40px;color:var(--mute);font-size:14px;display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
+footer button{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:14px;min-height:32px;padding:0}
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <a class="home" href="../">← jackfirth.com</a>
+  <h1>Recommend me a book</h1>
+  <p>My reading pile. Add a single book or a whole series — type “Lord of the Rings” or “the Wool trilogy” and every book goes on the shelf.</p>
+  <form id="f" autocomplete="off">
+    <input id="q" required placeholder="Book or series, e.g. Lord of the Rings" aria-label="Book or series" maxlength="140">
+    <input id="who" required placeholder="Your name" aria-label="Your name" maxlength="40">
+    <button class="btn" id="go">Find</button>
+    <textarea id="why" rows="1" placeholder="Why should I read it? (optional)" aria-label="Why" maxlength="400"></textarea>
+  </form>
+  <div id="preview" aria-live="polite"></div>
+</header>
+
+<section class="shelf" aria-label="Bookshelf">
+  <div class="wrap">
+    <div class="row-s" id="shelf"><div class="empty-s">Loading the shelf…</div></div>
+    <div class="plank"></div>
+    <div class="stats" id="stats"></div>
+  </div>
+</section>
+
+<section class="list wrap">
+  <div class="lh">
+    <h2>The pile</h2>
+    <div class="tabs" id="tabs"></div>
+  </div>
+  <div id="list"></div>
+</section>
+
+<footer class="wrap">
+  <span>Book details come from <a href="https://www.wikidata.org/">Wikidata</a> and <a href="https://openlibrary.org/">Open Library</a>.</span>
+  <span id="auth"></span>
+</footer>
+
+<script src="../Oathbound/fb.js"></script>
+<script>
+{
+const FBC={apiKey:"AIzaSyDTPNVlnLAFAhNOiXRWuMeIeqkIjhI6KPU",authDomain:"oathbound-ec435.firebaseapp.com",projectId:"oathbound-ec435",storageBucket:"oathbound-ec435.firebasestorage.app",messagingSenderId:"111614808553",appId:"1:111614808553:web:2aa65fce5fb3be1c5a7b78"};
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slug=(t,a)=>(t+'-'+(a||'')).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,90)||'book';
+const PAL=['#b8322a','#1f4e8c','#2e6b4f','#c98a1b','#6b3a7a','#1d1d1d','#8a5a2b','#3c7f9a','#a8486b','#4a5a2a','#d4673a','#33415c'];
+const hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+const STATUS={todo:'To read',reading:'Reading',read:'Read',skip:'Not for me'};
+let F=null,auth=null,listRef=null,statusRef=null;
+let books={},status={},owner=null,filter='all',pending=null;
+try{$('#who').value=localStorage.getItem('br-who')||''}catch(e){}
+
+/* ---------- rendering ---------- */
+const tabs=[['all','All'],['todo','To read'],['reading','Reading'],['read','Read']];
+$('#tabs').innerHTML=tabs.map(([k,l])=>`<button data-k="${k}" aria-pressed="${k==filter}">${l}</button>`).join('');
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.k;for(const x of $('#tabs').children)x.setAttribute('aria-pressed',x===b);render()};
+const st=id=>status[id]||'todo';
+
+function render(){
+  const all=Object.entries(books).filter(([id,b])=>b&&b.title&&st(id)!='removed').map(([id,b])=>({id,...b}))
+    .sort((a,b)=>(a.series||a.title).localeCompare(b.series||b.title)||(a.order||0)-(b.order||0)||a.title.localeCompare(b.title));
+  $('#shelf').innerHTML=all.length?all.map(b=>{const h=hash(b.id),c=PAL[h%PAL.length],ht=150+h%60,w=30+(h>>3)%16;
+    return `<button class="spine ${st(b.id)=='read'?'read':''}" data-id="${esc(b.id)}" title="${esc(b.title)}" style="background:${c};height:${ht}px;width:${w}px">${esc(b.title)}</button>`}).join('')
+    :`<div class="empty-s">The shelf's empty — be the first to recommend something.</div>`;
+  const recsOf=b=>Object.values(b.recs||{}).filter(r=>r&&r.name).sort((x,y)=>(x.at||0)-(y.at||0));
+  const n=all.length,people=new Set(all.flatMap(b=>recsOf(b).map(r=>r.name.toLowerCase()))).size,rd=all.filter(b=>st(b.id)=='read').length;
+  $('#stats').innerHTML=n?`<div><b>${n}</b>book${n==1?'':'s'}</div><div><b>${people}</b>recommender${people==1?'':'s'}</div><div><b>${rd}</b>read</div>`:'';
+  const vis=all.filter(b=>filter=='all'||st(b.id)==filter);
+  if(!vis.length){$('#list').innerHTML=`<p class="none">${all.length?'Nothing here yet.':'No recommendations yet.'}</p>`;return}
+  const groups=[];for(const b of vis){const g=b.series||'Standalone';let x=groups.find(y=>y.g==g);if(!x)groups.push(x={g,items:[]});x.items.push(b)}
+  groups.sort((a,b)=>(a.g=='Standalone')-(b.g=='Standalone'));
+  $('#list').innerHTML=groups.map(g=>`<div class="grp"><h3>${esc(g.g)}</h3>${g.items.map(b=>{const s=st(b.id);
+    return `<div class="item" id="b-${esc(b.id)}"><span class="tag" style="background:${PAL[hash(b.id)%PAL.length]}"></span>
+    <div><div class="t">${b.order&&b.series?esc(b.order)+'. ':''}${esc(b.title)}</div><div class="a">${esc(b.author||'Unknown author')}</div>
+    <ul class="recs">${recsOf(b).map(r=>`<li>Recommended by <b>${esc(r.name)}</b>${r.why?` — <q>${esc(r.why)}</q>`:''}</li>`).join('')}</ul></div>
+    <div class="side">${owner?`<select data-s="${esc(b.id)}" aria-label="Status">${Object.entries(STATUS).map(([k,l])=>`<option value="${k}" ${k==s?'selected':''}>${l}</option>`).join('')}</select><button class="del" data-del="${esc(b.id)}">Remove</button>`:`<span class="pill ${s}">${STATUS[s]}</span>`}</div></div>`}).join('')}</div>`).join('');
+}
+
+$('#shelf').onclick=e=>{const b=e.target.closest('.spine');if(!b)return;
+  if(filter!='all')$('#tabs').firstChild.click();
+  const t=document.getElementById('b-'+b.dataset.id);if(!t)return;
+  t.scrollIntoView({behavior:'smooth',block:'center'});t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash')};
+
+const setStatus=(id,v)=>F.setDoc(statusRef,{s:{[id]:v}},{merge:true});
+$('#list').onchange=async e=>{const id=e.target.dataset.s;if(!id)return;
+  try{await setStatus(id,e.target.value)}catch(err){say('Only Jack can change the status.')}};
+$('#list').onclick=async e=>{const id=e.target.dataset.del;if(!id)return;
+  if(e.target.dataset.sure!='1'){e.target.dataset.sure='1';e.target.textContent='Tap again to remove';return}
+  try{await setStatus(id,'removed')}catch(err){e.target.textContent='Could not remove'}};
+
+function say(t){$('#preview').innerHTML=`<p class="msg">${esc(t)}</p>`}
+
+/* ---------- lookup: Wikidata series, then Open Library ---------- */
+const SERIES_WORD=/\s*\b(trilogy|series|saga|books|quartet|quintet|duology|cycle|sequence)\b\s*$/i;
+function parse(q){
+  let s=q.trim().replace(/[.!?]+$/,'');
+  s=s.replace(/^(please\s+)?((you\s+)?(should|must|need\s+to|have\s+to)\s+)?(go\s+)?read\s+/i,'').replace(/^all\s+of\s+/i,'');
+  let intent=false;const m=s.match(SERIES_WORD);
+  if(m){intent=true;s=s.slice(0,m.index)}
+  s=s.replace(/^the\s+/i,'').trim();
+  return {term:s||q.trim(),intent};
+}
+async function getJSON(url,ms=9000){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(url,{signal:c.signal,headers:{Accept:'application/sparql-results+json, application/json'}});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}
+}
+const sparql=q=>getJSON('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q));
+const BOOKISH=/novel|book|novella|fiction|series|trilogy|saga|literary|short stor|memoir|biograph|poetry|play by/i;
+
+async function wikidata(term,intent){
+  const s=await getJSON(`https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(term)}&language=en&uselang=en&type=item&limit=8&format=json&origin=*`);
+  let cands=(s.search||[]).filter(c=>BOOKISH.test(c.description||''));
+  if(!cands.length)return null;
+  cands=cands.slice(0,6);
+  const vals=cands.map(c=>'wd:'+c.id).join(' ');
+  const [res,auth]=await Promise.all([
+    sparql(`SELECT ?cand ?ser ?serLabel ?book ?bookLabel ?authorLabel ?ord ?date WHERE {
+      VALUES ?cand { ${vals} }
+      { ?book p:P179 ?st . ?st ps:P179 ?cand . BIND(?cand AS ?ser) }
+      UNION
+      { ?cand wdt:P179 ?ser . ?book p:P179 ?st . ?st ps:P179 ?ser . }
+      ?book wdt:P31 ?t . VALUES ?t { wd:Q7725634 wd:Q47461344 wd:Q8261 wd:Q571 wd:Q149537 }
+      OPTIONAL { ?st pq:P1545 ?ord }
+      OPTIONAL { ?book wdt:P577 ?date }
+      OPTIONAL { ?book wdt:P50 ?author }
+      SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+    } LIMIT 600`),
+    sparql(`SELECT ?cand ?authorLabel WHERE { VALUES ?cand { ${vals} } ?cand wdt:P50 ?author . SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }`).catch(()=>({results:{bindings:[]}}))
+  ]);
+  const id=u=>u?u.value.split('/').pop():'';
+  const rows=res.results.bindings.map(b=>({cand:id(b.cand),ser:id(b.ser),serLabel:b.serLabel?.value,book:id(b.book),title:b.bookLabel?.value,author:b.authorLabel?.value,ord:b.ord?.value,date:b.date?.value}));
+  const authorOf=c=>[...new Set(auth.results.bindings.filter(b=>id(b.cand)==c).map(b=>b.authorLabel.value))].join(', ');
+  const seriesBooks=(cand,ser)=>{
+    const m=new Map();
+    for(const r of rows.filter(r=>r.cand==cand&&r.ser==ser)){
+      if(!r.title||/^Q\d+$/.test(r.title))continue;
+      const x=m.get(r.book)||{title:r.title,authors:new Set(),ord:null,date:null};
+      if(r.author&&!/^Q\d+$/.test(r.author))x.authors.add(r.author);
+      const o=parseFloat(r.ord);if(Number.isFinite(o)&&x.ord==null)x.ord=o;
+      if(r.date&&(!x.date||r.date<x.date))x.date=r.date;
+      m.set(r.book,x);
+    }
+    const list=[...m.values()].sort((a,b)=>(a.ord??1e9)-(b.ord??1e9)||String(a.date||'9999').localeCompare(String(b.date||'9999')));
+    const hasOrd=list.some(b=>b.ord!=null);
+    return list.slice(0,30).map((b,i)=>({title:b.title,author:[...b.authors].join(', '),order:hasOrd?(b.ord??null):i+1}));
+  };
+  for(const c of cands){
+    const direct=seriesBooks(c.id,c.id);
+    if(direct.length>=2)return {series:c.label,books:direct};
+    const parents=[...new Set(rows.filter(r=>r.cand==c.id&&r.ser!=c.id).map(r=>r.ser))];
+    if(intent){for(const p of parents){const pb=seriesBooks(c.id,p);if(pb.length>=2)return {series:rows.find(r=>r.ser==p).serLabel||c.label,books:pb}}}
+    if(!/series|trilogy|saga/i.test(c.description||'')){
+      const p=parents[0],pr=p&&rows.find(r=>r.ser==p);
+      return {series:null,books:[{title:c.label,author:authorOf(c.id),order:null}],partOf:pr?.serLabel||null};
+    }
+  }
+  return null;
+}
+async function openLibrary(term){
+  const r=await getJSON(`https://openlibrary.org/search.json?q=${encodeURIComponent(term)}&limit=1&fields=title,author_name`);
+  const d=r.docs&&r.docs[0];
+  return d&&d.title?{series:null,books:[{title:d.title,author:(d.author_name||[]).slice(0,2).join(', '),order:null}]}:null;
+}
+async function lookup(q){
+  const {term,intent}=parse(q);
+  try{const w=await wikidata(term,intent);if(w)return w}catch(e){}
+  try{const o=await openLibrary(term);if(o)return o}catch(e){}
+  return {series:null,books:[{title:term,author:'',order:null}]};
+}
+
+/* ---------- add flow ---------- */
+function showPreview(){
+  const {series,books:bs}=pending;
+  $('#preview').innerHTML=`<div class="pv"><h3>${bs.length>1?`${esc(series||'Series')} — ${bs.length} books`:'Found it'}</h3>
+    <div id="pvl">${bs.map((b,i)=>{const ex=!!books[slug(b.title,b.author)]&&st(slug(b.title,b.author))!='removed';
+      return `<label><input type="checkbox" data-i="${i}" ${b.off?'':'checked'}><span><b>${b.order&&bs.length>1?esc(b.order)+'. ':''}${esc(b.title)}</b><br><span class="a">${esc(b.author||'Author unknown')}${ex?' · already on the shelf — you’ll be added as a recommender':''}</span></span></label>`}).join('')}</div>
+    <p class="hint">Not quite right? Untick anything wrong, or add a missing title:</p>
+    <div class="addrow"><input id="xt" placeholder="Title" aria-label="Extra title" maxlength="140"><input id="xa" placeholder="Author (optional)" aria-label="Extra author" maxlength="80"><button class="btn ghost" id="xadd" type="button">Add title</button></div>
+    <div class="row"><button class="btn" id="ok" type="button">Add to the shelf</button><button class="btn ghost" id="cancel" type="button">Cancel</button></div></div>`;
+}
+function syncTicks(){for(const c of $('#preview').querySelectorAll('input[type=checkbox]'))pending.books[+c.dataset.i].off=!c.checked}
+
+$('#f').onsubmit=async e=>{
+  e.preventDefault();
+  const q=$('#q').value.trim(),who=$('#who').value.trim();if(!q||!who)return;
+  try{localStorage.setItem('br-who',who)}catch(e){}
+  $('#go').disabled=true;$('#go').textContent='Looking…';say('Looking it up…');
+  try{const r=await lookup(q);pending={...r,who,why:$('#why').value.trim()};showPreview();$('#ok').focus()}
+  finally{$('#go').disabled=false;$('#go').textContent='Find'}
+};
+
+$('#preview').onclick=async e=>{
+  if(!pending)return;
+  if(e.target.id=='cancel'){pending=null;$('#preview').innerHTML='';return}
+  if(e.target.id=='xadd'){const t=$('#xt').value.trim();if(!t)return;syncTicks();
+    pending.books.push({title:t.slice(0,140),author:$('#xa').value.trim().slice(0,80),order:null});
+    showPreview();$('#xt').focus();return}
+  if(e.target.id!='ok')return;
+  syncTicks();
+  const chosen=pending.books.filter(b=>!b.off);
+  if(!chosen.length){pending=null;$('#preview').innerHTML='';return}
+  if(!listRef){say('Couldn’t connect to save — check your connection and reload.');return}
+  e.target.disabled=true;e.target.textContent='Adding…';
+  const {who,why,series}=pending,key=slug(who),now=Date.now(),patch={},revive=[];
+  for(const b of chosen){
+    const id=slug(b.title,b.author),rec={[key]:{name:who.slice(0,40),why:why.slice(0,400),at:now}};
+    if(books[id]){patch[id]={recs:rec};if(st(id)=='removed')revive.push(id)}
+    else patch[id]={title:b.title,author:b.author||'',series:(pending.books.length>1?series:pending.partOf)||null,order:b.order??null,added:now,recs:rec};
+  }
+  try{
+    await F.setDoc(listRef,{books:patch},{merge:true});
+    for(const id of revive)setStatus(id,'todo').catch(()=>{});
+    const n=chosen.length;pending=null;$('#q').value='';$('#why').value='';
+    say(`Added ${n} book${n==1?'':'s'} — thanks, ${who}!`);
+  }catch(err){e.target.disabled=false;e.target.textContent='Add to the shelf';$('#preview').insertAdjacentHTML('beforeend','<p class="msg">Couldn’t save just now — try again.</p>')}
+};
+
+/* ---------- Firebase ---------- */
+function renderAuth(){
+  $('#auth').innerHTML=owner?`Signed in as ${esc(owner.displayName||owner.email||'owner')} · <button id="out">Sign out</button>`:`<button id="in">Owner sign-in</button>`;
+}
+$('#auth').onclick=async e=>{
+  if(e.target.id=='in'){try{const p=new F.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await F.signInWithPopup(auth,p)}catch(err){}}
+  if(e.target.id=='out')F.signOut(auth);
+};
+(()=>{
+  F=window.FBX;
+  if(!F){$('#shelf').innerHTML='<div class="empty-s">Couldn’t load the shelf — check your connection and reload.</div>';return}
+  let fs;
+  try{const app=F.initializeApp(FBC);auth=F.getAuth(app);fs=F.getFirestore(app)}catch(e){$('#shelf').innerHTML='<div class="empty-s">Couldn’t connect.</div>';return}
+  listRef=F.doc(fs,'bookrecs','list');statusRef=F.doc(fs,'bookrecs','status');
+  const timer=setTimeout(()=>{if(!Object.keys(books).length)$('#shelf').innerHTML='<div class="empty-s">Still loading — check your connection.</div>'},10000);
+  F.onSnapshot(listRef,s=>{clearTimeout(timer);books=(s.exists()&&s.data().books)||{};render()},()=>{clearTimeout(timer);$('#shelf').innerHTML='<div class="empty-s">Couldn’t load the shelf.</div>'});
+  F.onSnapshot(statusRef,s=>{status=(s.exists()&&s.data().s)||{};render()},()=>{});
+  F.onAuthStateChanged(auth,u=>{owner=u||null;renderAuth();render()});
+  renderAuth();
+})();
+}
+</script>
+</body>
+</html>
