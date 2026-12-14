@@ -219,6 +219,16 @@ Each action's details go under `pa`, and its action name becomes the step's `#id
 
 Using the action name as the ID means every step can be referenced unambiguously, and the BPNL lines up with the flow's run history.
 
+### Linking a stage to the flows that automate it
+
+Add `"flows"` to a step's JSON with the names of the Power Automate flows behind it:
+
+```
+-> Approve work package [V] {"flows": ["Work package approval"]}
+```
+
+The step gets a ⚡ badge, and a dotted line runs to each flow's frame when the flow is on the board. Turn the lines off in **Display > Stage → flow links**. You can link from either side in the details pane: **Automated by** on a stage, or **Process stages** on an imported flow. Both write this key, so the link travels with the BPNL. `"flow": "name"` also works for a single flow.
+
 ## 7. Errors and warnings
 
 | Problem | Level |
@@ -240,7 +250,24 @@ A board can hold any number of processes. Each process is one frame with its own
 
 Renaming or recolouring a process, lane or step in the details panel edits the BPNL, so the code stays the single source of truth. Re-importing a Power Automate solution regenerates that flow's code, but keeps your layout.
 
-## 9. Importing other diagrams
+## 9. Business rules
+
+Importing a solution also reads its **business rules**: their table, scope (entity, all forms or a form), status, conditions and actions. They're listed by table in the Explorer, and each one opens in the details pane. Steps from a flow that use a table show that table's rules.
+
+**Map on the board** turns a rule into a process:
+
+```
+\> rdp_workpackage form loads or a field changes
+G> rdp_budget > 50000 and rdp_status is 100000001?
+	Y>
+		-> Make rdp_justification business required
+	N>
+		-> Lock rdp_value
+```
+
+Choice values show as their numbers, because a solution export doesn't include the labels for columns it doesn't own.
+
+## 10. Importing other diagrams
 
 **Import** turns diagrams from other tools into BPNL, one process per pool or page. Check the result, then tidy it in the code.
 
