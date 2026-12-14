@@ -7,7 +7,7 @@
 (function(){
 'use strict';
 const LSK='forgesuite.v1',DBN='forgesuite',VER=1;
-const ROOT=(()=>{const s=document.currentScript&&document.currentScript.src;return s?s.replace(/suite\/suite\.js(\?.*)?$/,''):'../'})();
+const ROOT=(()=>{const s=document.currentScript&&document.currentScript.src;return s?s.replace(/Suite\/suite\.js(\?.*)?$/,''):'../'})();
 const APPS={hub:{name:'Suite',path:'Suite/',desc:'Solutions, links and impact'},dd:{name:'Dataverse Diagram',path:'DataverseDiagram/',desc:'Tables, columns and relationships'},pc:{name:'Process Canvas',path:'ProcessCanvas/',desc:'Processes and cloud flows'}};
 const lc=s=>String(s==null?'':s).toLowerCase();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
