@@ -82,6 +82,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
   <button class="btn pri" data-act="new-table">+ Table</button>
   <button class="btn" data-menu="m-ins">Insert ▾</button>
   <button class="btn" data-menu="m-disp">Display ▾</button>
+  <button class="btn" data-menu="m-imp">Import ▾</button>
   <button class="btn" data-menu="m-exp">Export ▾</button>
   <button class="btn" data-act="help" aria-label="Syntax help">?</button>
   <button class="btn acct" id="acct" data-act="acct" hidden></button>
@@ -124,6 +125,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
   <label><input type="checkbox" data-set="keys"> Keys and lookups only</label>
   <label><input type="checkbox" data-set="labels"> Relationship labels</label>
   <label><input type="checkbox" data-set="snap"> Snap to grid</label>
+  <label><input type="checkbox" id="swipevis"> “Swipe to” buttons<small>this device</small></label>
 </div>
 <div class="menu" id="m-exp" hidden>
   <button data-act="exp" data-v="png">PNG image<small>.png</small></button>
@@ -136,9 +138,16 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
   <div class="sep"></div>
   <button data-act="exp" data-v="code">Diagram code<small>.txt</small></button>
   <button data-act="exp" data-v="json">Project file<small>.json</small></button>
-  <button data-act="import">Import project, code or DBML…</button>
-  <button data-act="importsol">Import Power Platform solution…<small>.zip</small></button>
   <button data-act="copycode">Copy code to clipboard</button>
+</div>
+<div class="menu" id="m-imp" hidden>
+  <div class="hd">Each import opens as a new diagram</div>
+  <button data-act="importsol">Power Platform solution<small>.zip or customizations.xml</small></button>
+  <button data-act="import">Dataverse Diagram project file<small>.json</small></button>
+  <button data-act="import">Diagram code or dbdiagram DBML<small>.txt .dbml</small></button>
+  <button data-act="pastecode">Paste code or DBML…</button>
+  <div class="sep"></div>
+  <button data-act="files">Open one of your diagrams…<kbd>Ctrl+O</kbd></button>
 </div>
 
 <style>
@@ -224,6 +233,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 .swipe button{display:flex;gap:5px;align-items:center;height:28px;min-width:0;padding:0 8px;border-radius:6px;font-size:12.5px;color:var(--muted)}
 .swipe button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);font-weight:500}
 @media (pointer:coarse){.swipe,.swipe+.sep{display:none}}
+.noswipe .swipe,.noswipe .swipe+.sep{display:none}
 @media (max-width:620px){.swipe span{display:none}.zoom [data-act=legend],.zoom [data-act=legend]+.sep{display:none}}
 .mmap{position:absolute;left:14px;bottom:14px;width:220px;height:150px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.1);overflow:hidden}
 .mmap[hidden]{display:none}.mmap canvas{display:block;width:100%;height:100%;cursor:pointer;touch-action:none}
@@ -307,6 +317,16 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 .vlist label{display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink);padding:4px 6px}
 .vlist label code{color:var(--muted);font-size:11.5px;margin-left:auto}
 .gbtns{display:flex;flex-wrap:wrap;gap:6px}
+.md.fm{width:min(880px,100%)}.fmbar{display:flex;gap:8px}.fmbar input{flex:1;height:38px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--panel);font-size:16px}.fmbar select{width:auto!important;height:38px!important}
+.fmacts{display:flex;flex-wrap:wrap;gap:6px}
+.fml{border:1px solid var(--line);border-radius:8px;max-height:52vh;overflow:auto}
+.fmr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line)}.fmr:last-child{border-bottom:0}.fmr:hover{background:var(--soft)}.fmr.cur{background:var(--accent-soft)}
+.fmc{width:18px;height:18px;accent-color:var(--accent);flex:none}
+.fmo{flex:1;min-width:0;border:0;background:none;text-align:left;cursor:pointer;padding:4px 0;display:grid;gap:2px}.fmo b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fmo small{color:var(--muted);font-size:12.5px}.fmo .chip{justify-self:start}
+.fmi{height:32px;border:1px solid var(--accent);border-radius:6px;padding:0 8px;font-size:15px;width:100%;flex:1}
+.fmb{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.fmsel{display:flex;align-items:center;gap:8px}.fmsel[hidden]{display:none}.fmsel span{margin-right:auto;color:var(--muted);font-size:13px}
+@media (max-width:640px){.fmr{flex-wrap:wrap}.fmb{width:100%;justify-content:flex-start;padding-left:28px}}
 .help{font-size:13.5px}.help pre{background:var(--soft);border-radius:8px;padding:10px 12px;overflow:auto;font:12.5px/1.55 var(--mono);margin:6px 0 0}
 .help h4{margin:10px 0 0}.help p{margin:4px 0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:120;background:#201f1e;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
@@ -587,7 +607,7 @@ function lint(M,T,R,I,P,X){
 /* ---------- state + storage ---------- */
 const LS='dvdiagram.v1';
 const DEF={names:'logical',types:true,system:false,keys:false,labels:true,snap:true,arrange:'lr',spacing:'normal'};
-const store={projects:{},cur:null};
+const store={projects:{},cur:null,deleted:{}};
 let M=null,B=null,G={},NG={},GG=[],state={sel:null,hover:null,hoverR:null,cursor:null},cam={x:60,y:60,k:1},drag=null,cloud=null,lastTh=null,lastCtx=null;
 const proj=()=>store.projects[store.cur];
 const emptyLayout=()=>({t:{},n:{},c:{},e:{}});
@@ -599,7 +619,7 @@ const curView=()=>{const p=proj();return p.view&&p.view!=='all'?(p.views||[]).fi
 const sameView=(a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase();
 /* Notes with view: 'Name' show only in that view. The rest, and any whose view no longer exists, show in All tables. */
 function visNotes(){if(!B)return[];const v=curView();const vs=proj().views||[];return B.notes.filter(n=>v?sameView(n.view,v.name):!n.view||!vs.some(x=>sameView(x.name,n.view)))}
-function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.projects){store.projects=j.projects;store.cur=j.cur}}catch(e){}}
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.projects){store.projects=j.projects;store.cur=j.cur;store.deleted=j.deleted||{}}}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}}
 function setStatus(k){const el=$('#st');el.className='st '+({cloud:'ok',saving:'busy',err:'bad'}[k]||'');el.textContent={local:'On this device',cloud:cloud&&cloud.kind==='google'?'Saved to your Google account':'Saved to your account',saving:'Saving…',err:'Couldn’t sync, saved on this device'}[k]||k}
 const dirty=new Set();let saveT=0,writing=false;
@@ -608,7 +628,12 @@ async function flush(){if(!cloud){setStatus('local');return}if(writing){clearTim
  for(const id of [...dirty]){dirty.delete(id);const p=store.projects[id];if(!p)continue;try{await cloud.save(p)}catch(e){ok=false;dirty.add(id);if(e&&e.big)big=p.name}}
  writing=false;setStatus(ok?'cloud':'err');if(big)toast(`“${big}” is too big to sync, so it’s only saved on this device`)}
 // merge what the account holds with what's in this browser: newer wins, untouched starter diagram gives way
-function mergeRemote(remote,fromCache){let reopen=false;
+function mergeRemote(remote,fromCache){let reopen=false;store.deleted=store.deleted||{};
+ // deletions: a tombstone removes this browser's copy unless it was edited afterwards; a local deletion is passed on to the account
+ for(const v of Object.values(remote)){if(!v.deleted)continue;const l=store.projects[v.id];if(l&&(l.updated||0)<=(v.updated||0)){delete store.projects[v.id];dirty.delete(v.id);if(v.id===store.cur)reopen=true}store.deleted[v.id]=Math.max(store.deleted[v.id]||0,v.updated||0)}
+ for(const [id,ts] of Object.entries(store.deleted)){const r=remote[id];if(r&&!r.deleted&&(r.updated||0)<=ts){delete remote[id];if(cloud)Promise.resolve().then(()=>cloud.remove(id)).catch(()=>{})}}
+ for(const k of Object.keys(remote))if(remote[k].deleted)delete remote[k];
+ if(!store.projects[store.cur]){const n=Object.values(store.projects).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];if(n)store.cur=n.id;else{const b=newProject('New diagram',blankDsl('new'));store.projects[b.id]=b;store.cur=b.id}reopen=true}
  for(const v of Object.values(remote)){const l=store.projects[v.id];if(!l||(v.updated||0)>(l.updated||0)){if(v.id===store.cur&&dirty.has(v.id))continue;store.projects[v.id]=JSON.parse(JSON.stringify(v));if(v.id===store.cur)reopen=true}}
  if(!fromCache)for(const p of Object.values(store.projects)){if(p.sample)continue;const r=remote[p.id];if(!r||(r.updated||0)<(p.updated||0))dirty.add(p.id)}
  const cur=proj();if(cur&&cur.sample&&Object.keys(remote).length){delete store.projects[cur.id];store.cur=Object.values(store.projects).sort((a,b)=>(b.updated||0)-(a.updated||0))[0].id;reopen=true}
@@ -620,7 +645,7 @@ async function initCloud(){if(HOSTED){initGoogle();return}try{
  if(!got||!got[0]||!got[1])return;const [db,user]=got;const id=await user.id();if(!id)return;
  const base='data/users/'+id;const snap=await Promise.race([db.collection(base).get(),new Promise(r=>setTimeout(()=>r(null),10000))]);if(!snap)return;
  const remote={};for(const d of snap.docs){const v=d.data();if(v&&v.id)remote[v.id]=v}
- cloud={kind:'claude',save:p=>db.doc(base+'/'+p.id).set(JSON.parse(JSON.stringify(p))),remove:id=>db.doc(base+'/'+id).delete()};
+ cloud={kind:'claude',save:p=>db.doc(base+'/'+p.id).set(JSON.parse(JSON.stringify(p))),remove:id=>db.doc(base+'/'+id).set({id,deleted:true,updated:Date.now()})};
  mergeRemote(remote,snap.metadata&&snap.metadata.fromCache);
 }catch(e){setStatus('local')}}
 
@@ -635,8 +660,8 @@ function initGoogle(){const s=document.createElement('script');s.src='fb.js';s.a
   F.getRedirectResult(G_.auth).catch(()=>{});
   F.onAuthStateChanged(G_.auth,async u=>{G_.user=u;acctUI();if(!u){if(cloud&&cloud.kind==='google')cloud=null;setStatus('local');return}
    setStatus('saving');const col=F.collection(G_.fs,'dvdiagram',u.uid,'diagrams');
-   cloud={kind:'google',save:async p=>{const json=JSON.stringify(p);if(json.length>900000){const e=new Error('too big');e.big=true;throw e}await F.setDoc(F.doc(col,p.id),{v:1,name:p.name,updated:p.updated||Date.now(),json})},remove:id=>F.deleteDoc(F.doc(col,id)),
-    pull:async()=>{const snap=await F.getDocs(col);const remote={};snap.forEach(d=>{const x=d.data();try{const p=JSON.parse(x.json);if(p&&p.id)remote[p.id]=p}catch(e){}});G_.lastPull=Date.now();mergeRemote(remote,snap.metadata&&snap.metadata.fromCache)}};
+   cloud={kind:'google',save:async p=>{const json=JSON.stringify(p);if(json.length>900000){const e=new Error('too big');e.big=true;throw e}await F.setDoc(F.doc(col,p.id),{v:1,name:p.name,updated:p.updated||Date.now(),json})},remove:id=>F.setDoc(F.doc(col,id),{v:1,deleted:true,updated:Date.now(),json:''}),
+    pull:async()=>{const snap=await F.getDocs(col);const remote={};snap.forEach(d=>{const x=d.data();if(x&&x.deleted){remote[d.id]={id:d.id,deleted:true,updated:x.updated||0};return}try{const p=JSON.parse(x.json);if(p&&p.id)remote[p.id]=p}catch(e){}});G_.lastPull=Date.now();mergeRemote(remote,snap.metadata&&snap.metadata.fromCache)}};
    try{await cloud.pull()}catch(e){setStatus('err');const c=e&&e.code||'';if(/permission/.test(c))toast('Signed in, but the database refused access. Check the Firestore rule for dvdiagram.')}})};
  s.onerror=()=>{const b=$('#acct');if(b)b.hidden=true};document.head.appendChild(s);
  document.addEventListener('visibilitychange',()=>{if(!cloud||cloud.kind!=='google')return;if(document.visibilityState==='hidden'){if(dirty.size){clearTimeout(saveT);flush()}}else if(Date.now()-G_.lastPull>20000&&!dirty.size)cloud.pull().catch(()=>{})});
@@ -990,6 +1015,9 @@ svg.addEventListener('pointerleave',()=>{if(!drag){hideTip();if(state.hover||sta
 let swipe=(()=>{try{return localStorage.getItem('dvdiagram.swipe')==='zoom'?'zoom':'pan'}catch(e){return 'pan'}})();
 function setSwipe(v){swipe=v==='zoom'?'zoom':'pan';try{localStorage.setItem('dvdiagram.swipe',swipe)}catch(e){}$$('[data-act=swipe]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===swipe)))}
 setSwipe(swipe);
+function setSwipeVis(on){$('#stage').classList.toggle('noswipe',!on);const c=$('#swipevis');if(c)c.checked=on;try{localStorage.setItem('dvdiagram.swipevis',on?'1':'0')}catch(e){}}
+setSwipeVis((()=>{try{return localStorage.getItem('dvdiagram.swipevis')!=='0'}catch(e){return true}})());
+$('#swipevis').addEventListener('change',e=>setSwipeVis(e.target.checked));
 svg.addEventListener('wheel',e=>{e.preventDefault();hideTip();const p=pt(e);const u=e.deltaMode===1?16:e.deltaMode===2?svg.clientHeight:1;const dx=e.deltaX*u,dy=e.deltaY*u;
  if(e.ctrlKey||e.metaKey){zoomAt(p,Math.exp(-dy*(e.deltaMode?.0025:.01)));return}
  if(swipe==='zoom'&&!e.shiftKey){const notch=e.deltaMode!==0||(Math.abs(e.deltaY)>=50&&Number.isInteger(e.deltaY)&&!e.deltaX);
@@ -1202,12 +1230,12 @@ function modal(title,body,buttons,wide){const back=document.createElement('div')
  for(const b of buttons){const el=document.createElement('button');el.className='btn'+(b.pri?' pri':'')+(b.danger?' danger':'');el.textContent=b.label;if(b.left)el.style.marginRight='auto';el.onclick=()=>{if(b.fn&&b.fn(back)===false)return;close()};f.appendChild(el)}
  $('.x',back).onclick=close;back.addEventListener('pointerdown',e=>{if(e.target===back)close()});
  back.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){e.preventDefault();$('.pri',f)?.click()}});
- document.body.appendChild(back);setTimeout(()=>$('input:not([type=checkbox]),select,textarea',back)?.focus(),30);return back}
+ back.close=close;document.body.appendChild(back);setTimeout(()=>$('input:not([type=checkbox]),select,textarea',back)?.focus(),30);return back}
 let toastT=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
 function closeMenus(){$$('.menu').forEach(m=>m.hidden=true)}
 function openMenu(id,btn){const m=$('#'+id);const was=!m.hidden;closeMenus();if(was)return;if(id==='m-proj')renderProjMenu();if(id==='m-disp'||id==='m-arr')syncDisp();m.hidden=false;const r=btn.getBoundingClientRect();const w=m.offsetWidth,hh=m.offsetHeight;m.style.top=(r.bottom+6+hh>innerHeight-8?Math.max(8,r.top-6-hh):r.bottom+6)+'px';m.style.left=clamp(r.left,8,innerWidth-w-8)+'px'}
-function renderProjMenu(){const ps=Object.values(store.projects).sort((a,b)=>(b.updated||0)-(a.updated||0));
- $('#m-proj').innerHTML=`<div class="hd">Your diagrams</div>${ps.map(p=>`<button data-act="popen" data-v="${esc(p.id)}" class="${p.id===store.cur?'cur':''}">${esc(p.name)}</button>`).join('')}<div class="sep"></div><button data-act="pnew">New blank diagram</button><button data-act="psample">New from sample</button><button data-act="importsol">New from solution export…</button><button data-act="pdup">Duplicate this diagram</button><button data-act="psettings">Project settings and prefix…</button><button data-act="prefs">Referenced diagrams…</button><button data-act="pren">Rename…</button><button data-act="pdel" style="color:var(--err)">Delete this diagram…</button>`}
+function renderProjMenu(){const all=Object.values(store.projects).sort((a,b)=>(b.updated||0)-(a.updated||0));const ps=all.slice(0,8);
+ $('#m-proj').innerHTML=`<button data-act="files">All diagrams…<kbd>Ctrl+O</kbd></button><div class="sep"></div><div class="hd">Recent${all.length>8?` · ${all.length} in all`:''}</div>${ps.map(p=>`<button data-act="popen" data-v="${esc(p.id)}" class="${p.id===store.cur?'cur':''}">${esc(p.name)}</button>`).join('')}<div class="sep"></div><button data-act="pnew">New blank diagram</button><button data-act="psample">New from sample</button><button data-act="importsol">New from solution export…</button><button data-act="pdup">Duplicate this diagram</button><button data-act="psettings">Project settings and prefix…</button><button data-act="prefs">Referenced diagrams…</button><button data-act="pren">Rename…</button><button data-act="pdel" style="color:var(--err)">Delete this diagram…</button>`}
 function syncDisp(){const s=S();$$('#m-arr [data-act=arrange]').forEach(b=>b.classList.toggle('cur',b.dataset.v===s.arrange));$$('#m-disp [data-set],#m-arr [data-set]').forEach(i=>{if(i.type==='radio')i.checked=s[i.dataset.set]===i.value;else i.checked=!!s[i.dataset.set]})}
 $('#m-arr').addEventListener('change',e=>{const i=e.target.closest('[data-set]');if(!i)return;S()[i.dataset.set]=i.value;doArrange(S().arrange||'lr',true)});
 function doArrange(mode,keepMenu){const s=S();s.arrange=mode;const vis=visible();arrange(mode,vis);for(const r of B.rels)if(vis.has(r.many)&&vis.has(r.one))delete lay().e[r.id];for(const n of visNotes())delete lay().n[n.id];touch();render();fit();if(keepMenu)syncDisp();else toast({lr:'Arranged left to right',pipeline:'Arranged as a pipeline',snowflake:'Arranged as a snowflake',compact:'Arranged compactly'}[mode])}
@@ -1510,11 +1538,47 @@ async function importSolution(file){const buf=await file.arrayBuffer();const u8=
  const p=newProject(r.name,r.dsl);store.projects[p.id]=p;openProject(p.id);touch();
  toast(`Imported ${r.stats.tables} table${r.stats.tables===1?'':'s'}, ${r.stats.choices} choice${r.stats.choices===1?'':'s'} and ${r.stats.rels} relationship${r.stats.rels===1?'':'s'}${r.warn.length?`. ${r.warn.length} item${r.warn.length===1?'':'s'} left out: see the end of the code`:''}`)}
 
+/* ---------- file handling: find, open, rename, duplicate, download and delete diagrams ---------- */
+let fmSort='recent',fmQ='',fmSel=new Set();
+function diagStats(p){const d=String(p.dsl||'');const tables=(d.match(/^\s*table\s+/gim)||[]).length;const pre=(d.match(/^\s*prefix\s*:\s*([a-z0-9]+)/im)||[])[1]||'';return{tables,pre}}
+function when(ts){if(!ts)return'';const d=new Date(ts),n=new Date();const sameDay=d.toDateString()===n.toDateString();const y=new Date(n);y.setDate(n.getDate()-1);
+ if(sameDay)return 'Today '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});if(d.toDateString()===y.toDateString())return 'Yesterday '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+ return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:d.getFullYear()===n.getFullYear()?undefined:'numeric'})}
+function savedWhere(p){if(!cloud)return'This device';if(dirty.has(p.id))return'Saving…';return cloud.kind==='google'?'Google account':'Your account'}
+function filesModal(){fmQ='';fmSel=new Set();const md=modal('Your diagrams',`<div class="fmbar"><input id="fmq" type="search" placeholder="Search names, tables and columns" autocomplete="off"><select id="fms" aria-label="Sort"><option value="recent">Last edited</option><option value="name">Name</option><option value="tables">Most tables</option></select></div><div class="fmacts"><button class="btn sm pri" data-fm="new">New blank</button><button class="btn sm" data-fm="sample">New from sample</button><button class="btn sm" data-fm="sol">From solution export…</button><button class="btn sm" data-fm="file">Open a file…</button></div><div id="fml" class="fml" role="list"></div><div class="fmsel" id="fmsel" hidden><span id="fmn"></span><button class="btn sm" data-fm="clear">Clear</button><button class="btn sm danger" data-fm="delsel">Delete selected</button></div>`,[{label:'Close'}],true);
+ md.classList.add('fm');const L=$('#fml',md);
+ const draw=()=>{const q=fmQ.toLowerCase();let ps=Object.values(store.projects).filter(p=>!q||String(p.name).toLowerCase().includes(q)||String(p.dsl||'').toLowerCase().includes(q));
+  ps.sort(fmSort==='name'?(a,b)=>a.name.localeCompare(b.name):fmSort==='tables'?(a,b)=>diagStats(b).tables-diagStats(a).tables:(a,b)=>(b.updated||0)-(a.updated||0));
+  L.innerHTML=ps.length?ps.map(p=>{const s=diagStats(p);const cur=p.id===store.cur;const inName=!q||String(p.name).toLowerCase().includes(q);
+   return `<div class="fmr${cur?' cur':''}" role="listitem" data-id="${esc(p.id)}"><input type="checkbox" class="fmc" aria-label="Select ${esc(p.name)}"${fmSel.has(p.id)?' checked':''}><button class="fmo" data-fm="open" title="Open"><b>${esc(p.name)}</b>${cur?'<span class="chip">Open now</span>':''}<small>${s.tables} table${s.tables===1?'':'s'}${s.pre?` · ${esc(s.pre)}_`:''}${(p.views||[]).length?` · ${(p.views||[]).length} view${(p.views||[]).length===1?'':'s'}`:''} · ${esc(when(p.updated))} · ${esc(savedWhere(p))}${!inName?' · matches inside':''}</small></button>
+    <span class="fmb"><button class="btn sm" data-fm="ren">Rename</button><button class="btn sm" data-fm="dup">Duplicate</button><button class="btn sm" data-fm="dl" title="Download project file">Download</button><button class="btn sm danger" data-fm="del">Delete</button></span></div>`}).join(''):`<p class="hint" style="padding:16px;margin:0">${q?'No diagrams match that search.':'No diagrams yet.'}</p>`;
+  const n=fmSel.size;$('#fmsel',md).hidden=!n;$('#fmn',md).textContent=`${n} selected`};
+ $('#fmq',md).addEventListener('input',e=>{fmQ=e.target.value;draw()});$('#fms',md).value=fmSort;$('#fms',md).addEventListener('change',e=>{fmSort=e.target.value;draw()});
+ md.addEventListener('change',e=>{const c=e.target.closest('.fmc');if(!c)return;const id=c.closest('.fmr').dataset.id;if(c.checked)fmSel.add(id);else fmSel.delete(id);draw()});
+ md.addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(!b)return;const k=b.dataset.fm;const id=b.closest('.fmr')?.dataset.id;const p=id&&store.projects[id];
+  if(k==='open'){md.close();openProject(id)}
+  else if(k==='new'){md.close();ACT.pnew()}else if(k==='sample'){md.close();ACT.psample()}else if(k==='sol'){md.close();$('#file').click()}else if(k==='file'){md.close();$('#file').click()}
+  else if(k==='ren'){const row=b.closest('.fmr');const o=$('.fmo b',row);const inp=document.createElement('input');inp.value=p.name;inp.className='fmi';o.replaceWith(inp);inp.focus();inp.select();
+   const done=ok=>{const v=inp.value.trim();if(ok&&v&&v!==p.name){p.name=v;p.updated=Date.now();dirty.add(p.id);saveLocal();if(cloud)flush();if(p.id===store.cur)$('#pname').textContent=v}draw()};
+   inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();ev.stopPropagation();done(true)}if(ev.key==='Escape'){ev.stopPropagation();done(false)}});inp.addEventListener('blur',()=>done(true))}
+  else if(k==='dup'){const c=JSON.parse(JSON.stringify(p));c.id='p'+uid();c.name=p.name+' copy';c.updated=Date.now();c.sample=false;store.projects[c.id]=c;dirty.add(c.id);saveLocal();if(cloud)flush();draw();toast(`Made “${c.name}”`)}
+  else if(k==='dl')deliver(String(p.name).replace(/[^\p{L}\p{N} ._-]/gu,'').trim()+'.json',JSON.stringify({format:'dataverse-diagram',version:1,name:p.name,dsl:p.dsl,layout:p.layout,views:p.views,s:p.s,refs:p.refs},null,2));
+  else if(k==='del')confirmDelete([id],draw);
+  else if(k==='delsel')confirmDelete([...fmSel],()=>{fmSel.clear();draw()});
+  else if(k==='clear'){fmSel.clear();draw()}});
+ draw();setTimeout(()=>$('#fmq',md).focus(),40)}
+function confirmDelete(ids,after){ids=ids.filter(id=>store.projects[id]);if(!ids.length)return;const names=ids.map(id=>store.projects[id].name);
+ const used=Object.values(store.projects).filter(q=>!ids.includes(q.id)&&(String(q.dsl||'').match(/^\s*(reference|uses)\s+"([^"]+)"/gim)||[]).some(l=>names.some(n=>l.toLowerCase().includes('"'+n.toLowerCase()+'"'))));
+ modal(ids.length>1?`Delete ${ids.length} diagrams?`:'Delete diagram?',`<p style="margin:0">${ids.length>1?names.map(n=>'“'+esc(n)+'”').join(', '):'“'+esc(names[0])+'”'} will be removed${cloud?` from this device and your ${cloud.kind==='google'?'Google ':''}account`:' from this device'}, with ${ids.length>1?'their':'its'} layout and views. This can’t be undone. Download a project file first if you might want ${ids.length>1?'them':'it'} back.</p>${used.length?`<p class="hint" style="margin:0">Referenced by ${used.map(q=>'“'+esc(q.name)+'”').join(', ')}, which will keep using a saved copy.</p>`:''}`,
+ [{label:'Cancel'},{label:'Delete',danger:true,fn:()=>{deleteDiagrams(ids);after&&after()}}])}
+function deleteDiagrams(ids){store.deleted=store.deleted||{};const now=Date.now();for(const id of ids){delete store.projects[id];dirty.delete(id);store.deleted[id]=now;if(cloud)Promise.resolve().then(()=>cloud.remove(id)).catch(()=>{})}
+ if(!store.projects[store.cur]){let next=Object.values(store.projects).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];if(!next){next=newProject('New diagram',blankDsl('new'));store.projects[next.id]=next}openProject(next.id)}
+ saveLocal();toast(ids.length>1?`Deleted ${ids.length} diagrams`:'Diagram deleted')}
+
 /* ---------- projects ---------- */
 function openProject(id){store.cur=id;const p=proj();state={sel:null,hover:null,hoverR:null,cursor:null};$('#pname').textContent=p.name;ed.value=p.dsl;ed.scrollTop=0;saveLocal();renderViewbar();reparse();if(!loadCam())requestAnimationFrame(()=>{render();fit()})}
 function renameModal(){const p=proj();modal('Rename diagram',`<label>Name<input id="rn" value="${esc(p.name)}"></label>`,[{label:'Cancel'},{label:'Rename',pri:true,fn:m=>{const v=$('#rn',m).value.trim();if(!v)return false;p.name=v;$('#pname').textContent=v;touch()}}])}
-function deleteModal(){const p=proj();modal('Delete diagram?',`<p style="margin:0">“${esc(p.name)}” and its layout and views will be removed${cloud?' from your account':' from this device'}. This can’t be undone. Export a project file first if you might want it back.</p>`,[{label:'Cancel'},{label:'Delete',danger:true,fn:()=>{delete store.projects[p.id];dirty.delete(p.id);if(cloud)Promise.resolve().then(()=>cloud.remove(p.id)).catch(()=>{});
- let next=Object.values(store.projects).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];if(!next){next=newProject('New diagram',blankDsl('new'));store.projects[next.id]=next}openProject(next.id);saveLocal()}}])}
+function deleteModal(){confirmDelete([store.cur])}
 
 /* ---------- actions ---------- */
 function setTab(v){$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#p-code').classList.toggle('on',v==='code');$('#p-checks').classList.toggle('on',v==='checks');$('#p-exp').classList.toggle('on',v==='exp')}
@@ -1546,6 +1610,8 @@ const ACT={
  popen:el=>{closeMenus();openProject(el.dataset.v)},
  pnew:()=>{closeMenus();const p=newProject('New diagram',blankDsl(B&&B.project.prefix||'new'));store.projects[p.id]=p;openProject(p.id);touch()},
  acct:el=>acctMenu(el),gsync:async()=>{closeMenus();if(cloud&&cloud.pull){try{await flush();await cloud.pull();toast('Synced')}catch(e){toast('Couldn’t sync just now')}}},gout:async()=>{closeMenus();try{if(dirty.size)await flush()}catch(e){}await G_.F.signOut(G_.auth);toast('Signed out. Your diagrams stay on this device.')},
+ files:()=>{closeMenus();filesModal()},
+ pastecode:()=>{closeMenus();const md=modal('Paste code or DBML',`<p class="hint" style="margin:0">Paste Dataverse Diagram code or dbdiagram.io DBML. It opens as a new diagram.</p><label>Name<input id="pcn" value="Pasted diagram"></label><textarea id="pct" spellcheck="false" placeholder="Table rdp_project &quot;Project&quot; { … }"></textarea>`,[{label:'Cancel'},{label:'Create diagram',pri:true,fn:m=>{const t=$('#pct',m).value;if(!t.trim())return false;const p=newProject($('#pcn',m).value.trim()||'Pasted diagram',t);store.projects[p.id]=p;openProject(p.id);touch();toast('Diagram created')}}],true);setTimeout(()=>$('#pct',md).focus(),50)},
  codepanel:()=>setCode(document.body.classList.contains('nocode')),
  importsol:()=>{closeMenus();$('#file').click()},
  psample:()=>{closeMenus();const p=sampleProject();p.sample=false;store.projects[p.id]=p;openProject(p.id);touch()},
@@ -1576,13 +1642,14 @@ window.addEventListener('resize',()=>{closeMenus()});
 
 function setCode(show,quiet){const before=svg.getBoundingClientRect().left;document.body.classList.toggle('nocode',!show);$('#codeb').setAttribute('aria-pressed',String(show));try{localStorage.setItem('dvdiagram.code',show?'1':'0')}catch(e){}
  const after=svg.getBoundingClientRect().left;if(!quiet&&before!==after){cam.x+=before-after;applyCam()}render()}
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='\\'){e.preventDefault();setCode(document.body.classList.contains('nocode'))}});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='o'){e.preventDefault();closeMenus();if(!document.querySelector('.mb'))filesModal();return}
+ if((e.ctrlKey||e.metaKey)&&e.key==='\\'){e.preventDefault();setCode(document.body.classList.contains('nocode'))}});
 /* splitter */
 {const sp=$('#split');let sx=0,sw=0;try{const w=+localStorage.getItem('dvdiagram.lw');if(w)document.documentElement.style.setProperty('--lw',w+'px')}catch(e){}
  sp.addEventListener('pointerdown',e=>{sx=e.clientX;sw=$('#left').offsetWidth;sp.setPointerCapture(e.pointerId);const mv=ev=>{const w=clamp(sw+ev.clientX-sx,260,innerWidth-320);document.documentElement.style.setProperty('--lw',w+'px')};const up=()=>{sp.removeEventListener('pointermove',mv);sp.removeEventListener('pointerup',up);try{localStorage.setItem('dvdiagram.lw',$('#left').offsetWidth)}catch(e){}};sp.addEventListener('pointermove',mv);sp.addEventListener('pointerup',up)})}
 
 function showHelp(){modal('Diagram code',`<div class="help">
-<p>Everything on the canvas comes from the code. Positions, views and display options are saved alongside it. Each view has its own layout, so moving a table in one view leaves the others alone. DBML from dbdiagram.io mostly works too: paste it in through Export ▸ Import.</p>
+<p>Everything on the canvas comes from the code. Positions, views and display options are saved alongside it. Each view has its own layout, so moving a table in one view leaves the others alone. DBML from dbdiagram.io mostly works too: bring it in through Import ▸ Diagram code or DBML, or Paste code or DBML.</p>
 <h4>Project and publisher prefix</h4><pre>Project "Resource Planner" {
   prefix: rdp            // checks table and column names
   optionprefix: 10000    // choice values start at 100000000
@@ -1628,7 +1695,8 @@ Note longer [color: blue] {
   of text
 }</pre>
 <h4>Colours</h4><p>blue, navy, teal, green, lime, gold, orange, red, pink, purple, brown, grey, or any #hex. Notes: yellow, blue, green, pink, purple, grey.</p>
-<h4>Importing a solution</h4><p>Export ▸ Import Power Platform solution reads an exported solution .zip (or its customizations.xml) and builds a new diagram: tables, columns, global and local choices, lookups with their cascade behaviour and relationship names, and many-to-many relationships. The publisher prefix and choice value prefix come from the solution. System columns are left out; anything else that couldn’t be brought across is listed at the end of the code.</p>
+<h4>Your diagrams</h4><p>Project ▾ ▸ All diagrams (Ctrl + O) lists every diagram with search and sorting: open, rename, duplicate, download or delete them, one at a time or several at once. Deleting while signed in removes the diagram from your other devices too.</p>
+<h4>Importing a solution</h4><p>Import ▸ Power Platform solution reads an exported solution .zip (or its customizations.xml) and builds a new diagram: tables, columns, global and local choices, lookups with their cascade behaviour and relationship names, and many-to-many relationships. The publisher prefix and choice value prefix come from the solution. System columns are left out; anything else that couldn’t be brought across is listed at the end of the code.</p>
 <h4>Canvas</h4><p>The button at the top left (or Ctrl + \) hides the code to give the diagram the full width.</p><p><b>Swipe to: Move</b> (bottom right): two-finger swipe or scroll moves around, and pinch or Ctrl + scroll zooms. <b>Swipe to: Zoom</b>: swipe or the mouse wheel zooms, and Shift + scroll or a sideways swipe moves. Drag empty space to move in either mode. Keys: arrows move around, + and − zoom, 1 resets to 100%, 0 fits everything, M shows or hides the map. In the map (bottom left), click to jump, drag the blue box to move, or scroll to zoom. Click a table or line to inspect it, double-click a table to jump to its code. Lines are right-angled: drag any middle segment to move it, double-click a segment to add a bend, and use Reset line to straighten it again. Arrow keys nudge the selected table. Standard tables such as account and systemuser appear automatically when you look them up.</p>
 </div>`,[{label:'Done',pri:true}],true)}
 
