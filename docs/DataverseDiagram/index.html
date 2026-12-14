@@ -341,6 +341,36 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 }
 @media (max-width:520px){.top .btn[data-menu=m-ins],.st{display:none}.mbody .two{grid-template-columns:1fr}}
 </style>
+<style>
+.tr{position:fixed;z-index:55;width:340px;max-width:calc(100vw - 16px);background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 32px rgba(0,0,0,.18);font-size:13.5px;display:flex;flex-direction:column;max-height:calc(100dvh - 76px)}
+.tr[hidden]{display:none}
+.tr-hd{display:flex;align-items:center;gap:6px;padding:8px 6px 8px 12px;cursor:move;touch-action:none;border-bottom:1px solid var(--line);user-select:none}
+.tr-hd .k{font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:2px 7px;border-radius:9px;flex:none}
+.tr-hd b{flex:1;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr-hd button{border:0;background:none;color:var(--muted);height:28px;min-width:28px;padding:0 7px;border-radius:6px;cursor:pointer;font-size:12.5px;flex:none}.tr-hd button:hover{background:var(--soft);color:var(--ink)}
+.tr-dots{display:flex;gap:4px;padding:10px 14px 0}.tr-dots i{flex:1;height:4px;border-radius:2px;background:var(--line)}.tr-dots i.d{background:var(--accent)}.tr-dots i.c{background:color-mix(in srgb,var(--accent) 45%,transparent)}
+.tr-bd{padding:10px 14px 4px;overflow:auto;min-height:0}
+.tr-bd h5{margin:0 0 2px;font-size:11.5px;color:var(--muted);font-weight:500}.tr-bd h4{margin:0 0 6px;font-size:15px}
+.tr-bd p{margin:0 0 8px}
+.tr-bd pre{background:var(--soft);border-radius:6px;padding:8px 10px;font:12px/1.5 var(--mono);margin:0 0 8px;overflow:auto;white-space:pre;user-select:all}
+.tr-bd code{font:12px var(--mono);background:var(--soft);padding:1px 5px;border-radius:4px}
+.tr-st{display:flex;align-items:center;gap:8px;margin:2px 14px 0;padding:6px 10px;border-radius:7px;background:var(--soft);color:var(--muted);font-size:12.5px}
+.tr-st[hidden]{display:none}
+.tr-st::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--warn);animation:trb 1.4s infinite;flex:none}
+.tr-st.done{background:color-mix(in srgb,#13a10e 14%,transparent);color:light-dark(#0e700e,#7fd67f);font-weight:500}.tr-st.done::before{background:#13a10e;animation:none}
+.tr-ft{display:flex;gap:6px;padding:10px 14px 12px;align-items:center;flex-wrap:wrap}.tr-ft .btn[disabled]{opacity:.45;cursor:default}
+.tr.min{width:auto;max-width:min(360px,calc(100vw - 16px))}.tr.min .tr-dots,.tr.min .tr-bd,.tr.min .tr-st,.tr.min .tr-ft{display:none}.tr.min .tr-hd{border:0}
+.tr-glow{box-shadow:0 0 0 2px var(--accent)!important;animation:trg 1.5s ease-in-out infinite}
+@keyframes trg{0%,100%{box-shadow:0 0 0 2px var(--accent)}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 30%,transparent)}}
+@keyframes trb{50%{opacity:.3}}
+.trl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.trl li{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.trl .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-weight:600;flex:none}
+.trl li.d .n{background:#13a10e;color:#fff}
+.trl li div{flex:1;display:grid;gap:2px}.trl small{color:var(--muted);font-size:12.5px}
+@media (max-width:820px){.tr{width:auto}}
+</style>
+<aside class="tr" id="tr" hidden aria-label="Training mode"><div class="tr-hd" id="tr-hd" title="Drag to move. Double-click to put it back."><span class="k">Training</span><b id="tr-ti"></b><button data-tr="list" title="All lessons">Lessons</button><button data-tr="min" id="tr-mn" aria-label="Minimise">–</button><button data-tr="close" title="Leave training" aria-label="Leave training">×</button></div><div class="tr-dots" id="tr-dots"></div><div class="tr-bd" id="tr-bd" aria-live="polite"></div><div class="tr-st" id="tr-st" hidden></div><div class="tr-ft" id="tr-ft"></div></aside>
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="file" accept=".json,.txt,.dbml,.ppml,.zip,.xml,text/plain,application/json,application/zip,text/xml" hidden>
 
@@ -349,6 +379,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 'use strict';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function trHook(n){if(trHook.s)trHook.s.add(n)}
 const uid=()=>Math.random().toString(36).slice(2,10);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const humanise=n=>{let s=String(n);if(s.includes('_'))s=s.replace(/^[a-z0-9]+_/i,'');if(/id$/i.test(s)&&s.length>3)s=s.slice(0,-2);return s.replace(/_+/g,' ').replace(/\b\w/g,c=>c.toUpperCase())||n};
@@ -625,7 +656,7 @@ function setStatus(k){const el=$('#st');el.className='st '+({cloud:'ok',saving:'
 const dirty=new Set();let saveT=0,writing=false;
 function touch(){const p=proj();p.updated=Date.now();p.sample=false;dirty.add(p.id);saveLocal();if(cloud){setStatus('saving');clearTimeout(saveT);saveT=setTimeout(flush,1500)}}
 async function flush(){if(!cloud){setStatus('local');return}if(writing){clearTimeout(saveT);saveT=setTimeout(flush,800);return}writing=true;let ok=true,big=null;
- for(const id of [...dirty]){dirty.delete(id);const p=store.projects[id];if(!p)continue;try{await cloud.save(p)}catch(e){ok=false;dirty.add(id);if(e&&e.big)big=p.name}}
+ for(const id of [...dirty]){dirty.delete(id);const p=store.projects[id];if(!p||p.training)continue;try{await cloud.save(p)}catch(e){ok=false;dirty.add(id);if(e&&e.big)big=p.name}}
  writing=false;setStatus(ok?'cloud':'err');if(big)toast(`“${big}” is too big to sync, so it’s only saved on this device`)}
 // merge what the account holds with what's in this browser: newer wins, untouched starter diagram gives way
 function mergeRemote(remote,fromCache){let reopen=false;store.deleted=store.deleted||{};
@@ -635,7 +666,7 @@ function mergeRemote(remote,fromCache){let reopen=false;store.deleted=store.dele
  for(const k of Object.keys(remote))if(remote[k].deleted)delete remote[k];
  if(!store.projects[store.cur]){const n=Object.values(store.projects).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];if(n)store.cur=n.id;else{const b=newProject('New diagram',blankDsl('new'));store.projects[b.id]=b;store.cur=b.id}reopen=true}
  for(const v of Object.values(remote)){const l=store.projects[v.id];if(!l||(v.updated||0)>(l.updated||0)){if(v.id===store.cur&&dirty.has(v.id))continue;store.projects[v.id]=JSON.parse(JSON.stringify(v));if(v.id===store.cur)reopen=true}}
- if(!fromCache)for(const p of Object.values(store.projects)){if(p.sample)continue;const r=remote[p.id];if(!r||(r.updated||0)<(p.updated||0))dirty.add(p.id)}
+ if(!fromCache)for(const p of Object.values(store.projects)){if(p.sample||p.training)continue;const r=remote[p.id];if(!r||(r.updated||0)<(p.updated||0))dirty.add(p.id)}
  const cur=proj();if(cur&&cur.sample&&Object.keys(remote).length){delete store.projects[cur.id];store.cur=Object.values(store.projects).sort((a,b)=>(b.updated||0)-(a.updated||0))[0].id;reopen=true}
  saveLocal();if(reopen)openProject(store.cur);setStatus('cloud');if(dirty.size)flush()}
 async function initCloud(){if(HOSTED){initGoogle();return}try{
@@ -674,7 +705,7 @@ function acctMenu(btn){const m=$('#m-acct');const u=G_.user;
 
 /* ---------- sample ---------- */
 const SAMPLE=`// Dataverse Diagram: write tables on the left, arrange them on the right.
-// Press ? for the full syntax.
+// Press ? for the full syntax. New here? Open the diagram drop-down ▸ Training mode.
 
 Project "Resource Planner" {
   prefix: rdp
@@ -935,7 +966,7 @@ function liteEdges(){if(!lastTh||!lastCtx)return;$('#le').innerHTML=edgesSVG(las
 /* ---------- overview map ---------- */
 let mapOn=(()=>{try{const v=localStorage.getItem('dvdiagram.map');return v==null?!matchMedia('(max-width:820px)').matches:v==='1'}catch(e){return true}})();
 let MM=null,mmDrag=null,mmRaf=0;
-function setMap(on){mapOn=!!on;try{localStorage.setItem('dvdiagram.map',mapOn?'1':'0')}catch(e){}$('#mmap').hidden=!mapOn;$('#stage').classList.toggle('map',mapOn);$('#mapb').setAttribute('aria-pressed',String(mapOn));drawMap()}
+function setMap(on){trHook('map');mapOn=!!on;try{localStorage.setItem('dvdiagram.map',mapOn?'1':'0')}catch(e){}$('#mmap').hidden=!mapOn;$('#stage').classList.toggle('map',mapOn);$('#mapb').setAttribute('aria-pressed',String(mapOn));drawMap()}
 function viewRect(){const W=svg.clientWidth,H=svg.clientHeight;return{x:-cam.x/cam.k,y:-cam.y/cam.k,w:W/cam.k,h:H/cam.k}}
 function drawMap(){if(!mapOn||!B)return;if(mmRaf)return;mmRaf=requestAnimationFrame(()=>{mmRaf=0;paintMap()})}
 function paintMap(){const cv2=$('#mmc');const box=cv2.parentElement;const W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;const dpr=window.devicePixelRatio||1;
@@ -977,7 +1008,7 @@ function applyCam(){$('#world').setAttribute('transform',`translate(${cam.x},${c
  clearTimeout(camT);camT=setTimeout(()=>{try{localStorage.setItem('dvdiagram.cam.'+store.cur+'.'+(proj().view||'all'),JSON.stringify(cam))}catch(e){}},300)}
 function zoomAt(p,f){const k=clamp(cam.k*f,.1,3);cam.x=p.x-(p.x-cam.x)*k/cam.k;cam.y=p.y-(p.y-cam.y)*k/cam.k;cam.k=k;applyCam()}
 function zoomTo(k){zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},k/cam.k)}
-function fit(){const b=bbox();if(!b)return;const r=svg.getBoundingClientRect();if(r.width<40)return;const pad=40;const k=clamp(Math.min((r.width-pad*2)/b.w,(r.height-pad*2)/b.h),.12,1.1);cam.k=k;cam.x=(r.width-b.w*k)/2-b.x*k;cam.y=(r.height-b.h*k)/2-b.y*k;applyCam()}
+function fit(){trHook('fit');const b=bbox();if(!b)return;const r=svg.getBoundingClientRect();if(r.width<40)return;const pad=40;const k=clamp(Math.min((r.width-pad*2)/b.w,(r.height-pad*2)/b.h),.12,1.1);cam.k=k;cam.x=(r.width-b.w*k)/2-b.x*k;cam.y=(r.height-b.h*k)/2-b.y*k;applyCam()}
 function centreOn(k){const g=G[k];if(!g)return;const r=svg.getBoundingClientRect();cam.x=r.width/2-(g.x+g.w/2)*cam.k;cam.y=r.height/2-(g.y+g.h/2)*cam.k;applyCam()}
 function loadCam(){try{const c=JSON.parse(localStorage.getItem('dvdiagram.cam.'+store.cur+'.'+(proj().view||'all'))||'null');if(c&&isFinite(c.k)){const b=bbox(),r=svg.getBoundingClientRect();
  if(b&&r.width>40){const x0=b.x*c.k+c.x,y0=b.y*c.k+c.y,x1=(b.x+b.w)*c.k+c.x,y1=(b.y+b.h)*c.k+c.y;if(x1<40||y1<40||x0>r.width-40||y0>r.height-40)return false}
@@ -1006,7 +1037,7 @@ svg.addEventListener('pointermove',e=>{if(ptrs.has(e.pointerId))ptrs.set(e.point
  else if(drag.k==='n'){const q=lay().n[drag.id];q.x=drag.orig.x+wx;q.y=drag.orig.y+wy;svg.querySelector(`[data-n="${CSS.escape(drag.id)}"]`)?.setAttribute('transform',`translate(${q.x},${q.y})`)}});
 function endPtr(e){ptrs.delete(e.pointerId);if(!drag)return;const d=drag;if(d.k==='pinch'){if(!ptrs.size)drag=null;return}drag=null;
  if(d.k==='seg'){if(d.moved){lay().e[d.id]=lay().e[d.id].map(snap);touch();render();renderInspector()}else select({k:'r',id:d.id});return}
- if(d.k==='t'||d.k==='g'){if(d.moved){for(const k of d.ids)lay().t[k]={x:snap(G[k].x),y:snap(G[k].y)};touch();render()}else if(d.k==='t')select({k:'t',id:d.ids[0],row:d.row?d.row.split('|')[1]:null});else select({k:'g',id:d.gi})}
+ if(d.k==='t'||d.k==='g'){if(d.moved){for(const k of d.ids)lay().t[k]={x:snap(G[k].x),y:snap(G[k].y)};touch();render();trHook('drag')}else if(d.k==='t')select({k:'t',id:d.ids[0],row:d.row?d.row.split('|')[1]:null});else select({k:'g',id:d.gi})}
  else if(d.k==='n'){const q=lay().n[d.id];if(d.moved){q.x=snap(q.x);q.y=snap(q.y);touch();render()}else select({k:'n',id:d.id})}
  else if(d.k==='pan'&&!d.moved&&e.type==='pointerup'){if(d.rid)select({k:'r',id:d.rid});else if(state.sel)select(null)}}
 svg.addEventListener('pointerup',endPtr);svg.addEventListener('pointercancel',endPtr);
@@ -1081,7 +1112,7 @@ function edVisible(){return ed.offsetParent!==null}
 function replaceRange(a,b,text){if(edVisible()){ed.focus({preventScroll:true});ed.setSelectionRange(a,b);let ok=false;try{ok=document.execCommand('insertText',false,text)}catch(e){}if(ok)return}
  ed.setRangeText(text,a,b,'end');onInput()}
 function gotoLineKeep(ln){if(!edVisible())return;const a=lineStart(ln);ed.scrollTop=Math.max(0,(ln-6)*20);syncScroll()}
-function gotoLine(ln){if(!ln)return;if(document.body.classList.contains('nocode'))setCode(true);if(matchMedia('(max-width:820px)').matches)setPane('code');setTab('code');const a=lineStart(ln);const L=ed.value.split('\n');ed.focus({preventScroll:true});ed.setSelectionRange(a,a+(L[ln-1]||'').length);ed.scrollTop=Math.max(0,(ln-6)*20);syncScroll();onCaret()}
+function gotoLine(ln){if(!ln)return;trHook('goto');if(document.body.classList.contains('nocode'))setCode(true);if(matchMedia('(max-width:820px)').matches)setPane('code');setTab('code');const a=lineStart(ln);const L=ed.value.split('\n');ed.focus({preventScroll:true});ed.setSelectionRange(a,a+(L[ln-1]||'').length);ed.scrollTop=Math.max(0,(ln-6)*20);syncScroll();onCaret()}
 const fmtVal=v=>/^[#\w.-]+$/.test(String(v))?String(v):`'${String(v).replace(/'/g,"\\'")}'`;
 function setLineSetting(ln,keys,val){const L=ed.value.split('\n');const line=L[ln-1];if(line==null)return;const body=stripComment(line);const tail=line.slice(body.length);
  const {last,brace}=findSet(body);const parts=last?splitTop(body.slice(last[0]+1,last[1])):[];
@@ -1097,7 +1128,7 @@ function insertBefore(ln,text){const a=lineStart(ln);replaceRange(a,a,text+'\n')
 /* ---------- reparse + panels ---------- */
 const nm=s=>String(s||'').trim().toLowerCase();
 const dslName=d=>{const m=String(d||'').match(/^\s*project\s+"([^"]+)"/im);return m?nm(m[1]):''};
-function findDiagram(name,exceptId){const k=nm(name);const ps=Object.values(store.projects).filter(q=>q.id!==exceptId);return ps.find(q=>nm(q.name)===k)||ps.find(q=>dslName(q.dsl)===k)||null}
+function findDiagram(name,exceptId){const k=nm(name);const ps=Object.values(store.projects).filter(q=>q.id!==exceptId&&!q.training);return ps.find(q=>nm(q.name)===k)||ps.find(q=>dslName(q.dsl)===k)||null}
 function resolveRefs(M){const X={tables:new Map(),choices:new Map(),sols:[]};const p=proj();p.refs=p.refs||{};let changed=false;
  for(const rf of M.references){const key=nm(rf.name);const src=findDiagram(rf.name,p.id);let dsl=null,stale=false,when=0;
   if(src){dsl=src.dsl;const sn=p.refs[key];if(!sn||sn.dsl!==dsl){p.refs[key]={dsl,updated:src.updated||Date.now(),name:src.name};changed=true}}
@@ -1233,9 +1264,9 @@ function modal(title,body,buttons,wide){const back=document.createElement('div')
  back.close=close;document.body.appendChild(back);setTimeout(()=>$('input:not([type=checkbox]),select,textarea',back)?.focus(),30);return back}
 let toastT=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
 function closeMenus(){$$('.menu').forEach(m=>m.hidden=true)}
-function openMenu(id,btn){const m=$('#'+id);const was=!m.hidden;closeMenus();if(was)return;if(id==='m-proj')renderProjMenu();if(id==='m-disp'||id==='m-arr')syncDisp();m.hidden=false;const r=btn.getBoundingClientRect();const w=m.offsetWidth,hh=m.offsetHeight;m.style.top=(r.bottom+6+hh>innerHeight-8?Math.max(8,r.top-6-hh):r.bottom+6)+'px';m.style.left=clamp(r.left,8,innerWidth-w-8)+'px'}
-function renderProjMenu(){const all=Object.values(store.projects).sort((a,b)=>(b.updated||0)-(a.updated||0));const ps=all.slice(0,8);
- $('#m-proj').innerHTML=`<button data-act="files">All diagrams…<kbd>Ctrl+O</kbd></button><div class="sep"></div><div class="hd">Recent${all.length>8?` · ${all.length} in all`:''}</div>${ps.map(p=>`<button data-act="popen" data-v="${esc(p.id)}" class="${p.id===store.cur?'cur':''}">${esc(p.name)}</button>`).join('')}<div class="sep"></div><button data-act="pnew">New blank diagram</button><button data-act="psample">New from sample</button><button data-act="importsol">New from solution export…</button><button data-act="pdup">Duplicate this diagram</button><button data-act="psettings">Project settings and prefix…</button><button data-act="prefs">Referenced diagrams…</button><button data-act="pren">Rename…</button><button data-act="pdel" style="color:var(--err)">Delete this diagram…</button>`}
+function openMenu(id,btn){const m=$('#'+id);const was=!m.hidden;closeMenus();if(was)return;trHook('menu:'+id);if(id==='m-proj')renderProjMenu();if(id==='m-disp'||id==='m-arr')syncDisp();m.hidden=false;const r=btn.getBoundingClientRect();const w=m.offsetWidth,hh=m.offsetHeight;m.style.top=(r.bottom+6+hh>innerHeight-8?Math.max(8,r.top-6-hh):r.bottom+6)+'px';m.style.left=clamp(r.left,8,innerWidth-w-8)+'px'}
+function renderProjMenu(){const all=Object.values(store.projects).filter(p=>!p.training).sort((a,b)=>(b.updated||0)-(a.updated||0));const ps=all.slice(0,8);
+ $('#m-proj').innerHTML=`<button data-act="files">All diagrams…<kbd>Ctrl+O</kbd></button>${proj()&&proj().training?`<button data-act="training" class="cur">Training lessons…<small>practice</small></button><button data-act="trleave">Leave training</button>`:`<button data-act="training">Training mode…<small>learn the tool</small></button>`}<div class="sep"></div><div class="hd">Recent${all.length>8?` · ${all.length} in all`:''}</div>${ps.map(p=>`<button data-act="popen" data-v="${esc(p.id)}" class="${p.id===store.cur?'cur':''}">${esc(p.name)}</button>`).join('')}<div class="sep"></div><button data-act="pnew">New blank diagram</button><button data-act="psample">New from sample</button><button data-act="importsol">New from solution export…</button><button data-act="pdup">Duplicate this diagram</button><button data-act="psettings">Project settings and prefix…</button><button data-act="prefs">Referenced diagrams…</button><button data-act="pren">Rename…</button><button data-act="pdel" style="color:var(--err)">Delete this diagram…</button>`}
 function syncDisp(){const s=S();$$('#m-arr [data-act=arrange]').forEach(b=>b.classList.toggle('cur',b.dataset.v===s.arrange));$$('#m-disp [data-set],#m-arr [data-set]').forEach(i=>{if(i.type==='radio')i.checked=s[i.dataset.set]===i.value;else i.checked=!!s[i.dataset.set]})}
 $('#m-arr').addEventListener('change',e=>{const i=e.target.closest('[data-set]');if(!i)return;S()[i.dataset.set]=i.value;doArrange(S().arrange||'lr',true)});
 function doArrange(mode,keepMenu){const s=S();s.arrange=mode;const vis=visible();arrange(mode,vis);for(const r of B.rels)if(vis.has(r.many)&&vis.has(r.one))delete lay().e[r.id];for(const n of visNotes())delete lay().n[n.id];touch();render();fit();if(keepMenu)syncDisp();else toast({lr:'Arranged left to right',pipeline:'Arranged as a pipeline',snowflake:'Arranged as a snowflake',compact:'Arranged compactly'}[mode])}
@@ -1277,7 +1308,7 @@ function toMermaid(){const id=s=>s.replace(/[^\w]/g,'_');let o='```mermaid\nerDi
  return o+'```\n'}
 
 
-function refsModal(){const p=proj();const others=Object.values(store.projects).filter(q=>q.id!==p.id).sort((a,b)=>a.name.localeCompare(b.name));
+function refsModal(){const p=proj();const others=Object.values(store.projects).filter(q=>q.id!==p.id&&!q.training).sort((a,b)=>a.name.localeCompare(b.name));
  const cur=new Set((B.references||[]).map(r=>nm(r.name)));const missing=(B.references||[]).filter(r=>!findDiagram(r.name,p.id));
  const pre=q=>{const m=String(q.dsl||'').match(/^\s*prefix\s*:\s*([a-z0-9]+)/im);return m?m[1]:''};
  const cnt=q=>(String(q.dsl||'').match(/^\s*table\s+/gim)||[]).length;
@@ -1547,7 +1578,7 @@ function when(ts){if(!ts)return'';const d=new Date(ts),n=new Date();const sameDa
 function savedWhere(p){if(!cloud)return'This device';if(dirty.has(p.id))return'Saving…';return cloud.kind==='google'?'Google account':'Your account'}
 function filesModal(){fmQ='';fmSel=new Set();const md=modal('Your diagrams',`<div class="fmbar"><input id="fmq" type="search" placeholder="Search names, tables and columns" autocomplete="off"><select id="fms" aria-label="Sort"><option value="recent">Last edited</option><option value="name">Name</option><option value="tables">Most tables</option></select></div><div class="fmacts"><button class="btn sm pri" data-fm="new">New blank</button><button class="btn sm" data-fm="sample">New from sample</button><button class="btn sm" data-fm="sol">From solution export…</button><button class="btn sm" data-fm="file">Open a file…</button></div><div id="fml" class="fml" role="list"></div><div class="fmsel" id="fmsel" hidden><span id="fmn"></span><button class="btn sm" data-fm="clear">Clear</button><button class="btn sm danger" data-fm="delsel">Delete selected</button></div>`,[{label:'Close'}],true);
  md.classList.add('fm');const L=$('#fml',md);
- const draw=()=>{const q=fmQ.toLowerCase();let ps=Object.values(store.projects).filter(p=>!q||String(p.name).toLowerCase().includes(q)||String(p.dsl||'').toLowerCase().includes(q));
+ const draw=()=>{const q=fmQ.toLowerCase();let ps=Object.values(store.projects).filter(p=>!p.training).filter(p=>!q||String(p.name).toLowerCase().includes(q)||String(p.dsl||'').toLowerCase().includes(q));
   ps.sort(fmSort==='name'?(a,b)=>a.name.localeCompare(b.name):fmSort==='tables'?(a,b)=>diagStats(b).tables-diagStats(a).tables:(a,b)=>(b.updated||0)-(a.updated||0));
   L.innerHTML=ps.length?ps.map(p=>{const s=diagStats(p);const cur=p.id===store.cur;const inName=!q||String(p.name).toLowerCase().includes(q);
    return `<div class="fmr${cur?' cur':''}" role="listitem" data-id="${esc(p.id)}"><input type="checkbox" class="fmc" aria-label="Select ${esc(p.name)}"${fmSel.has(p.id)?' checked':''}><button class="fmo" data-fm="open" title="Open"><b>${esc(p.name)}</b>${cur?'<span class="chip">Open now</span>':''}<small>${s.tables} table${s.tables===1?'':'s'}${s.pre?` · ${esc(s.pre)}_`:''}${(p.views||[]).length?` · ${(p.views||[]).length} view${(p.views||[]).length===1?'':'s'}`:''} · ${esc(when(p.updated))} · ${esc(savedWhere(p))}${!inName?' · matches inside':''}</small></button>
@@ -1561,7 +1592,7 @@ function filesModal(){fmQ='';fmSel=new Set();const md=modal('Your diagrams',`<di
   else if(k==='ren'){const row=b.closest('.fmr');const o=$('.fmo b',row);const inp=document.createElement('input');inp.value=p.name;inp.className='fmi';o.replaceWith(inp);inp.focus();inp.select();
    const done=ok=>{const v=inp.value.trim();if(ok&&v&&v!==p.name){p.name=v;p.updated=Date.now();dirty.add(p.id);saveLocal();if(cloud)flush();if(p.id===store.cur)$('#pname').textContent=v}draw()};
    inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();ev.stopPropagation();done(true)}if(ev.key==='Escape'){ev.stopPropagation();done(false)}});inp.addEventListener('blur',()=>done(true))}
-  else if(k==='dup'){const c=JSON.parse(JSON.stringify(p));c.id='p'+uid();c.name=p.name+' copy';c.updated=Date.now();c.sample=false;store.projects[c.id]=c;dirty.add(c.id);saveLocal();if(cloud)flush();draw();toast(`Made “${c.name}”`)}
+  else if(k==='dup'){const c=JSON.parse(JSON.stringify(p));c.id='p'+uid();delete c.training;c.name=p.name+' copy';c.updated=Date.now();c.sample=false;store.projects[c.id]=c;dirty.add(c.id);saveLocal();if(cloud)flush();draw();toast(`Made “${c.name}”`)}
   else if(k==='dl')deliver(String(p.name).replace(/[^\p{L}\p{N} ._-]/gu,'').trim()+'.json',JSON.stringify({format:'dataverse-diagram',version:1,name:p.name,dsl:p.dsl,layout:p.layout,views:p.views,s:p.s,refs:p.refs},null,2));
   else if(k==='del')confirmDelete([id],draw);
   else if(k==='delsel')confirmDelete([...fmSel],()=>{fmSel.clear();draw()});
@@ -1582,7 +1613,7 @@ function deleteModal(){confirmDelete([store.cur])}
 
 /* ---------- actions ---------- */
 function setTab(v){$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#p-code').classList.toggle('on',v==='code');$('#p-checks').classList.toggle('on',v==='checks');$('#p-exp').classList.toggle('on',v==='exp')}
-function setPane(v){document.body.classList.toggle('code',v==='code');$$('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='diagram')requestAnimationFrame(()=>{render();if(!B||!Object.keys(G).length)return})}
+function setPane(v){trHook('pane');document.body.classList.toggle('code',v==='code');$$('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='diagram')requestAnimationFrame(()=>{render();if(!B||!Object.keys(G).length)return})}
 const ACT={
  'new-table':()=>{closeMenus();addTableModal()},snip:el=>{closeMenus();gotoLine(appendBlock(SNIP[el.dataset.v]()))},
  resetline:()=>{delete lay().e[state.sel.id];touch();render();renderInspector()},
@@ -1615,7 +1646,7 @@ const ACT={
  codepanel:()=>setCode(document.body.classList.contains('nocode')),
  importsol:()=>{closeMenus();$('#file').click()},
  psample:()=>{closeMenus();const p=sampleProject();p.sample=false;store.projects[p.id]=p;openProject(p.id);touch()},
- pdup:()=>{closeMenus();const c=JSON.parse(JSON.stringify(proj()));c.id='p'+uid();c.name=c.name+' copy';store.projects[c.id]=c;openProject(c.id);touch()},
+ pdup:()=>{closeMenus();const c=JSON.parse(JSON.stringify(proj()));c.id='p'+uid();delete c.training;c.name=c.name+' copy';store.projects[c.id]=c;openProject(c.id);touch()},
  pren:()=>{closeMenus();renameModal()},psettings:()=>{closeMenus();projectSettingsModal()},pdel:()=>{closeMenus();deleteModal()},prefs:()=>{closeMenus();refsModal()},
  ckhidden:()=>{showHidden=!showHidden;renderChecks()},
  exclude:el=>{const t=B.tables.get(el.dataset.v);if(t&&t.ln){setLineSetting(t.ln,['nocheck','checks'],true);toast(`${t.display} won’t be checked`)}},
@@ -1625,7 +1656,7 @@ const ACT={
   else{const a=lineStart(rf.ln);const b=stripComment(line);replaceRange(a,a+line.length,b.replace(/\s*$/,'')+` {\n  ${k}\n}`+line.slice(b.length));reparse()}
   const v=curView();if(v&&!v.tables.includes(k)){v.tables.push(k);touch()}select({k:'t',id:k});requestAnimationFrame(()=>centreOn(k))}};
 document.addEventListener('click',e=>{const mb=e.target.closest('[data-menu]');if(mb){openMenu(mb.dataset.menu,mb);return}
- const a=e.target.closest('[data-act]');if(a&&a.tagName!=='SELECT'&&a.type!=='checkbox'&&ACT[a.dataset.act]){ACT[a.dataset.act](a,e);return}
+ const a=e.target.closest('[data-act]');if(a&&a.tagName!=='SELECT'&&a.type!=='checkbox'&&ACT[a.dataset.act]){ACT[a.dataset.act](a,e);trHook('act:'+a.dataset.act);return}
  if(!e.target.closest('.menu'))closeMenus()});
 document.addEventListener('change',e=>{const a=e.target.closest('#insp [data-act]');if(!a)return;const s=state.sel;
  if(a.dataset.act==='beh'){const r=B.rels.find(x=>x.id===s.id);const sib=B.rels.filter(x=>x.kind==='N:1'&&x.many===r.many&&x.mcol===r.mcol);
@@ -1640,7 +1671,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus();hideTi
 window.addEventListener('resize',()=>{closeMenus()});
 
 
-function setCode(show,quiet){const before=svg.getBoundingClientRect().left;document.body.classList.toggle('nocode',!show);$('#codeb').setAttribute('aria-pressed',String(show));try{localStorage.setItem('dvdiagram.code',show?'1':'0')}catch(e){}
+function setCode(show,quiet){if(!quiet)trHook('code');const before=svg.getBoundingClientRect().left;document.body.classList.toggle('nocode',!show);$('#codeb').setAttribute('aria-pressed',String(show));try{localStorage.setItem('dvdiagram.code',show?'1':'0')}catch(e){}
  const after=svg.getBoundingClientRect().left;if(!quiet&&before!==after){cam.x+=before-after;applyCam()}render()}
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='o'){e.preventDefault();closeMenus();if(!document.querySelector('.mb'))filesModal();return}
  if((e.ctrlKey||e.metaKey)&&e.key==='\\'){e.preventDefault();setCode(document.body.classList.contains('nocode'))}});
@@ -1649,6 +1680,7 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&
  sp.addEventListener('pointerdown',e=>{sx=e.clientX;sw=$('#left').offsetWidth;sp.setPointerCapture(e.pointerId);const mv=ev=>{const w=clamp(sw+ev.clientX-sx,260,innerWidth-320);document.documentElement.style.setProperty('--lw',w+'px')};const up=()=>{sp.removeEventListener('pointermove',mv);sp.removeEventListener('pointerup',up);try{localStorage.setItem('dvdiagram.lw',$('#left').offsetWidth)}catch(e){}};sp.addEventListener('pointermove',mv);sp.addEventListener('pointerup',up)})}
 
 function showHelp(){modal('Diagram code',`<div class="help">
+<p><b>New to Dataverse Diagram?</b> <button class="btn sm" data-act="training">Start training mode</button> Short hands-on lessons in a practice diagram. It’s also in the diagram drop-down.</p>
 <p>Everything on the canvas comes from the code. Positions, views and display options are saved alongside it. Each view has its own layout, so moving a table in one view leaves the others alone. DBML from dbdiagram.io mostly works too: bring it in through Import ▸ Diagram code or DBML, or Paste code or DBML.</p>
 <h4>Project and publisher prefix</h4><pre>Project "Resource Planner" {
   prefix: rdp            // checks table and column names
@@ -1700,13 +1732,222 @@ Note longer [color: blue] {
 <h4>Canvas</h4><p>The button at the top left (or Ctrl + \) hides the code to give the diagram the full width.</p><p><b>Swipe to: Move</b> (bottom right): two-finger swipe or scroll moves around, and pinch or Ctrl + scroll zooms. <b>Swipe to: Zoom</b>: swipe or the mouse wheel zooms, and Shift + scroll or a sideways swipe moves. Drag empty space to move in either mode. Keys: arrows move around, + and − zoom, 1 resets to 100%, 0 fits everything, M shows or hides the map. In the map (bottom left), click to jump, drag the blue box to move, or scroll to zoom. Click a table or line to inspect it, double-click a table to jump to its code. Lines are right-angled: drag any middle segment to move it, double-click a segment to add a bend, and use Reset line to straighten it again. Arrow keys nudge the selected table. Standard tables such as account and systemuser appear automatically when you look them up.</p>
 </div>`,[{label:'Done',pri:true}],true)}
 
+/* ---------- training mode ----------
+   Short guided lessons that run in a practice diagram kept on this device only (never synced, hidden from the
+   diagram lists). Each step either waits for the person to do something (check) or just explains (no check).
+   "Show me" does the step for them. Progress is remembered per device. */
+const TRK='dvdiagram.training';
+const TRN_BASE=`// Training: a practice diagram. It stays on this device and is never synced.
+Project "Training Library" {
+  prefix: trn
+}
+
+Table trn_library "Library" [ownership: org, color: purple] {
+  trn_name "Name" text(100) [primary, required]
+  trn_city "City" text(100)
+}
+
+Table trn_book "Book" [color: blue] {
+  trn_name "Title" text(200) [primary, required]
+  trn_libraryid "Library" lookup(trn_library) [behaviour: referential]
+  trn_published "Published" dateonly
+}
+
+Table trn_loan "Loan" [color: teal] {
+  trn_name "Reference" text(50) [primary]
+  trn_bookid "Book" lookup(trn_book) [required, behaviour: referential]
+  trn_borrowerid "Borrower" lookup(contact)
+  trn_due "Due" dateonly
+}
+`;
+const TRN_BUGS=TRN_BASE.replace('  trn_published "Published" dateonly\n','  trn_published "Published" dateonly\n  isbn "ISBN" text(20)\n').replace('  trn_due "Due" dateonly\n','  trn_due "Due" dateonly\n  trn_returned "Returned" yesnoo\n');
+const trMob=()=>matchMedia('(max-width:820px)').matches;
+const trT=k=>B&&B.tables.get(k);
+const trCol=(t,c)=>{const x=trT(t);return x&&x.cols.find(y=>y.key===c)};
+const trRel=(m,o)=>B&&B.rels.find(r=>r.kind==='N:1'&&r.many===m&&r.one===o);
+const trCustomCols=()=>B?[...B.tables.values()].filter(t=>t.defined).reduce((n,t)=>n+t.cols.filter(c=>!c.implicit&&!c.pk).length,0):0;
+const trAuthor=()=>B&&[...B.tables.values()].find(t=>t.defined&&/author/.test(t.key));
+const trSeen=k=>trHook.s&&trHook.s.has(k);
+const trCodeOn=()=>{if(trMob())setPane('code');else if(document.body.classList.contains('nocode'))setCode(true);setTab('code')};
+const trDiagOn=()=>{if(trMob())setPane('diagram')};
+function trReplace(find,rep){const v=ed.value;const i=v.indexOf(find);if(i<0)return;trCodeOn();replaceRange(i,i+find.length,rep);reparse()}
+function trInsertInto(t,line){const x=trT(t);if(!x||!x.end)return;trCodeOn();insertBefore(x.end,line);gotoLineKeep(x.end)}
+
+const LESSONS=[
+{id:'nav',title:'Find your way around',mins:2,blurb:'Move, zoom, fit, the overview map and the code panel.',steps:[
+ {title:'Welcome',text:()=>`<p>This is a practice diagram, so experiment freely. It’s kept on this device only and never touches your own diagrams.</p><p>The idea behind the tool: <b>the code on the left draws the diagram on the right.</b> Every table, column and line comes from the code, and changes you make on the canvas are written back into it.</p>`},
+ {title:'Move around',text:()=>trMob()?`<p>Drag an empty part of the diagram with one finger to move around.</p>`:`<p>Drag an empty part of the canvas to move around. On a trackpad, a two-finger swipe does the same. The arrow keys work too.</p>`,
+  init:c=>{c.x=cam.x;c.y=cam.y},check:c=>Math.hypot(cam.x-c.x,cam.y-c.y)>60,demo:()=>{trDiagOn();cam.x+=140;cam.y+=40;applyCam()}},
+ {title:'Zoom',text:()=>trMob()?`<p>Pinch to zoom, or use the <b>+</b> and <b>−</b> buttons at the bottom right.</p>`:`<p>Use <b>+</b> and <b>−</b> at the bottom right, pinch on a trackpad, or hold <b>Ctrl</b> and scroll. The <b>+</b> and <b>−</b> keys work too.</p>`,
+  glow:'.zoom [data-act=zin]',init:c=>{c.k=cam.k},check:c=>Math.abs(cam.k-c.k)>.04,demo:()=>{trDiagOn();zoomTo(cam.k*1.25)}},
+ {title:'Fit to screen',text:()=>`<p>Lost? Press <b>0</b> or the fit button at the bottom right to bring every table back into view. <b>1</b> resets to 100%.</p>`,
+  glow:'.zoom [data-act=fit]',check:()=>trSeen('fit'),demo:()=>{trDiagOn();fit()}},
+ {title:'Overview map',text:()=>`<p>Press <b>M</b> or the <b>Map</b> button to show or hide the overview map. Click inside the map to jump somewhere, or drag its blue box.</p>`,
+  glow:'#mapb',check:()=>trSeen('map'),demo:()=>{trDiagOn();setMap(!mapOn)}},
+ {title:'Code and diagram',text:()=>trMob()?`<p>On a small screen the code and the diagram take turns. Use the <b>Code</b> and <b>Diagram</b> switch at the top right to flip between them.</p>`:`<p>The panel button at the very top left hides the code so the diagram gets the full width (shortcut <b>Ctrl + \\</b>). Hide it, then show it again.</p>`,
+  glow:()=>trMob()?'#seg':'#codeb',check:()=>trMob()?trSeen('pane'):trSeen('code')&&!document.body.classList.contains('nocode'),
+  demo:()=>{if(trMob()){setPane('code');setTimeout(()=>setPane('diagram'),900)}else{setCode(false);setTimeout(()=>setCode(true),900)}}}
+]},
+{id:'tables',title:'Tables and the inspector',mins:3,blurb:'Select, move and colour tables, add columns without code, and find things.',steps:[
+ {title:'Select a table',text:()=>`<p>Click the <b>Book</b> table. The inspector opens with its columns, header colour and actions, and its relationships light up.</p>`,
+  check:()=>state.sel&&state.sel.k==='t',demo:()=>{trDiagOn();select({k:'t',id:'trn_book'});centreOn('trn_book')}},
+ {title:'Colour the header',text:()=>`<p>With a table selected, pick a <b>Header colour</b> in the inspector. Watch the code: the colour is written onto that table’s line.</p>`,
+  glow:'#insp .sw',check:()=>trSeen('act:tcolor'),demo:()=>{trDiagOn();const t=trT('trn_book');if(!t)return;select({k:'t',id:'trn_book'});setLineSetting(t.ln,['color','headercolor'],'green');trHook('act:tcolor')}},
+ {title:'Add a column without code',text:()=>`<p>Select a table and press <b>+ Column</b> in the inspector. Fill in the form and add it. The form writes the code for you, including your publisher prefix.</p>`,
+  glow:'#insp [data-act=addcol]',init:c=>{c.n=trCustomCols()},check:c=>trCustomCols()>c.n,demo:()=>{trInsertInto('trn_loan','  trn_returned "Returned" yesno')}},
+ {title:'Jump to the code',text:()=>`<p>Double-click a table, or press <b>Go to code</b> in the inspector, to jump straight to its code.</p>`,
+  glow:'#insp [data-act=goto]',check:()=>trSeen('goto'),demo:()=>{const t=trT('trn_book');if(t)gotoLine(t.ln)}},
+ {title:'Move a table',init:()=>{if(state.sel)select(null)},text:()=>`<p>Drag any table by its header to move it. Lines follow, and positions are saved with the diagram.</p>${S().snap?'<p>Tables snap to the dotted grid. Turn that off in <b>Display ▾</b> if you prefer.</p>':''}`,
+  check:()=>trSeen('drag'),demo:()=>{trDiagOn();const L=lay().t;const g=G.trn_loan;if(g){L.trn_loan={x:snap(g.x+100),y:snap(g.y+40)};touch();render()}trHook('drag')}},
+ {title:'Find anything',text:()=>`<p>Open the <b>Explorer</b> tab above the code and type <code>due</code> in its search box. Click a result to jump to that table on the diagram.</p>`,
+  glow:()=>$('#p-exp').classList.contains('on')?'#xq':'.tabs [data-v=exp]',check:()=>$('#p-exp').classList.contains('on')&&$('#xq').value.trim().length>1,
+  demo:()=>{trCodeOn();setTab('exp');$('#xq').value='due';renderExplorer()}}
+]},
+{id:'code',title:'Write tables in code',mins:4,blurb:'The syntax, + Table, lookups and choices.',steps:[
+ {title:'How the code reads',text:()=>`<p>A table is its logical name, a display name in quotes, optional settings in square brackets, then its columns:</p><pre>Table trn_book "Book" [color: blue] {
+  trn_name "Title" text(200) [primary, required]
+}</pre><p>Each column is <code>logical_name "Display name" type [settings]</code>. The primary key is added for you. Press <b>?</b> at the top any time for the full syntax.</p>`},
+ {title:'Add a column',code:true,text:()=>`<p>In the code, find the <b>Book</b> table. Add a new line just above its closing <code>}</code> and type:</p><pre>  trn_pages "Pages" int</pre><p>The diagram updates as you type.</p>`,
+  check:()=>!!trCol('trn_book','trn_pages'),demo:()=>trInsertInto('trn_book','  trn_pages "Pages" int')},
+ {title:'Add a table with the form',text:()=>`<p>Press <b>+ Table</b> at the top and add a table called <b>Author</b>. The form fills in the logical name with your prefix and a primary name column.</p>`,
+  glow:'.top .btn.pri[data-act=new-table]',check:()=>!!trAuthor(),demo:()=>{trCodeOn();appendBlock('Table trn_author "Author" [color: orange] {\n  trn_name "Name" text(100) [primary, required]\n}')}},
+ {title:'Link tables with a lookup',code:true,text:()=>{const a=trAuthor();const k=a?a.key:'trn_author';return `<p>A lookup column draws a relationship by itself. Add this to the <b>Book</b> table:</p><pre>  trn_authorid "Author" lookup(${esc(k)})</pre><p>A line appears from Book (the many side, with the crow’s foot) to Author (the one side).</p>`},
+  check:()=>!!(B&&B.rels.some(r=>r.kind==='N:1'&&r.many==='trn_book'&&/author/.test(r.one))),
+  demo:()=>{if(!trAuthor()){appendBlock('Table trn_author "Author" [color: orange] {\n  trn_name "Name" text(100) [primary, required]\n}')}trInsertInto('trn_book',`  trn_authorid "Author" lookup(${trAuthor().key})`)}},
+ {title:'Add a choice',code:true,text:()=>`<p>Choices are option sets. Use <b>Insert ▾ ▸ Choice</b>, or add this at the end of the code:</p><pre>Choice trn_genre "Genre" {
+  Fiction
+  NonFiction "Non-fiction"
+  Reference
+}</pre><p>Values fill in from your choice value prefix, so you don’t have to type 100000000.</p>`,
+  glow:'.top [data-menu=m-ins]',check:()=>!!(B&&B.choices.size),demo:()=>{trCodeOn();appendBlock('Choice trn_genre "Genre" {\n  Fiction\n  NonFiction "Non-fiction"\n  Reference\n}')}},
+ {title:'Use the choice',code:true,text:()=>{const c=B&&[...B.choices.values()][0];const k=c?c.name:'trn_genre';return `<p>Now give Book a column that uses it:</p><pre>  trn_genre "Genre" choice(${esc(k)})</pre><p>Use <code>choices(…)</code> instead for a multi-select.</p>`},
+  check:()=>{const t=trT('trn_book');return !!(t&&t.cols.some(c=>(c.type==='choice'||c.type==='choices')&&c.arg&&B.choices.has(c.arg.toLowerCase())))},
+  demo:()=>{if(!B.choices.size)appendBlock('Choice trn_genre "Genre" {\n  Fiction\n  NonFiction "Non-fiction"\n  Reference\n}');const c=[...B.choices.values()][0];trInsertInto('trn_book',`  trn_genre "Genre" choice(${c.name})`)}}
+]},
+{id:'rels',title:'Relationships and cascades',mins:3,blurb:'Read the lines, set cascade behaviour, required lookups and many-to-many.',steps:[
+ {title:'Read the lines',text:()=>`<p>Each lookup is a line from the child table (many) to the parent (one). The line style shows its cascade behaviour. Press <b>Key</b> at the bottom right to see what each style means.</p>`,
+  glow:'.zoom [data-act=legend]',check:()=>trSeen('act:legend'),demo:()=>{trDiagOn();ACT.legend();trHook('act:legend')}},
+ {title:'Inspect a relationship',text:()=>`<p>Click the line between <b>Loan</b> and <b>Book</b>. The inspector shows the lookup column, the schema name Dataverse will use and its behaviour.</p>`,
+  check:()=>state.sel&&state.sel.k==='r',demo:()=>{trDiagOn();const r=trRel('trn_loan','trn_book');if(r)select({k:'r',id:r.id})}},
+ {title:'Change the behaviour',text:()=>`<p>Set the Loan → Book relationship to <b>Parental</b> in the inspector. Deleting a book would then delete its loans too. The setting is written into the code as <code>behaviour: parental</code>.</p>`,
+  glow:'#insp select',check:()=>{const r=trRel('trn_loan','trn_book');return !!(r&&r.beh==='parental')},
+  demo:()=>{const c=trCol('trn_loan','trn_bookid');if(c&&c.ln){setLineSetting(c.ln,['behaviour','behavior','cascade'],'parental');const r=trRel('trn_loan','trn_book');if(r)select({k:'r',id:r.id})}}},
+ {title:'Make a lookup required',text:()=>`<p>Every book should belong to a library. Select the Book → Library line and tick <b>Required</b>, or add <code>required</code> to the settings of <code>trn_libraryid</code> in the code.</p>`,
+  check:()=>{const c=trCol('trn_book','trn_libraryid');return !!(c&&c.required)},
+  demo:()=>{const c=trCol('trn_book','trn_libraryid');if(c&&c.ln){setLineSetting(c.ln,['required','req'],true);const r=trRel('trn_book','trn_library');if(r)select({k:'r',id:r.id})}}},
+ {title:'Many-to-many',code:true,text:()=>`<p>A book can be held by many libraries, and a library holds many books. Add this line at the end of the code, or use <b>Insert ▾ ▸ Many-to-many relationship</b>:</p><pre>Ref: trn_book &lt;&gt; trn_library</pre><p>Dataverse makes the intersect table for you, so it isn’t drawn as a table.</p>`,
+  check:()=>!!(B&&B.rels.some(r=>r.kind==='N:N')),demo:()=>{trCodeOn();appendBlock('Ref trn_book_library: trn_book <> trn_library')}},
+ {title:'Re-route a line',text:()=>`<p>Lines route themselves, but you can drag the middle of a line to move it, and double-click a line to add a bend. <b>Arrange ▾ ▸ Reset all line routes</b> puts them back.</p>`}
+]},
+{id:'checks',title:'Checks: catch problems early',mins:3,blurb:'Find and fix naming and syntax problems before you build.',dsl:TRN_BUGS,steps:[
+ {title:'Open Checks',code:true,text:()=>`<p>This diagram has two deliberate mistakes. The badge on the <b>Checks</b> tab counts errors and warnings. Open it.</p>`,
+  glow:'.tabs [data-v=checks]',check:()=>$('#p-checks').classList.contains('on'),demo:()=>{trCodeOn();setTab('checks')}},
+ {title:'Jump to the problem',text:()=>`<p>Red is an error, orange a warning, blue a tip. Click the error to jump to the line that causes it.</p>`,
+  glow:'#cklist .is.error',check:()=>trSeen('goto'),demo:()=>{const i=B.issues.find(x=>x.sev==='error');if(i)gotoLine(i.ln)}},
+ {title:'Fix the error',code:true,text:()=>`<p>The type on that line is misspelt. Change <code>yesnoo</code> to <code>yesno</code>.</p>`,
+  check:()=>!!(B&&!B.issues.some(i=>i.sev==='error')),demo:()=>trReplace('yesnoo','yesno')},
+ {title:'Fix the warning',code:true,text:()=>`<p>The <code>isbn</code> column in Book doesn’t start with your publisher prefix <code>trn_</code>. Rename it to <code>trn_isbn</code>.</p><p>The prefix comes from <code>prefix:</code> in the Project block, or <b>Project settings and prefix…</b> in the diagram drop-down.</p>`,
+  check:()=>!!(B&&!B.issues.some(i=>i.sev==='warning'||i.sev==='error')),demo:()=>trReplace('  isbn "ISBN"','  trn_isbn "ISBN"')},
+ {title:'Leaving tables out',text:()=>`<p>No problems left. For tables you don’t own, such as ones from another solution, press <b>Exclude table</b> on an issue or add <code>[nocheck]</code> to the table so Checks leaves it alone.</p>`}
+]},
+{id:'organise',title:'Groups, notes, views and layout',mins:3,blurb:'Keep big models readable.',steps:[
+ {title:'Group tables',code:true,text:()=>`<p>Groups draw a coloured area behind related tables. Use <b>Insert ▾ ▸ Group</b>, or add:</p><pre>Group "Lending" [color: teal] {
+  trn_book, trn_loan
+}</pre><p>Drag a group’s label to move all its tables together.</p>`,
+  glow:'.top [data-menu=m-ins]',check:()=>!!(B&&B.groups.length),demo:()=>{trCodeOn();appendBlock('Group "Lending" [color: teal] {\n  trn_book, trn_loan\n}')}},
+ {title:'Add a sticky note',code:true,text:()=>`<p>Use <b>Insert ▾ ▸ Sticky note</b> to leave a note on the canvas, or add:</p><pre>Note desk 'Loans come from the front desk app' [color: yellow]</pre>`,
+  glow:'.top [data-menu=m-ins]',check:()=>!!(B&&B.notes.length),demo:()=>{trCodeOn();appendBlock("Note desk 'Loans come from the front desk app' [color: yellow]")}},
+ {title:'Make a view',text:()=>`<p>A view shows only some tables, with its own layout. Press <b>+ View</b> above the canvas, give it a name and tick a few tables.</p>`,
+  glow:'.vt.add',check:()=>(proj().views||[]).length>0,demo:()=>{trDiagOn();const p=proj();p.views=p.views||[];const v={id:'v'+uid(),name:'Lending',tables:['trn_book','trn_loan','contact'],layout:emptyLayout()};p.views.push(v);setView(v.id)}},
+ {title:'Back to everything',text:()=>`<p>Views sit in the bar above the canvas. Click <b>All tables</b> to see the whole model again.</p>`,
+  glow:'#views [data-v=all]',check:()=>trSeen('act:view')&&!curView(),demo:()=>{trDiagOn();setView('all');trHook('act:view')}},
+ {title:'Auto-arrange',text:()=>`<p>Open <b>Arrange ▾</b> at the bottom right and pick a layout. Left to right puts parent tables first, Snowflake puts the busiest table in the middle.</p>`,
+  glow:'.zoom [data-menu=m-arr]',check:()=>trSeen('act:arrange'),demo:()=>{trDiagOn();doArrange('lr');trHook('act:arrange')}},
+ {title:'Change what tables show',text:()=>`<p>Open <b>Display ▾</b> and switch <b>Column names</b> to <b>Display names</b>. You can also hide column types or show only keys and lookups.</p>`,
+  glow:'.top [data-menu=m-disp]',check:()=>S().names==='display',demo:()=>{S().names='display';touch();render();syncDisp()}}
+]},
+{id:'share',title:'Save, import and export',mins:2,blurb:'Where your work is kept, and getting it in and out.',steps:[
+ {title:'Saving',text:()=>`<p>Diagrams save as you go. The status next to the diagram name says where: <b>On this device</b>, or <b>Saved to your Google account</b> once you sign in (top right). Signing in keeps your diagrams on every device you use.</p><p>This practice diagram is the exception: it stays on this device.</p>`},
+ {title:'The diagram drop-down',text:()=>`<p>Open the diagram drop-down: the name at the top left. It switches between diagrams, starts new ones, and opens <b>All diagrams</b> (<b>Ctrl + O</b>) to search, rename, duplicate or delete them.</p>`,
+  glow:'.pbtn',check:()=>trSeen('menu:m-proj'),demo:()=>openMenu('m-proj',$('.pbtn'))},
+ {title:'Project settings',text:()=>`<p>In the drop-down, open <b>Project settings and prefix…</b>. Changing the publisher prefix there renames every table and column that uses it.</p>`,
+  glow:'#m-proj [data-act=psettings]',check:()=>trSeen('act:psettings'),demo:()=>{closeMenus();projectSettingsModal();trHook('act:psettings')}},
+ {title:'Export',text:()=>`<p>Open <b>Export ▾</b>. PNG and SVG are pictures. The data dictionary and Mermaid ER suit a DevOps wiki. <b>Excel for XrmToolBox</b> lets Attributes Factory create the columns for you. <b>Project file</b> keeps everything, layout and views included.</p>`,
+  glow:'.top [data-menu=m-exp]',check:()=>trSeen('menu:m-exp'),demo:()=>openMenu('m-exp',$('.top [data-menu=m-exp]'))},
+ {title:'Import',text:()=>`<p>Open <b>Import ▾</b>. <b>Power Platform solution</b> reads an exported solution .zip and draws it as a new diagram, so you can document what’s already built. DBML from dbdiagram.io works too.</p>`,
+  glow:'.top [data-menu=m-imp]',check:()=>trSeen('menu:m-imp'),demo:()=>openMenu('m-imp',$('.top [data-menu=m-imp]'))},
+ {title:'You’re ready',final:true,text:()=>`<p>That’s everything you need to model a solution. Start a blank diagram, open the sample to see a bigger model, or go back to what you were working on.</p><p>Training mode stays in the diagram drop-down if you want a refresher.</p>`}
+]}];
+
+function trState(){let s=null;try{s=JSON.parse(localStorage.getItem(TRK)||'null')}catch(e){}s=s||{};s.done=s.done||{};return s}
+function trSave(){try{localStorage.setItem(TRK,JSON.stringify(TR.s))}catch(e){}}
+const TR={s:trState(),ctx:{},timer:0,pos:null,ok:false,sawFalse:false,advT:0,min:false};
+const trLesson=()=>LESSONS.find(l=>l.id===TR.s.lesson)||null;
+const trStep=()=>{const L=trLesson();return L?L.steps[TR.s.step]||null:null};
+function trProj(){let p=Object.values(store.projects).find(x=>x.training);if(!p){p=newProject('Training (practice)',TRN_BASE,{training:true});store.projects[p.id]=p}return p}
+function trLoadLesson(L){const p=trProj();Object.assign(p,{dsl:L.dsl||TRN_BASE,layout:emptyLayout(),views:[],view:'all',s:{...DEF},refs:{},updated:Date.now()});
+ try{for(const k of Object.keys(localStorage))if(k.startsWith('dvdiagram.cam.'+p.id+'.'))localStorage.removeItem(k)}catch(e){}
+ saveLocal();openProject(p.id);setTab('code');if(!trMob()&&document.body.classList.contains('nocode'))setCode(true);requestAnimationFrame(()=>{render();trFit()})}
+/* fit the practice tables into the space beside the coach so it doesn't cover them */
+function trFit(){fit();if(trMob())return;const b=bbox(),r=svg.getBoundingClientRect();if(!b||r.width<500)return;const off=372,W=r.width-off-24,H=r.height-90;
+ const k=clamp(Math.min(W/b.w,H/b.h),.12,1.05);cam.k=k;cam.x=off+(W-b.w*k)/2-b.x*k;cam.y=30+(H-b.h*k)/2-b.y*k;applyCam()}
+function trStart(id,resume){const L=LESSONS.find(l=>l.id===id);if(!L)return;closeMenus();$$('.mb').forEach(m=>m.remove());
+ if(!proj()||!proj().training)TR.s.prev=store.cur;TR.s.lesson=id;if(!resume)TR.s.step=0;trSave();
+ if(resume){const p=trProj();if(store.cur!==p.id)openProject(p.id)}else trLoadLesson(L);TR.min=false;trGo(TR.s.step);if(!TR.timer)TR.timer=setInterval(trTick,350)}
+function trGo(i){const L=trLesson();if(!L)return;TR.s.step=clamp(i,0,L.steps.length-1);trSave();const st=trStep();
+ TR.ctx={};trHook.s=new Set();clearTimeout(TR.advT);if(st.init)st.init(TR.ctx);TR.ok=!st.check;TR.sawFalse=false;trPaint();trTick()}
+function trNext(){const L=trLesson();if(!L)return;if(TR.s.step<L.steps.length-1){trGo(TR.s.step+1);return}trFinishLesson()}
+function trFinishLesson(){const L=trLesson();if(!L)return;TR.s.done[L.id]=true;trSave();const i=LESSONS.indexOf(L);const nx=LESSONS.slice(i+1).find(l=>!TR.s.done[l.id])||LESSONS[i+1];
+ $('#tr-bd').innerHTML=`<h5>Lesson ${i+1} complete</h5><p><b>${esc(L.title)}</b> done. ${nx?`Next up: <b>${esc(nx.title)}</b>.`:'That was the last lesson.'}</p>`;
+ $('#tr-st').hidden=true;$('#tr-dots').innerHTML=L.steps.map(()=>'<i class="d"></i>').join('');
+ $('#tr-ft').innerHTML=`<button class="btn sm" data-tr="list">All lessons</button><span class="sp"></span>${nx?`<button class="btn sm pri" data-tr="start" data-v="${nx.id}">Next lesson</button>`:`<button class="btn sm pri" data-tr="exit">Finish</button>`}`;clearTimeout(TR.advT)}
+function trExit(open){clearInterval(TR.timer);TR.timer=0;$('#tr').hidden=true;trGlow(null);trHook.s=null;const prev=TR.s.prev;TR.s.lesson=null;TR.s.step=0;trSave();
+ if(open==='new'){ACT.pnew();return}if(open==='sample'){ACT.psample();return}
+ if(proj()&&proj().training){const p=store.projects[prev]&&!store.projects[prev].training?prev:(Object.values(store.projects).filter(x=>!x.training).sort((a,b)=>(b.updated||0)-(a.updated||0))[0]||{}).id;
+  if(p)openProject(p);else ACT.pnew()}}
+function trPaint(){const L=trLesson(),st=trStep();if(!L||!st)return;const el=$('#tr');el.hidden=false;el.classList.toggle('min',TR.min);const li=LESSONS.indexOf(L);
+ $('#tr-ti').textContent=TR.min?`${L.title} · ${TR.s.step+1}/${L.steps.length}`:`Step ${TR.s.step+1} of ${L.steps.length}`;$('#tr-mn').textContent=TR.min?'▢':'–';$('#tr-mn').title=TR.min?'Expand':'Minimise';
+ $('#tr-dots').innerHTML=L.steps.map((s,i)=>`<i class="${i<TR.s.step?'d':i===TR.s.step?'c':''}"></i>`).join('');
+ $('#tr-bd').innerHTML=`<h5>Lesson ${li+1} of ${LESSONS.length} · ${esc(L.title)}</h5><h4>${esc(st.title)}</h4>${st.text()}${st.code&&trMob()&&!document.body.classList.contains('code')?'<p class="hint">Tap <b>Code</b> at the top to see the code.</p>':''}`;
+ const s=$('#tr-st');s.hidden=!st.check;s.className='tr-st'+(TR.ok?' done':'');s.textContent=TR.ok?'Done':'Over to you…';
+ const last=TR.s.step===L.steps.length-1;
+ $('#tr-ft').innerHTML=st.final?`<button class="btn sm" data-tr="back"${TR.s.step?'':' disabled'}>Back</button><span class="sp"></span><button class="btn sm" data-tr="sample">Open the sample</button><button class="btn sm" data-tr="new">New diagram</button><button class="btn sm pri" data-tr="finish">Back to my diagram</button>`
+  :`<button class="btn sm" data-tr="back"${TR.s.step?'':' disabled'}>Back</button><span class="sp"></span>${st.demo&&!TR.ok?'<button class="btn sm" data-tr="demo">Show me</button>':''}<button class="btn sm${!st.check||TR.ok?' pri':''}" data-tr="next">${!st.check||TR.ok?(last?'Finish lesson':'Next'):'Skip'}</button>`;
+ trPlace()}
+function trPlace(){const el=$('#tr');if(el.hidden)return;if(TR.pos){el.style.left=clamp(TR.pos.x,4,innerWidth-80)+'px';el.style.top=clamp(TR.pos.y,4,innerHeight-50)+'px';el.style.right='auto';return}
+ if(trMob()){el.style.left='8px';el.style.right='8px';el.style.top='60px';return}el.style.right='auto';
+ const st=$('#stage').getBoundingClientRect();el.style.left=Math.max(8,st.left+12)+'px';el.style.top=Math.max(60,st.top+12)+'px'}
+function trGlow(sel){$$('.tr-glow').forEach(e=>e.classList.remove('tr-glow'));if(!sel)return;const e=$(sel);if(e&&e.offsetParent!==null)e.classList.add('tr-glow')}
+function trTick(){const st=trStep();if(!st){trGlow(null);return}
+ if(!proj()||!proj().training){$('#tr').hidden=true;trGlow(null);return}
+ if($('#tr').hidden){$('#tr').hidden=false;trPaint()}trPlace();
+ trGlow(TR.ok||TR.min?null:typeof st.glow==='function'?st.glow():st.glow);
+ if(!st.check||TR.ok)return;let ok=false;try{ok=!!st.check(TR.ctx)}catch(e){}
+ if(!ok){TR.sawFalse=true;return}
+ TR.ok=true;trPaint();if(TR.sawFalse){const at=TR.s.step,lid=TR.s.lesson;TR.advT=setTimeout(()=>{if(TR.s.step===at&&TR.s.lesson===lid&&!document.querySelector('.mb'))trNext()},1100)}}
+function trList(){closeMenus();const md=modal('Training mode',`<p class="hint" style="margin:0">Short hands-on lessons. They run in a practice diagram that stays on this device, so your own diagrams aren’t touched. Each step waits for you to try it, and <b>Show me</b> does it for you.</p>
+<ol class="trl">${LESSONS.map((l,i)=>{const d=TR.s.done[l.id],cur=TR.s.lesson===l.id;return `<li class="${d?'d':''}"><span class="n">${d?'✓':i+1}</span><div><b>${esc(l.title)}</b><small>${esc(l.blurb)} About ${l.mins} min.</small></div><button class="btn sm${cur||(!d&&!LESSONS.slice(0,i).some(x=>!TR.s.done[x.id])&&!TR.s.lesson)?' pri':''}" data-tr="${cur?'resume':'start'}" data-v="${l.id}">${cur?'Continue':d?'Again':'Start'}</button></li>`}).join('')}</ol>`,
+ [{label:'Reset progress',left:true,fn:()=>{TR.s.done={};trSave();setTimeout(trList,0)}},...(TR.s.lesson?[{label:'Leave training',fn:()=>trExit()}]:[]),{label:'Close'}],true);md.classList.add('trm')}
+function trResume(){if(TR.s.lesson&&proj()&&proj().training&&trLesson()){trStart(TR.s.lesson,true)}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b||b.disabled)return;const k=b.dataset.tr;
+ if(k==='start'||k==='resume')trStart(b.dataset.v,k==='resume');else if(k==='next')trNext();else if(k==='back')trGo(TR.s.step-1);
+ else if(k==='demo'){const st=trStep();if(st&&st.demo){try{st.demo(TR.ctx)}catch(err){}setTimeout(trTick,60)}}
+ else if(k==='list')trList();
+ else if(k==='exit'||k==='finish'||k==='new'||k==='sample'){if(trStep()&&trStep().final){TR.s.done[TR.s.lesson]=true}trExit(k==='new'||k==='sample'?k:undefined)}
+ else if(k==='min'){TR.min=!TR.min;trPaint()}else if(k==='close')trExit()});
+{const h=$('#tr-hd');h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=$('#tr').getBoundingClientRect();const ox=e.clientX-r.left,oy=e.clientY-r.top;h.setPointerCapture(e.pointerId);
+ const mv=ev=>{TR.pos={x:ev.clientX-ox,y:ev.clientY-oy};$('#tr').style.right='auto';trPlace()};const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up)};h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up)});
+ h.addEventListener('dblclick',()=>{TR.pos=null;trPlace()})}
+window.addEventListener('resize',()=>{if(TR.pos)trPlace()});
+ACT.training=()=>{$$('.mb').forEach(m=>m.remove());trList()};ACT.trleave=()=>{closeMenus();trExit()};
+
 /* ---------- start ---------- */
 new MutationObserver(()=>render()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>render());
 loadLocal();
 if(!store.cur||!store.projects[store.cur]){const ids=Object.values(store.projects).sort((a,b)=>(b.updated||0)-(a.updated||0));if(ids.length)store.cur=ids[0].id;else{const p=sampleProject();store.projects[p.id]=p;store.cur=p.id}}
 if(matchMedia('(max-width:820px)').matches)setPane('diagram');
-openProject(store.cur);
+openProject(store.cur);trResume();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{mcache.clear();render();if(!loadCam())fit()});
 setStatus('local');initCloud();setMap(mapOn);try{if(localStorage.getItem('dvdiagram.code')==='0')setCode(false,true)}catch(e){}
 }
