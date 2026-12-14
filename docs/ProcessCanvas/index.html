@@ -248,6 +248,13 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
 .dlg[hidden]{display:none}
 .dlg>div{background:var(--panel);border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.3);width:min(440px,100%);padding:20px;display:grid;gap:12px;max-height:86vh;overflow:auto}
 .dlg.wide>div{width:min(640px,100%)}
+.dlg.fm>div{width:min(880px,100%)}.fmh{display:flex;align-items:center;justify-content:space-between}.fmbar{display:flex;gap:8px}.fmbar input{flex:1;height:38px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--panel);color:var(--ink);font-size:15px}.fmbar select{height:38px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--panel);color:var(--ink)}
+.fmacts{display:flex;flex-wrap:wrap;gap:6px}.fml{border:1px solid var(--line);border-radius:8px;max-height:52vh;overflow:auto}
+.fmr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line)}.fmr:last-child{border-bottom:0}.fmr:hover{background:var(--soft)}.fmr.cur{background:var(--accent-soft)}
+.fmc{width:18px;height:18px;accent-color:var(--accent);flex:none}.fmo{flex:1;min-width:0;border:0;background:none;text-align:left;cursor:pointer;padding:4px 0;display:grid;gap:2px;color:var(--ink)}.fmo b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fmo small{color:var(--muted);font-size:12.5px}
+.fmo .chip{justify-self:start;font-size:11px;background:var(--accent);color:#fff;border-radius:10px;padding:1px 8px}.fmi{height:32px;border:1px solid var(--accent);border-radius:6px;padding:0 8px;font-size:15px;flex:1;min-width:0;background:var(--panel);color:var(--ink)}
+.fmb{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.btn.danger{color:var(--err)}.fmsel{display:flex;align-items:center;gap:8px}.fmsel[hidden]{display:none}.fmsel span{margin-right:auto;color:var(--muted);font-size:13px}
+@media (max-width:640px){.fmr{flex-wrap:wrap}.fmb{width:100%;justify-content:flex-start;padding-left:28px}}
 .dlg h2{margin:0;font-size:17px}.dlg p{margin:0;color:var(--muted)}
 .dlg input[type=text]{height:36px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--panel);width:100%}
 .dlg .bt{display:flex;gap:8px;justify-content:flex-end}
@@ -316,6 +323,7 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
   <button data-act="import">draw.io / diagrams.net<small>.drawio</small></button>
   <button data-act="import">PDF or SVG export<small>Miro, Whiteboard, Lucid</small></button>
   <button data-act="import">Image, reads the text<small>.png .jpg</small></button>
+  <div class="hint" style="padding:4px 10px 6px;font-size:12px;color:var(--muted)">Pick or drop several files to add each as its own process.</div>
   <div class="sep"></div>
   <button data-act="import">BPNL file<small>.bpnl</small></button>
   <button data-act="pastebpnl">Paste BPNL or a flow step…</button>
@@ -385,7 +393,7 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
 <div class="sug" id="sug" hidden role="listbox"></div>
 <div class="toast" id="toast" hidden role="status"></div>
 <div class="dlg" id="dlg" hidden></div>
-<input type="file" id="file" accept=".zip,.json,.bpnl,.txt,.bpmn,.xml,.vsdx,.drawio,.svg,.pdf,.png,.jpg,.jpeg,.webp,application/zip,application/json,application/pdf,image/*,text/plain" hidden>
+<input type="file" id="file" multiple accept=".zip,.json,.bpnl,.txt,.bpmn,.xml,.vsdx,.drawio,.svg,.pdf,.png,.jpg,.jpeg,.webp,application/zip,application/json,application/pdf,image/*,text/plain" hidden>
 <input type="file" id="bfile" accept=".json,application/json" hidden>
 <script>
 'use strict';
@@ -1448,6 +1456,7 @@ function palette(){const d=$('#dlg');d.className='dlg pal';d.innerHTML=`<div rol
 
 /* ---------- keys that work anywhere ---------- */
 function globalKey(e){const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();if(!$('#dlg').hidden&&!$('#dlg').classList.contains('pal'))return false;
+ if(c&&!e.shiftKey&&!e.altKey&&k==='o'){e.preventDefault();boardsModal();return true}
  if(c&&!e.altKey&&k==='f'&&!(e.target&&e.target.isContentEditable)){e.preventDefault();const t=e.target,s=t&&t.id==='src'?t.value.slice(t.selectionStart,t.selectionEnd):'';findOpen(s&&!s.includes('\n')?s:null);return true}
  if(c&&!e.shiftKey&&!e.altKey&&(k==='p'||k==='k')){e.preventDefault();palette();return true}
  if(e.altKey&&!c&&e.code==='KeyN'){e.preventDefault();newProcess();return true}
@@ -1919,28 +1928,73 @@ async function googleSignIn(){const F=G_.F;if(!F)return;const prov=new F.GoogleA
 function openBoard(id){store.cur=id;B=store.boards[id];B.items=B.items||[];B.sols=B.sols||[];migrateBoard();curPid=null;sel.clear();undoS=[];redoS=[];$('#bname').textContent=B.name;render();
  if(B.cam){cam={...B.cam};applyCam()}else if(B.items.length)fit();else{const r=cvR();cam={x:r.width/2,y:r.height/2,k:1};applyCam()}saveLocal();
  codeLoad();Promise.all(B.sols.map(s=>SOLDEF[s.key]?null:IDB.get(s.key).then(v=>{if(v)SOLDEF[s.key]=v}))).then(()=>renderSide())}
-function boardMenu(){const bs=Object.values(store.boards).sort((a,b)=>(b.updated||0)-(a.updated||0));
- return`<div class="hd">Boards</div>${bs.map(b=>`<button data-act="bopen" data-v="${b.id}" class="${b.id===B.id?'cur':''}">${esc(b.name)}<small>${b.items.length}</small></button>`).join('')}<div class="sep"></div>
- <button data-act="bnew">New board</button><button data-act="bren">Rename…</button><button data-act="bdup">Duplicate</button><button data-act="bdel">Delete…</button>`}
+function boardMenu(){const all=Object.values(store.boards).sort((a,b)=>(b.updated||0)-(a.updated||0)),bs=all.slice(0,8);
+ return`<button data-act="bfiles">All boards…<kbd>Ctrl+O</kbd></button><div class="sep"></div><div class="hd">Recent${all.length>8?` · ${all.length} in all`:''}</div>${bs.map(b=>`<button data-act="bopen" data-v="${b.id}" class="${b.id===B.id?'cur':''}">${esc(b.name)}<small>${boardStats(b).procs}</small></button>`).join('')}<div class="sep"></div>
+ <button data-act="bnew">New blank board</button><button data-act="bsample">New from sample</button><button data-act="bsol">New from solution export…</button><button data-act="bdup">Duplicate this board</button><button data-act="bren">Rename…</button><button data-act="bdel" style="color:var(--err)">Delete this board…</button>`}
+function boardStats(b){const ps=b.procs||[];return{procs:ps.length,flows:(b.sols||[]).reduce((s,x)=>s+((x.flows||[]).length),0),notes:(b.items||[]).filter(i=>!i.g&&i.t!=='line').length}}
+function when(t){if(!t)return'never';const s=(Date.now()-t)/1000;if(s<60)return'just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' hr ago';if(s<172800)return'yesterday';return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric'})}
+const savedWhere=b=>!cloud?'On this device':dirty.has(b.id)?'Waiting to sync':'In your account';
+const boardText=b=>[b.name,...(b.procs||[]).map(p=>p.code||''),...(b.items||[]).filter(i=>!i.g).map(i=>i.text||''),...(b.sols||[]).flatMap(s=>[s.name,...(s.flows||[]).map(f=>f.name)])].join('\n').toLowerCase();
+function freshBoard(name){const b=newBoard(name||'Untitled board');store.boards[b.id]=b;openBoard(b.id);touch();return b}
+function removeBoards(ids){let cur=false;for(const id of ids){if(!store.boards[id])continue;if(id===store.cur)cur=true;delete store.boards[id];store.deleted[id]=Date.now();dirty.delete(id);if(cloud)cloud.remove(id).catch(()=>{})}
+ if(cur||!store.boards[store.cur]){let n=Object.values(store.boards).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];if(!n){n=newBoard('My first board');store.boards[n.id]=n}openBoard(n.id)}saveLocal(true);renderViews()}
+async function confirmDelete(ids){ids=ids.filter(id=>store.boards[id]);if(!ids.length)return false;const names=ids.map(id=>'“'+store.boards[id].name+'”');
+ const ok=await ask({title:ids.length>1?`Delete ${ids.length} boards?`:`Delete ${names[0]}?`,text:`${ids.length>1?names.join(', '):names[0]} will be removed from this device${cloud?' and your Google account':''}. This can’t be undone.`,ok:'Delete',danger:true,noInput:true});
+ if(ok==null)return false;removeBoards(ids);toast(ids.length>1?`Deleted ${ids.length} boards`:'Board deleted');return true}
+const FM={q:'',sort:'recent',sel:new Set()};
+function boardsModal(){closeMenus();const d=$('#dlg');d.className='dlg fm';
+ d.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Your boards"><div class="fmh"><h2>Your boards</h2><button class="btn sm" data-fm="close" aria-label="Close">✕</button></div>
+ <div class="fmbar"><input id="fmq" type="search" placeholder="Search names, processes, steps and notes" autocomplete="off" value="${esc(FM.q)}"><select id="fms" aria-label="Sort"><option value="recent">Last edited</option><option value="name">Name</option><option value="procs">Most processes</option></select></div>
+ <div class="fmacts"><button class="btn sm pri" data-fm="new">New blank</button><button class="btn sm" data-fm="sample">New from sample</button><button class="btn sm" data-fm="sol">From solution export…</button><button class="btn sm" data-fm="file">Open a file…</button></div>
+ <div id="fml" class="fml" role="list"></div><div class="fmsel" id="fmsel" hidden><span id="fmn"></span><button class="btn sm" data-fm="clear">Clear</button><button class="btn sm danger" data-fm="delsel">Delete selected</button></div>
+ <p class="hint" style="margin:0">${cloud?`Boards are saved to ${esc(G_.user&&G_.user.email||'your Google account')} and kept on this device.`:'Boards are saved on this device. Sign in with Google to keep them in your account and open them anywhere.'}</p></div>`;
+ d.hidden=false;const L=$('#fml');$('#fms').value=FM.sort;
+ const draw=()=>{const q=FM.q.trim().toLowerCase();for(const id of [...FM.sel])if(!store.boards[id])FM.sel.delete(id);
+  let bs=Object.values(store.boards).filter(b=>!q||boardText(b).includes(q));
+  bs.sort(FM.sort==='name'?(a,b)=>a.name.localeCompare(b.name):FM.sort==='procs'?(a,b)=>boardStats(b).procs-boardStats(a).procs:(a,b)=>(b.updated||0)-(a.updated||0));
+  L.innerHTML=bs.length?bs.map(b=>{const s=boardStats(b),cur=b.id===store.cur,inName=!q||b.name.toLowerCase().includes(q);
+   return`<div class="fmr${cur?' cur':''}" role="listitem" data-id="${b.id}"><input type="checkbox" class="fmc" aria-label="Select ${esc(b.name)}"${FM.sel.has(b.id)?' checked':''}><button class="fmo" data-fm="open" title="Open"><b>${esc(b.name)}</b>${cur?'<span class="chip">Open now</span>':''}<small>${s.procs} process${s.procs===1?'':'es'}${s.flows?` · ${s.flows} flow${s.flows===1?'':'s'}`:''}${s.notes?` · ${s.notes} note${s.notes===1?'':'s'}`:''} · ${esc(when(b.updated))} · ${savedWhere(b)}${!inName?' · matches inside':''}</small></button>
+   <span class="fmb"><button class="btn sm" data-fm="ren">Rename</button><button class="btn sm" data-fm="dup">Duplicate</button><button class="btn sm" data-fm="dl" title="Download board file">Download</button><button class="btn sm danger" data-fm="del">Delete</button></span></div>`}).join(''):`<p class="hint" style="padding:16px;margin:0">${q?'No boards match that search.':'No boards yet.'}</p>`;
+  $('#fmsel').hidden=!FM.sel.size;$('#fmn').textContent=`${FM.sel.size} selected`};
+ $('#fmq').addEventListener('input',e=>{FM.q=e.target.value;draw()});$('#fms').addEventListener('change',e=>{FM.sort=e.target.value;draw()});
+ d.onkeydown=e=>{if(e.key==='Escape'&&!e.target.classList.contains('fmi')){e.stopPropagation();closeDlg(null)}else if(e.target.id==='fmq')e.stopPropagation()};
+ d.onchange=e=>{const c=e.target.closest('.fmc');if(!c)return;const id=c.closest('.fmr').dataset.id;if(c.checked)FM.sel.add(id);else FM.sel.delete(id);draw()};
+ d.onclick=async e=>{const t=e.target.closest('[data-fm]');if(!t||!$('#fml'))return;const k=t.dataset.fm,id=t.closest('.fmr')&&t.closest('.fmr').dataset.id,b=id&&store.boards[id];
+  if(k==='close'){closeDlg(null);return}
+  if(k==='open'){closeDlg(null);if(id!==store.cur)openBoard(id);return}
+  if(k==='new'){closeDlg(null);freshBoard('Untitled board');return}
+  if(k==='sample'){closeDlg(null);newFromSample();return}
+  if(k==='sol'){closeDlg(null);newFromFile();return}
+  if(k==='file'){closeDlg(null);$('#file').click();return}
+  if(k==='ren'){const row=t.closest('.fmr'),o=$('.fmo',row),inp=document.createElement('input');inp.value=b.name;inp.className='fmi';o.replaceWith(inp);inp.focus();inp.select();let gone=false;
+   const done=ok=>{if(gone)return;gone=true;const v=inp.value.trim();if(ok&&v&&v!==b.name){b.name=v;b.updated=Date.now();dirty.add(b.id);saveLocal();if(cloud)flush();if(b.id===store.cur)$('#bname').textContent=v}draw()};
+   inp.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();done(true)}if(ev.key==='Escape')done(false)});inp.addEventListener('blur',()=>done(true));inp.addEventListener('click',ev=>ev.stopPropagation());return}
+  if(k==='dup'){const c=JSON.parse(JSON.stringify(b));c.id=uid();c.name=b.name+' (copy)';c.updated=Date.now();store.boards[c.id]=c;dirty.add(c.id);saveLocal();if(cloud)flush();draw();toast(`Made “${c.name}”`);return}
+  if(k==='dl'){const c=JSON.parse(JSON.stringify(b));delete c.cam;dl(safe(b.name)+'.json',JSON.stringify(c,null,1),'application/json');return}
+  if(k==='del'||k==='delsel'){const ids=k==='del'?[id]:[...FM.sel];const done=await confirmDelete(ids);if(done&&k==='delsel')FM.sel.clear();boardsModal();return}
+  if(k==='clear'){FM.sel.clear();draw()}};
+ draw();setTimeout(()=>{const q=$('#fmq');if(q){q.focus();q.select()}},40)}
+let pendingNew=false;
+function newFromSample(){freshBoard('Sample board');sample()}
+function newFromFile(){pendingNew=true;$('#file').click()}
 async function boardAct(a,v){if(a==='bopen'){openBoard(v);return}
- if(a==='bnew'){const n=await ask({title:'New board',value:'Untitled board',ok:'Create'});if(n==null)return;const b=newBoard(n||'Untitled board');store.boards[b.id]=b;openBoard(b.id);touch();return}
+ if(a==='bnew'){const n=await ask({title:'New board',value:'Untitled board',ok:'Create'});if(n==null)return;freshBoard(n||'Untitled board');return}
+ if(a==='bfiles'){boardsModal();return}if(a==='bsample'){newFromSample();return}if(a==='bsol'){newFromFile();return}
  if(a==='bren'){const n=await ask({title:'Rename board',value:B.name,ok:'Rename'});if(!n)return;B.name=n;$('#bname').textContent=n;touch();return}
  if(a==='bdup'){const b=JSON.parse(JSON.stringify(B));b.id=uid();b.name=B.name+' (copy)';store.boards[b.id]=b;openBoard(b.id);touch();return}
- if(a==='bdel'){const ok=await ask({title:`Delete “${B.name}”?`,text:'This removes the board from this device'+(cloud?' and your account':'')+'. It can’t be undone.',ok:'Delete',danger:true,noInput:true});if(ok==null)return;
-  const id=B.id;delete store.boards[id];store.deleted[id]=Date.now();dirty.delete(id);if(cloud)cloud.remove(id).catch(()=>{});
-  let n=Object.values(store.boards).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];if(!n){n=newBoard('My first board');store.boards[n.id]=n}openBoard(n.id);saveLocal(true)}}
+ if(a==='bdel'){await confirmDelete([B.id])}}
 
 /* ---------- menus, dialogs, toast ---------- */
 function openMenu(id,btn){const m=$('#'+id);const was=!m.hidden;closeMenus();if(was)return;if(id==='m-board')m.innerHTML=boardMenu();if(id==='m-exp')updExp();if(id==='m-disp')dispState();
  m.hidden=false;const r=btn.getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=clamp(r.left,8,innerWidth-m.offsetWidth-8)+'px'}
 function closeMenus(){$$('.menu').forEach(m=>m.hidden=true)}
-let toastT=0;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,4200)}
+let toastT=0;function toast(t,ms=4200){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,ms)}
 let dlgRes=null;
 function ask({title,text='',value='',ok='OK',danger=false,noInput=false}){const d=$('#dlg');d.className='dlg';
  d.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2>${text?`<p>${esc(text)}</p>`:''}${noInput?'':`<input type="text" id="dlg-in" value="${esc(value)}">`}<div class="bt"><button class="btn" data-dlg="no">Cancel</button><button class="btn pri" data-dlg="ok" ${danger?'style="background:var(--err);border-color:var(--err)"':''}>${esc(ok)}</button></div></div>`;
  d.hidden=false;const i=$('#dlg-in');if(i){i.focus();i.select();i.addEventListener('keydown',e=>{if(e.key==='Enter')closeDlg(i.value.trim());if(e.key==='Escape')closeDlg(null)})}else $('[data-dlg=ok]',d).focus();
  return new Promise(r=>dlgRes=r)}
-function closeDlg(v){$('#dlg').hidden=true;const r=dlgRes;dlgRes=null;if(r)r(v===undefined?null:v)}
+function closeDlg(v){const D=$('#dlg');D.hidden=true;D.onclick=D.onkeydown=D.onchange=null;const r=dlgRes;dlgRes=null;if(r)r(v===undefined?null:v)}
 function help(){const d=$('#dlg');d.className='dlg wide';d.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Help"><h2>Process Canvas</h2>
  <p>Map processes with stickies, shapes, swimlanes and connectors, and drop in a Dataverse solution to see every cloud flow laid out step by step.</p>
  <h3 style="margin:6px 0 0;font-size:14px">Mapping a solution</h3>
@@ -2052,10 +2106,20 @@ const ctxFor=sol=>({flowName:id=>{const f=sol.flows.find(x=>x.id===id);return f&
 function reselect(pr,ln,old){const it=B.items.find(i=>i.gp===pr.id&&i.ln===ln&&i.t!=='line'&&!i.pool);if(!it)return;if(old&&old.gk!==it.gk&&pr.gpos[old.gk]){pr.gpos[it.gk]=pr.gpos[old.gk];regen(pr.id)}const n=B.items.find(i=>i.gp===pr.id&&i.ln===ln&&i.t!=='line'&&!i.pool);if(n){sel=new Set([n.id]);drawOverlay();renderSide()}}
 function busy(on){$('#busy').hidden=!on;if(!on)$('#busy').textContent='Reading the file…'}
 function busyMsg(t){const b=$('#busy');b.hidden=false;b.textContent=t}
-async function importFile(file){if(!file)return;busy(true);try{const buf=await file.arrayBuffer(),u8=new Uint8Array(buf);
+async function importFiles(files){files=files.filter(Boolean);if(!files.length)return;if(files.length===1)return importFile(files[0]);
+ if(pendingNew){pendingNew=false;freshBoard(`Imported diagrams (${files.length})`)}
+ const before=new Set(procs().map(p=>p.id)),failed=[];let boards=0;
+ for(let i=0;i<files.length;i++){const f=files[i],n0=procs().length,b0=Object.keys(store.boards).length,bid=B.id;
+  busy(true);busyMsg(`File ${i+1} of ${files.length}: ${f.name}`);await importFile(f,{batch:true});
+  if(B.id!==bid&&Object.keys(store.boards).length>b0)boards++;else if(procs().length===n0)failed.push(f.name)}
+ const fresh=procs().filter(p=>!before.has(p.id));
+ if(fresh.length){if(fresh.length>1)arrangeProcs(fresh);setActive(fresh[0].id);render();renderViews();renderChecks();fit(fresh.map(p=>poolOf(p.id)).filter(Boolean),1);touch()}
+ toast(`Imported ${fresh.length} process${fresh.length===1?'':'es'} from ${files.length-failed.length-boards} file${files.length-failed.length-boards===1?'':'s'}${boards?` and opened ${boards} board file${boards>1?'s':''}`:''}${failed.length?`. Couldn’t read ${failed.join(', ')}`:''}`,failed.length?6000:3500)}
+async function importFile(file,opt={}){if(!file)return;busy(true);let made=null;try{const buf=await file.arrayBuffer(),u8=new Uint8Array(buf);
+  if(pendingNew){pendingNew=false;made=freshBoard(String(file.name).replace(/\.[^.]+$/,'').replace(/_\d+(_\d+)*$/,'').replace(/[_-]+/g,' ').trim()||'Imported board')}
   const dk=sniffDiagram(file.name,u8);if(dk){await importDiagram(file.name,buf,dk);return}
   if(!(u8[0]===0x50&&u8[1]===0x4b)){const t=new TextDecoder().decode(u8).replace(/^﻿/,'');if(/\.(bpnl|txt)$/i.test(file.name)||looksBpnl(t)){addProcess(t,{},{focus:false});toast('Added the process from '+file.name);return}}
-  await takeImport(await readSource(file.name,buf))}catch(e){console.error(e);toast(e.message||String(e))}finally{busy(false)}}
+  const r=await readSource(file.name,buf);if(r&&r.board&&made&&store.boards[made.id]&&!made.items.length){removeBoards([made.id])}await takeImport(r)}catch(e){console.error(e);if(!opt.batch)toast(e.message||String(e))}finally{busy(false)}}
 const looksBpnl=t=>/^\s*(\/\/[^\n]*\n\s*|\/\*[\s\S]*?\*\/\s*)*(Process\s+[A-Za-z0-9_]+\s*\{|[_=]?[-\/\\GDP+*!]>\s)/.test(t);
 async function takeImport(r){
  if(r.board){const b=r.board;b.id=uid();b.name=b.name||'Imported board';b.items=b.items||[];b.sols=b.sols||[];store.boards[b.id]=b;openBoard(b.id);touch();toast('Opened the board file');return}
@@ -2158,9 +2222,9 @@ async function act(a,el){const v=el&&el.dataset.v,s=el&&el.dataset.s,f=el&&el.da
   case'csample':closeDlg();addProcess(CODE_SAMPLE);break;case'help':help();break;case'undo':undo();break;case'redo':redo();break;
   case'zin':zoomAt(cam.k*1.25);break;case'zout':zoomAt(cam.k/1.25);break;case'z100':zoomAt(1);break;case'fit':fit();break;
   case'side':sideOn=!sideOn;$('#side').hidden=!sideOn;$('#sideb').setAttribute('aria-pressed',String(sideOn));try{localStorage.setItem(LS+'.side',sideOn?'1':'0')}catch(e){}renderSide();setTimeout(placeCtx,0);break;
-  case'acct':if(G_.user){const m=$('#m-acct');m.innerHTML=`<div class="hd">Signed in as</div><div class="who">${esc(G_.user.email||G_.user.displayName||'')}</div><div class="sep"></div><button data-act="gsync">Sync now</button><button data-act="gout">Sign out</button>`;openMenu('m-acct',el)}else googleSignIn();break;
-  case'gsync':if(cloud){setStatus('saving');cloud.pull().catch(()=>setStatus('err'))}break;case'gout':if(G_.F)G_.F.signOut(G_.auth);break;
-  case'bopen':case'bnew':case'bren':case'bdup':case'bdel':boardAct(a,v);break;
+  case'acct':if(G_.user){const m=$('#m-acct');m.innerHTML=`<div class="hd">Signed in as</div><div class="who">${esc(G_.user.email||G_.user.displayName||'')}</div><div class="sep"></div><button data-act="gsync">Sync now</button><button data-act="bfiles">Your boards…</button><button data-act="gout">Sign out</button><div class="hint" style="padding:6px 10px 4px;font-size:12px;color:var(--muted);white-space:normal;max-width:260px">Boards are saved to your Google account and kept on this device. Signing out leaves this device’s copies in place.</div>`;openMenu('m-acct',el)}else googleSignIn();break;
+  case'gsync':if(cloud){setStatus('saving');try{await flush();await cloud.pull();toast('Synced')}catch(e){setStatus('err');toast('Couldn’t sync just now')}}break;case'gout':if(G_.F){try{if(dirty.size)await flush()}catch(e){}await G_.F.signOut(G_.auth);toast('Signed out. Your boards stay on this device.')}break;
+  case'bopen':case'bnew':case'bren':case'bdup':case'bdel':case'bfiles':case'bsample':case'bsol':boardAct(a,v);break;
   case'map':{const sol=findSol(s),fl=findFlow(s,f);if(sol&&fl)await mapFlow(sol,fl);break}
   case'goflow':if(!goFlow(s,f)){const sol=findSol(s),fl=findFlow(s,f);if(sol&&fl)await mapFlow(sol,fl)}break;
   case'showflow':sel.clear();drawOverlay();panelFlow={s,f};tab='details';showSide('details');break;
@@ -2185,10 +2249,11 @@ function wire(){const cv=$('#cv');
  $('#shapeb').addEventListener('contextmenu',e=>{e.preventDefault();showPop(e.currentTarget,`<div class="shp">${SHAPES.map(([v,n])=>`<button data-v="${v}" class="${shapeKind===v?'on':''}">${shapeIcon(v)}${n}</button>`).join('')}</div>`,v=>{shapeKind=v;hidePop();setTool('shape')})});
  let lp=0;$('#shapeb').addEventListener('pointerdown',e=>{lp=setTimeout(()=>$('#shapeb').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true})),500)});$('#shapeb').addEventListener('pointerup',()=>clearTimeout(lp));
  $('#ctx').addEventListener('click',ctxClick);$('#ctx').addEventListener('pointerdown',e=>e.stopPropagation());for(const id of ['#vbar','#mmap'])$(id)&&$(id).addEventListener('pointerdown',e=>{if(e.target.closest('button,input'))e.stopPropagation()});
- $('#file').addEventListener('change',e=>{importFile(e.target.files[0]);e.target.value=''});
+ $('#file').addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';importFiles(fs)});
+ $('#file').addEventListener('cancel',()=>{pendingNew=false});
  $('#bfile').addEventListener('change',e=>{importFile(e.target.files[0]);e.target.value=''});
  let dc=0;cv.addEventListener('dragenter',e=>{if([...e.dataTransfer.types].includes('Files')){dc++;$('#drop').hidden=false}});cv.addEventListener('dragleave',()=>{if(--dc<=0){dc=0;$('#drop').hidden=true}});
- cv.addEventListener('dragover',e=>e.preventDefault());cv.addEventListener('drop',e=>{e.preventDefault();dc=0;$('#drop').hidden=true;const f=e.dataTransfer.files[0];if(f)importFile(f)});
+ cv.addEventListener('dragover',e=>e.preventDefault());cv.addEventListener('drop',e=>{e.preventDefault();dc=0;$('#drop').hidden=true;const fs=[...e.dataTransfer.files];if(fs.length)importFiles(fs)});
  document.addEventListener('copy',e=>{if(document.activeElement&&(document.activeElement.isContentEditable||/INPUT|TEXTAREA/.test(document.activeElement.tagName)))return;if(!sel.size)return;copySel();if(clip){e.clipboardData.setData('text/plain','pcanvas:'+clip);e.preventDefault()}});
  document.addEventListener('paste',e=>{const ae=document.activeElement;if(ae&&(ae.isContentEditable||/INPUT|TEXTAREA/.test(ae.tagName)))return;if(!$('#dlg').hidden)return;
   const t=(e.clipboardData&&e.clipboardData.getData('text/plain')||'').trim();e.preventDefault();
