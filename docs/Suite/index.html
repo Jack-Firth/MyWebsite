@@ -24,7 +24,7 @@ a{color:var(--accent)}
 .sp{flex:1}
 .btn{height:34px;padding:0 12px;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none;color:var(--ink)}
 .btn:hover{background:var(--soft)}.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.btn.pri:hover{filter:brightness(1.08)}
-.btn.sm{height:28px;padding:0 10px;font-size:13px}.btn.danger{color:var(--err)}
+.btn.sm{height:28px;padding:0 10px;font-size:13px}.btn.danger{color:var(--err)}.btn.pri.danger{background:var(--err);border-color:var(--err);color:#fff}
 @media (pointer:coarse){.btn{min-height:44px}}
 main{max-width:1180px;margin:0 auto;padding:20px 16px 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:18px;align-items:start}
 @media (max-width:900px){main{grid-template-columns:1fr}}
@@ -63,6 +63,9 @@ h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 10px}h3{font-size:
 .warnbox{background:#fff4ce;color:#5c4400;border-radius:8px;padding:8px 10px;font-size:13px;margin-top:10px}
 @media (prefers-color-scheme:dark){.warnbox{background:#3d3112;color:#f5d98b}}
 @media (max-width:600px){.top a.btn{display:none}.sum{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:12px 10px 40px}}
+.dlgb{position:fixed;inset:0;background:rgba(0,0,0,.35);display:grid;place-items:center;z-index:95;padding:16px}
+.dlg{background:var(--panel);border-radius:10px;max-width:460px;width:100%;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.25)}.dlg h2{margin:0 0 8px}.dlg p,.dlg ul{margin:0 0 10px;font-size:13.5px}.dlg ul{padding-left:18px;color:var(--muted)}
+.dlg .acts{justify-content:flex-end;margin-top:14px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:9px 14px;border-radius:8px;font-size:13.5px;z-index:90;max-width:90vw}
 </style>
 </head>
@@ -77,9 +80,10 @@ h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 10px}h3{font-size:
   <section class="card" aria-labelledby="sh">
     <h1 id="sh">Solutions</h1>
     <p class="hint">Import a solution export once. Its tables open in Dataverse Diagram, its cloud flows open in Process Canvas, and each app links to the other.</p>
-    <div class="drop" id="drop"><p class="hint" style="margin-bottom:10px">Drop a solution .zip here</p><button class="btn pri" id="pick">Choose a solution .zip…</button><input type="file" id="file" accept=".zip,application/zip" multiple hidden></div>
+    <div class="drop" id="drop"><p class="hint" style="margin-bottom:10px">Drop a solution .zip or a backup file here</p><button class="btn pri" id="pick">Choose a solution .zip…</button><input type="file" id="file" accept=".zip,.json,application/zip,application/json" multiple hidden></div>
+    <div class="acts" style="margin-top:10px"><button class="btn sm" id="bkall">Back up everything</button><button class="btn sm" id="rst">Restore a backup…</button></div>
     <div class="sols" id="sols"></div>
-    <p class="hint" style="margin-top:14px">Solutions stay in this browser on this device. Nothing is uploaded. Diagrams and boards you make from them still sync to your Google account as usual.</p>
+    <p class="hint" style="margin-top:14px">Solutions stay in this browser on this device. Nothing is uploaded. Diagrams and boards still sync to your Google account as usual, but the solution files and the links between the apps don’t. Clearing this site’s data removes them, so use <b>Back up</b> to keep a copy or move your work to another device or browser.</p>
   </section>
   <section class="card" aria-labelledby="ih">
     <h1 id="ih">Impact</h1>
@@ -107,9 +111,9 @@ function renderSols(){const ss=Suite.list();const el=$('#sols');
  el.innerHTML=ss.map(s=>{const nt=Object.keys(s.tables||{}).length,nf=s.flows.length,nu=s.flows.reduce((a,f)=>a+f.uses.filter(u=>u.kind!=='ref').length,0);
   return`<div class="sol"><b>${esc(s.name)}</b><div class="meta">${s.uname?`<code>${esc(s.uname)}</code> · `:''}${s.ver?'v'+esc(s.ver)+' · ':''}imported ${esc(when(s.when))}</div>
   <div class="chips"><span class="chip">${nt} table${nt===1?'':'s'}</span><span class="chip">${(s.rels||[]).length} relationship${(s.rels||[]).length===1?'':'s'}</span><span class="chip">${nf} cloud flow${nf===1?'':'s'}</span><span class="chip">${nu} Dataverse step${nu===1?'':'s'}</span></div>
-  <div class="acts">${nt?`<a class="btn sm pri" href="${esc(Suite.url('dd',{suite:s.key,open:1}))}">Tables in Dataverse Diagram</a>`:''}${nf?`<a class="btn sm pri" href="${esc(Suite.url('pc',{suite:s.key,open:1}))}">Flows in Process Canvas</a>`:''}<button class="btn sm danger" data-rm="${esc(s.key)}">Remove</button></div></div>`}).join('')}
+  <div class="acts">${nt?`<a class="btn sm pri" href="${esc(Suite.url('dd',{suite:s.key,open:1}))}">Tables in Dataverse Diagram</a>`:''}${nf?`<a class="btn sm pri" href="${esc(Suite.url('pc',{suite:s.key,open:1}))}">Flows in Process Canvas</a>`:''}<button class="btn sm" data-bk="${esc(s.key)}">Back up</button><button class="btn sm danger" data-rm="${esc(s.key)}">Remove</button></div></div>`}).join('')}
 
-async function importFiles(files){for(const f of files){if(!/\.zip$/i.test(f.name)){toast(f.name+' isn’t a .zip');continue}
+async function importFiles(files){for(const f of files){if(/\.json$/i.test(f.name)){await doRestore(f);continue}if(!/\.zip$/i.test(f.name)){toast(f.name+' isn’t a .zip or a backup file');continue}
  try{toast('Reading '+f.name+'…',20000);const s=await Suite.indexZip(await f.arrayBuffer(),f.name);toast(`Added ${s.name}: ${Object.keys(s.tables).length} tables, ${s.flows.length} cloud flows`)}catch(e){toast(e.message||'Couldn’t read '+f.name,6000)}}
  renderSols();if(cur)showImpact(cur.t,cur.c)}
 
@@ -144,7 +148,26 @@ $('#file').onchange=e=>{importFiles([...e.target.files]);e.target.value=''};
 const drop=$('#drop');['dragenter','dragover'].forEach(k=>document.addEventListener(k,e=>{if([...(e.dataTransfer&&e.dataTransfer.types||[])].includes('Files')){e.preventDefault();drop.classList.add('on')}}));
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)drop.classList.remove('on')});
 document.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('on');const fs=[...e.dataTransfer.files];if(fs.length)importFiles(fs)});
-$('#sols').onclick=async e=>{const b=e.target.closest('[data-rm]');if(!b)return;const s=Suite.get(b.dataset.rm);if(!s||!confirm(`Remove “${s.name}” from this device? Diagrams and boards you made from it stay.`))return;await Suite.remove(s.key);renderSols();if(cur)showImpact(cur.t,cur.c)};
+function dialog(title,html,buttons){return new Promise(res=>{const b=document.createElement('div');b.className='dlgb';b.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2>${html}<div class="acts">${buttons.map((x,i)=>`<button class="btn ${x.cls||''}" data-i="${i}">${esc(x.label)}</button>`).join('')}</div></div>`;
+ const done=v=>{b.remove();document.removeEventListener('keydown',k);res(v)};const k=e=>{if(e.key==='Escape')done(null)};document.addEventListener('keydown',k);
+ b.onclick=e=>{if(e.target===b)return done(null);const x=e.target.closest('[data-i]');if(x)done(buttons[+x.dataset.i].v)};document.body.appendChild(b);b.querySelector('.btn:last-child').focus()})}
+const day=()=>new Date().toISOString().slice(0,10);
+const fname=s=>String(s).replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim()||'Suite';
+async function doBackup(keys,name){try{const j=await Suite.backup(keys);const blob=new Blob([JSON.stringify(j)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${fname(name)} backup ${day()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ toast(`Backed up ${j.sols.length} solution${j.sols.length===1?'':'s'}, ${j.diagrams.length} diagram${j.diagrams.length===1?'':'s'} and ${j.boards.length} board${j.boards.length===1?'':'s'}`);return true}catch(e){toast(e.message||'Couldn’t make the backup',6000);return false}}
+async function doRestore(file){let j;try{j=JSON.parse(await file.text())}catch(e){toast(file.name+' isn’t a backup file',6000);return}
+ if(!j||j.kind!=='forge-suite-backup'){toast(file.name+' isn’t a suite backup file',6000);return}
+ const ok=await dialog('Restore this backup?',`<p>From ${esc(new Date(j.when).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}))}: ${j.sols.length} solution${j.sols.length===1?'':'s'}, ${j.diagrams.length} diagram${j.diagrams.length===1?'':'s'} and ${j.boards.length} board${j.boards.length===1?'':'s'}.</p><p>It’s added to what’s here. If a diagram or board here has been edited since the backup, the newer one is kept.</p><p><b>Close Dataverse Diagram and Process Canvas in any other tabs first</b>, or they may save over the restored work.</p>`,[{label:'Cancel',v:null},{label:'Restore',cls:'pri',v:1}]);if(!ok)return;
+ try{toast('Restoring…',20000);const r=await Suite.restore(j);toast(`Restored ${r.sols} solution${r.sols===1?'':'s'}, ${r.diagrams} diagram${r.diagrams===1?'':'s'} and ${r.boards} board${r.boards===1?'':'s'}${r.kept?`. Kept ${r.kept} that ${r.kept===1?'is':'are'} newer on this device`:''}`,6000)}catch(e){toast(e.message||'Couldn’t restore that backup',6000)}
+ renderSols();if(cur)showImpact(cur.t,cur.c)}
+$("#bkall").onclick=()=>doBackup(null,"Suite");
+$('#rst').onclick=()=>$('#file').click();
+$('#sols').onclick=async e=>{const bk=e.target.closest('[data-bk]');if(bk){const s=Suite.get(bk.dataset.bk);if(s)doBackup([s.key],s.name);return}
+ const b=e.target.closest('[data-rm]');if(!b)return;const s=Suite.get(b.dataset.rm);if(!s)return;const L=Suite.linked(s.key);const n=L.diagrams.length+L.boards.length;
+ const list=[...L.diagrams.map(p=>'Diagram: '+p.name),...L.boards.map(x=>'Board: '+x.name)];
+ const v=await dialog(`Remove “${s.name}”?`,n?`<p>${n===1?'This is':'These are'} made from it:</p><ul>${list.slice(0,8).map(x=>`<li>${esc(x)}</li>`).join('')}${list.length>8?`<li>and ${list.length-8} more</li>`:''}</ul><p>They stay, but the links between the apps and the impact results for this solution stop working. Process Canvas can’t map its flows again until you import the solution again.</p>`:'<p>Nothing on this device was made from it. You can import it again at any time.</p>',
+  n?[{label:'Cancel',v:null},{label:'Back up, then remove',v:'bk'},{label:'Remove',cls:'pri danger',v:'rm'}]:[{label:'Cancel',v:null},{label:'Remove',cls:'pri',v:'rm'}]);
+ if(!v)return;if(v==='bk'&&!await doBackup([s.key],s.name))return;await Suite.remove(s.key);toast(`Removed ${s.name}`);renderSols();if(cur)showImpact(cur.t,cur.c)};
 $('#q').addEventListener('input',runSearch);
 $('#q').addEventListener('keydown',e=>{const li=[...$('#res').querySelectorAll('li[data-i]')];if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!li.length)return;hi=(hi+(e.key==='ArrowDown'?1:-1)+li.length)%li.length;li.forEach((x,i)=>x.classList.toggle('on',i===hi));li[hi].scrollIntoView({block:'nearest'})}else if(e.key==='Enter'){pickHit(hi<0?0:hi)}else if(e.key==='Escape'){$('#res').innerHTML=''}});
 $('#res').onclick=e=>{const li=e.target.closest('li[data-i]');if(li)pickHit(+li.dataset.i)};

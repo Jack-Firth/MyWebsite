@@ -172,6 +172,46 @@ const subs=new Set();function emit(){for(const f of subs)try{f()}catch(e){}}
 addEventListener('storage',e=>{if(e.key===LSK)emit()});
 const on=f=>{subs.add(f);return()=>subs.delete(f)};
 
-window.Suite={indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
+/* ---------- the apps' own saved work (same site, so this page can read it) ---------- */
+const DDK='dvdiagram.v1',PCK='pcanvas.v1';
+function readLS(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+const ownsSol=(s,key)=>!!s&&(s.suite===key||lc(s.uname)===key);
+function linked(key){const dd=readLS(DDK),pc=readLS(PCK);
+ return{diagrams:Object.values((dd&&dd.projects)||{}).filter(p=>!p.training&&p.suite===key),
+  boards:Object.values((pc&&pc.boards)||{}).filter(b=>!b.training&&(b.sols||[]).some(s=>ownsSol(s,key)))}}
+let pcP=null;
+function pcdb(){if(pcP)return pcP;return pcP=new Promise((res,rej)=>{try{const r=indexedDB.open('pcanvas',1);r.onupgradeneeded=()=>r.result.createObjectStore('sol');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+async function pcIDB(mode,fn){const d=await pcdb();return new Promise((res,rej)=>{const t=d.transaction('sol',mode);const rq=fn(t.objectStore('sol'));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+function b64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function unb64(s){const b=atob(s);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}
+
+/* A backup holds the solution zips and index, the diagrams and boards made from them, and the flow
+   definitions Process Canvas keeps for mapping. keys = suite keys, or null for everything. */
+async function backup(keys){const all=!keys;const ix=load();keys=all?Object.keys(ix.sols):keys;
+ const dd=readLS(DDK)||{},pc=readLS(PCK)||{};
+ const diagrams=Object.values(dd.projects||{}).filter(p=>!p.training&&!p.sample&&(all||keys.includes(p.suite)));
+ const boards=Object.values(pc.boards||{}).filter(b=>!b.training&&(all||(b.sols||[]).some(s=>keys.some(k=>ownsSol(s,k)))));
+ const sols=[];for(const k of keys){const s=ix.sols[k];if(!s)continue;let z=null;try{z=await getZip(k)}catch(e){}sols.push({index:s,zip:z&&z.buf?{name:z.name,data:b64(z.buf)}:null})}
+ const flowDefs={};for(const b of boards)for(const s of b.sols||[]){if(!s||!s.key||flowDefs[s.key])continue;try{const d=await pcIDB('readonly',st=>st.get(s.key));if(d)flowDefs[s.key]=d}catch(e){}}
+ return{kind:'forge-suite-backup',v:1,when:Date.now(),sols,diagrams,boards,flowDefs}}
+
+/* Merges a backup into this device. A diagram or board that's newer here is kept. One that isn't here
+   at all comes back with today's date, so a sign-in doesn't treat it as deleted. */
+async function restore(j){if(!j||j.kind!=='forge-suite-backup')throw new Error('That isn’t a suite backup file');
+ const out={sols:0,diagrams:0,boards:0,kept:0};const now=Date.now();
+ for(const x of j.sols||[]){if(!x||!x.index)continue;let done=false;
+  if(x.zip&&x.zip.data){const buf=unb64(x.zip.data);try{await indexZip(buf,x.zip.name);done=true}catch(e){try{await putZip(x.index.key,{name:x.zip.name,when:x.index.when,buf})}catch(e2){}}}
+  if(!done){const ix=load();ix.sols[x.index.key]=x.index;if(!save(ix))throw new Error('This browser’s storage is full');}out.sols++}
+ const merge=(k,listKey,items)=>{const st=readLS(k)||{};st[listKey]=st[listKey]||{};st.deleted=st.deleted||{};let first=null;
+  for(const it of items||[]){if(!it||!it.id)continue;const l=st[listKey][it.id];
+   if(l&&(l.updated||0)>(it.updated||0)){out.kept++;continue}
+   st[listKey][it.id]=l?it:{...it,updated:now};delete st.deleted[it.id];first=first||it.id;out[listKey==='projects'?'diagrams':'boards']++}
+  if((!st.cur||!st[listKey][st.cur])&&first)st.cur=first;
+  try{localStorage.setItem(k,JSON.stringify(st))}catch(e){throw new Error('This browser’s storage is full, so not everything could be restored')}};
+ merge(DDK,'projects',j.diagrams);merge(PCK,'boards',j.boards);
+ for(const [k,d] of Object.entries(j.flowDefs||{})){try{await pcIDB('readwrite',st=>st.put(d,k))}catch(e){}}
+ emit();return out}
+
+window.Suite={backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
  _test:{scanFlow,resolver,idents,exprRefs,normCol}};
 })();
