@@ -215,6 +215,12 @@ code,.mono{font-family:var(--mono)}
 .swipe button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);font-weight:500}
 @media (pointer:coarse){.swipe,.swipe+.sep{display:none}}
 @media (max-width:620px){.swipe span{display:none}.zoom [data-act=legend],.zoom [data-act=legend]+.sep{display:none}}
+.mmap{position:absolute;left:14px;bottom:14px;width:220px;height:150px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.1);overflow:hidden}
+.mmap[hidden]{display:none}.mmap canvas{display:block;width:100%;height:100%;cursor:pointer;touch-action:none}
+.mmx{position:absolute;top:2px;right:2px;width:24px;height:24px;border:0;border-radius:6px;background:var(--panel);color:var(--muted);cursor:pointer;font-size:16px;line-height:1;opacity:.75}.mmx:hover{opacity:1;background:var(--soft)}
+.stage.map .legend{bottom:176px}
+#mapb[aria-pressed=true]{color:var(--accent);background:var(--accent-soft)}
+@media (max-width:620px){.mmap{width:160px;height:110px}.stage.map .legend{bottom:136px}}
 .legend{position:absolute;left:14px;bottom:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .legend[hidden]{display:none}.legend div{display:flex;align-items:center;gap:8px;padding:2px 0}
 .empty{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--muted);text-align:center;padding:24px}
@@ -231,12 +237,14 @@ code,.mono{font-family:var(--mono)}
     </svg>
     <div class="empty" id="empty" hidden><div><b>Nothing to draw yet</b>Add a table with + Table, or type in the code pane.</div></div>
     <div class="legend" id="legend" hidden></div>
+    <div class="mmap" id="mmap" hidden><canvas id="mmc" aria-label="Overview map. Click or drag to move around the diagram." role="img"></canvas><button class="mmx" data-act="map" aria-label="Hide map" title="Hide map (M)">×</button></div>
     <div class="zoom">
       <div class="swipe" role="group" aria-label="Two-finger swipe and scroll wheel">
         <span>Swipe to</span>
         <button data-act="swipe" data-v="pan" title="Two-finger swipe moves around the diagram. Pinch, or hold Ctrl, to zoom."><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v14M1 8h14M8 1 5.8 3.2M8 1l2.2 2.2M8 15l-2.2-2.2M8 15l2.2-2.2M1 8l2.2-2.2M1 8l2.2 2.2M15 8l-2.2-2.2M15 8l-2.2 2.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Move</button>
         <button data-act="swipe" data-v="zoom" title="Two-finger swipe or the mouse wheel zooms. Hold Shift, or swipe sideways, to move."><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.2 10.2 14.5 14.5M4.4 6.5h4.2M6.5 4.4v4.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Zoom</button>
       </div><div class="sep"></div>
+      <button data-act="map" id="mapb" title="Overview map (M)" aria-pressed="false">Map</button><div class="sep"></div>
       <button data-act="legend" title="Relationship key">Key</button><div class="sep"></div>
       <button data-menu="m-arr" title="Auto-arrange options">Arrange ▾</button><div class="sep"></div>
       <button data-act="zout" aria-label="Zoom out"><svg width="14" height="14"><path d="M2 7h10" stroke="currentColor" stroke-width="1.6"/></svg></button>
@@ -849,7 +857,7 @@ function edgesSVG(th,cx){let o='';for(const r of B.rels){const e=edgeGeom(r);if(
  o+=segs.join('')+'</g>'}return o}
 function groupsSVG(th,cx){GG=[];let o='';const vis=visible();B.groups.forEach((g,gi)=>{const m=g.tables.filter(k=>vis.has(k)&&G[k]);if(!m.length)return;
  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const k of m){const a=G[k];x0=Math.min(x0,a.x);y0=Math.min(y0,a.y);x1=Math.max(x1,a.x+a.w);y1=Math.max(y1,a.y+a.h)}
- x0-=24;y0-=50;x1+=24;y1+=24;const c=col(g.color,th.muted);const sel=cx.gsel===gi;GG.push({x:x0,y:y0,w:x1-x0,h:y1-y0});
+ x0-=24;y0-=50;x1+=24;y1+=24;const c=col(g.color,th.muted);const sel=cx.gsel===gi;GG.push({x:x0,y:y0,w:x1-x0,h:y1-y0,c});
  o+=`<g><rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" rx="14" fill="${alpha(c,.07)}" stroke="${alpha(c,sel?.9:.45)}" stroke-width="${sel?2:1.2}" pointer-events="none"/>`;
  o+=`<g data-gh="${gi}" style="cursor:move"><rect x="${x0}" y="${y0}" width="${x1-x0}" height="38" rx="14" fill="#000" fill-opacity="0"/><text x="${x0+16}" y="${y0+25}" font-size="13.5" font-weight="600" fill="${c}">${esc(g.name)}<tspan dx="8" font-weight="400" fill="${th.muted}" font-size="12">${m.length} table${m.length>1?'s':''}</tspan></text></g></g>`});return o}
 function notesSVG(th,cx){NG={};let o='';const L=lay().n;let i=0;for(const n of visNotes()){if(!L[n.id]){const b=bbox(true);L[n.id]={x:b?snap(b.x+b.w+40):0,y:b?snap(b.y+i*150):0}}i++;
@@ -864,8 +872,42 @@ function render(){if(!B)return;const th=theme();computeGeo();const cx=ctxNow();
  $('#lt').innerHTML=[...visible()].map(k=>tableSVG(B.tables.get(k),G[k],th,cx)).join('');
  $('#lg').innerHTML=groupsSVG(th,cx);$('#le').innerHTML=edgesSVG(th,cx);$('#ln').innerHTML=notesSVG(th,cx);
  $('#empty').hidden=visible().size>0||visNotes().length>0;
- const v=visible();const rc=B.rels.filter(r=>v.has(r.many)&&v.has(r.one)).length;$('#vinfo').textContent=`${v.size} table${v.size===1?'':'s'} · ${rc} relationship${rc===1?'':'s'}`}
-function liteEdges(){if(!lastTh||!lastCtx)return;$('#le').innerHTML=edgesSVG(lastTh,lastCtx);$('#lg').innerHTML=groupsSVG(lastTh,lastCtx)}
+ const v=visible();const rc=B.rels.filter(r=>v.has(r.many)&&v.has(r.one)).length;$('#vinfo').textContent=`${v.size} table${v.size===1?'':'s'} · ${rc} relationship${rc===1?'':'s'}`;drawMap()}
+function liteEdges(){if(!lastTh||!lastCtx)return;$('#le').innerHTML=edgesSVG(lastTh,lastCtx);$('#lg').innerHTML=groupsSVG(lastTh,lastCtx);drawMap()}
+/* ---------- overview map ---------- */
+let mapOn=(()=>{try{const v=localStorage.getItem('dvdiagram.map');return v==null?!matchMedia('(max-width:820px)').matches:v==='1'}catch(e){return true}})();
+let MM=null,mmDrag=null,mmRaf=0;
+function setMap(on){mapOn=!!on;try{localStorage.setItem('dvdiagram.map',mapOn?'1':'0')}catch(e){}$('#mmap').hidden=!mapOn;$('#stage').classList.toggle('map',mapOn);$('#mapb').setAttribute('aria-pressed',String(mapOn));drawMap()}
+function viewRect(){const W=svg.clientWidth,H=svg.clientHeight;return{x:-cam.x/cam.k,y:-cam.y/cam.k,w:W/cam.k,h:H/cam.k}}
+function drawMap(){if(!mapOn||!B)return;if(mmRaf)return;mmRaf=requestAnimationFrame(()=>{mmRaf=0;paintMap()})}
+function paintMap(){const cv2=$('#mmc');const box=cv2.parentElement;const W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;const dpr=window.devicePixelRatio||1;
+ if(cv2.width!==Math.round(W*dpr)||cv2.height!==Math.round(H*dpr)){cv2.width=Math.round(W*dpr);cv2.height=Math.round(H*dpr)}
+ const x=cv2.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const th=lastTh||theme();
+ const vr=viewRect();const b=bbox();
+ // frame the content plus where you are, so the viewport box never falls off the map
+ let x0,y0,x1,y1;if(mmDrag&&MM){({x0,y0,x1,y1}=MM.box)}else{x0=Math.min(b?b.x:vr.x,vr.x);y0=Math.min(b?b.y:vr.y,vr.y);x1=Math.max(b?b.x+b.w:vr.x+vr.w,vr.x+vr.w);y1=Math.max(b?b.y+b.h:vr.y+vr.h,vr.y+vr.h);
+  const px=(x1-x0)*.06+40,py=(y1-y0)*.06+40;x0-=px;y0-=py;x1+=px;y1+=py}
+ const s=Math.min(W/(x1-x0),H/(y1-y0));const ox=(W-(x1-x0)*s)/2-x0*s,oy=(H-(y1-y0)*s)/2-y0*s;
+ MM={s,ox,oy,box:{x0,y0,x1,y1}};const X=v=>v*s+ox,Y=v=>v*s+oy;
+ x.fillStyle=th.canvas;x.fillRect(0,0,W,H);
+ const rr=(a,b2,w,h2,r)=>{r=Math.min(r,w/2,h2/2);x.beginPath();x.moveTo(a+r,b2);x.arcTo(a+w,b2,a+w,b2+h2,r);x.arcTo(a+w,b2+h2,a,b2+h2,r);x.arcTo(a,b2+h2,a,b2,r);x.arcTo(a,b2,a+w,b2,r);x.closePath()};
+ for(const g of GG){x.fillStyle=alpha(g.c||th.muted,.1);x.strokeStyle=alpha(g.c||th.muted,.45);x.lineWidth=1;rr(X(g.x),Y(g.y),g.w*s,g.h*s,4);x.fill();x.stroke()}
+ x.strokeStyle=alpha(th.edge,.45);x.lineWidth=1;x.beginPath();for(const r of B.rels){const a=G[r.many],c=G[r.one];if(!a||!c)continue;x.moveTo(X(a.x+a.w/2),Y(a.y+a.h/2));x.lineTo(X(c.x+c.w/2),Y(c.y+c.h/2))}x.stroke();
+ const sel=state.sel&&state.sel.k==='t'?state.sel.id:null;
+ for(const k in G){const g=G[k],t=B.tables.get(k);if(!t)continue;const hc=t.ghost?th.err:t.ext?col(t.color,'#5b6b7f'):(!t.defined&&t.std)?th.std:col(t.color,th.accent);
+  const gx=X(g.x),gy=Y(g.y),gw=Math.max(2,g.w*s),gh=Math.max(2,g.h*s);x.fillStyle=th.tb;rr(gx,gy,gw,gh,2);x.fill();x.fillStyle=hc;x.fillRect(gx,gy,gw,Math.max(1.5,Math.min(gh,HDR*s)));
+  x.strokeStyle=k===sel?th.accent:alpha(th.ink,.25);x.lineWidth=k===sel?2:.6;rr(gx,gy,gw,gh,2);x.stroke()}
+ for(const k in NG){const n=NG[k];x.fillStyle='#f5d94a';x.fillRect(X(n.x),Y(n.y),Math.max(2,n.w*s),Math.max(2,n.h*s))}
+ const vx=X(vr.x),vy=Y(vr.y),vw=vr.w*s,vh=vr.h*s;x.fillStyle=alpha(th.accent,.1);x.fillRect(vx,vy,vw,vh);x.strokeStyle=th.accent;x.lineWidth=1.6;x.strokeRect(vx+.5,vy+.5,Math.max(4,vw-1),Math.max(4,vh-1))}
+function mapTo(e){if(!MM)return;const r=$('#mmc').getBoundingClientRect();const wx=(e.clientX-r.left-MM.ox)/MM.s,wy=(e.clientY-r.top-MM.oy)/MM.s;
+ const vr=viewRect();const cx=mmDrag&&mmDrag.grab?wx-mmDrag.gx:wx-vr.w/2,cy=mmDrag&&mmDrag.grab?wy-mmDrag.gy:wy-vr.h/2;cam.x=-cx*cam.k;cam.y=-cy*cam.k;applyCam()}
+{const c=$('#mmc');
+ c.addEventListener('pointerdown',e=>{if(!MM)return;e.preventDefault();c.setPointerCapture(e.pointerId);const r=c.getBoundingClientRect();const wx=(e.clientX-r.left-MM.ox)/MM.s,wy=(e.clientY-r.top-MM.oy)/MM.s;const vr=viewRect();
+  const inside=wx>=vr.x&&wx<=vr.x+vr.w&&wy>=vr.y&&wy<=vr.y+vr.h;mmDrag={grab:inside,gx:wx-vr.x,gy:wy-vr.y};if(!inside)mapTo(e)});
+ c.addEventListener('pointermove',e=>{if(mmDrag)mapTo(e)});
+ const end=()=>{if(mmDrag){mmDrag=null;drawMap()}};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+ c.addEventListener('wheel',e=>{e.preventDefault();zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},Math.exp(-e.deltaY*(e.deltaMode?.05:.004)))},{passive:false});
+ new ResizeObserver(()=>drawMap()).observe($('#stage'))}
 let raf=0;const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
 
 /* ---------- camera + pointer ---------- */
@@ -873,7 +915,7 @@ const svg=$('#cv');
 const pt=e=>{const r=svg.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
 const world=p=>({x:(p.x-cam.x)/cam.k,y:(p.y-cam.y)/cam.k});
 let camT=0;
-function applyCam(){$('#world').setAttribute('transform',`translate(${cam.x},${cam.y}) scale(${cam.k})`);const st=$('#stage');const s=20*cam.k;st.style.backgroundSize=`${s}px ${s}px`;st.style.backgroundPosition=`${cam.x}px ${cam.y}px`;$('#zl').textContent=Math.round(cam.k*100)+'%';
+function applyCam(){$('#world').setAttribute('transform',`translate(${cam.x},${cam.y}) scale(${cam.k})`);drawMap();const st=$('#stage');const s=20*cam.k;st.style.backgroundSize=`${s}px ${s}px`;st.style.backgroundPosition=`${cam.x}px ${cam.y}px`;$('#zl').textContent=Math.round(cam.k*100)+'%';
  clearTimeout(camT);camT=setTimeout(()=>{try{localStorage.setItem('dvdiagram.cam.'+store.cur+'.'+(proj().view||'all'),JSON.stringify(cam))}catch(e){}},300)}
 function zoomAt(p,f){const k=clamp(cam.k*f,.1,3);cam.x=p.x-(p.x-cam.x)*k/cam.k;cam.y=p.y-(p.y-cam.y)*k/cam.k;cam.k=k;applyCam()}
 function zoomTo(k){zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},k/cam.k)}
@@ -931,7 +973,7 @@ function dbl(el){const sg=el.closest('[data-seg]'),sr=el.closest('[data-r]');if(
  else if(r){const x=B.rels.find(x=>x.id===r.dataset.r);if(x)gotoLine(x.ln)}else if(n){const x=B.notes.find(x=>x.id===n.dataset.n);if(x)gotoLine(x.ln)}else if(g)gotoLine(B.groups[+g.dataset.gh].ln)}
 let lastDown={k:'',t:0};
 svg.addEventListener('keydown',e=>{if(e.target!==svg)return;const s=state.sel;
- if(e.key==='+'||e.key==='='){zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},1.2)}else if(e.key==='-'){zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},1/1.2)}else if(e.key==='0'){fit()}else if(e.key==='1'){zoomTo(1)}
+ if(e.key==='+'||e.key==='='){zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},1.2)}else if(e.key==='-'){zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},1/1.2)}else if(e.key==='0'){fit()}else if(e.key==='1'){zoomTo(1)}else if(e.key==='m'||e.key==='M'){setMap(!mapOn)}
  else if(e.key==='Escape'){select(null)}
  else if(s&&s.k==='t'&&e.key.startsWith('Arrow')){e.preventDefault();const p=lay().t[s.id];const st=e.shiftKey?50:10;if(e.key==='ArrowLeft')p.x-=st;if(e.key==='ArrowRight')p.x+=st;if(e.key==='ArrowUp')p.y-=st;if(e.key==='ArrowDown')p.y+=st;touch();render()}
  else if(e.key.startsWith('Arrow')){e.preventDefault();const st=e.shiftKey?240:80;if(e.key==='ArrowLeft')cam.x+=st;if(e.key==='ArrowRight')cam.x-=st;if(e.key==='ArrowUp')cam.y+=st;if(e.key==='ArrowDown')cam.y-=st;applyCam()}});
@@ -1358,6 +1400,7 @@ const ACT={
  resetlines:()=>{closeMenus();const vis=visible();for(const r of B.rels)if(vis.has(r.many)&&vis.has(r.one))delete lay().e[r.id];touch();render();toast('Lines reset')},
  arrange:el=>{closeMenus();doArrange(el.dataset.v||S().arrange||'lr')},
  fit:()=>fit(),z100:()=>zoomTo(1),swipe:el=>{setSwipe(el.dataset.v);toast(swipe==='zoom'?'Swipe or scroll now zooms. Hold Shift to move.':'Swipe or scroll now moves around. Pinch or hold Ctrl to zoom.')},zin:()=>zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},1.2),zout:()=>zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},1/1.2),
+ map:()=>setMap(!mapOn),
  legend:()=>{const l=$('#legend');l.hidden=!l.hidden;if(!l.hidden){const th=lastTh||theme();const line=(c,d,w)=>`<svg width="38" height="12"><path d="M2 6H36" stroke="${c}" stroke-width="${w}"${d?` stroke-dasharray="${d}"`:''}/></svg>`;
   l.innerHTML=`<div>${line(th.accent,'',2.2)} Parental</div><div>${line(th.edge,'',1.5)} Referential</div><div>${line(th.err,'',1.5)} Restrict delete</div><div>${line(th.warn,'6 4',1.5)} Custom</div><div>${line('#8764b8','7 4',1.6)} Many-to-many</div><div style="color:var(--muted);margin-top:4px">Crow’s foot = many side · ○ optional · ‖ required</div>`}},
  exp:el=>doExport(el.dataset.v),import:()=>{closeMenus();$('#file').click()},copycode:()=>{closeMenus();copyText(proj().dsl)},
@@ -1453,7 +1496,7 @@ Note longer [color: blue] {
   of text
 }</pre>
 <h4>Colours</h4><p>blue, navy, teal, green, lime, gold, orange, red, pink, purple, brown, grey, or any #hex. Notes: yellow, blue, green, pink, purple, grey.</p>
-<h4>Canvas</h4><p><b>Swipe to: Move</b> (bottom right): two-finger swipe or scroll moves around, and pinch or Ctrl + scroll zooms. <b>Swipe to: Zoom</b>: swipe or the mouse wheel zooms, and Shift + scroll or a sideways swipe moves. Drag empty space to move in either mode. Keys: arrows move around, + and − zoom, 1 resets to 100%, 0 fits everything. Click a table or line to inspect it, double-click a table to jump to its code. Lines are right-angled: drag any middle segment to move it, double-click a segment to add a bend, and use Reset line to straighten it again. Arrow keys nudge the selected table. Standard tables such as account and systemuser appear automatically when you look them up.</p>
+<h4>Canvas</h4><p><b>Swipe to: Move</b> (bottom right): two-finger swipe or scroll moves around, and pinch or Ctrl + scroll zooms. <b>Swipe to: Zoom</b>: swipe or the mouse wheel zooms, and Shift + scroll or a sideways swipe moves. Drag empty space to move in either mode. Keys: arrows move around, + and − zoom, 1 resets to 100%, 0 fits everything, M shows or hides the map. In the map (bottom left), click to jump, drag the blue box to move, or scroll to zoom. Click a table or line to inspect it, double-click a table to jump to its code. Lines are right-angled: drag any middle segment to move it, double-click a segment to add a bend, and use Reset line to straighten it again. Arrow keys nudge the selected table. Standard tables such as account and systemuser appear automatically when you look them up.</p>
 </div>`,[{label:'Done',pri:true}],true)}
 
 /* ---------- start ---------- */
@@ -1464,7 +1507,7 @@ if(!store.cur||!store.projects[store.cur]){const ids=Object.values(store.project
 if(matchMedia('(max-width:820px)').matches)setPane('diagram');
 openProject(store.cur);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{mcache.clear();render();if(!loadCam())fit()});
-setStatus('local');initCloud();
+setStatus('local');initCloud();setMap(mapOn);
 }
 </script>
 </body>
