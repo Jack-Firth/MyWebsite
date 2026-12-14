@@ -49,7 +49,10 @@ code,.mono{font-family:var(--mono)}
 .st::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--muted)}
 .st.ok::before{background:#13a10e}.st.busy::before{background:var(--warn)}.st.bad::before{background:var(--err)}
 .top>*{flex:none}
-.btn.ico{width:36px;padding:0;justify-content:center}#codeb[aria-pressed=false] .fillp{opacity:0}
+.btn.ico{width:36px;padding:0;justify-content:center}
+.acct{gap:8px}.acct .av{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:600}.acct.in{padding:0 10px 0 6px}
+.menu .who{padding:2px 10px 6px;font-weight:500}
+@media (max-width:520px){.acct .an{display:none}}#codeb[aria-pressed=false] .fillp{opacity:0}
 body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.nocode .split{display:none}
 @media (max-width:820px){#codeb{display:none}}.sp{flex:1 1 0}
 @media (max-width:520px){.pbtn{max-width:150px}}
@@ -81,7 +84,9 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
   <button class="btn" data-menu="m-disp">Display ▾</button>
   <button class="btn" data-menu="m-exp">Export ▾</button>
   <button class="btn" data-act="help" aria-label="Syntax help">?</button>
+  <button class="btn acct" id="acct" data-act="acct" hidden></button>
 </header>
+<div class="menu" id="m-acct" hidden></div>
 <div class="menu" id="m-proj" hidden></div>
 <div class="menu" id="m-ins" hidden>
   <button data-act="new-table">Table…<small>form</small></button>
@@ -596,28 +601,51 @@ const sameView=(a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().
 function visNotes(){if(!B)return[];const v=curView();const vs=proj().views||[];return B.notes.filter(n=>v?sameView(n.view,v.name):!n.view||!vs.some(x=>sameView(x.name,n.view)))}
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.projects){store.projects=j.projects;store.cur=j.cur}}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}}
-function setStatus(k){const el=$('#st');el.className='st '+({cloud:'ok',saving:'busy',err:'bad'}[k]||'');el.textContent={local:'On this device',cloud:'Saved to your account',saving:'Saving…',err:'Couldn’t sync, saved on this device'}[k]||k}
+function setStatus(k){const el=$('#st');el.className='st '+({cloud:'ok',saving:'busy',err:'bad'}[k]||'');el.textContent={local:'On this device',cloud:cloud&&cloud.kind==='google'?'Saved to your Google account':'Saved to your account',saving:'Saving…',err:'Couldn’t sync, saved on this device'}[k]||k}
 const dirty=new Set();let saveT=0,writing=false;
 function touch(){const p=proj();p.updated=Date.now();p.sample=false;dirty.add(p.id);saveLocal();if(cloud){setStatus('saving');clearTimeout(saveT);saveT=setTimeout(flush,1500)}}
-async function flush(){if(!cloud){setStatus('local');return}if(writing){clearTimeout(saveT);saveT=setTimeout(flush,800);return}writing=true;let ok=true;
- for(const id of [...dirty]){dirty.delete(id);const p=store.projects[id];if(!p)continue;try{await cloud.db.doc(cloud.base+'/'+id).set(JSON.parse(JSON.stringify(p)))}catch(e){ok=false;dirty.add(id)}}
- writing=false;setStatus(ok?'cloud':'err')}
-async function initCloud(){try{
+async function flush(){if(!cloud){setStatus('local');return}if(writing){clearTimeout(saveT);saveT=setTimeout(flush,800);return}writing=true;let ok=true,big=null;
+ for(const id of [...dirty]){dirty.delete(id);const p=store.projects[id];if(!p)continue;try{await cloud.save(p)}catch(e){ok=false;dirty.add(id);if(e&&e.big)big=p.name}}
+ writing=false;setStatus(ok?'cloud':'err');if(big)toast(`“${big}” is too big to sync, so it’s only saved on this device`)}
+// merge what the account holds with what's in this browser: newer wins, untouched starter diagram gives way
+function mergeRemote(remote,fromCache){let reopen=false;
+ for(const v of Object.values(remote)){const l=store.projects[v.id];if(!l||(v.updated||0)>(l.updated||0)){if(v.id===store.cur&&dirty.has(v.id))continue;store.projects[v.id]=JSON.parse(JSON.stringify(v));if(v.id===store.cur)reopen=true}}
+ if(!fromCache)for(const p of Object.values(store.projects)){if(p.sample)continue;const r=remote[p.id];if(!r||(r.updated||0)<(p.updated||0))dirty.add(p.id)}
+ const cur=proj();if(cur&&cur.sample&&Object.keys(remote).length){delete store.projects[cur.id];store.cur=Object.values(store.projects).sort((a,b)=>(b.updated||0)-(a.updated||0))[0].id;reopen=true}
+ saveLocal();if(reopen)openProject(store.cur);setStatus('cloud');if(dirty.size)flush()}
+async function initCloud(){if(HOSTED){initGoogle();return}try{
  if(!window.claude||!window.claude.use)return;
  const timer=new Promise(r=>setTimeout(()=>r(null),10000));
  const got=await Promise.race([Promise.all([claude.use('db'),claude.use('user')]),timer]);
  if(!got||!got[0]||!got[1])return;const [db,user]=got;const id=await user.id();if(!id)return;
  const base='data/users/'+id;const snap=await Promise.race([db.collection(base).get(),new Promise(r=>setTimeout(()=>r(null),10000))]);if(!snap)return;
  const remote={};for(const d of snap.docs){const v=d.data();if(v&&v.id)remote[v.id]=v}
- let reopen=false;
- for(const v of Object.values(remote)){const l=store.projects[v.id];if(!l||(v.updated||0)>(l.updated||0)){if(v.id===store.cur&&dirty.has(v.id))continue;store.projects[v.id]=JSON.parse(JSON.stringify(v));if(v.id===store.cur)reopen=true}}
- cloud={db,base};
- const fromCache=snap.metadata&&snap.metadata.fromCache;
- if(!fromCache)for(const p of Object.values(store.projects)){if(p.sample)continue;const r=remote[p.id];if(!r||(r.updated||0)<(p.updated||0))dirty.add(p.id)}
- // drop the untouched starter project if the account already has work
- const cur=proj();if(cur&&cur.sample&&Object.keys(remote).length){delete store.projects[cur.id];store.cur=Object.values(store.projects).sort((a,b)=>(b.updated||0)-(a.updated||0))[0].id;reopen=true}
- saveLocal();if(reopen)openProject(store.cur);setStatus('cloud');if(dirty.size)flush();
+ cloud={kind:'claude',save:p=>db.doc(base+'/'+p.id).set(JSON.parse(JSON.stringify(p))),remove:id=>db.doc(base+'/'+id).delete()};
+ mergeRemote(remote,snap.metadata&&snap.metadata.fromCache);
 }catch(e){setStatus('local')}}
+
+/* Google sign-in on jackfirth.com: Firebase project Forge-Works Apps, one record per diagram at dvdiagram/{uid}/diagrams/{id} */
+const FBC={apiKey:"AIzaSyCsHZnrOivgeV9M40Eo7NbmIcznp46Kf0M",authDomain:"forge-works-apps-43b3a.firebaseapp.com",projectId:"forge-works-apps-43b3a",storageBucket:"forge-works-apps-43b3a.firebasestorage.app",messagingSenderId:"862104559405",appId:"1:862104559405:web:b81fbf57a25999346b7da4"};
+let G_={auth:null,fs:null,user:null,F:null,lastPull:0};
+function acctUI(){const b=$('#acct');if(!b)return;b.hidden=!G_.F;const u=G_.user;
+ b.classList.toggle('in',!!u);b.innerHTML=u?`<span class="av">${esc((u.displayName||u.email||'?').trim()[0].toUpperCase())}</span><span class="an">${esc((u.displayName||u.email||'Account').split(' ')[0])}</span>`:`<svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span class="an">Sign in</span>`;
+ b.title=u?`Signed in as ${u.email||u.displayName}`:'Sign in with Google to save your diagrams to your account';b.setAttribute('aria-label',b.title)}
+function initGoogle(){const s=document.createElement('script');s.src='fb.js';s.async=true;
+ s.onload=()=>{const F=window.FBX;if(!F)return;try{const app=F.initializeApp(FBC,'dvdiagram');G_.auth=F.getAuth(app);G_.fs=F.getFirestore(app);G_.F=F}catch(e){return}acctUI();
+  F.getRedirectResult(G_.auth).catch(()=>{});
+  F.onAuthStateChanged(G_.auth,async u=>{G_.user=u;acctUI();if(!u){if(cloud&&cloud.kind==='google')cloud=null;setStatus('local');return}
+   setStatus('saving');const col=F.collection(G_.fs,'dvdiagram',u.uid,'diagrams');
+   cloud={kind:'google',save:async p=>{const json=JSON.stringify(p);if(json.length>900000){const e=new Error('too big');e.big=true;throw e}await F.setDoc(F.doc(col,p.id),{v:1,name:p.name,updated:p.updated||Date.now(),json})},remove:id=>F.deleteDoc(F.doc(col,id)),
+    pull:async()=>{const snap=await F.getDocs(col);const remote={};snap.forEach(d=>{const x=d.data();try{const p=JSON.parse(x.json);if(p&&p.id)remote[p.id]=p}catch(e){}});G_.lastPull=Date.now();mergeRemote(remote,snap.metadata&&snap.metadata.fromCache)}};
+   try{await cloud.pull()}catch(e){setStatus('err');const c=e&&e.code||'';if(/permission/.test(c))toast('Signed in, but the database refused access. Check the Firestore rule for dvdiagram.')}})};
+ s.onerror=()=>{const b=$('#acct');if(b)b.hidden=true};document.head.appendChild(s);
+ document.addEventListener('visibilitychange',()=>{if(!cloud||cloud.kind!=='google')return;if(document.visibilityState==='hidden'){if(dirty.size){clearTimeout(saveT);flush()}}else if(Date.now()-G_.lastPull>20000&&!dirty.size)cloud.pull().catch(()=>{})});
+ window.addEventListener('pagehide',()=>{if(cloud&&dirty.size)flush()})}
+async function googleSignIn(){const F=G_.F;if(!F)return;const prov=new F.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
+ try{await F.signInWithPopup(G_.auth,prov)}catch(e){const c=e&&e.code||'';if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment')F.signInWithRedirect(G_.auth,prov);else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request')toast('Sign-in didn’t work: '+c.replace('auth/','').replace(/-/g,' '))}}
+function acctMenu(btn){const m=$('#m-acct');const u=G_.user;
+ m.innerHTML=u?`<div class="hd">Signed in as</div><div class="who">${esc(u.email||u.displayName||'')}</div><div class="sep"></div><button data-act="gsync">Sync now</button><button data-act="gout">Sign out</button><div class="hint" style="padding:6px 10px 4px;font-size:12px;color:var(--muted);white-space:normal;max-width:260px">Diagrams are saved to your Google account and kept on this device. Signing out leaves this device’s copies in place.</div>`:'';
+ if(!u){googleSignIn();return}openMenu('m-acct',btn)}
 
 /* ---------- sample ---------- */
 const SAMPLE=`// Dataverse Diagram: write tables on the left, arrange them on the right.
@@ -1485,7 +1513,7 @@ async function importSolution(file){const buf=await file.arrayBuffer();const u8=
 /* ---------- projects ---------- */
 function openProject(id){store.cur=id;const p=proj();state={sel:null,hover:null,hoverR:null,cursor:null};$('#pname').textContent=p.name;ed.value=p.dsl;ed.scrollTop=0;saveLocal();renderViewbar();reparse();if(!loadCam())requestAnimationFrame(()=>{render();fit()})}
 function renameModal(){const p=proj();modal('Rename diagram',`<label>Name<input id="rn" value="${esc(p.name)}"></label>`,[{label:'Cancel'},{label:'Rename',pri:true,fn:m=>{const v=$('#rn',m).value.trim();if(!v)return false;p.name=v;$('#pname').textContent=v;touch()}}])}
-function deleteModal(){const p=proj();modal('Delete diagram?',`<p style="margin:0">“${esc(p.name)}” and its layout and views will be removed${cloud?' from your account':' from this device'}. This can’t be undone. Export a project file first if you might want it back.</p>`,[{label:'Cancel'},{label:'Delete',danger:true,fn:()=>{delete store.projects[p.id];dirty.delete(p.id);if(cloud)cloud.db.doc(cloud.base+'/'+p.id).delete().catch(()=>{});
+function deleteModal(){const p=proj();modal('Delete diagram?',`<p style="margin:0">“${esc(p.name)}” and its layout and views will be removed${cloud?' from your account':' from this device'}. This can’t be undone. Export a project file first if you might want it back.</p>`,[{label:'Cancel'},{label:'Delete',danger:true,fn:()=>{delete store.projects[p.id];dirty.delete(p.id);if(cloud)Promise.resolve().then(()=>cloud.remove(p.id)).catch(()=>{});
  let next=Object.values(store.projects).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];if(!next){next=newProject('New diagram',blankDsl('new'));store.projects[next.id]=next}openProject(next.id);saveLocal()}}])}
 
 /* ---------- actions ---------- */
@@ -1517,6 +1545,7 @@ const ACT={
  view:el=>setView(el.dataset.v),'view-add':()=>viewModal(null),'view-edit':()=>viewModal(curView()),
  popen:el=>{closeMenus();openProject(el.dataset.v)},
  pnew:()=>{closeMenus();const p=newProject('New diagram',blankDsl(B&&B.project.prefix||'new'));store.projects[p.id]=p;openProject(p.id);touch()},
+ acct:el=>acctMenu(el),gsync:async()=>{closeMenus();if(cloud&&cloud.pull){try{await flush();await cloud.pull();toast('Synced')}catch(e){toast('Couldn’t sync just now')}}},gout:async()=>{closeMenus();try{if(dirty.size)await flush()}catch(e){}await G_.F.signOut(G_.auth);toast('Signed out. Your diagrams stay on this device.')},
  codepanel:()=>setCode(document.body.classList.contains('nocode')),
  importsol:()=>{closeMenus();$('#file').click()},
  psample:()=>{closeMenus();const p=sampleProject();p.sample=false;store.projects[p.id]=p;openProject(p.id);touch()},
