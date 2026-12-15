@@ -2485,6 +2485,7 @@ async function suiteBoot(){if(!window.Suite)return;Suite.switcher('pc');Suite.li
 function solKeysOf(b){return(b.sols||[]).map(s=>s.suite||String(s.uname||'').toLowerCase()).filter(Boolean)}
 async function suiteGo(P){const hasB=!!(P.board&&store.boards[P.board]);if(hasB&&P.board!==store.cur)openBoard(P.board);
  if(P.work&&P.new&&!P.suite){const w=Suite.work(P.work);const b=freshBoard(w?w.name:'Untitled board');if(w)Suite.addToWork(w.id,'pc',b.id);return}
+ if(P.proc&&hasB){const want=normName(P.proc),pr=procs().find(p=>normName(procTitle(p))===want);if(pr)requestAnimationFrame(()=>{setActive(pr.id);setView(pr.id)});else toast(`“${P.proc}” isn’t a process on this board any more`)}
  if(!P.suite)return;
  const linkedB=b=>!!b&&!b.training&&Suite.isLinked('pc',b.id,P.suite,solKeysOf(b).includes(P.suite));const nameOf=()=>{const ix=Suite.get(P.suite);return ix?ix.name:'Solution board'};
  // a solution opens on a board linked to it, never on whatever board was open last

@@ -200,13 +200,15 @@ let tab='work';
 function setTab(t){tab=t;$$('.ltabs button').forEach(b=>b.classList.toggle('on',b.dataset.lt===t));$$('.lpane').forEach(p=>p.hidden=p.dataset.p!==t)}
 function renderLeft(){const ws=Suite.works(),ss=Suite.list();$('#nw').textContent=ws.length;$('#ns').textContent=ss.length;
  const qw=$('#qw').value.trim().toLowerCase(),qs=$('#qs').value.trim().toLowerCase();
- $('#lw').innerHTML=ws.filter(w=>!qw||w.name.toLowerCase().includes(qw)).map(w=>{const W=Suite.workItems(w.id);const bits=[W.diagrams.length?pl(W.diagrams.length,'diagram'):'',W.boards.length?pl(W.boards.length,'board'):'',W.sols.length?pl(W.sols.length,'solution'):''].filter(Boolean).join(' · ')||'Empty';
+ $('#lw').innerHTML=ws.filter(w=>!qw||w.name.toLowerCase().includes(qw)).map(w=>{const W=Suite.workItems(w.id);const bits=[W.diagrams.length?pl(W.diagrams.length,'diagram'):'',W.boards.length?pl(W.boards.length,'board'):'',W.sols.length?pl(W.sols.length,'solution'):'',plansFor(w.id).length?pl(plansFor(w.id).length,'plan'):''].filter(Boolean).join(' · ')||'Empty';
   return`<button class="xi${sel&&sel.k==='work'&&sel.id===w.id?' on':''}" data-sel="work" data-id="${esc(w.id)}"><i class="d" style="background:var(--accent)"></i><span>${esc(w.name)}</span><small>${esc(bits)}</small></button>`}).join('')||`<div class="xn">${ws.length?'No projects match':'No projects yet. Use <b>+ Project</b> to start one.'}</div>`;
  $('#ls').innerHTML=ss.filter(s=>!qs||s.name.toLowerCase().includes(qs)||(s.uname||'').toLowerCase().includes(qs)).map(s=>`<button class="xi${sel&&sel.k==='sol'&&sel.id===s.key?' on':''}" data-sel="sol" data-id="${esc(s.key)}"><i class="d" style="background:#605e5c"></i><span>${esc(s.name)}</span><small>${s.ver?'v'+esc(s.ver)+' · ':''}${pl(Object.keys(s.tables||{}).length,'table')} · ${pl(s.flows.length,'flow')}</small></button>`).join('')||`<div class="xn">${ss.length?'No solutions match':'No solutions yet. Use <b>Import ▾</b> or drop a solution .zip on the page.'}</div>`}
 
 /* ---------- middle ---------- */
 function picker(attrs,label,groups){const gs=groups.filter(g=>g.opts.length);return`<select class="pick" ${attrs} aria-label="${esc(label)}"><option value="">${esc(label)}</option>${gs.map(g=>`<optgroup label="${esc(g.label)}">${g.opts.map(o=>`<option value="${esc(o.v)}">${esc(o.t)}</option>`).join('')}</optgroup>`).join('')}</select>`}
 function row(app,name,href,meta,rm){return`<div class="row">${ai(app)}<a class="nm" ${href}>${esc(name)}</a>${meta?`<small>${esc(meta)}</small>`:''}${rm?`<button class="x" ${rm} title="Remove from here" aria-label="Remove ${esc(name)} from here">×</button>`:''}</div>`}
+/* plans made in Project Planner for a project (it lists them in projectplanner.index); only once the suite has that app */
+function plansFor(id){if(!Suite.APPS.pp)return[];try{const ix=JSON.parse(localStorage.getItem('projectplanner.index')||'null');return Object.values((ix&&ix.plans)||{}).filter(p=>p&&p.work===id)}catch(e){return[]}}
 function workView(w){const W=Suite.workItems(w.id);const rm=(a,id)=>`data-wr="${a}" data-w="${esc(w.id)}" data-id="${esc(id)}"`;
  const hd=new Set(W.diagrams.map(x=>x.id)),hb=new Set(W.boards.map(x=>x.id)),hs=new Set(W.sols.map(x=>x.key));
  const sec=(title,app,items,body,add)=>`<div class="card"><h3>${ai(app)}${title}<span class="cnt">${items.length||''}</span><span class="acts">${add}</span></h3><div class="rows">${body||`<div class="none">None yet</div>`}</div></div>`;
@@ -217,6 +219,7 @@ function workView(w){const W=Suite.workItems(w.id);const rm=(a,id)=>`data-wr="${
   `<a class="btn sm" data-nopeek href="${esc(Suite.url('dd',{work:w.id,new:1}))}">+ New</a>${picker(`data-wa="dd" data-w="${esc(w.id)}"`,'Add existing…',[{label:'Your diagrams',opts:ex('dd',hd)}])}`)+
  sec('Boards','pc',W.boards,W.boards.map(x=>row('pc',x.name,`data-nopeek href="${esc(Suite.url('pc',{work:w.id,board:x.id}))}"`,'Edited '+when(x.updated),rm('pc',x.id))).join(''),
   `<a class="btn sm" data-nopeek href="${esc(Suite.url('pc',{work:w.id,new:1}))}">+ New</a>${picker(`data-wa="pc" data-w="${esc(w.id)}"`,'Add existing…',[{label:'Your boards',opts:ex('pc',hb)}])}`)+
+ (Suite.APPS.pp?(()=>{const ps=plansFor(w.id),u=esc(Suite.url('pp',{work:w.id}));return sec('Plans','pp',ps,ps.map(p=>row('pp',p.name||'Plan',`data-nopeek href="${u}"`,p.updated?'Edited '+when(p.updated):'')).join(''),`<a class="btn sm" data-nopeek href="${u}">${ps.length?'Open in Project Planner':'+ Plan this project'}</a>`)})():'')+
  sec('Solutions','sol',W.sols,W.sols.map(x=>row('sol',x.name,`href="#" data-go="sol" data-id="${esc(x.key)}"`,x.ver?'v'+x.ver:'',rm('sol',x.key))).join(''),
   picker(`data-wa="sol" data-w="${esc(w.id)}"`,'Add a solution…',[{label:'Imported solutions',opts:Suite.list().filter(x=>!hs.has(x.key)).map(x=>({v:x.key,t:x.name}))}]))}
 function solView(s){const nt=Object.keys(s.tables||{}).length,nf=s.flows.length,nu=s.flows.reduce((a,f)=>a+f.uses.filter(u=>u.kind!=='ref').length,0);
