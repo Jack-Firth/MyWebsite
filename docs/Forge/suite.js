@@ -8,7 +8,7 @@
 'use strict';
 const LSK='forgesuite.v1',DBN='forgesuite',VER=1;
 const ROOT=(()=>{const s=document.currentScript&&document.currentScript.src;return s?s.replace(/Forge\/suite\.js(\?.*)?$/,''):'../'})();
-const APPS={hub:{name:'Forge',path:'Forge/',desc:'Solutions, links and impact'},aa:{name:'App Atlas',path:'AppAtlas/',desc:'Apps, screens and review'},dd:{name:'Dataverse Diagram',path:'DataverseDiagram/',desc:'Tables, columns and relationships'},pc:{name:'Process Canvas',path:'ProcessCanvas/',desc:'Processes and cloud flows'}};
+const APPS={hub:{name:'Forge',path:'Forge/',desc:'Solutions, links and impact'},aa:{name:'App Atlas',path:'AppAtlas/',desc:'Apps, screens and review'},dd:{name:'Dataverse Diagram',path:'DataverseDiagram/',desc:'Tables, columns and relationships'},pc:{name:'Process Canvas',path:'ProcessCanvas/',desc:'Processes and cloud flows'},pp:{name:'Project Planner',path:'ProjectPlanner/',desc:'Timeline, RACI and RAID for the build'}};
 const lc=s=>String(s==null?'':s).toLowerCase();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -172,6 +172,7 @@ const LOGO={hub:'<rect x="2" y="2" width="9" height="9" rx="2" fill="#0f6cbd"/><
  dd:'<rect x="1.5" y="2.5" width="9" height="8" rx="2" fill="#0f6cbd"/><rect x="13.5" y="13.5" width="9" height="8" rx="2" fill="#038387"/><path d="M10.5 6.5h4a2 2 0 0 1 2 2v5" fill="none" stroke="#8764b8" stroke-width="1.8"/>',
  pc:'<rect x="2" y="2" width="8" height="6" rx="2" fill="#0f6cbd"/><path d="M17 9.5l4.5 4.5-4.5 4.5-4.5-4.5z" fill="#ca5010"/><rect x="2" y="16" width="8" height="6" rx="2" fill="#038387"/><path d="M6 8v8M10 19h3.5M10 5h7v4" fill="none" stroke="#8764b8" stroke-width="1.6"/>',
  aa:'<rect x="2.5" y="1.5" width="9" height="21" rx="2.2" fill="#038387"/><rect x="15" y="2.5" width="7.5" height="6" rx="2" fill="#0f6cbd"/><rect x="15" y="15.5" width="7.5" height="6" rx="2" fill="#0f6cbd"/><path d="M11.5 5.5h3.5M11.5 18.5h3.5" fill="none" stroke="#8764b8" stroke-width="1.8"/>',
+ pp:'<rect x="1.5" y="2" width="10" height="5.5" rx="2" fill="#0f6cbd"/><rect x="7" y="9.25" width="10.5" height="5.5" rx="2" fill="#038387"/><path d="M11.5 4.75H14v4.5M17.5 12h2.5v4" fill="none" stroke="#8764b8" stroke-width="1.8"/><path d="M20 16.2l3.3 3.4-3.3 3.4-3.3-3.4z" fill="#ca5010"/>',
  sol:'<path d="M4.5 7.5L7 3.5h10l2.5 4z" fill="#8a8886"/><rect x="3" y="7" width="18" height="14" rx="2.5" fill="#605e5c"/><rect x="9" y="11" width="6" height="2.2" rx="1.1" fill="#fff"/>'};
 const logo=(k,sz)=>`<svg class="suite-logo" width="${sz||22}" height="${sz||22}" viewBox="0 0 24 24" aria-hidden="true">${LOGO[k]||''}</svg>`;
 
@@ -229,7 +230,7 @@ addEventListener('storage',e=>{if(e.key===LSK)emit()});
 const on=f=>{subs.add(f);return()=>subs.delete(f)};
 
 /* ---------- the apps' own saved work (same site, so this page can read it) ---------- */
-const DDK='dvdiagram.v1',PCK='pcanvas.v1',AAK='appatlas.v1';
+const DDK='dvdiagram.v1',PCK='pcanvas.v1',AAK='appatlas.v1',PPK='projectplanner.v1';
 function readLS(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
 const ownsSol=(s,key)=>!!s&&(s.suite===key||lc(s.uname)===key);
 /* Links: a diagram or board belongs to a solution if it was made from it (implicit) or you linked it
@@ -263,6 +264,8 @@ const worksFor=(a,item)=>works().filter(w=>w.items.some(x=>x.a===a&&x.id===item)
 function workItems(id){const w=work(id);if(!w)return null;const dd=(readLS(DDK)||{}).projects||{},pc=(readLS(PCK)||{}).boards||{},ix=load();
  const pick=(a,src)=>w.items.filter(x=>x.a===a&&src[x.id]).map(x=>src[x.id]);
  return{work:w,diagrams:pick('dd',dd),boards:pick('pc',pc),sols:pick('sol',ix.sols)}}
+/* plans in Project Planner that belong to a project (each plan records its project as work) */
+const plansFor=id=>Object.values((readLS(PPK)||{}).plans||{}).filter(p=>p&&p.work===id).sort((a,b)=>(b.updated||0)-(a.updated||0));
 const otherItems=app=>{const st=readLS(app==='dd'?DDK:PCK)||{};return Object.values((app==='dd'?st.projects:st.boards)||{}).filter(x=>!x.training&&!x.sample).sort((a,b)=>(b.updated||0)-(a.updated||0))};
 
 /* ---------- the solution chip in each app's header ---------- */
@@ -329,7 +332,8 @@ async function backup(keys,workIds){const all=!keys&&!workIds;const ix=load();
  const links={};for(const k of keys)if(ix.links&&ix.links[k])links[k]=ix.links[k];
  const aa=readLS(AAK)||{};const appReviews={};for(const k of keys)if(aa.reviews&&aa.reviews[k])appReviews[k]=aa.reviews[k];
  const work={};for(const w of W)work[w.id]=w;
- return{kind:'forge-suite-backup',v:1,when:Date.now(),sols,diagrams,boards,flowDefs,links,appReviews,work}}
+ const plans=Object.values((readLS(PPK)||{}).plans||{}).filter(p=>p&&(all||W.some(w=>w.id===p.work)));
+ return{kind:'forge-suite-backup',v:1,when:Date.now(),sols,diagrams,boards,flowDefs,links,appReviews,work,plans}}
 
 /* Merges a backup into this device. A diagram or board that's newer here is kept. One that isn't here
    at all comes back with today's date, so a sign-in doesn't treat it as deleted. */
@@ -345,12 +349,13 @@ async function restore(j){if(!j||j.kind!=='forge-suite-backup')throw new Error('
   if((!st.cur||!st[listKey][st.cur])&&first)st.cur=first;
   try{localStorage.setItem(k,JSON.stringify(st))}catch(e){throw new Error('This browser’s storage is full, so not everything could be restored')}};
  merge(DDK,'projects',j.diagrams);merge(PCK,'boards',j.boards);
+ if(j.plans&&j.plans.length){const st=readLS(PPK)||{};st.plans=st.plans||{};for(const p of j.plans){if(!p||!p.id)continue;const l=st.plans[p.id];if(l&&(l.updated||0)>(p.updated||0)){out.kept++;continue}st.plans[p.id]=l?p:{...p,updated:now};if(st.deleted)delete st.deleted[p.id];out.plans=(out.plans||0)+1}if(!st.cur||!st.plans[st.cur])st.cur=Object.keys(st.plans)[0];try{localStorage.setItem(PPK,JSON.stringify(st))}catch(e){}}
  if(j.appReviews){const aa=readLS(AAK)||{};aa.reviews=aa.reviews||{};for(const [k,r] of Object.entries(j.appReviews)){const l=aa.reviews[k];if(!l||(l.updated||0)<(r.updated||0))aa.reviews[k]=r}try{localStorage.setItem(AAK,JSON.stringify(aa))}catch(e){}}
  {const ix=load();for(const [k,L] of Object.entries(j.links||{})){if(!ix.sols[k])continue;const M=linkSet(ix,k);for(const a of ['dd','pc','xdd','xpc'])for(const id of L[a]||[])if(!M[a].includes(id))M[a].push(id)}
   ix.work=ix.work||{};for(const [id,w] of Object.entries(j.work||{})){if(!w||!Array.isArray(w.items))continue;const l=ix.work[id];if(l&&(l.updated||0)>(w.updated||0)){out.kept++;continue}ix.work[id]=w;out.works=(out.works||0)+1}save(ix)}
  for(const [k,d] of Object.entries(j.flowDefs||{})){try{await pcIDB('readwrite',st=>st.put(d,k))}catch(e){}}
  emit();return out}
 
-window.Suite={logo,works,work,workItems,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
+window.Suite={logo,works,work,workItems,plansFor,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
  _test:{scanFlow,resolver,idents,exprRefs,normCol}};
 })();
