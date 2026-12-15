@@ -167,20 +167,27 @@ const open=(app,params)=>{location.href=url(app,params)};
 function params(){const p=new URLSearchParams(location.search);const o={};for(const [k,v] of p)o[k]=v;return o}
 function clearParams(){try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}
 
+/* ---------- app logos (the same marks as each app's header) ---------- */
+const LOGO={hub:'<rect x="2" y="2" width="9" height="9" rx="2" fill="#0f6cbd"/><rect x="13" y="2" width="9" height="9" rx="2" fill="#ca5010"/><rect x="2" y="13" width="9" height="9" rx="2" fill="#038387"/><rect x="13" y="13" width="9" height="9" rx="2" fill="#8764b8"/>',
+ dd:'<rect x="1.5" y="2.5" width="9" height="8" rx="2" fill="#0f6cbd"/><rect x="13.5" y="13.5" width="9" height="8" rx="2" fill="#038387"/><path d="M10.5 6.5h4a2 2 0 0 1 2 2v5" fill="none" stroke="#8764b8" stroke-width="1.8"/>',
+ pc:'<rect x="2" y="2" width="8" height="6" rx="2" fill="#0f6cbd"/><path d="M17 9.5l4.5 4.5-4.5 4.5-4.5-4.5z" fill="#ca5010"/><rect x="2" y="16" width="8" height="6" rx="2" fill="#038387"/><path d="M6 8v8M10 19h3.5M10 5h7v4" fill="none" stroke="#8764b8" stroke-width="1.6"/>',
+ aa:'<rect x="2" y="3" width="20" height="18" rx="3" fill="#038387"/><rect x="5.5" y="7" width="5" height="4" rx="1" fill="#fff"/><rect x="13.5" y="13" width="5" height="4" rx="1" fill="#fff"/><path d="M10.5 9h2v6h1" stroke="#fff" stroke-width="1.4" fill="none"/>',
+ sol:'<path d="M4.5 7.5L7 3.5h10l2.5 4z" fill="#8a8886"/><rect x="3" y="7" width="18" height="14" rx="2.5" fill="#605e5c"/><rect x="9" y="11" width="6" height="2.2" rx="1.1" fill="#fff"/>'};
+const logo=(k,sz)=>`<svg class="suite-logo" width="${sz||22}" height="${sz||22}" viewBox="0 0 24 24" aria-hidden="true">${LOGO[k]||''}</svg>`;
+
 /* ---------- app switcher in each header ---------- */
 function switcher(cur){if(EMBED||document.getElementById('suite-sw'))return;const st=document.createElement('style');
  st.textContent=`.suite-sw{position:relative}.suite-sw>button{height:34px;width:34px;padding:0;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer;display:inline-grid;place-items:center;color:var(--ink)}
 .suite-sw>button:hover{background:var(--soft)}.suite-m{position:fixed;z-index:80;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.16);padding:6px;min-width:260px}
 .suite-m a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:6px;color:var(--ink);text-decoration:none}.suite-m a:hover{background:var(--soft)}.suite-m a.cur{background:var(--accent-soft)}
-.suite-m b{display:block;font-weight:600;font-size:13.5px}.suite-m small{display:block;color:var(--muted);font-size:12px}.suite-m i{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:11px;color:#fff;flex:none}
+.suite-m b{display:block;font-weight:600;font-size:13.5px}.suite-m small{display:block;color:var(--muted);font-size:12px}.suite-m .suite-logo{flex:none}
 .suite-m hr{border:0;border-top:1px solid var(--line);margin:6px 4px}.suite-m p{margin:4px 10px 6px;color:var(--muted);font-size:12px}`;
  document.head.appendChild(st);const top=document.querySelector('header.top');if(!top)return;const w=document.createElement('div');w.className='suite-sw';w.id='suite-sw';
  w.innerHTML=`<button type="button" title="Switch app" aria-label="Switch app" aria-haspopup="true"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="currentColor"><rect x="1" y="1" width="4" height="4" rx="1"/><rect x="6" y="1" width="4" height="4" rx="1"/><rect x="11" y="1" width="4" height="4" rx="1"/><rect x="1" y="6" width="4" height="4" rx="1"/><rect x="6" y="6" width="4" height="4" rx="1"/><rect x="11" y="6" width="4" height="4" rx="1"/><rect x="1" y="11" width="4" height="4" rx="1"/><rect x="6" y="11" width="4" height="4" rx="1"/><rect x="11" y="11" width="4" height="4" rx="1"/></g></svg></button>`;
  top.insertBefore(w,top.firstChild);const btn=w.firstChild;let m=null;
  const close=()=>{if(m){m.remove();m=null}};
  btn.addEventListener('click',e=>{e.stopPropagation();if(m){close();return}m=document.createElement('div');m.className='suite-m';m.setAttribute('role','menu');const n=list().length;
-  const ic={hub:['#323130','FO'],aa:['#038387','AA'],dd:['#0f6cbd','DD'],pc:['#ca5010','PC']};
-  m.innerHTML=Object.entries(APPS).map(([k,a])=>`<a role="menuitem" href="${esc(url(k))}" class="${k===cur?'cur':''}"><i style="background:${ic[k][0]}">${ic[k][1]}</i><span><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></span></a>`).join('')+`<hr><p>${n?`${n} solution${n===1?'':'s'} shared between the apps on this device`:'Import a solution in any app to share it with the others'}</p>`;
+  m.innerHTML=Object.entries(APPS).map(([k,a])=>`<a role="menuitem" href="${esc(url(k))}" class="${k===cur?'cur':''}">${logo(k,26)}<span><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></span></a>`).join('')+`<hr><p>${n?`${n} solution${n===1?'':'s'} shared between the apps on this device`:'Import a solution in any app to share it with the others'}</p>`;
   document.body.appendChild(m);const r=btn.getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px'});
  document.addEventListener('click',e=>{if(m&&!m.contains(e.target))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
 
@@ -193,7 +200,7 @@ function peekStyle(){if(document.getElementById('suite-pk-css'))return;const st=
  st.textContent=`.suite-pk{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.38);display:grid;place-items:center;padding:3vh 3vw}
 .suite-pk>div{width:100%;height:100%;max-width:1500px;background:var(--panel);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 16px 48px rgba(0,0,0,.3)}
 .suite-pk header{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-bottom:1px solid var(--line);font:600 13.5px var(--ui);color:var(--ink)}
-.suite-pk header i{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font:700 10px var(--ui);font-style:normal;color:#fff}
+.suite-pk header .suite-logo{flex:none}
 .suite-pk header span{flex:1;font-weight:400;color:var(--muted)}
 .suite-pk header button{height:30px;padding:0 10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer;font:13px var(--ui)}
 .suite-pk header button:hover{background:var(--soft)}.suite-pk header button.x{width:30px;padding:0;font-size:18px;line-height:1}
@@ -202,9 +209,9 @@ function peekStyle(){if(document.getElementById('suite-pk-css'))return;const st=
 function closePeek(){if(pk){pk.el.remove();pk=null;document.removeEventListener('keydown',pkKey,true)}}
 function pkKey(e){if(e.key==='Escape'&&pk){e.stopPropagation();e.preventDefault();closePeek()}}
 function peek(app,params){if(EMBED){parent.postMessage({suite:'link',app,params},location.origin);return}
- peekStyle();const src=url(app,{...params,peek:1}),full=url(app,params);const ic={hub:['#323130','FO'],aa:['#038387','AA'],dd:['#0f6cbd','DD'],pc:['#ca5010','PC']}[app];
+ peekStyle();const src=url(app,{...params,peek:1}),full=url(app,params);
  if(pk&&pk.app===app){pk.full=full;pk.el.querySelector('iframe').src=src;return}closePeek();
- const el=document.createElement('div');el.className='suite-pk';el.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${esc(APPS[app].name)}"><header><i style="background:${ic[0]}">${ic[1]}</i>${esc(APPS[app].name)}<span>Changes here save as usual</span><button type="button" data-k="tab">Open in new tab</button><button type="button" class="x" data-k="x" aria-label="Close" title="Close (Esc)">×</button></header><iframe title="${esc(APPS[app].name)}"></iframe></div>`;
+ const el=document.createElement('div');el.className='suite-pk';el.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${esc(APPS[app].name)}"><header>${logo(app,22)}${esc(APPS[app].name)}<span>Changes here save as usual</span><button type="button" data-k="tab">Open in new tab</button><button type="button" class="x" data-k="x" aria-label="Close" title="Close (Esc)">×</button></header><iframe title="${esc(APPS[app].name)}"></iframe></div>`;
  el.addEventListener('click',e=>{if(e.target===el)return closePeek();const b=e.target.closest('button[data-k]');if(!b)return;if(b.dataset.k==='tab')window.open(pk.full,'_blank');closePeek()});
  document.body.appendChild(el);el.querySelector('iframe').src=src;pk={app,el,full};document.addEventListener('keydown',pkKey,true);el.querySelector('button.x').focus()}
 /* go: open a link to an app. The app you're in handles it in place; another app opens in a pop-up. */
@@ -261,7 +268,7 @@ const otherItems=app=>{const st=readLS(app==='dd'?DDK:PCK)||{};return Object.val
 /* ---------- the solution chip in each app's header ---------- */
 let chipGet=null;
 function chip(app,get){chipGet={app,get};const st=document.createElement('style');
- st.textContent=`.suite-ch[hidden]{display:none}.suite-ch{max-width:240px;font-weight:500}.suite-ch span{overflow:hidden;text-overflow:ellipsis}.suite-ch svg{flex:none}.suite-ch.none{color:var(--muted);border-style:dashed;font-weight:400}
+ st.textContent=`.suite-ch[hidden]{display:none}.suite-ch{max-width:240px;font-weight:500}.suite-ch span{overflow:hidden;text-overflow:ellipsis}.suite-ch svg{flex:none}.suite-ch.none{color:var(--muted);border-style:dashed;font-weight:400}.suite-ch.none span{display:none}
 .suite-m h4{margin:8px 10px 2px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.suite-m button.suite-it{display:flex;width:100%;gap:8px;align-items:center;padding:7px 10px;border:0;background:none;border-radius:6px;color:var(--ink);font:13.5px var(--ui);text-align:left;cursor:pointer}
 .suite-m button.suite-it:hover{background:var(--soft)}.suite-m button.suite-it small{margin-left:auto;color:var(--muted);font-size:12px}.suite-m .sb{max-height:60vh;overflow:auto}
 .suite-cm{max-width:340px}.suite-cm [hidden]{display:none!important}.suite-cm button span{overflow:hidden;text-overflow:ellipsis}.suite-cm .hd{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.suite-cm button.cur{background:var(--accent-soft)}
@@ -344,6 +351,6 @@ async function restore(j){if(!j||j.kind!=='forge-suite-backup')throw new Error('
  for(const [k,d] of Object.entries(j.flowDefs||{})){try{await pcIDB('readwrite',st=>st.put(d,k))}catch(e){}}
  emit();return out}
 
-window.Suite={works,work,workItems,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
+window.Suite={logo,works,work,workItems,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
  _test:{scanFlow,resolver,idents,exprRefs,normCol}};
 })();
