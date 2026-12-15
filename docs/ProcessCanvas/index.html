@@ -342,6 +342,7 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
   <button data-act="import">BPMN 2.0<small>.bpmn</small></button>
   <button data-act="import">Visio<small>.vsdx</small></button>
   <button data-act="import">draw.io / diagrams.net<small>.drawio</small></button>
+  <button data-act="import">Microsoft Whiteboard page<small>.html, plus its comments .json</small></button>
   <button data-act="import">PDF or SVG export<small>Miro, Whiteboard, Lucid</small></button>
   <button data-act="import">Image, reads the text<small>.png .jpg</small></button>
   <div class="hint" style="padding:4px 10px 6px;font-size:12px;color:var(--muted)">Pick or drop several files to add each as its own process.</div>
@@ -414,7 +415,7 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
 <div class="sug" id="sug" hidden role="listbox"></div>
 <div class="toast" id="toast" hidden role="status"></div>
 <div class="dlg" id="dlg" hidden></div>
-<input type="file" id="file" multiple accept=".zip,.json,.bpnl,.txt,.bpmn,.xml,.vsdx,.drawio,.svg,.pdf,.png,.jpg,.jpeg,.webp,application/zip,application/json,application/pdf,image/*,text/plain" hidden>
+<input type="file" id="file" multiple accept=".zip,.json,.bpnl,.txt,.bpmn,.xml,.vsdx,.drawio,.svg,.html,.htm,.pdf,.png,.jpg,.jpeg,.webp,application/zip,application/json,application/pdf,image/*,text/plain" hidden>
 <input type="file" id="bfile" accept=".json,application/json" hidden>
 <script src="../Forge/suite.js?v=2026121504"></script>
 <script>
@@ -1927,11 +1928,106 @@ async function imageToGraph(blob,fname,onProgress){await loadScript(LIB.ocr);
   const edges=nodes.slice(1).map((n,i)=>({a:nodes[i].id,b:n.id,label:''}));
   return{title:fname.replace(/\.\w+$/,''),source:'image '+fname,lanes:[],nodes,edges,notes:[],comment:'Draft from an image: only the text could be read, so the steps are in reading order.\nRe-order them, add lanes and gateway paths here.'}}finally{await w.terminate()}}
 
+/* ---------- Microsoft Whiteboard saved as a web page (.html): every item carries its place, size, kind and text ---------- */
+let wbComments=null;/* comment threads from the "-comments.json" Whiteboard saves beside the page: {id:[{author,body}]} */
+function wbCommentsFrom(t){try{const j=JSON.parse(t);if(!j||!Array.isArray(j.commentThreads))return null;const m={};for(const th of j.commentThreads)m[String(th.id)]=(th.comments||[]).map(c=>({author:(c.author&&c.author.name)||'',body:String(c.body||'').replace(/\s+$/,'')}));return m}catch(e){return null}}
+function whiteboardToGraphs(html,fname){const d=new DOMParser().parseFromString(html,'text/html');const title0=niceName(fname).replace(/\s*\(\d+\)$/,'');
+ const sty=(el,p)=>{const m=new RegExp('(?:^|;)\\s*'+p+'\\s*:\\s*([^;]+)').exec(el&&el.getAttribute('style')||'');return m?m[1].trim():''},num=v=>parseFloat(v)||0;
+ const textOf=el=>{if(!el)return'';const bs=[...el.querySelectorAll('[data-block="true"]')];return(bs.length?bs.map(b=>b.textContent):[el.textContent]).join('\n').replace(/ /g,' ').replace(/[ \t]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{2,}/g,'\n').trim()};
+ const hex=c=>{const m=/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)(?:[ ,/]+([\d.]+))?/.exec(c||'');if(!m||(m[4]!==undefined&&+m[4]===0))return null;return'#'+[m[1],m[2],m[3]].map(v=>(+v).toString(16).padStart(2,'0')).join('')};
+ const items=[];
+ for(const a of d.querySelectorAll('.anchor[data-whiteboard-type]')){const type=a.getAttribute('data-whiteboard-type');let L=num(sty(a,'left')),T=num(sty(a,'top')),s=1;
+  const mx=/matrix\(([^)]+)\)/.exec(sty(a,'transform'));if(mx){const v=mx[1].split(',').map(Number);s=Math.hypot(v[0],v[1])||1;L+=v[4]||0;T+=v[5]||0}
+  const center=a.classList.contains('center'),lab=(a.querySelector('[aria-label]')||a).getAttribute('aria-label')||'';let w=0,h=0;const it={type};
+  if(type==='Connector'){const svg=a.querySelector('svg');if(!svg)continue;const ox=num(sty(svg,'left')),oy=num(sty(svg,'top')),ps=[...svg.querySelectorAll('path')];
+   const line=ps.find(p=>!p.getAttribute('transform')&&p.getAttribute('visibility')!=='hidden'&&p.getAttribute('stroke')!=='transparent');if(!line)continue;
+   const v=(line.getAttribute('d').match(/-?\d*\.?\d+(?:e-?\d+)?/gi)||[]).map(Number);if(v.length<4)continue;const P=(x,y)=>[L+(ox+x)*s,T+(oy+y)*s];
+   let p0=P(v[0],v[1]),p1=P(v[v.length-2],v[v.length-1]);const hs=ps.map(p=>/translate\(\s*(-?[\d.e-]+)[ ,]+(-?[\d.e-]+)/.exec(p.getAttribute('transform')||'')).filter(Boolean).map(t=>P(+t[1],+t[2]));
+   const at=p=>hs.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<4);if(at(p0)&&!at(p1))[p0,p1]=[p1,p0];Object.assign(it,{p0,p1});items.push(it);continue}
+  if(type==='Shape'){const svg=a.querySelector('svg.shape');if(!svg)continue;w=num(svg.getAttribute('width'));h=num(svg.getAttribute('height'));const g=svg.querySelector('g[fill]');
+   const k=[...lab.matchAll(/, ([a-z][a-z ]*?), (?:([a-z ]+?) fill|no fill)/gi)].pop();it.shape=k?k[1].toLowerCase():'rectangle';it.noFill=!g||!hex(g.getAttribute('fill'))||/, no fill/i.test(lab);
+   it.fill=g&&hex(g.getAttribute('fill'));it.text=textOf(a.querySelector('.shapeText,.textbox'))}
+  else if(type==='Note'){const tb=a.querySelector('.stickyNote,.textbox');w=num(sty(tb,'width'))||300;h=num(sty(tb,'height'))||260;it.text=a.querySelector('.empty')?'':textOf(a.querySelector('.public-DraftEditor-content')||tb);
+   it.author=(a.querySelector('.authorPill .ms-Button-label')||a.querySelector('.authorPill')||{textContent:''}).textContent.replace(/Select to open.*$/,'').trim()}
+  else if(type==='PlainText'){const tb=a.querySelector('.textbox');it.text=textOf(tb);it.fs=num(sty(tb,'font-size'))||20;const ls=it.text.split('\n');w=Math.min(num(sty(tb,'max-width'))||1e4,Math.max(...ls.map(x=>x.length))*it.fs*.55);h=ls.length*it.fs*1.3}
+  else if(type==='FluidImage'||type==='Image'){const c=a.querySelector('.content,img');w=num(sty(c,'width'))||200;h=num(sty(c,'height'))||200}
+  else if(type==='CommentThread'){it.cid=(/(\d+)\s*$/.exec((a.querySelector('[aria-label^="Comment"]')||a).getAttribute('aria-label')||'')||[])[1]||'';w=h=34}
+  else continue;
+  w*=s;h*=s;Object.assign(it,{x:center?L-w/2:L,y:center?T-h/2:T,w,h});items.push(it)}
+ if(!items.length)throw new Error('No Whiteboard items found in '+fname);
+ const gap=(a,b)=>Math.hypot(Math.max(0,a.x-b.x-b.w,b.x-a.x-a.w),Math.max(0,a.y-b.y-b.h,b.y-a.y-a.h)),ptGap=(p,b)=>gap({x:p[0],y:p[1],w:0,h:0},b),mid=b=>[b.x+b.w/2,b.y+b.h/2];
+ const inBox=(i,f)=>{const [x,y]=mid(i);return i!==f&&x>=f.x&&x<=f.x+f.w&&y>=f.y&&y<=f.y+f.h};
+ const shapes=items.filter(i=>i.type==='Shape'),stick=items.filter(i=>i.type==='Note'&&i.text),texts=items.filter(i=>i.type==='PlainText'&&i.text),conns=items.filter(i=>i.type==='Connector');
+ /* frames: unfilled rectangles with other items inside; tags: tube (pill) shapes */
+ const frames=shapes.filter(f=>f.noFill&&/rect/.test(f.shape)&&items.some(i=>i.type!=='Connector'&&i!==f&&inBox(i,f))).sort((a,b)=>a.w*a.h-b.w*b.h);
+ const tubes=shapes.filter(i=>/tube|pill|capsule/.test(i.shape)&&i.text);
+ const steps=shapes.filter(i=>!frames.includes(i)&&!tubes.includes(i)&&i.text);
+ const frameOf=i=>frames.find(f=>inBox(i,f))||null;
+ steps.forEach((n,k)=>{n.id='w'+k;n.frame=frameOf(n);n.js={};
+  n.kind=/diamond|rhomb|decision/.test(n.shape)?'gw':/circle|ellipse|oval/.test(n.shape)?'start_or_end':/document|wave/.test(n.shape)?'doc':'task'});
+ const nearest=(b,list,max,f=gap)=>{let best=null,bd=max;for(const o of list){const g=f(b,o);if(g<bd){bd=g;best=o}}return best};
+ /* arrows: each end is the step or sticky it touches */
+ const ends=[...steps,...stick],edges=[],stickTo=new Map();
+ for(const c of conns){const a=nearest(c.p0,ends,60,ptGap),b=nearest(c.p1,ends,60,ptGap);if(!a||!b||a===b)continue;
+  if(a.type==='Note'||b.type==='Note'){if(a.type!==b.type)stickTo.set(a.type==='Note'?a:b,a.type==='Note'?b:a);continue}
+  if(!edges.some(e=>e.a===a&&e.b===b))edges.push({a,b,label:''})}
+ /* groups: everything in one frame, plus whatever arrows join */
+ const par=new Map(steps.map(n=>[n,n])),root=n=>{while(par.get(n)!==n)n=par.get(n);return n},join=(a,b)=>{a=root(a);b=root(b);if(a!==b)par.set(b,a)};
+ for(const f of frames){const ins=steps.filter(n=>n.frame===f);for(const n of ins.slice(1))join(ins[0],n)}for(const e of edges)join(e.a,e.b);
+ const comps=new Map();for(const n of steps){const r=root(n);if(!comps.has(r))comps.set(r,[]);comps.get(r).push(n)}
+ let groups=[...comps.values()].filter(ns=>ns.length>1||ns[0].frame).map(ns=>({ns,frame:ns.find(n=>n.frame)?.frame||null,notes:[],extra:[]}));
+ const loose=[...comps.values()].filter(ns=>ns.length===1&&!ns[0].frame).flat();
+ if(!groups.length&&loose.length){groups=[{ns:loose.splice(0),frame:null,notes:[],extra:[]}]}
+ if(!groups.length)throw new Error('No shapes with text found on that board');
+ /* arrowed pieces lying close together outside frames are one map */
+ const bb=ns=>{const xs=ns.map(n=>n.x),ys=ns.map(n=>n.y);return{x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...ns.map(n=>n.x+n.w))-Math.min(...xs),h:Math.max(...ns.map(n=>n.y+n.h))-Math.min(...ys)}};
+ for(let k=0;k<groups.length;k++)for(let j=k+1;j<groups.length;j++){const A=groups[k],B=groups[j];if(A.frame||B.frame||gap(bb(A.ns),bb(B.ns))>300)continue;A.ns.push(...B.ns);groups.splice(j,1);j=k}
+ const gOf=new Map();for(const g of groups){for(const n of g.ns)gOf.set(n,g);const xs=g.ns.map(n=>n.x),ys=g.ns.map(n=>n.y);g.box=g.frame||{x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...g.ns.map(n=>n.x+n.w))-Math.min(...xs),h:Math.max(...g.ns.map(n=>n.y+n.h))-Math.min(...ys)}}
+ const placed=steps.filter(n=>gOf.has(n)),gNear=i=>gOf.get(nearest(i,placed,1e12))||groups[0];
+ /* a step on its own outside any frame becomes a note on the nearest step */
+ for(const n of loose){const t=nearest(n,placed,1e12);gOf.get(t).notes.push({text:n.text,to:t.id})}
+ /* tags: a pill beside a step is a timing or status on it; a pill on its own is the key for its colour */
+ const key={};const tagFor=[];for(const t of tubes){const n=nearest(t,placed,160);if(n)tagFor.push([t,n]);else if(t.fill&&!key[t.fill])key[t.fill]=t.text.replace(/\s+/g,' ')}
+ for(const [t,n] of tagFor){const k=key[t.fill]||'tag';n.js[k]=n.js[k]?n.js[k]+', '+t.text:t.text.replace(/\s+/g,' ')}
+ /* comments go on the sticky or step they sit beside */
+ const comm=items.filter(i=>i.type==='CommentThread');for(const c of comm){const th=wbComments&&wbComments[c.cid];
+  const txt=th&&th.length?th.map(x=>`Comment${x.author?' from '+x.author:''}: ${x.body}`).join('\n'):`Comment ${c.cid} (import the board's comments .json with the page to see it)`;
+  const s=nearest(c,stick,300);if(s){s.text+='\n'+txt;continue}const n=nearest(c,placed,400);if(n)gOf.get(n).notes.push({text:txt,to:n.id});else gNear(c).extra.push(txt)}
+ /* stickies: a note on the step they're joined to or sit by, otherwise a comment on the nearest process */
+ for(const s of stick){const by=s.author?` (${s.author.trim()})`:'',t=gOf.has(stickTo.get(s))?stickTo.get(s):nearest(s,placed,320);if(t)gOf.get(t).notes.push({text:s.text+by,to:t.id});else gNear(s).extra.push('Sticky note'+by+': '+s.text)}
+ const pics=items.filter(i=>i.type==='FluidImage'||i.type==='Image');for(const p of pics){const g=gNear(p);g.pics=(g.pics||0)+1}
+ /* colours: anything but the board's usual step colour is kept */
+ const fc={};for(const n of placed)if(n.fill)fc[n.fill]=(fc[n.fill]||0)+1;const usual=Object.keys(fc).sort((a,b)=>fc[b]-fc[a])[0];for(const n of placed)if(n.fill&&n.fill!==usual)n.color=n.fill;
+ /* titles: the biggest text in a frame, or a heading just above the steps */
+ const tUsed=new Set();for(const g of groups){const c=texts.filter(t=>!tUsed.has(t)&&(g.frame?inBox(t,g.frame):gap(t,g.box)<220&&t.y<g.box.y+60&&t.fs>=28)).sort((a,b)=>b.fs-a.fs||a.y-b.y)[0];if(c){g.title=c.text.replace(/\s+/g,' ');tUsed.add(c)}}
+ groups.sort((a,b)=>(a.title?1:0)-(b.title?1:0)||b.ns.length-a.ns.length);const tc={};
+ for(const [i,g] of groups.entries())if(!g.title)g.title=i===0?(groups.some(x=>x.title===title0)?title0+' (main map)':title0):`${title0}: ${g.ns.slice().sort((a,b)=>a.x-b.x||a.y-b.y)[0].text.replace(/\s+/g,' ').slice(0,40)}`;
+ for(const g of groups){tc[g.title]=(tc[g.title]||0)+1;if(tc[g.title]>1)g.title+=` (${tc[g.title]})`}
+ groups.sort((a,b)=>a.box.y-b.box.y>600||b.box.y-a.box.y>600?a.box.y-b.box.y:a.box.x-b.box.x);
+ return groups.map(g=>{const ns=g.ns,ge=edges.filter(e=>gOf.get(e.a)===g&&gOf.get(e.b)===g);let ordered=false;
+  if(!ge.length&&ns.length>1){/* no arrows: join the steps in reading order, band by band, column by column */
+   const hs=ns.map(n=>n.h).sort((a,b)=>a-b),mh=hs[hs.length>>1],bands=[];
+   for(const n of [...ns].sort((a,b)=>a.y-b.y)){const b=bands[bands.length-1];if(b&&n.y<=b.bot+mh*.6){b.ns.push(n);b.bot=Math.max(b.bot,n.y+n.h)}else bands.push({ns:[n],bot:n.y+n.h})}
+   const seq=[];for(const b of bands){const cols=[];for(const n of [...b.ns].sort((p,q)=>p.x-q.x)){const c=cols[cols.length-1],cx=n.x+n.w/2;if(c&&cx>=c.x0&&cx<=c.x1){c.ns.push(n);c.x1=Math.max(c.x1,n.x+n.w)}else cols.push({ns:[n],x0:n.x,x1:n.x+n.w})}
+    for(const c of cols)seq.push(...c.ns.sort((p,q)=>p.y-q.y))}
+   for(let i=1;i<seq.length;i++)ge.push({a:seq[i-1],b:seq[i],label:''});ordered=true}
+  /* a step that asks a question and splits is a decision; Yes/No on the next steps label the paths */
+  for(const n of ns){const os=ge.filter(e=>e.a===n);if(n.kind==='task'&&os.length>=2&&/\?\s*$/.test(n.text))n.kind='gw';if(n.kind==='gw')for(const e of os){const m=/^\s*(yes|no)\b/i.exec(e.b.text);if(m)e.label=m[1][0].toUpperCase()+m[1].slice(1).toLowerCase()}}
+  const com=[`Imported from Microsoft Whiteboard (${fname}). Steps, arrows, sticky notes and tags came from the board.`];
+  if(ordered)com.push('No arrows were drawn here, so the steps are joined in reading order. Check the order.');
+  if(g.pics)com.push(`${g.pics} picture${g.pics>1?'s':''} near here ${g.pics>1?'were':'was'} left out.`);if(g.extra.length)com.push('',...g.extra.map(x=>x.replace(/\n/g,' / ')));
+  const nodes=ns.map(n=>({id:n.id,kind:n.kind,text:n.text,x:n.x,y:n.y,color:n.color,js:n.js})),es=ge.map(e=>({a:e.a.id,b:e.b.id,label:e.label}));fixEvents(nodes,es);
+  return{title:g.title,source:'Microsoft Whiteboard '+fname,lanes:[],nodes,edges:es,notes:g.notes,comment:com.join('\n')}})}
+function htmlToGraphs(html,fname){if(/data-whiteboard-type=/.test(html))return whiteboardToGraphs(html,fname);
+ const svgs=[...new DOMParser().parseFromString(html,'text/html').querySelectorAll('svg')].map(s=>s.outerHTML).sort((a,b)=>b.length-a.length);
+ if(svgs.length&&svgs[0].length>2000)return[svgToGraph(svgs[0].replace(/^<svg(?![^>]*xmlns=)/,'<svg xmlns="http://www.w3.org/2000/svg"'),fname)];
+ throw new Error('No board or diagram found in that web page. Microsoft Whiteboard pages and pages with an SVG diagram work.')}
 /* ---------- one entry point for every diagram format ---------- */
 function sniffDiagram(name,u8){const head=new TextDecoder().decode(u8.slice(0,4000)).replace(/^\uFEFF/,'');const ext=(name.split('.').pop()||'').toLowerCase();
  if(u8[0]===0x25&&u8[1]===0x50&&u8[2]===0x44&&u8[3]===0x46)return'pdf';
  if((u8[0]===0x89&&u8[1]===0x50)||(u8[0]===0xFF&&u8[1]===0xD8)||/^(png|jpe?g|webp|gif|bmp)$/.test(ext))return'image';
  if(ext==='vsdx')return'vsdx';if(ext==='drawio'||/<mxfile|<mxGraphModel/.test(head))return'drawio';if(ext==='bpmn'||/bpmn[^>]*definitions|<definitions[^>]*bpmn|omg\.org\/spec\/BPMN/i.test(head))return'bpmn';
+ if(/^html?$/.test(ext)||/^\s*(<!doctype html|<html)/i.test(head))return'html';
  if(ext==='svg'||/<svg[\s>]/.test(head))return/<mxfile|content="&lt;mxfile/.test(head)?'drawio-svg':'svg';return null}
 async function importDiagram(name,buf,kind){busyMsg('Reading '+name+'…');let graphs=[];
  if(kind==='pdf')graphs=await pdfToGraphs(buf,name);
@@ -1940,7 +2036,7 @@ async function importDiagram(name,buf,kind){busyMsg('Reading '+name+'…');let g
  else{const t=new TextDecoder().decode(new Uint8Array(buf)).replace(/^\uFEFF/,'');
   if(kind==='bpmn')graphs=[bpmnToGraph(t,name)];else if(kind==='drawio')graphs=await drawioToGraphs(t,name);
   else if(kind==='drawio-svg'){const m=/content="([^"]+)"/.exec(t);const x=document.createElement('textarea');x.innerHTML=m[1];graphs=await drawioToGraphs(x.value,name)}
-  else if(kind==='svg')graphs=[svgToGraph(t,name)]}
+  else if(kind==='svg')graphs=[svgToGraph(t,name)];else if(kind==='html')graphs=htmlToGraphs(t,name)}
  graphs=graphs.filter(g=>g.nodes.length);if(!graphs.length)throw new Error('Nothing to import was found in '+name);
  snap();const made=[];for(const g of graphs){const pr={id:'p'+uid(),code:graphToBpnl(g),origin:null,gpos:{},gedge:{}};procs().push(pr);pr.origin=freeSpot(pr.id);regen(pr.id,{noRender:true});made.push(pr)}
  if(made.length>=3)arrangeProcs(made);setActive(made[0].id);render();renderViews();renderChecks();touch();toggleCode(true);codeTab('code');
@@ -2400,7 +2496,9 @@ const ctxFor=sol=>({flowName:id=>{const f=sol.flows.find(x=>x.id===id);return f&
 function reselect(pr,ln,old){const it=B.items.find(i=>i.gp===pr.id&&i.ln===ln&&i.t!=='line'&&!i.pool);if(!it)return;if(old&&old.gk!==it.gk&&pr.gpos[old.gk]){pr.gpos[it.gk]=pr.gpos[old.gk];regen(pr.id)}const n=B.items.find(i=>i.gp===pr.id&&i.ln===ln&&i.t!=='line'&&!i.pool);if(n){sel=new Set([n.id]);drawOverlay();renderSide()}}
 function busy(on){$('#busy').hidden=!on;if(!on)$('#busy').textContent='Reading the file…'}
 function busyMsg(t){const b=$('#busy');b.hidden=false;b.textContent=t}
-async function importFiles(files){files=files.filter(Boolean);if(!files.length)return;if(files.length===1)return importFile(files[0]);
+async function importFiles(files){files=files.filter(Boolean);if(!files.length)return;
+ if(files.length>1){const rest=[];for(const f of files){if(/\.json$/i.test(f.name)&&f.size<4e6){const c=wbCommentsFrom(await f.text());if(c){wbComments=c;continue}}rest.push(f)}files=rest;if(!files.length)return}
+ if(files.length===1)return importFile(files[0]);
  if(pendingNew){pendingNew=false;freshBoard(`Imported diagrams (${files.length})`)}
  const before=new Set(procs().map(p=>p.id)),failed=[];let boards=0;
  for(let i=0;i<files.length;i++){const f=files[i],n0=procs().length,b0=Object.keys(store.boards).length,bid=B.id;
@@ -2412,7 +2510,7 @@ async function importFiles(files){files=files.filter(Boolean);if(!files.length)r
 async function importFile(file,opt={}){if(!file)return;busy(true);let made=null;try{const buf=await file.arrayBuffer(),u8=new Uint8Array(buf);
   if(pendingNew){pendingNew=false;made=freshBoard(String(file.name).replace(/\.[^.]+$/,'').replace(/_\d+(_\d+)*$/,'').replace(/[_-]+/g,' ').trim()||'Imported board')}
   const dk=sniffDiagram(file.name,u8);if(dk){await importDiagram(file.name,buf,dk);return}
-  if(!(u8[0]===0x50&&u8[1]===0x4b)){const t=new TextDecoder().decode(u8).replace(/^﻿/,'');if(/\.(bpnl|txt)$/i.test(file.name)||looksBpnl(t)){addProcess(t,{},{focus:false});toast('Added the process from '+file.name);return}}
+  if(!(u8[0]===0x50&&u8[1]===0x4b)){const t=new TextDecoder().decode(u8).replace(/^﻿/,'');if(/\.json$/i.test(file.name)&&/"commentThreads"/.test(t)){const c=wbCommentsFrom(t);if(c){wbComments=c;toast(`Got ${Object.keys(c).length} Whiteboard comment thread${Object.keys(c).length===1?'':'s'}. Now import the board’s .html and they’ll go on the steps they sit beside.`,5000);return}}if(/\.(bpnl|txt)$/i.test(file.name)||looksBpnl(t)){addProcess(t,{},{focus:false});toast('Added the process from '+file.name);return}}
   const r=await readSource(file.name,buf);if(r&&r.board&&made&&store.boards[made.id]&&!made.items.length){removeBoards([made.id])}
   let ix=null;if(r&&r.sol&&window.Suite&&u8[0]===0x50&&u8[1]===0x4b){try{ix=await Suite.indexZip(buf,file.name);r.sol.suite=ix.key}catch(e){}}
   await takeImport(r);if(ix&&!opt.batch&&!opt.fromSuite&&Object.keys(ix.tables).length)setTimeout(()=>offerTables(ix),400)}catch(e){console.error(e);if(!opt.batch)toast(e.message||String(e))}finally{busy(false)}}

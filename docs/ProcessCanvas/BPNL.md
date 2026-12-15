@@ -276,6 +276,7 @@ Choice values show as their numbers, because a solution export doesn't include t
 | BPMN 2.0 `.bpmn` / `.xml` (Camunda, Signavio, Bizagi, Visio BPMN export) | Exact: events, tasks and their types, gateways, lanes, pools, annotations, message flows |
 | Visio `.vsdx` | Shapes by master name (process, decision, start/end, document), connectors, swimlanes |
 | draw.io / diagrams.net `.drawio` | Shapes by style, edges with labels, swimlanes; compressed files work |
+| Microsoft Whiteboard page `.html` (and its comments `.json`) | Exact from the board: shapes and their text, arrows, sticky notes with their authors, pill tags (a pill on its own is the key for its colour, so `"Weeks to Approve": "2 weeks"`), and comments. Each frame and each arrowed map becomes its own process; steps in a frame with no arrows are joined in reading order. Pictures and ink are left out |
 | PDF or SVG export (Miro, Whiteboard, Lucid, PowerPoint) | Best effort from the drawing: boxes, diamonds, circles, documents, lines with arrowheads, lane bands, nearby labels |
 | Image `.png` / `.jpg` | Reads the text only (OCR), so you get a list of steps in reading order to arrange yourself |
 
