@@ -171,7 +171,7 @@ function clearParams(){try{history.replaceState(null,'',location.pathname+locati
 const LOGO={hub:'<rect x="2" y="2" width="9" height="9" rx="2" fill="#0f6cbd"/><rect x="13" y="2" width="9" height="9" rx="2" fill="#ca5010"/><rect x="2" y="13" width="9" height="9" rx="2" fill="#038387"/><rect x="13" y="13" width="9" height="9" rx="2" fill="#8764b8"/>',
  dd:'<rect x="1.5" y="2.5" width="9" height="8" rx="2" fill="#0f6cbd"/><rect x="13.5" y="13.5" width="9" height="8" rx="2" fill="#038387"/><path d="M10.5 6.5h4a2 2 0 0 1 2 2v5" fill="none" stroke="#8764b8" stroke-width="1.8"/>',
  pc:'<rect x="2" y="2" width="8" height="6" rx="2" fill="#0f6cbd"/><path d="M17 9.5l4.5 4.5-4.5 4.5-4.5-4.5z" fill="#ca5010"/><rect x="2" y="16" width="8" height="6" rx="2" fill="#038387"/><path d="M6 8v8M10 19h3.5M10 5h7v4" fill="none" stroke="#8764b8" stroke-width="1.6"/>',
- aa:'<rect x="2" y="3" width="20" height="18" rx="3" fill="#038387"/><rect x="5.5" y="7" width="5" height="4" rx="1" fill="#fff"/><rect x="13.5" y="13" width="5" height="4" rx="1" fill="#fff"/><path d="M10.5 9h2v6h1" stroke="#fff" stroke-width="1.4" fill="none"/>',
+ aa:'<rect x="2.5" y="1.5" width="9" height="21" rx="2.2" fill="#038387"/><rect x="15" y="2.5" width="7.5" height="6" rx="2" fill="#0f6cbd"/><rect x="15" y="15.5" width="7.5" height="6" rx="2" fill="#0f6cbd"/><path d="M11.5 5.5h3.5M11.5 18.5h3.5" fill="none" stroke="#8764b8" stroke-width="1.8"/>',
  sol:'<path d="M4.5 7.5L7 3.5h10l2.5 4z" fill="#8a8886"/><rect x="3" y="7" width="18" height="14" rx="2.5" fill="#605e5c"/><rect x="9" y="11" width="6" height="2.2" rx="1.1" fill="#fff"/>'};
 const logo=(k,sz)=>`<svg class="suite-logo" width="${sz||22}" height="${sz||22}" viewBox="0 0 24 24" aria-hidden="true">${LOGO[k]||''}</svg>`;
 
