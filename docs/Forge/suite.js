@@ -256,7 +256,7 @@ function chipMenu(btn){if(chM){closeChip();return}const app=chipGet.app,c=chipGe
  for(const s of ss){const L=linked(s.key);const cp=oth==='dd'?L.diagrams:L.boards;h+=`<h4>${esc(s.name)}</h4>`;
   for(const x of cp)h+=`<button class="suite-it" data-i="${A(()=>go(oth,{suite:s.key,[oth==='dd'?'project':'board']:x.id}))}">${oth==='dd'?'Diagram':'Board'}: ${esc(x.name)}<small>Peek</small></button>`;
   if(!cp.length)h+=`<button class="suite-it" data-i="${A(()=>go(oth,{suite:s.key,[oth==='dd'?'reimport':'newboard']:1,open:1}))}">New ${them} from this solution<small>Peek</small></button>`;
-  h+=`<button class="suite-it" data-i="${A(()=>{location.href=url('hub',{sol:s.key})})}">Open in Forge</button><button class="suite-it" data-i="${A(()=>unlink(s.key,app,c.id))}">Unlink this ${me}</button>`}
+  h+=`<button class="suite-it" data-i="${A(()=>{location.href=url('hub',{sol:s.key})})}">Open in Forge</button>${!s.apps||s.apps.length?`<button class="suite-it" data-i="${A(()=>go('aa',{suite:s.key}))}">Apps in App Atlas<small>Peek</small></button>`:''}<button class="suite-it" data-i="${A(()=>unlink(s.key,app,c.id))}">Unlink this ${me}</button>`}
  if(rest.length){h+=`<h4>${ss.length?'Also link to':'Link this '+me+' to'}</h4>`+rest.map(s=>`<button class="suite-it" data-i="${A(()=>link(s.key,app,c.id))}">${esc(s.name)}</button>`).join('')}
  h+='</div>';chM=document.createElement('div');chM.className='suite-m';chM.setAttribute('role','menu');chM.innerHTML=h;document.body.appendChild(chM);
  const r=btn.getBoundingClientRect();chM.style.top=(r.bottom+6)+'px';chM.style.left=Math.max(8,Math.min(r.left,innerWidth-chM.offsetWidth-8))+'px';
