@@ -34,12 +34,14 @@ async function readZip(buf){const dv=new DataView(buf),td=new TextDecoder();let 
   return out.replace(/^﻿/,'')},
   async bytes(name){const f=ents.get(name);if(!f)return null;const ln=dv.getUint16(f.lho+26,true),lx=dv.getUint16(f.lho+28,true);const data=new Uint8Array(buf,f.lho+30+ln+lx,f.cs);
   if(f.meth===0)return data.slice().buffer;if(f.meth===8){if(typeof DecompressionStream==='undefined')throw new Error('This browser can’t unzip files. Try a current Edge, Chrome, Firefox or Safari.');return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()}throw new Error('Unsupported zip compression')}}}
-const APPS_V='2026121502'; // bump when apps.js changes, so browsers don't keep an old copy
+const APPS_V='2026121503'; // bump when apps.js changes, so browsers don't keep an old copy
 /* ---------- apps (read by Forge/apps.js, loaded the first time it's needed) ---------- */
 let appsP=null;
 function loadApps(){if(window.ForgeApps)return Promise.resolve(window.ForgeApps);if(appsP)return appsP;
  return appsP=new Promise((res,rej)=>{const s=document.createElement('script');s.src=ROOT+'Forge/apps.js?v='+APPS_V;s.onload=()=>window.ForgeApps?res(window.ForgeApps):rej(new Error('App reader didn’t load'));s.onerror=()=>{appsP=null;rej(new Error('App reader didn’t load'))};document.head.appendChild(s)})}
-async function parseApps(buf){const A=await loadApps();return A.parse(await readZip(buf),readZip)}
+/* the last solution read, so importing doesn't read the same file twice */
+let lastParse={buf:null,M:null};
+async function parseApps(buf,prog){if(lastParse.buf===buf&&lastParse.M)return lastParse.M;const A=await loadApps();const M=await A.parse(await readZip(buf),readZip,prog);lastParse={buf,M};return M}
 
 /* ---------- customizations.xml ---------- */
 const kids=(el,n)=>el?[...el.children].filter(c=>lc(c.localName)===lc(n)):[];
@@ -107,7 +109,7 @@ function scanFlow(def,res,known){const d=(def&&def.definition)||{},cr=def.connec
  return uses}
 
 /* ---------- indexing a solution ---------- */
-async function indexZip(buf,fname){const z=await readZip(buf);let sol={key:'',name:String(fname||'Solution').replace(/\.zip$/i,'').replace(/_\d+_\d+_\d+_\d+(_managed)?$/i,'').replace(/_/g,' '),uname:'',ver:'',prefix:'',when:Date.now(),file:fname||'',tables:{},rels:[],flows:[]};
+async function indexZip(buf,fname,prog){const z=await readZip(buf);let sol={key:'',name:String(fname||'Solution').replace(/\.zip$/i,'').replace(/_\d+_\d+_\d+_\d+(_managed)?$/i,'').replace(/_/g,' '),uname:'',ver:'',prefix:'',when:Date.now(),file:fname||'',tables:{},rels:[],flows:[]};
  const sx=z.find('solution.xml');if(sx){const d=new DOMParser().parseFromString(await z.text(sx),'application/xml');const m=d.getElementsByTagName('SolutionManifest')[0];
   if(m){sol.uname=txt(m,'UniqueName');const ln=kid(kid(m,'LocalizedNames'),'LocalizedName');sol.name=(ln&&ln.getAttribute('description'))||sol.uname||sol.name;sol.ver=txt(m,'Version');const p=kid(m,'Publisher');if(p)sol.prefix=lc(txt(p,'CustomizationPrefix'))}}
  let wf={};const cx=z.find('customizations.xml');if(cx){const c=readCustomisations(await z.text(cx));sol.tables=c.tables;sol.rels=c.rels;wf=c.wf}
@@ -120,7 +122,7 @@ async function indexZip(buf,fname){const z=await readZip(buf);let sol={key:'',na
   else if(/(^|\/)microsoft\.flow\/flows\/[^/]+\/definition\.json$/i.test(n)){let j;try{j=JSON.parse(await z.text(n))}catch(e){continue}def=j.properties||j;id=lc(j.name||n.split('/').slice(-2)[0]);name=(j.properties&&j.properties.displayName)||id;on=!(j.properties&&j.properties.state==='Stopped')}
   if(!def||!def.definition)continue;sol.flows.push({id,name,on,uses:scanFlow(def,res,known)})}
  sol.flows.sort((a,b)=>a.name.localeCompare(b.name));
- try{const A=await loadApps();sol.apps=A.summary(await A.parse(z,readZip))}catch(e){console.warn(e);sol.apps=[]}
+ try{const A=await loadApps();const M=await A.parse(z,readZip,prog);lastParse={buf,M};sol.apps=A.summary(M)}catch(e){console.warn(e);sol.apps=[]}
  if(!Object.keys(sol.tables).length&&!sol.flows.length&&!sol.apps.length)throw new Error('No tables, cloud flows or apps found in that zip');
  ix.sols[sol.key]=sol;
  // re-resolve the other solutions' flows now that more tables are known
