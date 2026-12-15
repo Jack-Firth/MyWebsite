@@ -416,7 +416,7 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
 <div class="dlg" id="dlg" hidden></div>
 <input type="file" id="file" multiple accept=".zip,.json,.bpnl,.txt,.bpmn,.xml,.vsdx,.drawio,.svg,.pdf,.png,.jpg,.jpeg,.webp,application/zip,application/json,application/pdf,image/*,text/plain" hidden>
 <input type="file" id="bfile" accept=".json,application/json" hidden>
-<script src="../Forge/suite.js"></script>
+<script src="../Forge/suite.js?v=2026121504"></script>
 <script>
 'use strict';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -2333,9 +2333,10 @@ function dvUses(sk,fid,k,sid){if(!window.Suite)return'';const key=suiteKeyOf(sk)
 function offerTables(ix){const n=Object.keys(ix.tables).length;
  ask({title:'Open its tables too?',text:`“${ix.name}” also has ${n} table${n===1?'':'s'}. Open ${n===1?'it':'them'} in Dataverse Diagram to see the data model. Steps that use a table link to it.`,ok:'Open in Dataverse Diagram',noInput:true}).then(v=>{if(v!=null)Suite.peek('dd',{suite:ix.key,open:1})})}
 function findSuiteSol(key){for(const s of B.sols||[])if(s.suite===key||String(s.uname||'').toLowerCase()===key)return s;return null}
-async function suiteBoot(){if(!window.Suite)return;Suite.switcher('pc');Suite.links('pc',suiteGo);Suite.chip('pc',()=>B&&!B.training?{id:B.id,implicit:solKeysOf(B)}:null);const P=Suite.params();if(!P.suite)return;Suite.clearParams();suiteGo(P)}
+async function suiteBoot(){if(!window.Suite)return;Suite.switcher('pc');Suite.links('pc',suiteGo);Suite.chip('pc',()=>B&&!B.training?{id:B.id,name:B.name,implicit:solKeysOf(B)}:null);const P=Suite.params();if(!P.suite&&!P.board&&!P.work)return;Suite.clearParams();suiteGo(P)}
 function solKeysOf(b){return(b.sols||[]).map(s=>s.suite||String(s.uname||'').toLowerCase()).filter(Boolean)}
 async function suiteGo(P){const hasB=!!(P.board&&store.boards[P.board]);if(hasB&&P.board!==store.cur)openBoard(P.board);
+ if(P.work&&P.new&&!P.suite){const w=Suite.work(P.work);const b=freshBoard(w?w.name:'Untitled board');if(w)Suite.addToWork(w.id,'pc',b.id);return}
  if(!P.suite)return;
  const linkedB=b=>!!b&&!b.training&&Suite.isLinked('pc',b.id,P.suite,solKeysOf(b).includes(P.suite));const nameOf=()=>{const ix=Suite.get(P.suite);return ix?ix.name:'Solution board'};
  // a solution opens on a board linked to it, never on whatever board was open last

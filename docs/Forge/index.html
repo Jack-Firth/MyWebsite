@@ -71,6 +71,11 @@ h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 10px}h3{font-size:
 .li button{border:0;background:none;cursor:pointer;color:var(--muted);width:22px;height:22px;border-radius:50%;font-size:15px;line-height:1}.li button:hover{background:var(--panel);color:var(--err)}
 .lk select{height:28px;border:1px dashed var(--line);border-radius:6px;background:var(--panel);font-size:12.5px;max-width:200px}
 .sol.hl{outline:2px solid var(--accent);outline-offset:2px}
+.wk{grid-column:1/-1}.wks{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;margin-top:14px}
+.wks .sol b{font-size:15px}.wk .note{font-size:13px;margin:2px 0 6px}.wk .lk .lh{width:72px}
+.li.sl{background:var(--soft)}.li.sl a{color:var(--ink)}
+.nw{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.nw input{flex:1 1 220px;height:34px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--panel)}
+.dlg label{display:block;font-size:13px;margin:0 0 10px}.dlg label input,.dlg label textarea{display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:6px;padding:7px 10px;background:var(--panel);font:inherit}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:9px 14px;border-radius:8px;font-size:13.5px;z-index:90;max-width:90vw}
 </style>
 </head>
@@ -83,13 +88,19 @@ h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 10px}h3{font-size:
   <a class="btn" href="../AppAtlas/">App Atlas</a>
 </header>
 <main>
+  <section class="card wk" aria-labelledby="wh">
+    <h1 id="wh">Projects</h1>
+    <p class="hint">Keep new work together. Start a project for an idea, sketch its data model in Dataverse Diagram, plan it on a board in Process Canvas, and add the solution once it exists. Each app shows the rest of the project from its header.</p>
+    <form class="nw" id="nw"><input id="nwn" placeholder="Name a new project, e.g. Outage request app" maxlength="80" aria-label="New project name"><button class="btn pri" type="submit">New project</button></form>
+    <div class="wks" id="wks"></div>
+  </section>
   <section class="card" aria-labelledby="sh">
     <h1 id="sh">Solutions</h1>
     <p class="hint">Import a solution export once. Its tables open in Dataverse Diagram, its cloud flows open in Process Canvas, its apps open in App Atlas, and each app links to the others.</p>
     <div class="drop" id="drop"><p class="hint" style="margin-bottom:10px">Drop a solution .zip or a backup file here</p><button class="btn pri" id="pick">Choose a solution .zip…</button><input type="file" id="file" accept=".zip,.json,application/zip,application/json" multiple hidden></div>
     <div class="acts" style="margin-top:10px"><button class="btn sm" id="bkall">Back up everything</button><button class="btn sm" id="rst">Restore a backup…</button></div>
     <div class="sols" id="sols"></div>
-    <p class="hint" style="margin-top:14px">Solutions stay in this browser on this device. Nothing is uploaded. Diagrams and boards still sync to your Google account as usual, but the solution files and the links between the apps don’t. Clearing this site’s data removes them, so use <b>Back up</b> to keep a copy or move your work to another device or browser.</p>
+    <p class="hint" style="margin-top:14px">Solutions stay in this browser on this device. Nothing is uploaded. Diagrams and boards still sync to your Google account as usual, but the solution files, projects and the links between the apps don’t. Clearing this site’s data removes them, so use <b>Back up</b> to keep a copy or move your work to another device or browser.</p>
   </section>
   <section class="card" aria-labelledby="ih">
     <h1 id="ih">Impact</h1>
@@ -100,7 +111,7 @@ h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 10px}h3{font-size:
   </section>
 </main>
 <div class="toast" id="toast" hidden></div>
-<script src="suite.js"></script>
+<script src="suite.js?v=2026121504"></script>
 <script>
 {
 'use strict';
@@ -115,7 +126,7 @@ Suite.switcher('hub');Suite.links('hub');
 function renderSols(){const ss=Suite.list();const el=$('#sols');
  if(!ss.length){el.innerHTML='<div class="empty">No solutions yet</div>';return}
  el.innerHTML=ss.map(s=>{const nt=Object.keys(s.tables||{}).length,nf=s.flows.length,nu=s.flows.reduce((a,f)=>a+f.uses.filter(u=>u.kind!=='ref').length,0);
-  return`<div class="sol"><b>${esc(s.name)}</b><div class="meta">${s.uname?`<code>${esc(s.uname)}</code> · `:''}${s.ver?'v'+esc(s.ver)+' · ':''}imported ${esc(when(s.when))}</div>
+  return`<div class="sol"><b>${esc(s.name)}</b><div class="meta">${s.uname?`<code>${esc(s.uname)}</code> · `:''}${s.ver?'v'+esc(s.ver)+' · ':''}imported ${esc(when(s.when))}${Suite.worksFor('sol',s.key).map(w=>` · in <a href="#" data-gow="${esc(w.id)}">${esc(w.name)}</a>`).join('')}</div>
   <div class="chips"><span class="chip">${nt} table${nt===1?'':'s'}</span><span class="chip">${(s.rels||[]).length} relationship${(s.rels||[]).length===1?'':'s'}</span><span class="chip">${nf} cloud flow${nf===1?'':'s'}</span>${s.apps?`<span class="chip">${s.apps.length} app${s.apps.length===1?'':'s'}</span>`:''}<span class="chip">${nu} Dataverse step${nu===1?'':'s'}</span></div>
   ${linkRows(s)}
   <div class="acts">${nt?`<a class="btn sm pri" data-nopeek href="${esc(Suite.url('dd',{suite:s.key,open:1}))}">Tables in Dataverse Diagram</a>`:''}${nf?`<a class="btn sm pri" data-nopeek href="${esc(Suite.url('pc',{suite:s.key,open:1}))}">Flows in Process Canvas</a>`:''}${!s.apps||s.apps.length?`<a class="btn sm pri" data-nopeek href="${esc(Suite.url('aa',{suite:s.key}))}">Apps in App Atlas</a>`:''}<button class="btn sm" data-bk="${esc(s.key)}">Back up</button><button class="btn sm danger" data-rm="${esc(s.key)}">Remove</button></div></div>`}).join('')}
@@ -168,33 +179,58 @@ document.addEventListener('dragleave',e=>{if(!e.relatedTarget)drop.classList.rem
 document.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('on');const fs=[...e.dataTransfer.files];if(fs.length)importFiles(fs)});
 function dialog(title,html,buttons){return new Promise(res=>{const b=document.createElement('div');b.className='dlgb';b.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2>${html}<div class="acts">${buttons.map((x,i)=>`<button class="btn ${x.cls||''}" data-i="${i}">${esc(x.label)}</button>`).join('')}</div></div>`;
  const done=v=>{b.remove();document.removeEventListener('keydown',k);res(v)};const k=e=>{if(e.key==='Escape')done(null)};document.addEventListener('keydown',k);
- b.onclick=e=>{if(e.target===b)return done(null);const x=e.target.closest('[data-i]');if(x)done(buttons[+x.dataset.i].v)};document.body.appendChild(b);b.querySelector('.btn:last-child').focus()})}
+ b.onclick=e=>{if(e.target===b)return done(null);const x=e.target.closest('[data-i]');if(x){const v=buttons[+x.dataset.i].v;done(typeof v==='function'?v():v)}};document.body.appendChild(b);b.querySelector('.btn:last-child').focus()})}
 const day=()=>new Date().toISOString().slice(0,10);
 const fname=s=>String(s).replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim()||'Forge';
-async function doBackup(keys,name){try{const j=await Suite.backup(keys);const blob=new Blob([JSON.stringify(j)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${fname(name)} backup ${day()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
- toast(`Backed up ${j.sols.length} solution${j.sols.length===1?'':'s'}, ${j.diagrams.length} diagram${j.diagrams.length===1?'':'s'} and ${j.boards.length} board${j.boards.length===1?'':'s'}`);return true}catch(e){toast(e.message||'Couldn’t make the backup',6000);return false}}
+async function doBackup(keys,name,works){try{const j=await Suite.backup(keys,works);const blob=new Blob([JSON.stringify(j)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${fname(name)} backup ${day()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ toast(`Backed up ${j.work&&Object.keys(j.work).length?Object.keys(j.work).length+' project'+(Object.keys(j.work).length===1?'':'s')+', ':''}${j.sols.length} solution${j.sols.length===1?'':'s'}, ${j.diagrams.length} diagram${j.diagrams.length===1?'':'s'} and ${j.boards.length} board${j.boards.length===1?'':'s'}`);return true}catch(e){toast(e.message||'Couldn’t make the backup',6000);return false}}
 async function doRestore(file){let j;try{j=JSON.parse(await file.text())}catch(e){toast(file.name+' isn’t a backup file',6000);return}
  if(!j||j.kind!=='forge-suite-backup'){toast(file.name+' isn’t a suite backup file',6000);return}
  const ok=await dialog('Restore this backup?',`<p>From ${esc(new Date(j.when).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}))}: ${j.sols.length} solution${j.sols.length===1?'':'s'}, ${j.diagrams.length} diagram${j.diagrams.length===1?'':'s'} and ${j.boards.length} board${j.boards.length===1?'':'s'}.</p><p>It’s added to what’s here. If a diagram or board here has been edited since the backup, the newer one is kept.</p><p><b>Close Dataverse Diagram and Process Canvas in any other tabs first</b>, or they may save over the restored work.</p>`,[{label:'Cancel',v:null},{label:'Restore',cls:'pri',v:1}]);if(!ok)return;
- try{toast('Restoring…',20000);const r=await Suite.restore(j);toast(`Restored ${r.sols} solution${r.sols===1?'':'s'}, ${r.diagrams} diagram${r.diagrams===1?'':'s'} and ${r.boards} board${r.boards===1?'':'s'}${r.kept?`. Kept ${r.kept} that ${r.kept===1?'is':'are'} newer on this device`:''}`,6000)}catch(e){toast(e.message||'Couldn’t restore that backup',6000)}
- renderSols();if(cur)showImpact(cur.t,cur.c)}
+ try{toast('Restoring…',20000);const r=await Suite.restore(j);toast(`Restored ${r.works?r.works+' project'+(r.works===1?'':'s')+', ':''}${r.sols} solution${r.sols===1?'':'s'}, ${r.diagrams} diagram${r.diagrams===1?'':'s'} and ${r.boards} board${r.boards===1?'':'s'}${r.kept?`. Kept ${r.kept} that ${r.kept===1?'is':'are'} newer on this device`:''}`,6000)}catch(e){toast(e.message||'Couldn’t restore that backup',6000)}
+ renderWorks();renderSols();if(cur)showImpact(cur.t,cur.c)}
 $("#bkall").onclick=()=>doBackup(null,"Forge");
 $('#rst').onclick=()=>$('#file').click();
 $('#sols').addEventListener('change',e=>{const sl=e.target.closest('select[data-ln]');if(!sl||!sl.value)return;const v=sl.value,app=sl.dataset.ln,k=sl.dataset.k;sl.value='';
  if(v==='__new'){location.href=Suite.url(app,app==='dd'?{suite:k,reimport:1}:{suite:k,newboard:1,open:1});return}Suite.link(k,app,v);toast('Linked')});
-$('#sols').onclick=async e=>{const ul=e.target.closest('[data-ul]');if(ul){Suite.unlink(ul.dataset.k,ul.dataset.ul,ul.dataset.id);return}const bk=e.target.closest('[data-bk]');if(bk){const s=Suite.get(bk.dataset.bk);if(s)doBackup([s.key],s.name);return}
+$('#sols').onclick=async e=>{const gw=e.target.closest('[data-gow]');if(gw){e.preventDefault();const c=document.querySelector(`[data-wk="${CSS.escape(gw.dataset.gow)}"]`);if(c){document.querySelectorAll('.sol.hl').forEach(x=>x.classList.remove('hl'));c.classList.add('hl');c.scrollIntoView({block:'center',behavior:'smooth'})}return}const ul=e.target.closest('[data-ul]');if(ul){Suite.unlink(ul.dataset.k,ul.dataset.ul,ul.dataset.id);return}const bk=e.target.closest('[data-bk]');if(bk){const s=Suite.get(bk.dataset.bk);if(s)doBackup([s.key],s.name);return}
  const b=e.target.closest('[data-rm]');if(!b)return;const s=Suite.get(b.dataset.rm);if(!s)return;const L=Suite.linked(s.key);const n=L.diagrams.length+L.boards.length;
  const list=[...L.diagrams.map(p=>'Diagram: '+p.name),...L.boards.map(x=>'Board: '+x.name)];
  const v=await dialog(`Remove “${s.name}”?`,n?`<p>${n===1?'This is':'These are'} made from it:</p><ul>${list.slice(0,8).map(x=>`<li>${esc(x)}</li>`).join('')}${list.length>8?`<li>and ${list.length-8} more</li>`:''}</ul><p>They stay, but the links between the apps and the impact results for this solution stop working. Process Canvas can’t map its flows again until you import the solution again.</p>`:'<p>Nothing on this device was made from it. You can import it again at any time.</p>',
   n?[{label:'Cancel',v:null},{label:'Back up, then remove',v:'bk'},{label:'Remove',cls:'pri danger',v:'rm'}]:[{label:'Cancel',v:null},{label:'Remove',cls:'pri',v:'rm'}]);
  if(!v)return;if(v==='bk'&&!await doBackup([s.key],s.name))return;await Suite.remove(s.key);toast(`Removed ${s.name}`);renderSols();if(cur)showImpact(cur.t,cur.c)};
+
+/* ---------- projects ---------- */
+function renderWorks(){const ws=Suite.works();const el=$('#wks');
+ if(!ws.length){el.innerHTML='<div class="empty" style="grid-column:1/-1">No projects yet. Name one above, or use the link button in Dataverse Diagram or Process Canvas to add the diagram or board you’re on.</div>';return}
+ el.innerHTML=ws.map(w=>{const W=Suite.workItems(w.id);const n=W.diagrams.length+W.boards.length+W.sols.length;
+  const row=(app,items,label,param)=>{const ids=new Set(items.map(x=>x.id));const others=app==='sol'?Suite.list().filter(x=>!ids.has(x.key)):Suite.otherItems(app).filter(x=>!ids.has(x.id));
+   const id=x=>app==='sol'?x.key:x.id;
+   return`<div class="lk"><span class="lh">${label}s</span>${items.map(x=>`<span class="li${app==='sol'?' sl':''}">${app==='sol'?`<a href="#" data-sol="${esc(x.key)}">${esc(x.name)}</a>`:`<a data-nopeek href="${esc(Suite.url(app,{work:w.id,[param]:x.id}))}">${esc(x.name)}</a>`}<button data-wr="${app}" data-w="${esc(w.id)}" data-id="${esc(id(x))}" title="Take ${esc(x.name)} out of this project" aria-label="Take ${esc(x.name)} out of this project">×</button></span>`).join('')}
+   <select data-wa="${app}" data-w="${esc(w.id)}" aria-label="Add a ${label.toLowerCase()} to ${esc(w.name)}"><option value="">+ Add${items.length?' another':' a '+label.toLowerCase()}…</option>${app==='sol'?(others.length?'':'<option value="" disabled>Import a solution below first</option>'):`<option value="__new">New ${label.toLowerCase()}</option>`}${others.length?`<optgroup label="${app==='sol'?'Imported solutions':'Your '+label.toLowerCase()+'s'}">${others.map(x=>`<option value="${esc(id(x))}">${esc(x.name)}</option>`).join('')}</optgroup>`:''}</select></div>`};
+  return`<div class="sol" data-wk="${esc(w.id)}"><b>${esc(w.name)}</b>${w.note?`<p class="note">${esc(w.note)}</p>`:''}<div class="meta">${n} item${n===1?'':'s'} · updated ${esc(when(w.updated))}</div>
+  ${row('dd',W.diagrams,'Diagram','project')}${row('pc',W.boards,'Board','board')}${row('sol',W.sols,'Solution')}
+  <div class="acts" style="margin-top:8px"><button class="btn sm" data-wren="${esc(w.id)}">Rename</button><button class="btn sm" data-wbk="${esc(w.id)}">Back up</button><button class="btn sm danger" data-wdel="${esc(w.id)}">Delete</button></div></div>`}).join('')}
+$('#nw').onsubmit=e=>{e.preventDefault();const n=$('#nwn').value.trim();if(!n){$('#nwn').focus();return}try{Suite.createWork(n);$('#nwn').value='';toast('Made '+n+'. Add a diagram, board or solution to it.')}catch(err){toast(err.message,6000)}};
+$('#wks').addEventListener('change',e=>{const sl=e.target.closest('select[data-wa]');if(!sl||!sl.value)return;const v=sl.value,app=sl.dataset.wa,w=sl.dataset.w;sl.value='';
+ if(v==='__new'){location.href=Suite.url(app,{work:w,new:1});return}Suite.addToWork(w,app,v);toast('Added')});
+$('#wks').onclick=async e=>{const t=e.target;
+ const sl=t.closest('[data-sol]');if(sl){e.preventDefault();const i=Suite.list().findIndex(x=>x.key===sl.dataset.sol);const c=document.querySelectorAll('.sol:not([data-wk])')[i];if(c){document.querySelectorAll('.sol.hl').forEach(x=>x.classList.remove('hl'));c.classList.add('hl');c.scrollIntoView({block:'center',behavior:'smooth'})}return}
+ const r=t.closest('[data-wr]');if(r){Suite.removeFromWork(r.dataset.w,r.dataset.wr,r.dataset.id);return}
+ const rn=t.closest('[data-wren]');if(rn){const w=Suite.work(rn.dataset.wren);if(!w)return;
+  const v=await dialog('Rename project',`<label>Name<input id="wrn" value="${esc(w.name)}" maxlength="80"></label><label>Note <span class="hint">(optional)</span><textarea id="wrd" rows="3" maxlength="400">${esc(w.note||'')}</textarea></label>`,[{label:'Cancel',v:null},{label:'Save',cls:'pri',v:()=>({n:$('#wrn').value,d:$('#wrd').value})}]);
+  if(v)Suite.renameWork(w.id,v.n,v.d);return}
+ const bk=t.closest('[data-wbk]');if(bk){const w=Suite.work(bk.dataset.wbk);if(w)doBackup([],w.name,[w.id]);return}
+ const d=t.closest('[data-wdel]');if(d){const w=Suite.work(d.dataset.wdel);if(!w)return;
+  const ok=await dialog(`Delete “${w.name}”?`,'<p>Only the project goes. Its diagrams, boards and solutions stay where they are.</p>',[{label:'Cancel',v:null},{label:'Delete project',cls:'pri danger',v:1}]);if(ok){Suite.deleteWork(w.id);toast('Deleted '+w.name)}}};
 $('#q').addEventListener('input',runSearch);
 $('#q').addEventListener('keydown',e=>{const li=[...$('#res').querySelectorAll('li[data-i]')];if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!li.length)return;hi=(hi+(e.key==='ArrowDown'?1:-1)+li.length)%li.length;li.forEach((x,i)=>x.classList.toggle('on',i===hi));li[hi].scrollIntoView({block:'nearest'})}else if(e.key==='Enter'){pickHit(hi<0?0:hi)}else if(e.key==='Escape'){$('#res').innerHTML=''}});
 $('#res').onclick=e=>{const li=e.target.closest('li[data-i]');if(li)pickHit(+li.dataset.i)};
 $('#imp').onclick=e=>{const b=e.target.closest('[data-col]');if(b&&cur){$('#q').value=cur.t+'.'+b.dataset.col;showImpact(cur.t,b.dataset.col)}};
-Suite.on(()=>{renderSols();if(cur)showImpact(cur.t,cur.c)});
-renderSols();
-const P=Suite.params();if(P.sol){const i=Suite.list().findIndex(x=>x.key===P.sol);const c=document.querySelectorAll('.sol')[i];if(c){c.classList.add('hl');c.scrollIntoView({block:'center'})}}if(P.table){$('#q').value=P.col?P.table+'.'+P.col:P.table;showImpact(P.table,P.col)}
+Suite.on(()=>{renderWorks();renderSols();if(cur)showImpact(cur.t,cur.c)});
+renderWorks();renderSols();
+addEventListener('storage',e=>{if(e.key==='dvdiagram.v1'||e.key==='pcanvas.v1')renderWorks()});
+const P=Suite.params();if(P.sol){const i=Suite.list().findIndex(x=>x.key===P.sol);const c=document.querySelectorAll('.sol:not([data-wk])')[i];if(c){c.classList.add('hl');c.scrollIntoView({block:'center'})}}if(P.work){const c=document.querySelector(`[data-wk="${CSS.escape(P.work)}"]`);if(c){c.classList.add('hl');c.scrollIntoView({block:'center'})}}if(P.table){$('#q').value=P.col?P.table+'.'+P.col:P.table;showImpact(P.table,P.col)}
 }
 </script>
 </body>
