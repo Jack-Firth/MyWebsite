@@ -54,6 +54,7 @@ a{color:var(--accent)}
 .menu{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.16);padding:6px;min-width:240px;max-height:80vh;overflow:auto}
 .menu[hidden]{display:none}
 .menu button{display:flex;width:100%;align-items:center;gap:10px;border:0;background:none;padding:8px 10px;border-radius:5px;cursor:pointer;text-align:left;white-space:nowrap}
+.menu button,.menu a{color:var(--ink);text-decoration:none}.menu a{display:flex;width:100%;align-items:center;gap:10px;padding:8px 10px;border-radius:5px;white-space:nowrap}.menu a:hover{background:var(--soft)}.menu .mi{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font:700 9.5px var(--ui);color:#fff;flex:none}
 .menu button:hover{background:var(--soft)}.menu button:disabled{opacity:.45;cursor:default}
 .menu .sep{height:1px;background:var(--line);margin:6px 4px}
 .menu .hd{font-size:12px;color:var(--muted);padding:6px 10px 2px}
@@ -71,7 +72,7 @@ a{color:var(--accent)}
 .ltabs button{border:0;background:none;padding:7px 9px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);font-weight:500;display:flex;gap:6px;align-items:center;white-space:nowrap}
 .ltabs button.on{color:var(--ink);border-color:var(--accent)}.ltabs button[hidden]{display:none}
 .cnt{font-size:11px;background:var(--warn);color:#fff;border-radius:9px;padding:0 6px;line-height:17px}.cnt.e{background:var(--err)}.cnt.c{background:var(--chg)}.cnt[hidden]{display:none}
-.pane{overflow:auto;min-height:0;padding:0 0 30px}.pane[hidden]{display:none}
+.lbody{min-height:0;display:grid;overflow:hidden}.pane{overflow:auto;min-height:0;height:100%;padding:0 0 30px}.pane[hidden]{display:none}.pane[data-p=code]{padding:0}
 .xh{font-size:12px;color:var(--muted);padding:14px 12px 4px;font-weight:600;display:flex;align-items:center;gap:8px}.xh span{margin-left:auto;font-weight:400}
 .xq{margin:10px 10px 4px;height:34px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--panel);width:calc(100% - 20px)}
 .row{display:flex;gap:10px;align-items:flex-start;padding:7px 10px;margin:0 6px;border-radius:6px;cursor:pointer;border:0;background:none;width:calc(100% - 12px);text-align:left}
@@ -175,6 +176,7 @@ html.suite-embedded .acct{display:none}
   <button class="btn pbtn" data-menu="m-sol" aria-haspopup="true"><span id="sname">Solution</span> ▾</button>
   <span class="st" id="st">On this device</span>
   <div class="sp"></div>
+  <button class="btn" id="forgeb" data-menu="m-forge" aria-haspopup="true" title="Open this solution in the other Forge apps">Forge ▾</button>
   <button class="btn" id="cmpb" data-menu="m-cmp" aria-haspopup="true">Compare ▾</button>
   <button class="btn pri" data-act="import" title="Import a solution .zip">+ Solution</button>
   <button class="btn" data-menu="m-disp" aria-haspopup="true">Display ▾</button>
@@ -186,6 +188,7 @@ html.suite-embedded .acct{display:none}
 
 <div class="menu" id="m-sol" hidden></div>
 <div class="menu" id="m-cmp" hidden></div>
+<div class="menu" id="m-forge" hidden></div>
 <div class="menu" id="m-disp" hidden>
   <div class="hd">Theme</div>
   <div class="segr"><label><input type="radio" name="theme" value="">System</label><label><input type="radio" name="theme" value="light">Light</label><label><input type="radio" name="theme" value="dark">Dark</label></div>
@@ -219,7 +222,7 @@ html.suite-embedded .acct{display:none}
       <button data-tab="code" role="tab">Code</button>
       <button data-tab="find" role="tab">Search</button>
     </nav>
-    <div>
+    <div class="lbody">
       <div class="pane" data-p="exp"></div>
       <div class="pane" data-p="checks" hidden></div>
       <div class="pane" data-p="chg" hidden></div>
@@ -252,8 +255,8 @@ let tt=0;function toast(m,ms){const t=$('#toast');t.textContent=m;t.hidden=false
 const HOSTED=/jackfirth\.com$/i.test(location.hostname)||location.protocol==='file:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const TYPEAB={mda:'MD',canvas:'CA',page:'CP',gen:'GP',lib:'CL'};
 const TYPENM={mda:'Model-driven app',canvas:'Canvas app',page:'Custom page',gen:'Generative page',lib:'Component library'};
-const KIND={app:'App',area:'Area',group:'Group',sub:'Navigation item',table:'Table',form:'Form',view:'View',rule:'Business rule',formula:'Formula column',webres:'Web resource',screen:'Screen',comp:'Component',control:'Control',ds:'Data source',flow:'Cloud flow'};
-const KAB={app:'app',area:'area',group:'grp',sub:'nav',table:'tbl',form:'form',view:'view',rule:'rule',formula:'fx',webres:'js',screen:'scr',comp:'cmp',control:'ctl',ds:'data',flow:'flow'};
+const KIND={tab:'Tab',section:'Section',field:'Field',component:'Component',app:'App',area:'Area',group:'Group',sub:'Navigation item',table:'Table',form:'Form',view:'View',rule:'Business rule',formula:'Formula column',webres:'Web resource',screen:'Screen',comp:'Component',control:'Control',ds:'Data source',flow:'Cloud flow'};
+const KAB={tab:'tab',section:'sec',field:'fld',component:'cmp',app:'app',area:'area',group:'grp',sub:'nav',table:'tbl',form:'form',view:'view',rule:'rule',formula:'fx',webres:'js',screen:'scr',comp:'cmp',control:'ctl',ds:'data',flow:'flow'};
 const LVN={error:'Error',warn:'Warning',tip:'Tip'};
 const DECN={fix:'Fix',accept:'Accept',na:'Not relevant'};
 const plural=(n,w,ws)=>`${n} ${n===1?w:(ws||w+'s')}`;
@@ -284,10 +287,10 @@ const vDel=k=>idb('readwrite',s=>s.delete(k)).catch(()=>null);
 async function versionsOf(key){const ks=(await vKeys()).filter(k=>String(k).startsWith(key+'@'));return ks.map(k=>String(k).slice(key.length+1)).sort((a,b)=>verCmp(b,a))}
 
 /* ---------- state ---------- */
-const S={key:null,ver:'',M:null,cmp:null,app:null,sel:null,tab:'exp',ckScope:'app',lv:{error:true,warn:true,tip:true},hideDecided:false,open:new Set(),codeIx:0,codeDiff:true,busy:false};
+const S={focus:null,fnodes:[],key:null,ver:'',M:null,cmp:null,app:null,sel:null,tab:'exp',ckScope:'app',lv:{error:true,warn:true,tip:true},hideDecided:false,open:new Set(),codeIx:0,codeDiff:true,busy:false};
 const cache=new Map();// key@ver -> model
 const curApp=()=>S.M&&S.M.apps.find(a=>a.key===S.app)||null;
-const nodeOf=(app,id)=>app&&app.nodes.find(n=>n.id===id)||null;
+const nodeOf=(app,id)=>app&&(app.nodes.find(n=>n.id===id)||(app===curApp()&&S.fnodes.find(n=>n.id===id)))||null;
 function cmpApp(){if(!S.cmp)return null;return S.cmp.D.apps[S.app]||null}
 function oldApp(){if(!S.cmp)return null;return S.cmp.old.apps.find(a=>a.key===S.app)||null}
 function stateOf(id){const D=cmpApp();if(!D)return null;if(D.state==='added')return 'added';return D.nodes[id]||null}
@@ -303,7 +306,7 @@ async function openSolution(key,ver,opts){opts=opts||{};const s=Suite.get(key);i
    if(!buf)throw new Error('The solution file isn’t stored on this device. Import the .zip again.');
    M=await parse(buf);cache.set(key+'@'+ver,M);
    if(!(await vGet(key+'@'+M.sol.ver)))vPut(key+'@'+M.sol.ver,{name:s.name,ver:M.sol.ver,when:Date.now(),buf})}
-  S.key=key;S.ver=M.sol.ver||ver;S.M=M;S.cmp=null;S.sel=null;S.open.clear();prefs().last=key;saveStore();
+  S.key=key;S.ver=M.sol.ver||ver;S.M=M;S.cmp=null;S.sel=null;S.focus=null;S.fnodes=[];S.open.clear();prefs().last=key;saveStore();
   if(!s.apps&&ver===curVer)Suite.refreshApps(key).catch(()=>{});
   const want=opts.app&&M.apps.find(a=>a.key===opts.app);S.app=want?want.key:(M.apps.find(a=>a.key===S.app)||M.apps[0]||{}).key||null;
   if(opts.cmp)await setCompare(opts.cmp,true);
@@ -354,6 +357,7 @@ function appSub(a){const k=n=>a.nodes.filter(x=>x.kind===n).length;
 function appState(a){if(!S.cmp)return null;const D=S.cmp.D.apps[a.key];return D?D.state:null}
 const SC={added:'var(--add)',changed:'var(--chg)',removed:'var(--del)'};
 function chipsUI(){const el=$('#chips');if(!S.M){el.innerHTML='';return}
+ if(S.focus){const a=curApp();const r=nodeOf(a,S.focus);el.innerHTML=`<button class="chip" data-act="unfocus" title="Back to the app map (Esc)">← ${esc(a.name)}</button><span class="chip on" style="cursor:default"><span class="ic ${a.type}">${TYPEAB[a.type]}</span>Focus: ${esc(r?(r.kind==='app'?'page components':r.name):'')}</span><span style="color:var(--muted);font-size:12.5px;white-space:nowrap">Pick a part to see its code. Double-click a card to focus on it.</span>`;return}
  const apps=[...S.M.apps];if(S.cmp)for(const a of S.cmp.old.apps)if(!apps.some(x=>x.key===a.key))apps.push({...a,_removed:true});
  el.innerHTML=apps.map(a=>{const st=a._removed?'removed':appState(a);return`<button class="chip${a.key===S.app?' on':''}" data-app="${esc(a.key)}" title="${esc(TYPENM[a.type])}${st&&st!=='same'?' · '+st:''}"><span class="ic ${a.type}">${TYPEAB[a.type]}</span><span class="${st&&st!=='same'?'st-'+st:''}">${esc(a.name)}</span>${st&&st!=='same'?`<span class="sd" style="background:${SC[st]}"></span>`:''}${a._removed?'':bdg(counts(a),true)}</button>`}).join('')}
 function welcomeUI(){const w=$('#welcome');const sols=Suite.list();if(S.M&&S.M.apps.length){w.hidden=true;return}w.hidden=false;
@@ -434,6 +438,10 @@ function layoutApp(a){const L={nodes:[],edges:[],frames:[]};if(!a)return L;const
  const nodes=[...a.nodes,...removed.filter(Boolean)];const get=id=>nodes.find(n=>n.id===id);
  const card=(n,x,y,sub,extra)=>{const c={id:n.id,x,y,w:CW,h:CH,n,title:n.name,sub,kind:n.kind,st:stateOf(n.id),...(extra||{})};if(!c.st&&D&&c.ids&&n.kind!=='app'){for(const i of c.ids)if(D.nodes[i]){c.st='changed';break}if(!c.st&&D.state==='changed')for(const ch of D.changes)if(ch.state==='removed'&&ch.node&&c.ids.has(ch.node.parent)){c.st='changed';break}}L.nodes.push(c);return c};
  const desc=id=>{const s=new Set([id]);let ch=true;while(ch){ch=false;for(const n of a.nodes)if(n.parent&&s.has(n.parent)&&!s.has(n.id)){s.add(n.id);ch=true}}return s};
+ if(S.focus){const F=focusTree(a,S.focus);if(F){let leaf=0;
+  const place=(n,d)=>{const ks=F.kids(n);let y;if(!ks.length){y=leaf*(CH+GY);leaf++}else{const ys=ks.map(k=>place(k,d+1));y=(ys[0]+ys[ys.length-1])/2;for(const k of ks)L.edges.push({a:n.id,b:k.id,kind:'tree'})}
+   const [sub,accent]=F.info(n);card(n,d*(CW+GX),y,sub,{ids:n.id.startsWith('fx~')?new Set([n.id]):desc(n.id),accent});return y};
+  place(F.root,0);L.legend=null;return L}}
  if(a.type==='mda'){const groups=nodes.filter(n=>n.kind==='group');const areas=nodes.filter(n=>n.kind==='area');const cols=[];
   cols.push({cards:[{n:get('app'),sub:`${plural(nodes.filter(n=>n.kind==='table'&&n.props['In the app']==='Yes').length,'table')} · ${plural((a.meta.roles||[]).length,'role')}`,x:{ids:new Set(['app']),accent:'#0f6cbd'}}]});
   for(const g of groups){const ar=areas.length>1?(get(g.parent)||{}).name+' › ':'';const cards=[];
@@ -481,6 +489,7 @@ function svgOf(L,C,forExport){const a=curApp();let g='';const pad=forExport?30:0
   if(q.x>p.x+10){const mx=(x1+x2)/2;d=`M${x1+ox} ${y1+oy} C${mx+ox} ${y1+oy} ${mx+ox} ${y2+oy} ${x2+ox-2} ${y2+oy}`}
   else if(Math.abs(q.x-p.x)<10){x1=p.x+p.w;x2=q.x+q.w;const bx=Math.max(x1,x2)+40;d=`M${x1+ox} ${y1+oy} C${bx+ox} ${y1+oy} ${bx+ox} ${y2+oy} ${x2+ox+2} ${y2+oy}`;e.back=true}
   else{x1=p.x;x2=q.x+q.w;const by=Math.min(p.y,q.y)-40;d=`M${x1+ox} ${y1+oy} C${x1+ox-60} ${by+oy} ${x2+ox+60} ${by+oy} ${x2+ox+2} ${y2+oy}`;e.back=true}
+  if(e.kind==='tree'){const mx=x1+GX/2;g+=`<path d="M${x1+ox} ${y1+oy}H${mx+ox}V${y2+oy}H${x2+ox}" fill="none" stroke="${C['--edge']}" stroke-width="1.1" opacity=".75"/>`;continue}
   g+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="${e.kind==='nav'||e.kind==='start'?1.6:1.2}" ${e.kind==='data'||e.kind==='calls'?'stroke-dasharray="4 3" opacity=".7"':''} marker-end="url(#ar-${e.kind==='nav'||e.kind==='start'?'n':e.kind==='calls'?'f':'d'})"/>`}
  const selCard=mapCardFor(S.sel||'app');for(const c of L.nodes){const sel=c.id===selCard;const cnt=a&&!c.st?counts(a,c.ids):{error:0,warn:0,tip:0};const stc=c.st?C['--'+(c.st==='added'?'add':c.st==='removed'?'del':'chg')]:null;
   const x=c.x+ox,y=c.y+oy;g+=`<g class="nd" data-node="${esc(c.id)}" opacity="${c.faded||c.st==='removed'?.62:1}"><title>${esc(KIND[c.kind]+': '+c.title)}</title>
@@ -501,6 +510,50 @@ function applyCam(){const vp=$('#vp');if(vp)vp.setAttribute('transform',`transla
 function fitMap(){if(!layout||!layout.nodes.length){cam={x:40,y:60,k:1};applyCam();return}const B=bbox(layout);const r=$('#cv').getBoundingClientRect();const k=Math.max(.25,Math.min(1.2,Math.min((r.width-60)/B.w,(r.height-90)/B.h)));cam={k,x:(r.width-B.w*k)/2-B.x*k,y:Math.max(50,(r.height-B.h*k)/2)-B.y*k+20};applyCam()}
 function zoomAt(f,px,py){const r=$('#cv').getBoundingClientRect();px=px??r.width/2;py=py??r.height/2;const k=Math.max(.2,Math.min(3,cam.k*f));cam.x=px-(px-cam.x)*k/cam.k;cam.y=py-(py-cam.y)*k/cam.k;cam.k=k;applyCam()}
 function centreOn(id){const c=layout&&layout.nodes.find(n=>n.id===id);if(!c)return;const r=$('#cv').getBoundingClientRect();const sx=c.x*cam.k+cam.x,sy=c.y*cam.k+cam.y;if(sx<0||sy<40||sx+c.w*cam.k>r.width||sy+c.h*cam.k>r.height){cam.x=r.width/2-(c.x+c.w/2)*cam.k;cam.y=r.height/2-(c.y+c.h/2)*cam.k;applyCam()}}
+/* ---------- focus: the inside of one screen, component, form, table or generative page ---------- */
+function focusTarget(a,n){if(!n)return null;if(n.kind==='sub')return n.props.entity&&nodeOf(a,'table:'+n.props.entity)?'table:'+n.props.entity:null;
+ if(n.kind==='app'){if(a.type==='gen')return'app';const sc=a.nodes.filter(x=>x.kind==='screen');if(sc.length===1)return sc[0].id;if(a.meta.start)return'scr:'+a.meta.start;return null}
+ return['screen','comp','form','table'].includes(n.kind)?n.id:null}
+function pseudo(o){o.props=o.props||{};o.code=o.code||[];o.uses=o.uses||[];o.pseudo=true;return o}
+const CLASSID={'e7a81278-8635-4d9e-8d4d-59480b391c5b':'Sub-grid','270bd3db-d9af-4782-9025-509e298dec0a':'Lookup','5b773807-9fb2-42db-97c3-7a91eff8adff':'Date','4273edbd-ac1d-40d3-9fb2-095c621b552d':'Text','e0dece4b-6fc8-4a8f-a065-082708572369':'Multi-line text','3ef39988-22bb-4f0b-bbbe-64b5a3748aee':'Choice','67fac785-cd58-4f9f-abb3-4b7ddc6ed5ed':'Yes/no','c6d124ca-7eda-4a60-aea9-7fb8d318b68f':'Whole number','533b9e00-756b-4312-95a0-dc888637ac78':'Currency','0d2c745a-e5a8-4c8f-ba63-c6d3bb604660':'Decimal','9fdf5f91-88b1-47f4-ad53-c11efc01a01d':'Web resource','06375649-c143-495e-a496-c962e5b4488e':'Notes'};
+function desc2(a,id){const s=new Set([id]);let ch=true;while(ch){ch=false;for(const n of a.nodes)if(n.parent&&s.has(n.parent)&&!s.has(n.id)){s.add(n.id);ch=true}}return s}
+function prettyXmlS(x){let d=0;return String(x).replace(/>\s*</g,'>\n<').split('\n').map(l=>{if(/^<\//.test(l))d=Math.max(0,d-1);const o='  '.repeat(d)+l;if(/^<[^!?/][^>]*[^/]>$/.test(l)&&!/<\/[^>]+>$/.test(l))d++;return o}).join('\n')}
+function formParts(root){if(S.fnodes.length&&S.fnodes[0].owner===root.id)return;S.fnodes=[];const d=new DOMParser().parseFromString(root.form.xml,'application/xml');const t=S.M.tables[root.form.table]||{cols:{}};
+ const lab=el=>{const l=el&&[...el.children].find(c=>c.localName==='labels');const x=l&&([...l.children].find(c=>c.getAttribute('languagecode')==='1033')||l.firstElementChild);return x?x.getAttribute('description')||'':''};
+ let ti=0;for(const tab of d.getElementsByTagName('tab')){ti++;const tn=pseudo({id:`fx~tab:${ti}`,owner:root.id,kind:'tab',name:lab(tab)||tab.getAttribute('name')||'Tab '+ti,parent:root.id,props:{Type:'Tab',Name:tab.getAttribute('name')||''}});
+  tn.code.push({title:'Tab XML',lang:'xml',text:prettyXmlS(new XMLSerializer().serializeToString(tab))});S.fnodes.push(tn);let si=0;
+  for(const sec of tab.getElementsByTagName('section')){si++;const sn=pseudo({id:`fx~sec:${ti}.${si}`,owner:root.id,kind:'section',name:lab(sec)||sec.getAttribute('name')||'Section '+si,parent:tn.id,props:{Type:'Section',Name:sec.getAttribute('name')||'',Label:sec.getAttribute('showlabel')==='false'?'Hidden':'Shown'}});
+   sn.code.push({title:'Section XML',lang:'xml',text:prettyXmlS(new XMLSerializer().serializeToString(sec))});S.fnodes.push(sn);
+   for(const ctl of sec.getElementsByTagName('control')){const f=(ctl.getAttribute('datafieldname')||'').toLowerCase();const cls=(ctl.getAttribute('classid')||'').toLowerCase().replace(/[{}]/g,'');const cell=ctl.parentElement;
+    const name=lab(cell)||(t.cols[f]&&t.cols[f].d)||f||ctl.getAttribute('id');
+    const fn=pseudo({id:`fx~fld:${ti}.${si}.${ctl.getAttribute('id')}`,owner:root.id,kind:'field',name,parent:sn.id,props:{Type:CLASSID[cls]||'Field',Column:f,'Column type':t.cols[f]?t.cols[f].t:'',Hidden:cell&&cell.getAttribute('visible')==='false'?'Yes':'','Read only':ctl.getAttribute('disabled')==='true'?'Yes':''}});
+    if(f)fn.uses.push({t:root.form.table,c:[f]});fn.code.push({title:'Control XML',lang:'xml',text:prettyXmlS(new XMLSerializer().serializeToString(cell||ctl))});S.fnodes.push(fn)}}}}
+function genParts(a){if(S.fnodes.length&&S.fnodes[0].owner===a.key)return;S.fnodes=[];const src=a.cx.tsx;
+ const re=/(?:^|\n)[ \t]*(?:export\s+(?:default\s+)?)?(?:function\s+([A-Z]\w*)\s*[(<]|(?:const|let)\s+([A-Z]\w*)\s*(?::[^=\n]+)?=\s*(?:React\.)?(?:memo\(|forwardRef\()?\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*(?::[^=\n]+)?=>)/g;
+ const defs=[];let m;while((m=re.exec(src)))defs.push({name:m[1]||m[2],at:m.index});if(!defs.length)return;defs.forEach((d,i)=>{d.body=src.slice(d.at,i+1<defs.length?defs[i+1].at:src.length)});
+ const names=new Set(defs.map(d=>d.name));
+ for(const d of defs){d.uses=[...new Set([...d.body.matchAll(/<([A-Z]\w*)/g)].map(x=>x[1]).filter(x=>names.has(x)&&x!==d.name))];d.data=[...new Set([...d.body.matchAll(/dataApi\s*\.\s*(\w+)\s*\(\s*["'`](\w+)/g)].map(x=>x[1]+' '+x[2]))];d.hooks=(d.body.match(/\buse[A-Z]\w*\s*\(/g)||[]).length}
+ const usedBy={};for(const d of defs)for(const u of d.uses)if(!usedBy[u])usedBy[u]=d.name;
+ // a component's parent is the first one that renders it; guard against loops
+ for(const d of defs){let p=usedBy[d.name],seen=new Set([d.name]);while(p&&!seen.has(p)){seen.add(p);p=usedBy[p]}if(p)delete usedBy[d.name]}
+ for(const d of defs){const parent=usedBy[d.name]?'fx~cmp:'+usedBy[d.name]:'app';
+  const n=pseudo({id:'fx~cmp:'+d.name,owner:a.key,kind:'component',name:d.name,parent,props:{Type:'React component',Lines:d.body.split('\n').length,Hooks:d.hooks,Data:d.data.join(', ')}});
+  n.code.push({title:d.name,lang:'js',text:d.body.replace(/^\n/,'')});for(const x of d.data){const [op,t]=x.split(' ');n.uses.push({t:t.toLowerCase(),c:[],p:op})}n.ops=d.data;S.fnodes.push(n)}}
+function focusTree(a,id){const root=nodeOf(a,id);if(!root)return null;const byParent=p=>a.nodes.filter(n=>n.parent===p);
+ if(root.kind==='screen'||root.kind==='comp'){const ks=n=>byParent(n.id).filter(k=>k.kind==='control');if(!ks(root).length)return null;
+  return{root,kids:ks,info:n=>{if(n===root)return[`${a.nodes.filter(x=>x.kind==='control'&&desc2(a,root.id).has(x.id)).length} controls`,'#742774'];const c=n.ctl;const tpl=c&&c.tpl||'';const nf=c?Object.keys(c.rules).length:0;
+   const ev=c?Object.keys(c.rules).filter(p=>/^On[A-Z]/.test(p)).length:0;return[`${tpl}${nf?' · '+plural(nf,'formula'):''}${ev?' · '+plural(ev,'event'):''}`,/container|group/i.test(tpl)?'#8a8886':/gallery|form|datatable/i.test(tpl)?'#0f6cbd':ev?'#ca5010':'#742774']}}}
+ if(root.kind==='table'){const ks=byParent(root.id).filter(k=>['form','view','rule','formula'].includes(k.kind));if(!ks.length)return null;
+  return{root,kids:n=>n===root?ks:[],info:n=>n===root?[`${root.table} · ${plural(ks.length,'part')}`,'#0f6cbd']:[n.props.Type||KIND[n.kind],n.kind==='form'?'#0f6cbd':n.kind==='view'?'#038387':'#8764b8']}}
+ if(root.kind==='form'&&root.form&&root.form.xml){formParts(root);
+  return{root,kids:n=>S.fnodes.filter(x=>x.parent===n.id),info:n=>n===root?[`${root.form.tabs} tabs · ${root.form.fields.length} fields`,'#0f6cbd']:n.kind==='tab'?['Tab','#0f6cbd']:n.kind==='section'?[`Section · ${plural(S.fnodes.filter(x=>x.parent===n.id).length,'field')}`,'#038387']:[`${n.props.Type}${n.props.Column?' · '+n.props.Column:''}`,n.props.Type==='Sub-grid'?'#8764b8':n.props.Hidden?'#8a8886':'#742774']}}
+ if(root.kind==='app'&&a.type==='gen'&&a.cx&&a.cx.tsx){genParts(a);if(!S.fnodes.length)return null;
+  return{root,kids:n=>S.fnodes.filter(x=>x.parent===n.id),info:n=>n===root?[plural(S.fnodes.length,'component'),'#038387']:[`${n.props.Lines} lines${n.props.Hooks?' · '+plural(n.props.Hooks,'hook'):''}${n.ops&&n.ops.length?' · data':''}`,n.ops&&n.ops.some(o=>/create|update|delete/i.test(o))?'#ca5010':n.ops&&n.ops.length?'#0f6cbd':'#038387']}}
+ return null}
+function setFocus(id){const a=curApp();if(!a)return;
+ if(id){const t=focusTarget(a,nodeOf(a,id));if(!t||!focusTree(a,t)){toast('There’s nothing inside this to focus on');return}S.focus=t;S.sel=t==='app'?null:t;S.tab='code';if($('#lp').hidden)setPane('lp',true)}
+ else{const back=S.focus;S.focus=null;S.fnodes=[];if(S.sel&&String(S.sel).startsWith('fx~'))S.sel=back==='app'?null:back}
+ chipsUI();drawMap(true);detailsUI();leftUI()}
 /* the map card that stands for a part, e.g. a form is shown on its table's navigation item */
 function mapCardFor(id){if(!layout)return null;if(layout.nodes.some(n=>n.id===id))return id;const c=layout.nodes.find(n=>n.ids&&n.ids.has(id));return c?c.id:null}
 
@@ -522,7 +575,7 @@ function detailsUI(){const el=$('#rb');const a=curApp();if(!a){el.innerHTML=S.M?
  h+=usesHTML(n);
  const ids=new Set([n.id]);if(n.kind==='screen'||n.kind==='comp'||n.kind==='table'){let ch=true;while(ch){ch=false;for(const x of a.nodes)if(x.parent&&ids.has(x.parent)&&!ids.has(x.id)){ids.add(x.id);ch=true}}}
  if(n.kind!=='app'){const F=a.findings.filter(f=>ids.has(f.node)&&(f.level!=='tip'||(prefs().tips!==false)));if(F.length)h+=`<h3>Review · ${F.length}</h3>`+F.map(f=>findingCard(a,f,f.node!==n.id)).join('')}
- if((n.code||[]).length)h+=`<div class="lk"><button class="btn sm" data-act="showcode">Show the source</button></div>`;
+ {const ft=!removed&&focusTarget(a,n);const canF=ft&&ft!==S.focus&&focusTree(a,ft);if((n.code||[]).length||canF)h+=`<div class="lk">${canF?`<button class="btn sm pri" data-act="focus" data-id="${esc(n.id)}">Focus on ${esc(n.kind==='app'?(a.type==='gen'?'its components':'its screen'):n.kind==='sub'?'its table':KIND[n.kind].toLowerCase())}</button>`:''}${(n.code||[]).length?'<button class="btn sm" data-act="showcode">Show the source</button>':''}</div>`}
  el.innerHTML=h}
 function appDetails(a){const k=t=>a.nodes.filter(x=>x.kind===t).length;let h='';
  if(a.desc)h+=`<p style="margin:0 0 10px;font-size:13px">${esc(a.desc.length>400?a.desc.slice(0,400)+'…':a.desc)}</p>`;
@@ -551,16 +604,16 @@ function findingCard(a,f,showWhere){const d=decOf(a.key,f);const n=nodeOf(a,f.no
  <div class="dec">${Object.entries(DECN).map(([k,v])=>`<button data-dec="${k}" aria-pressed="${d&&d.d===k?'true':'false'}">${v}</button>`).join('')}</div>${d?`<div class="note">${esc(DECN[d.d])}${d.by?' · '+esc(d.by):''} · ${esc(when(d.when))}${d.note?': '+esc(d.note):''}</div>`:''}</div>`}
 
 /* ---------- selection ---------- */
-function select(id,opts){opts=opts||{};const a=curApp();if(!a)return;S.sel=id&&id!=='app'?id:null;S.codeIx=0;S.selF=opts.f||null;
+function select(id,opts){opts=opts||{};const a=curApp();if(!a)return;if(S.focus&&id&&!String(id).startsWith('fx~')&&layout&&!layout.nodes.some(n=>n.id===id)){S.focus=null;S.fnodes=[];chipsUI();drawMap(true)}S.sel=id&&id!=='app'?id:null;S.codeIx=0;S.selF=opts.f||null;
  const c=mapCardFor(S.sel||'app');drawMap(false);if(c&&opts.centre!==false)centreOn(c);detailsUI();if(S.tab!=='find')leftUI();if(window.innerWidth<1100&&S.sel)setPane('rp',true)}
-function switchApp(key,node){if(!S.M||!S.M.apps.some(a=>a.key===key))return;const same=S.app===key;if(!same){S.app=key;S.sel=null;S.open.clear();S.pq='';chipsUI();drawMap(true)}if(node)select(node);else if(same&&S.sel)select(null);else{detailsUI();leftUI();chipsUI();drawMap(false)}
+function switchApp(key,node){if(!S.M||!S.M.apps.some(a=>a.key===key))return;const same=S.app===key;if(!same){S.focus=null;S.fnodes=[];S.app=key;S.sel=null;S.open.clear();S.pq='';chipsUI();drawMap(true)}if(node)select(node);else if(same&&S.sel)select(null);else{detailsUI();leftUI();chipsUI();drawMap(false)}
  try{const u=new URL(location.href);u.searchParams.set('suite',S.key);u.searchParams.set('app',key);history.replaceState(null,'',u)}catch(e){}}
 
 /* ---------- menus ---------- */
 let openMenu=null;
 function closeMenus(){if(openMenu){openMenu.hidden=true;openMenu=null}}
 async function showMenu(id,btn){if(openMenu&&openMenu.id===id){closeMenus();return}closeMenus();const m=$('#'+id);
- if(id==='m-sol')await solMenu(m);if(id==='m-cmp')await cmpMenu(m);if(id==='m-disp')dispMenu(m);if(id==='m-acct')acctMenu(m);
+ if(id==='m-sol')await solMenu(m);if(id==='m-forge')forgeMenu(m);if(id==='m-cmp')await cmpMenu(m);if(id==='m-disp')dispMenu(m);if(id==='m-acct')acctMenu(m);
  m.hidden=false;openMenu=m;const r=btn.getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px'}
 async function solMenu(m){const ss=Suite.list();let h='';
  if(!ss.length)h+='<div class="hd">No solutions yet</div>';
@@ -573,6 +626,14 @@ async function solMenu(m){const ss=Suite.list();let h='';
 async function cmpMenu(m){if(!S.key){m.innerHTML='<div class="hd">Open a solution first</div>';return}const vs=(await versionsOf(S.key)).filter(v=>v!==S.ver);
  let h=`<div class="hd">Compare ${esc(S.ver)} with</div>`;h+=vs.length?vs.map(v=>`<button data-cmp="${esc(v)}" class="${S.cmp&&S.cmp.ver===v?'cur':''}">Version ${esc(v)}<small>${verCmp(v,S.ver)<0?'older':'newer'}</small></button>`).join(''):'<div class="hd" style="padding-bottom:6px">No other version on this device yet</div>';
  h+=`<div class="sep"></div><button data-act="cmp-import">Import a version to compare…</button>${S.cmp?'<button data-cmp="">Stop comparing</button>':''}`;m.innerHTML=h}
+function forgeMenu(m){const s=S.key&&Suite.get(S.key);if(!s){m.innerHTML=`<a data-nopeek href="${esc(Suite.url('hub'))}"><span class="mi" style="background:#323130">FO</span>Forge<small>Solutions and impact</small></a>`;return}
+ const a=curApp();const tabs=new Set(),flows=new Set();if(a)for(const n of a.nodes){for(const u of n.uses||[])if(u.t&&S.M.tables[u.t])tabs.add(u.t);for(const c of n.calls||[])if(c.flow)flows.add(c.flow)}
+ const nt=Object.keys(s.tables||{}).length,nf=(s.flows||[]).length;
+ m.innerHTML=`<div class="hd">${esc(s.name)}</div>
+ <a data-nopeek href="${esc(Suite.url('hub',{sol:S.key}))}"><span class="mi" style="background:#323130">FO</span>Solution in Forge<small>Impact</small></a>
+ ${nt?`<a href="${esc(Suite.url('dd',{suite:S.key,open:1}))}"><span class="mi" style="background:#0f6cbd">DD</span>Tables in Dataverse Diagram<small>${nt}</small></a>`:''}
+ ${nf?`<a href="${esc(Suite.url('pc',{suite:S.key,open:1}))}"><span class="mi" style="background:#ca5010">PC</span>Flows in Process Canvas<small>${nf}</small></a>`:''}
+ ${a&&(tabs.size||flows.size)?`<div class="sep"></div><div class="hd">Used by ${esc(a.name)}</div>${[...tabs].slice(0,12).map(t=>`<a href="${esc(Suite.url('dd',{suite:S.key,table:t}))}"><span class="mi" style="background:#0f6cbd">DD</span>${esc(S.M.tables[t].display)}</a>`).join('')}${tabs.size>12?`<div class="hd">and ${tabs.size-12} more tables</div>`:''}${[...flows].slice(0,8).map(f=>`<a href="${esc(Suite.url('pc',{suite:S.key,flow:f}))}"><span class="mi" style="background:#ca5010">PC</span>${esc(S.M.flows[f]?S.M.flows[f].name:f)}</a>`).join('')}`:''}`}
 function dispMenu(m){const t=prefs().theme||'';m.querySelectorAll('input[name=theme]').forEach(i=>i.checked=i.value===t);$('#o-data').checked=prefs().data!==false;$('#o-tips').checked=prefs().tips!==false;$('#o-legend').checked=!!prefs().legend}
 function acctMenu(m){const u=G_.user;m.innerHTML=u?`<div class="who">${esc(u.displayName||u.email)}</div><div class="hd" style="padding-top:0">${esc(u.email||'')}</div><div class="sep"></div><button data-act="sync">Sync reviews now</button><button data-act="signout">Sign out</button>`:''}
 function applyTheme(){const t=prefs().theme||'';if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}
@@ -646,7 +707,7 @@ function setPane(id,on){const p=$('#'+id);p.hidden=on==null?!p.hidden:!on;$(id==
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{const t=e.target;
  const mb=t.closest('[data-menu]');if(mb){e.stopPropagation();showMenu(mb.dataset.menu,mb);return}
- if(openMenu&&!openMenu.contains(t))closeMenus();
+ if(openMenu&&(!openMenu.contains(t)||t.closest('a[href]')))setTimeout(closeMenus,0);
  const sol=t.closest('[data-sol]');if(sol){closeMenus();openSolution(sol.dataset.sol,sol.dataset.ver||null);return}
  const cm=t.closest('[data-cmp]');if(cm){closeMenus();setCompare(cm.dataset.cmp||null);return}
  const ap=t.closest('[data-app]');if(ap&&!ap.disabled){switchApp(ap.dataset.app);return}
@@ -664,6 +725,7 @@ document.addEventListener('click',async e=>{const t=e.target;
  else if(A==='cmp-import')$('#cfile').click();
  else if(A==='lpane')setPane('lp');else if(A==='rpane')setPane('rp');
  else if(A==='help')help();
+ else if(A==='focus')setFocus(act.dataset.id);else if(A==='unfocus')setFocus(null);
  else if(A==='fit')fitMap();else if(A==='zin')zoomAt(1.2);else if(A==='zout')zoomAt(1/1.2);
  else if(A==='exp-png')expPNG();else if(A==='exp-svg')expSVG();else if(A==='exp-md')expMD();else if(A==='exp-csv')expCSV();else if(A==='exp-rev')expReview();else if(A==='imp-rev')$('#rfile').click();
  else if(A==='forge')location.href=Suite.url('hub',{sol:S.key});
@@ -691,15 +753,19 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='rfile'&&t.files[0]){impReview(t.files[0]);t.value=''}});
 document.addEventListener('input',e=>{if(e.target.id==='pq'){S.pq=e.target.value;S.pqFocus=true;explorerUI();S.pqFocus=false}if(e.target.id==='fq')findUI()});
 // map: click, pan and zoom
-const cv=$('#cv');let drag=null;
+const cv=$('#cv');let drag=null,lastUp=null;
 cv.addEventListener('pointerdown',e=>{if(e.target.closest('.chips,.zoom,.legend,.welcome'))return;const nd=e.target.closest('.nd');drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false,nd:nd&&nd.dataset.node};cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<4)return;drag.moved=true;cv.classList.add('pan');cam.x=drag.cx+dx;cam.y=drag.cy+dy;applyCam()});
-cv.addEventListener('pointerup',()=>{if(!drag)return;cv.classList.remove('pan');if(!drag.moved){if(drag.nd)select(drag.nd,{centre:false});else if(S.sel)select(null)}drag=null});
+/* double-click is detected here, because selecting redraws the card and the browser then never fires dblclick */
+cv.addEventListener('pointerup',()=>{if(!drag)return;cv.classList.remove('pan');
+ if(!drag.moved){const now=Date.now(),dbl=drag.nd&&lastUp&&lastUp.nd===drag.nd&&now-lastUp.t<450;lastUp=dbl?null:{nd:drag.nd,t:now};
+  if(dbl)focusOn(drag.nd);else if(drag.nd)select(drag.nd,{centre:false});else if(S.sel)select(null)}drag=null});
+function focusOn(id){const a=curApp();if(!a)return;if(S.focus&&!focusTarget(a,nodeOf(a,id)))return;if(id!==S.focus)setFocus(id)}
 cv.addEventListener('wheel',e=>{if(e.target.closest('.chips,.welcome'))return;e.preventDefault();const r=cv.getBoundingClientRect();if(e.ctrlKey||e.metaKey)zoomAt(Math.exp(-e.deltaY*.01),e.clientX-r.left,e.clientY-r.top);else{cam.x-=e.deltaX;cam.y-=e.deltaY;applyCam()}},{passive:false});
 document.addEventListener('keydown',e=>{const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement&&document.activeElement.tagName||'');
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&S.M){e.preventDefault();S.tab='find';setPane('lp',true);leftUI();$('#fq').focus();$('#fq').select();return}
- if(e.key==='Escape'){if(openMenu){closeMenus();return}if(S.sel&&!typing)select(null);return}
- if(typing)return;if(e.key==='0')fitMap();else if(e.key==='+'||e.key==='=')zoomAt(1.2);else if(e.key==='-')zoomAt(1/1.2)});
+ if(e.key==='Escape'){if(openMenu){closeMenus();return}if(typing)return;if(S.focus&&(!S.sel||S.sel===S.focus))setFocus(null);else if(S.sel)select(S.focus&&S.focus!=='app'?S.focus:null);return}
+ if(typing)return;if(e.key==='f'&&!e.ctrlKey&&!e.metaKey&&S.M){setFocus(S.sel||'app');return}if(e.key==='0')fitMap();else if(e.key==='+'||e.key==='=')zoomAt(1.2);else if(e.key==='-')zoomAt(1/1.2)});
 // drop a zip anywhere
 ['dragenter','dragover'].forEach(k=>document.addEventListener(k,e=>{if([...(e.dataTransfer&&e.dataTransfer.types||[])].includes('Files')){e.preventDefault();document.body.classList.add('dragging')}}));
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('dragging')});
