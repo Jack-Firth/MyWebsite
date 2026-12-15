@@ -261,43 +261,44 @@ const otherItems=app=>{const st=readLS(app==='dd'?DDK:PCK)||{};return Object.val
 /* ---------- the solution chip in each app's header ---------- */
 let chipGet=null;
 function chip(app,get){chipGet={app,get};const st=document.createElement('style');
- st.textContent=`.suite-ch{height:34px;padding:0 10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:13px var(--ui);white-space:nowrap;max-width:220px}
-.suite-ch span{overflow:hidden;text-overflow:ellipsis}.suite-ch:hover{background:var(--soft)}.suite-ch.none{color:var(--muted);border-style:dashed}
+ st.textContent=`.suite-ch[hidden]{display:none}.suite-ch{max-width:240px;font-weight:500}.suite-ch span{overflow:hidden;text-overflow:ellipsis}.suite-ch svg{flex:none}.suite-ch.none{color:var(--muted);border-style:dashed;font-weight:400}
 .suite-m h4{margin:8px 10px 2px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.suite-m button.suite-it{display:flex;width:100%;gap:8px;align-items:center;padding:7px 10px;border:0;background:none;border-radius:6px;color:var(--ink);font:13.5px var(--ui);text-align:left;cursor:pointer}
 .suite-m button.suite-it:hover{background:var(--soft)}.suite-m button.suite-it small{margin-left:auto;color:var(--muted);font-size:12px}.suite-m .sb{max-height:60vh;overflow:auto}
-.suite-nw[hidden]{display:none}.suite-nw{display:flex;gap:6px;padding:4px 6px 6px}.suite-nw input{flex:1;height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--panel);color:var(--ink);font:13px var(--ui)}.suite-nw button{height:30px;padding:0 10px;border:0;border-radius:6px;background:var(--accent);color:#fff;font:600 13px var(--ui);cursor:pointer}
+.suite-cm{max-width:340px}.suite-cm [hidden]{display:none!important}.suite-cm button span{overflow:hidden;text-overflow:ellipsis}.suite-cm .hd{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.suite-cm button.cur{background:var(--accent-soft)}
+.suite-cm .suite-nw button:hover{background:var(--accent);filter:brightness(1.08)}.suite-nw[hidden]{display:none}.suite-nw{display:flex;gap:6px;padding:4px}.suite-nw input{flex:1;height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--panel);color:var(--ink);font:13px var(--ui)}.suite-cm .suite-nw button{width:auto;justify-content:center;height:30px;padding:0 12px;border:0;border-radius:6px;background:var(--accent);color:#fff;font:600 13px var(--ui);cursor:pointer}
 @media (max-width:700px){.suite-ch span{display:none}}`;document.head.appendChild(st);
- const pb=document.querySelector('header.top .pbtn');if(!pb)return;const b=document.createElement('button');b.type='button';b.className='suite-ch';b.id='suite-ch';b.setAttribute('aria-haspopup','true');pb.after(b);
+ const pb=document.querySelector('header.top .pbtn');if(!pb)return;const b=document.createElement('button');b.type='button';b.className='btn suite-ch';b.id='suite-ch';b.setAttribute('aria-haspopup','true');pb.after(b);
  b.addEventListener('click',e=>{e.stopPropagation();chipMenu(b)});refreshChip();on(refreshChip)}
 function refreshChip(){const b=document.getElementById('suite-ch');if(!b||!chipGet)return;const c=chipGet.get();if(!c){b.hidden=true;return}b.hidden=false;
  const ws=worksFor(chipGet.app,c.id),ss=solsFor(chipGet.app,c.id,c.implicit);const me=chipGet.app==='dd'?'diagram':'board';
  const ico=ws.length?'<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M1.8 4.2c0-.7.5-1.2 1.2-1.2h3l1.4 1.6H13c.7 0 1.2.5 1.2 1.2v6.4c0 .7-.5 1.2-1.2 1.2H3c-.7 0-1.2-.5-1.2-1.2z"/></svg>':'<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.8 2.8 0 014 4L11 8.5M9 11.5l-1.2 1.2a2.8 2.8 0 01-4-4L5 7.5"/></svg>';
  const names=[...ws.map(w=>w.name),...ss.map(s=>s.name)];
- b.classList.toggle('none',!names.length);b.innerHTML=ico+`<span>${names.length?esc(names[0])+(names.length>1?` +${names.length-1}`:''):'Add to a project'}</span>`;
+ b.classList.toggle('none',!names.length);b.innerHTML=ico+`<span>${names.length?esc(names[0])+(names.length>1?` +${names.length-1}`:''):'Add to a project'}</span> ▾`;
  b.title=names.length?[ws.length?'In '+ws.map(w=>w.name).join(', '):'',ss.length?'Linked to '+ss.map(s=>s.name).join(', '):''].filter(Boolean).join(' · '):`Group this ${me} with other work in a project, or link it to a solution`}
 let chM=null;function closeChip(){if(chM){chM.remove();chM=null}}
 document.addEventListener('click',e=>{if(chM&&!chM.contains(e.target))closeChip()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeChip()});
-function chipMenu(btn){if(chM){closeChip();return}const app=chipGet.app,c=chipGet.get();if(!c)return;const oth=app==='dd'?'pc':'dd',me=app==='dd'?'diagram':'board',them=app==='dd'?'board':'diagram';
+function chipMenu(btn){if(chM&&chM.isConnected&&!chM.hidden){closeChip();return}closeChip();const app=chipGet.app,c=chipGet.get();if(!c)return;const oth=app==='dd'?'pc':'dd',me=app==='dd'?'diagram':'board',them=app==='dd'?'board':'diagram';
  const ws=worksFor(app,c.id),restW=works().filter(w=>!ws.some(x=>x.id===w.id));
- const ss=solsFor(app,c.id,c.implicit),rest=list().filter(s=>!ss.some(x=>x.key===s.key));let h='<div class="sb">';const acts=[];const A=fn=>{acts.push(fn);return acts.length-1};
- const pv='<small>Peek</small>';
- for(const w of ws){const W=workItems(w.id);h+=`<h4>Project · ${esc(w.name)}</h4>`;
-  for(const x of W.diagrams)if(!(app==='dd'&&x.id===c.id))h+=`<button class="suite-it" data-i="${A(()=>go('dd',{work:w.id,project:x.id}))}">Diagram: ${esc(x.name)}${pv}</button>`;
-  for(const x of W.boards)if(!(app==='pc'&&x.id===c.id))h+=`<button class="suite-it" data-i="${A(()=>go('pc',{work:w.id,board:x.id}))}">Board: ${esc(x.name)}${pv}</button>`;
-  for(const x of W.sols)h+=`<button class="suite-it" data-i="${A(()=>{location.href=url('hub',{sol:x.key})})}">Solution: ${esc(x.name)}</button>`;
-  h+=`<button class="suite-it" data-i="${A(()=>go(oth,{work:w.id,new:1}))}">+ New ${them} in this project${pv}</button><button class="suite-it" data-i="${A(()=>{location.href=url('hub',{work:w.id})})}">Open project in Forge</button><button class="suite-it" data-i="${A(()=>removeFromWork(w.id,app,c.id))}">Take this ${me} out of the project</button>`}
- for(const s of ss){const L=linked(s.key);const cp=oth==='dd'?L.diagrams:L.boards;h+=`<h4>Solution · ${esc(s.name)}</h4>`;
-  for(const x of cp)h+=`<button class="suite-it" data-i="${A(()=>go(oth,{suite:s.key,[oth==='dd'?'project':'board']:x.id}))}">${oth==='dd'?'Diagram':'Board'}: ${esc(x.name)}${pv}</button>`;
-  if(!cp.length)h+=`<button class="suite-it" data-i="${A(()=>go(oth,{suite:s.key,[oth==='dd'?'reimport':'newboard']:1,open:1}))}">New ${them} from this solution${pv}</button>`;
-  h+=`<button class="suite-it" data-i="${A(()=>{location.href=url('hub',{sol:s.key})})}">Open in Forge</button>${!s.apps||s.apps.length?`<button class="suite-it" data-i="${A(()=>go('aa',{suite:s.key}))}">Apps in App Atlas${pv}</button>`:''}<button class="suite-it" data-i="${A(()=>unlink(s.key,app,c.id))}">Unlink this ${me}</button>`}
- h+=`<h4>${ws.length?'Also add to a project':'Add this '+me+' to a project'}</h4>`+restW.map(w=>`<button class="suite-it" data-i="${A(()=>addToWork(w.id,app,c.id))}">${esc(w.name)}</button>`).join('')+
-  `<button class="suite-it" data-new="1">+ New project…</button><form class="suite-nw" hidden><input aria-label="Project name" placeholder="Project name" maxlength="80"><button type="submit">Create</button></form>`;
- if(rest.length){h+=`<h4>${ss.length?'Also link to a solution':'Link this '+me+' to a solution'}</h4>`+rest.map(s=>`<button class="suite-it" data-i="${A(()=>link(s.key,app,c.id))}">${esc(s.name)}</button>`).join('')}
- h+='</div>';chM=document.createElement('div');chM.className='suite-m';chM.setAttribute('role','menu');chM.innerHTML=h;document.body.appendChild(chM);
+ const ss=solsFor(app,c.id,c.implicit),rest=list().filter(s=>!ss.some(x=>x.key===s.key));const acts=[];const A=fn=>{acts.push(fn);return acts.length-1};
+ const it=(fn,label,meta,cls)=>`<button type="button" data-i="${A(fn)}"${cls?` class="${cls}"`:''}><span>${label}</span>${meta?`<small>${meta}</small>`:''}</button>`;
+ const parts=[];
+ for(const w of ws){const W=workItems(w.id);let h=`<div class="hd">Project · ${esc(w.name)}</div>`;
+  for(const x of W.diagrams)h+=app==='dd'&&x.id===c.id?it(()=>{},esc(x.name),'this diagram','cur'):it(()=>go('dd',{work:w.id,project:x.id}),esc(x.name),'diagram');
+  for(const x of W.boards)h+=app==='pc'&&x.id===c.id?it(()=>{},esc(x.name),'this board','cur'):it(()=>go('pc',{work:w.id,board:x.id}),esc(x.name),'board');
+  for(const x of W.sols)h+=it(()=>{location.href=url('hub',{sol:x.key})},esc(x.name),'solution');
+  h+=it(()=>go(oth,{work:w.id,new:1}),`New ${them} in this project`)+it(()=>{location.href=url('hub',{work:w.id})},'Open project in Forge')+it(()=>removeFromWork(w.id,app,c.id),`Take this ${me} out`);parts.push(h)}
+ for(const s of ss){const L=linked(s.key);const cp=oth==='dd'?L.diagrams:L.boards;let h=`<div class="hd">Solution · ${esc(s.name)}</div>`;
+  for(const x of cp)h+=it(()=>go(oth,{suite:s.key,[oth==='dd'?'project':'board']:x.id}),esc(x.name),them);
+  if(!cp.length)h+=it(()=>go(oth,{suite:s.key,[oth==='dd'?'reimport':'newboard']:1,open:1}),`New ${them} from this solution`);
+  h+=it(()=>{location.href=url('hub',{sol:s.key})},'Open in Forge')+(!s.apps||s.apps.length?it(()=>go('aa',{suite:s.key}),'Apps in App Atlas'):'')+it(()=>unlink(s.key,app,c.id),`Unlink this ${me}`);parts.push(h)}
+ parts.push(`<div class="hd">${ws.length?'Also add to a project':'Add this '+me+' to a project'}</div>`+restW.map(w=>it(()=>addToWork(w.id,app,c.id),esc(w.name))).join('')+
+  `<button type="button" data-new="1"><span>New project…</span></button><form class="suite-nw" hidden><input aria-label="Project name" placeholder="Project name" maxlength="80"><button type="submit">Create</button></form>`);
+ if(rest.length)parts.push(`<div class="hd">${ss.length?'Also link to a solution':'Link to a solution'}</div>`+rest.map(s=>it(()=>link(s.key,app,c.id),esc(s.name))).join(''));
+ chM=document.createElement('div');chM.className='menu suite-cm';chM.setAttribute('role','menu');chM.innerHTML=parts.join('<div class="sep"></div>');document.body.appendChild(chM);
  const r=btn.getBoundingClientRect();chM.style.top=(r.bottom+6)+'px';chM.style.left=Math.max(8,Math.min(r.left,innerWidth-chM.offsetWidth-8))+'px';
  const fm=chM.querySelector('.suite-nw');
  fm.addEventListener('submit',e=>{e.preventDefault();const n=fm.querySelector('input').value.trim();if(!n)return;closeChip();try{createWork(n,'',[{a:app,id:c.id}])}catch(err){console.warn(err)}});
- chM.addEventListener('click',e=>{if(e.target.closest('[data-new]')){e.target.closest('[data-new]').hidden=true;fm.hidden=false;fm.querySelector('input').value=c.name||'';fm.querySelector('input').select();return}
+ chM.addEventListener('click',e=>{const nb=e.target.closest('[data-new]');if(nb){nb.hidden=true;fm.hidden=false;const i=fm.querySelector('input');i.value=c.name||'';i.select();return}
   const b=e.target.closest('[data-i]');if(!b)return;const f=acts[+b.dataset.i];closeChip();f()})}
 
 let pcP=null;
