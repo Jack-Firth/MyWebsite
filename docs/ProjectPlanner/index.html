@@ -57,9 +57,14 @@ code{font-family:var(--mono);font-size:12.5px}
 .menu small{margin-left:auto;color:var(--muted);font:12px var(--mono)}
 .menu b{display:block;font-weight:600;font-size:13.5px}.menu .ds{display:block;color:var(--muted);font-size:12px}
 .main{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;min-height:0}
+.psplit,.side>.psplit,.code>.psplit{position:absolute;display:block;top:0;bottom:0;width:7px;cursor:col-resize;z-index:20;touch-action:none}.psplit.l{right:-4px}.psplit.r{left:-4px}
+.psplit:hover,.psplit.drag,.lbgrip:hover,.lbgrip.drag{background:color-mix(in srgb,var(--accent) 35%,transparent)}
+.lbgrip{position:absolute;top:0;bottom:0;right:-3px;width:6px;cursor:col-resize;z-index:8;touch-action:none}
+body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-events:none}
+@media (max-width:900px){.side>.psplit,.code>.psplit{display:none}}
 .main>.code{grid-column:1}.main>.cvw{grid-column:2}.main>.side{grid-column:3}
 /* left pane: code, checks, sources */
-.code{width:400px;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--panel);border-right:1px solid var(--line);min-height:0;position:relative;z-index:12}
+.code{width:var(--cw,400px);display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--panel);border-right:1px solid var(--line);min-height:0;position:relative;z-index:12}
 .code[hidden]{display:none}
 .ltabs,.tabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line)}
 .ltabs button,.tabs button{border:0;background:none;padding:7px 10px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);font-weight:500;display:flex;gap:6px;align-items:center}
@@ -224,7 +229,7 @@ code{font-family:var(--mono);font-size:12.5px}
 .rag{display:inline-block;padding:2px 10px;border-radius:999px;color:#fff;font-weight:700;font-size:12px}.rag.Green{background:var(--ok)}.rag.Amber{background:var(--warn)}.rag.Red{background:var(--err)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:12px}.legend span{display:flex;gap:6px;align-items:center}
 /* right pane */
-.side{width:340px;border-left:1px solid var(--line);background:var(--panel);display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
+.side{position:relative;width:var(--sw,340px);border-left:1px solid var(--line);background:var(--panel);display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
 .side[hidden]{display:none}
 .pane{overflow:auto;padding:14px 16px 40px}.pane[hidden]{display:none}
 .pane h2{font-size:16px;margin:4px 0 4px;line-height:1.3}
@@ -345,6 +350,7 @@ code{font-family:var(--mono);font-size:12.5px}
 </div>
 <div class="main">
   <aside class="code" id="left" aria-label="PPML">
+    <div class="psplit l" id="lsplit" role="separator" aria-orientation="vertical" aria-label="Resize the code pane" title="Drag to resize. Double-click to reset."></div>
     <nav class="ltabs" role="tablist"><button data-lt="code" class="on">Code</button><button data-lt="checks">Checks <span class="cnt" id="ckn" hidden></span></button><button data-lt="src">Sources</button></nav>
     <div class="lpane" data-p="code">
       <div class="ed" id="ed"><div class="ew"><div class="gut" id="gut">1</div><div class="cell"><pre id="hl" aria-hidden="true"></pre><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="PPML code"></textarea></div></div></div>
@@ -356,6 +362,7 @@ code{font-family:var(--mono);font-size:12.5px}
   <div class="cvw"><section id="cv" aria-label="Plan"><div class="g" id="g"></div></section>
     </div>
   <aside class="side" id="side" aria-label="Details and load">
+    <div class="psplit r" id="rsplit" role="separator" aria-orientation="vertical" aria-label="Resize the details pane" title="Drag to resize. Double-click to reset."></div>
     <div class="tabs" role="tablist"><button data-rt="det" class="on">Details</button><button data-rt="load">Load</button><button class="x" id="sidex" aria-label="Close panel">✕</button></div>
     <div class="pane" data-p="det" id="det"></div>
     <div class="pane" data-p="load" id="load" hidden></div>
@@ -1018,7 +1025,7 @@ document.addEventListener('keydown',e=>{const c=e.ctrlKey||e.metaKey;if(!c||e.al
 
 /* ---------- render ---------- */
 const ZOOM={day:24,week:11,month:4};
-const RH=34,LW=innerWidth<600?150:250,HH=46;
+const RH=34,HH=46,LWD=innerWidth<600?150:250;let LW=(()=>{try{const w=+localStorage.getItem('projectplanner.lw');if(w)return Math.max(120,Math.min(w,600))}catch(e){}return LWD})();
 let RANGE=[0,0];
 function render(){if(view==='raci')raci();else if(view==='raid')raidView();else timeline();details();checks();sources();if(!$('#load').hidden)loadPane()}
 function range(){let a=Infinity,b=-Infinity;M.items.forEach(x=>{a=Math.min(a,x.s);b=Math.max(b,x.e)});if(!isFinite(a)){a=M.start;b=M.start+60}
@@ -1030,7 +1037,7 @@ function timeline(){const [a,b]=RANGE=range(),dw=ZOOM[zoom],W=(b-a+1)*dw,crit=sh
    hm+=`<div class="hm" style="left:${X(d)}px;width:${(e-d+1)*dw}px">${fmt(d,{day:undefined,month:zoom==='month'?'short':'long',year:'numeric'})}</div>`}
   if(zoom==='day'){const we=!WEEK.includes(dow(d)),ho=HS.has(d);hd+=`<div class="hd2 ${we?'we':''} ${ho?'ho':''}" style="left:${X(d)}px;width:${dw}px;text-align:center;padding:0;border-left-color:${dow(d)===1?'var(--line)':'transparent'}">${dt.getUTCDate()}</div>`}
   else if(zoom==='week'&&dow(d)===1)hd+=`<div class="hd2" style="left:${X(d)}px;width:${7*dw}px">${dt.getUTCDate()}</div>`}
- let h=`<div class="gh"><div class="lb">${zoom==='week'?'Week commencing':zoom==='day'?'Day':'Month'}</div><div class="ht" style="width:${W}px">${hm}${hd}</div></div>`;
+ let h=`<div class="gh"><div class="lb">${zoom==='week'?'Week commencing':zoom==='day'?'Day':'Month'}<i class="lbgrip" role="separator" aria-orientation="vertical" aria-label="Resize the task names" title="Drag to resize the task names. Double-click to reset."></i></div><div class="ht" style="width:${W}px">${hm}${hd}</div></div>`;
  let bg=`<div class="bg" style="left:${LW}px;width:${W}px">`;
  if(zoom!=='month'){let run=null;for(let d=a;d<=b+1;d++){const off=d<=b&&!WEEK.includes(dow(d));if(off&&run==null)run=d;if(!off&&run!=null){bg+=`<div style="position:absolute;top:0;bottom:0;left:${X(run)}px;width:${(d-run)*dw}px;background:var(--wkend)"></div>`;run=null}}}
  if(M.sprint){const s0=M.sprintStart??M.start,L=M.sprint;let k=Math.floor((a-s0)/L);for(let d=s0+k*L;d<=b;d+=L,k++){if(d+L<a)continue;const l=Math.max(d,a);
@@ -1781,6 +1788,21 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!
 addEventListener('resize',()=>trPlace());
 
 $('#helpb').onclick=helpDlg;
+/* resizable panes and task-name column, kept per device */
+function grip(el,{key,get,set,min,max,def,done}){const load=()=>{try{const w=+localStorage.getItem(key);if(w)set(Math.max(min(),Math.min(w,max())))}catch(e){}};if(el)load();
+ const store=w=>{try{if(w==null)localStorage.removeItem(key);else localStorage.setItem(key,Math.round(w))}catch(e){}};
+ const down=(t,e,cap=t)=>{if(e.button)return;e.preventDefault();e.stopPropagation();const sx=e.clientX,sw=get(),dir=t.classList.contains('r')?-1:1;cap.setPointerCapture(e.pointerId);t.classList.add('drag');document.body.classList.add('resizing');let raf=0,w=sw;
+  const mv=ev=>{w=Math.max(min(),Math.min(sw+dir*(ev.clientX-sx),max()));if(!raf)raf=requestAnimationFrame(()=>{raf=0;set(w)})};
+  const up=()=>{cap.removeEventListener('pointermove',mv);t.classList.remove('drag');document.body.classList.remove('resizing');cancelAnimationFrame(raf);if(w===sw)return;set(w);store(w);if(done)done()};
+  cap.addEventListener('pointermove',mv);cap.addEventListener('pointerup',up,{once:true});cap.addEventListener('pointercancel',up,{once:true})};
+ return{down,reset:()=>{set(def);store(null);if(done)done()}}}
+{const root=document.documentElement.style;
+ const L=grip($('#lsplit'),{key:'projectplanner.cw',get:()=>$('#left').offsetWidth,set:w=>root.setProperty('--cw',w+'px'),min:()=>260,max:()=>Math.max(260,innerWidth-$('#side').offsetWidth-320),def:400});
+ const Rg=grip($('#rsplit'),{key:'projectplanner.sw',get:()=>$('#side').offsetWidth,set:w=>root.setProperty('--sw',w+'px'),min:()=>260,max:()=>Math.max(260,innerWidth-$('#left').offsetWidth-320),def:340});
+ $('#lsplit').addEventListener('pointerdown',e=>L.down(e.currentTarget,e));$('#lsplit').addEventListener('dblclick',L.reset);
+ $('#rsplit').addEventListener('pointerdown',e=>Rg.down(e.currentTarget,e));$('#rsplit').addEventListener('dblclick',Rg.reset);
+ const C=grip(null,{key:'projectplanner.lw',get:()=>LW,set:w=>{LW=Math.round(w);render()},min:()=>120,max:()=>Math.min(600,$('#cv').clientWidth-160),def:LWD});
+ let last=0;$('#g').addEventListener('pointerdown',e=>{const t=e.target.closest('.lbgrip');if(!t)return;const now=e.timeStamp;if(now-last<400){last=0;e.preventDefault();e.stopPropagation();C.reset();return}last=now;C.down(t,e,e.currentTarget)},true)}
 loadStore();let saved=null;if(TR.s.active){try{saved=localStorage.getItem(TRKEY)}catch(e){}}else saved=plan().src;
 ed.value=saved||(TR.s.active?TRN_BASE():SAMPLE);
 if(innerWidth<=900){showLeft(false);showSide(false)}
