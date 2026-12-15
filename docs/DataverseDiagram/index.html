@@ -1246,9 +1246,10 @@ function revealTable(name,col,quiet){let k=findTableKey(name);
  if(!visible().has(k))setView('all');
  const t=B.tables.get(k);const ck=col&&t.cols.find(c=>c.key===String(col).toLowerCase())?String(col).toLowerCase():null;
  select(ck?{k:'t',id:k,row:ck}:{k:'t',id:k});requestAnimationFrame(()=>{render();centreOn(k)});return true}
-async function suiteBoot(){if(!window.Suite)return;Suite.switcher('dd');Suite.links('dd',suiteGo);const P=Suite.params();if(!P.suite&&!P.table)return;Suite.clearParams();suiteGo(P)}
-async function suiteGo(P){
- if(P.suite){const ex=Object.values(store.projects).filter(p=>p.suite===P.suite&&!p.training).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
+async function suiteBoot(){if(!window.Suite)return;Suite.switcher('dd');Suite.links('dd',suiteGo);Suite.chip('dd',()=>{const p=proj();return p&&!p.training&&!p.sample?{id:p.id,implicit:p.suite?[p.suite]:[]}:null});const P=Suite.params();if(!P.suite&&!P.table)return;Suite.clearParams();suiteGo(P)}
+async function suiteGo(P){let opened=false;
+ if(P.project&&store.projects[P.project]){if(P.project!==store.cur)openProject(P.project);opened=true}
+ if(P.suite&&!opened){const ex=Object.values(store.projects).filter(p=>!p.training&&!p.sample&&Suite.isLinked('dd',p.id,P.suite,p.suite===P.suite)).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
   if(ex&&!P.reimport){if(ex.id!==store.cur)openProject(ex.id)}
   else{const z=await Suite.zip(P.suite),ix=Suite.get(P.suite);if(z&&ix){try{await importSolutionBuf(z.buf,z.name,{indexed:ix})}catch(e){toast(e.message||'Couldn’t open that solution')}}else toast('That solution isn’t on this device any more. Import it again.')}}
  if(P.table)requestAnimationFrame(()=>revealTable(P.table,P.col))}
@@ -1662,7 +1663,7 @@ function deleteDiagrams(ids){store.deleted=store.deleted||{};const now=Date.now(
  saveLocal();toast(ids.length>1?`Deleted ${ids.length} diagrams`:'Diagram deleted')}
 
 /* ---------- projects ---------- */
-function openProject(id){store.cur=id;const p=proj();state={sel:null,hover:null,hoverR:null,cursor:null};$('#pname').textContent=p.name;ed.value=p.dsl;ed.scrollTop=0;saveLocal();renderViewbar();reparse();if(!loadCam())requestAnimationFrame(()=>{render();fit()})}
+function openProject(id){store.cur=id;const p=proj();state={sel:null,hover:null,hoverR:null,cursor:null};$('#pname').textContent=p.name;if(window.Suite)setTimeout(Suite.refreshChip,0);ed.value=p.dsl;ed.scrollTop=0;saveLocal();renderViewbar();reparse();if(!loadCam())requestAnimationFrame(()=>{render();fit()})}
 function renameModal(){const p=proj();modal('Rename diagram',`<label>Name<input id="rn" value="${esc(p.name)}"></label>`,[{label:'Cancel'},{label:'Rename',pri:true,fn:m=>{const v=$('#rn',m).value.trim();if(!v)return false;p.name=v;$('#pname').textContent=v;touch()}}])}
 function deleteModal(){confirmDelete([store.cur])}
 

@@ -2183,7 +2183,7 @@ async function googleSignIn(){const F=G_.F;if(!F)return;const prov=new F.GoogleA
  try{await F.signInWithPopup(G_.auth,prov)}catch(e){const c=e&&e.code||'';if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment')F.signInWithRedirect(G_.auth,prov);else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request')toast('Sign-in didn’t work: '+c.replace('auth/','').replace(/-/g,' '))}}
 
 /* ---------- boards ---------- */
-function openBoard(id){if(B&&B.training&&id!==B.id){delete store.boards[B.id];TR.on=false}store.cur=id;B=store.boards[id];document.body.classList.toggle('training',!!B.training);B.items=B.items||[];B.sols=B.sols||[];migrateBoard();curPid=null;sel.clear();undoS=[];redoS=[];$('#bname').textContent=B.name;render();
+function openBoard(id){if(B&&B.training&&id!==B.id){delete store.boards[B.id];TR.on=false}store.cur=id;B=store.boards[id];if(window.Suite)setTimeout(Suite.refreshChip,0);document.body.classList.toggle('training',!!B.training);B.items=B.items||[];B.sols=B.sols||[];migrateBoard();curPid=null;sel.clear();undoS=[];redoS=[];$('#bname').textContent=B.name;render();
  if(B.cam){cam={...B.cam};applyCam()}else if(B.items.length)fit();else{const r=cvR();cam={x:r.width/2,y:r.height/2,k:1};applyCam()}saveLocal();
  codeLoad();Promise.all(B.sols.map(s=>SOLDEF[s.key]?null:IDB.get(s.key).then(v=>{if(v)SOLDEF[s.key]=v}))).then(()=>renderSide())}
 function boardMenu(){const all=Object.values(store.boards).filter(b=>!b.training).sort((a,b)=>(b.updated||0)-(a.updated||0)),bs=all.slice(0,8);
@@ -2333,10 +2333,16 @@ function dvUses(sk,fid,k,sid){if(!window.Suite)return'';const key=suiteKeyOf(sk)
 function offerTables(ix){const n=Object.keys(ix.tables).length;
  ask({title:'Open its tables too?',text:`“${ix.name}” also has ${n} table${n===1?'':'s'}. Open ${n===1?'it':'them'} in Dataverse Diagram to see the data model. Steps that use a table link to it.`,ok:'Open in Dataverse Diagram',noInput:true}).then(v=>{if(v!=null)Suite.peek('dd',{suite:ix.key,open:1})})}
 function findSuiteSol(key){for(const s of B.sols||[])if(s.suite===key||String(s.uname||'').toLowerCase()===key)return s;return null}
-async function suiteBoot(){if(!window.Suite)return;Suite.switcher('pc');Suite.links('pc',suiteGo);const P=Suite.params();if(!P.suite)return;Suite.clearParams();suiteGo(P)}
-async function suiteGo(P){if(!P.suite)return;
+async function suiteBoot(){if(!window.Suite)return;Suite.switcher('pc');Suite.links('pc',suiteGo);Suite.chip('pc',()=>B&&!B.training?{id:B.id,implicit:solKeysOf(B)}:null);const P=Suite.params();if(!P.suite)return;Suite.clearParams();suiteGo(P)}
+function solKeysOf(b){return(b.sols||[]).map(s=>s.suite||String(s.uname||'').toLowerCase()).filter(Boolean)}
+async function suiteGo(P){const hasB=!!(P.board&&store.boards[P.board]);if(hasB&&P.board!==store.cur)openBoard(P.board);
+ if(!P.suite)return;
+ const linkedB=b=>!!b&&!b.training&&Suite.isLinked('pc',b.id,P.suite,solKeysOf(b).includes(P.suite));const nameOf=()=>{const ix=Suite.get(P.suite);return ix?ix.name:'Solution board'};
+ // a solution opens on a board linked to it, never on whatever board was open last
+ const target=()=>{if(B&&!B.training&&!B.items.length&&!B.sols.length&&!(B.procs||[]).length){B.name=nameOf();$('#bname').textContent=B.name;touch()}else freshBoard(nameOf())};
+ if(P.newboard)target();
+ else if(!hasB&&!linkedB(B)){const bd=Object.values(store.boards).filter(linkedB).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];if(bd)openBoard(bd.id);else target()}
  let sol=findSuiteSol(P.suite);
- if(!sol){const bd=Object.values(store.boards).filter(b=>!b.training&&(b.sols||[]).some(s=>s.suite===P.suite||String(s.uname||'').toLowerCase()===P.suite)).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];if(bd){openBoard(bd.id);sol=findSuiteSol(P.suite)}}
  const fromZip=async()=>{const z=await Suite.zip(P.suite);if(!z){toast('That solution isn’t on this device any more. Import it again.');return null}busy(true);try{const r=await readSource(z.name,z.buf);r.sol.suite=P.suite;await takeImport(r)}catch(e){toast(e.message||String(e))}finally{busy(false)}return findSuiteSol(P.suite)};
  if(!sol)sol=await fromZip();if(!sol)return;
  if(P.flow){const fid=String(P.flow).toLowerCase();if(!sol.flows.some(f=>f.id===fid)){toast('That flow isn’t in the solution on this board');return}
@@ -2416,7 +2422,7 @@ async function takeImport(r){
  const {sol,defs}=r;const X=ctxFor(sol);for(const f of sol.flows)f.s=analyse(f,defs[f.id],X);
  const prev=sol.uname?B.sols.findIndex(s=>s.uname===sol.uname):B.sols.findIndex(s=>s.name===sol.name&&s.flows.length===1&&sol.flows.length===1&&s.flows[0].id===sol.flows[0].id);
  if(prev>=0){sol.key=B.sols[prev].key;B.sols.splice(prev,1)}
- SOLDEF[sol.key]=defs;await IDB.put(sol.key,defs);B.sols.unshift(sol);
+ SOLDEF[sol.key]=defs;await IDB.put(sol.key,defs);B.sols.unshift(sol);if(window.Suite)setTimeout(Suite.refreshChip,0);
  const n=await mapFlows(sol,sol.flows);toggleCode(true);codeTab('exp');
  const nr=(sol.rules||[]).length;toast((sol.flows.length?`Mapped ${n} cloud flow${n===1?'':'s'} from ${sol.name}`:`No cloud flows in ${sol.name}`)+(nr?` · ${nr} business rule${nr===1?'':'s'} in the Explorer`:''))}
 /* every flow becomes a BPNL process: re-importing refreshes the code and keeps your layout */
