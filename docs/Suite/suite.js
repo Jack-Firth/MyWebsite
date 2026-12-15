@@ -124,7 +124,7 @@ async function indexZip(buf,fname){const z=await readZip(buf);let sol={key:'',na
 const list=()=>Object.values(load().sols).sort((a,b)=>(b.when||0)-(a.when||0));
 const get=k=>load().sols[k]||null;
 async function zip(k){const r=await getZip(k);return r||null}
-async function remove(k){const ix=load();delete ix.sols[k];save(ix);try{await delZip(k)}catch(e){}emit()}
+async function remove(k){const ix=load();delete ix.sols[k];if(ix.links)delete ix.links[k];save(ix);try{await delZip(k)}catch(e){}emit()}
 function resolveTable(n){return resolver({},load())(n)}
 function findTable(n){const t=resolveTable(n);for(const s of list())if(s.tables&&s.tables[t])return{sol:s,table:s.tables[t]};return null}
 /* every flow step that touches table t (optionally one column c) */
@@ -208,9 +208,46 @@ const on=f=>{subs.add(f);return()=>subs.delete(f)};
 const DDK='dvdiagram.v1',PCK='pcanvas.v1';
 function readLS(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
 const ownsSol=(s,key)=>!!s&&(s.suite===key||lc(s.uname)===key);
+/* Links: a diagram or board belongs to a solution if it was made from it (implicit) or you linked it
+   (explicit, kept in this index). Unlinking an implicit one records an exclusion. */
+function linkSet(ix,key){ix.links=ix.links||{};const L=ix.links[key]=ix.links[key]||{};for(const k of ['dd','pc','xdd','xpc'])L[k]=L[k]||[];return L}
+function isLinked(app,id,key,implicit){const L=(load().links||{})[key]||{};if((L['x'+app]||[]).includes(id))return false;return !!implicit||(L[app]||[]).includes(id)}
 function linked(key){const dd=readLS(DDK),pc=readLS(PCK);
- return{diagrams:Object.values((dd&&dd.projects)||{}).filter(p=>!p.training&&p.suite===key),
-  boards:Object.values((pc&&pc.boards)||{}).filter(b=>!b.training&&(b.sols||[]).some(s=>ownsSol(s,key)))}}
+ return{diagrams:Object.values((dd&&dd.projects)||{}).filter(p=>!p.training&&!p.sample&&isLinked('dd',p.id,key,p.suite===key)),
+  boards:Object.values((pc&&pc.boards)||{}).filter(b=>!b.training&&isLinked('pc',b.id,key,(b.sols||[]).some(s=>ownsSol(s,key))))}}
+/* the solutions a diagram or board belongs to; implicit = suite keys it was made from */
+function solsFor(app,id,implicit){implicit=implicit||[];return list().filter(s=>isLinked(app,id,s.key,implicit.includes(s.key)))}
+function link(key,app,id){const ix=load();if(!ix.sols[key])return;const L=linkSet(ix,key);if(!L[app].includes(id))L[app].push(id);L['x'+app]=L['x'+app].filter(x=>x!==id);save(ix);emit()}
+function unlink(key,app,id){const ix=load();const L=linkSet(ix,key);L[app]=L[app].filter(x=>x!==id);if(!L['x'+app].includes(id))L['x'+app].push(id);save(ix);emit()}
+const otherItems=app=>{const st=readLS(app==='dd'?DDK:PCK)||{};return Object.values((app==='dd'?st.projects:st.boards)||{}).filter(x=>!x.training&&!x.sample).sort((a,b)=>(b.updated||0)-(a.updated||0))};
+
+/* ---------- the solution chip in each app's header ---------- */
+let chipGet=null;
+function chip(app,get){chipGet={app,get};const st=document.createElement('style');
+ st.textContent=`.suite-ch{height:34px;padding:0 10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:13px var(--ui);white-space:nowrap;max-width:220px}
+.suite-ch span{overflow:hidden;text-overflow:ellipsis}.suite-ch:hover{background:var(--soft)}.suite-ch.none{color:var(--muted);border-style:dashed}
+.suite-m h4{margin:8px 10px 2px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.suite-m button.suite-it{display:flex;width:100%;gap:8px;align-items:center;padding:7px 10px;border:0;background:none;border-radius:6px;color:var(--ink);font:13.5px var(--ui);text-align:left;cursor:pointer}
+.suite-m button.suite-it:hover{background:var(--soft)}.suite-m button.suite-it small{margin-left:auto;color:var(--muted);font-size:12px}.suite-m .sb{max-height:60vh;overflow:auto}
+@media (max-width:700px){.suite-ch span{display:none}}`;document.head.appendChild(st);
+ const pb=document.querySelector('header.top .pbtn');if(!pb)return;const b=document.createElement('button');b.type='button';b.className='suite-ch';b.id='suite-ch';b.setAttribute('aria-haspopup','true');pb.after(b);
+ b.addEventListener('click',e=>{e.stopPropagation();chipMenu(b)});refreshChip();on(refreshChip)}
+function refreshChip(){const b=document.getElementById('suite-ch');if(!b||!chipGet)return;const c=chipGet.get();if(!c||!list().length){b.hidden=true;return}b.hidden=false;
+ const ss=solsFor(chipGet.app,c.id,c.implicit);const ico='<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.8 2.8 0 014 4L11 8.5M9 11.5l-1.2 1.2a2.8 2.8 0 01-4-4L5 7.5"/></svg>';
+ b.classList.toggle('none',!ss.length);b.innerHTML=ico+`<span>${ss.length?esc(ss.length===1?ss[0].name:ss.length+' solutions'):'Link to a solution'}</span>`;
+ b.title=ss.length?'Linked to '+ss.map(s=>s.name).join(', '):'Link this '+(chipGet.app==='dd'?'diagram':'board')+' to a solution'}
+let chM=null;function closeChip(){if(chM){chM.remove();chM=null}}
+document.addEventListener('click',e=>{if(chM&&!chM.contains(e.target))closeChip()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeChip()});
+function chipMenu(btn){if(chM){closeChip();return}const app=chipGet.app,c=chipGet.get();if(!c)return;const oth=app==='dd'?'pc':'dd',me=app==='dd'?'diagram':'board',them=app==='dd'?'board':'diagram';
+ const ss=solsFor(app,c.id,c.implicit),rest=list().filter(s=>!ss.some(x=>x.key===s.key));let h='<div class="sb">';const acts=[];const A=fn=>{acts.push(fn);return acts.length-1};
+ for(const s of ss){const L=linked(s.key);const cp=oth==='dd'?L.diagrams:L.boards;h+=`<h4>${esc(s.name)}</h4>`;
+  for(const x of cp)h+=`<button class="suite-it" data-i="${A(()=>go(oth,{suite:s.key,[oth==='dd'?'project':'board']:x.id}))}">${oth==='dd'?'Diagram':'Board'}: ${esc(x.name)}<small>Peek</small></button>`;
+  if(!cp.length)h+=`<button class="suite-it" data-i="${A(()=>go(oth,{suite:s.key,[oth==='dd'?'reimport':'newboard']:1,open:1}))}">New ${them} from this solution<small>Peek</small></button>`;
+  h+=`<button class="suite-it" data-i="${A(()=>{location.href=url('hub',{sol:s.key})})}">Open in Suite</button><button class="suite-it" data-i="${A(()=>unlink(s.key,app,c.id))}">Unlink this ${me}</button>`}
+ if(rest.length){h+=`<h4>${ss.length?'Also link to':'Link this '+me+' to'}</h4>`+rest.map(s=>`<button class="suite-it" data-i="${A(()=>link(s.key,app,c.id))}">${esc(s.name)}</button>`).join('')}
+ h+='</div>';chM=document.createElement('div');chM.className='suite-m';chM.setAttribute('role','menu');chM.innerHTML=h;document.body.appendChild(chM);
+ const r=btn.getBoundingClientRect();chM.style.top=(r.bottom+6)+'px';chM.style.left=Math.max(8,Math.min(r.left,innerWidth-chM.offsetWidth-8))+'px';
+ chM.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const f=acts[+b.dataset.i];closeChip();f()})}
+
 let pcP=null;
 function pcdb(){if(pcP)return pcP;return pcP=new Promise((res,rej)=>{try{const r=indexedDB.open('pcanvas',1);r.onupgradeneeded=()=>r.result.createObjectStore('sol');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 async function pcIDB(mode,fn){const d=await pcdb();return new Promise((res,rej)=>{const t=d.transaction('sol',mode);const rq=fn(t.objectStore('sol'));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
@@ -221,11 +258,13 @@ function unb64(s){const b=atob(s);const u=new Uint8Array(b.length);for(let i=0;i
    definitions Process Canvas keeps for mapping. keys = suite keys, or null for everything. */
 async function backup(keys){const all=!keys;const ix=load();keys=all?Object.keys(ix.sols):keys;
  const dd=readLS(DDK)||{},pc=readLS(PCK)||{};
- const diagrams=Object.values(dd.projects||{}).filter(p=>!p.training&&!p.sample&&(all||keys.includes(p.suite)));
- const boards=Object.values(pc.boards||{}).filter(b=>!b.training&&(all||(b.sols||[]).some(s=>keys.some(k=>ownsSol(s,k)))));
+ const want=(app,id,imp)=>keys.some(k=>isLinked(app,id,k,imp(k)));
+ const diagrams=Object.values(dd.projects||{}).filter(p=>!p.training&&!p.sample&&(all||want('dd',p.id,k=>p.suite===k)));
+ const boards=Object.values(pc.boards||{}).filter(b=>!b.training&&(all||want('pc',b.id,k=>(b.sols||[]).some(s=>ownsSol(s,k)))));
  const sols=[];for(const k of keys){const s=ix.sols[k];if(!s)continue;let z=null;try{z=await getZip(k)}catch(e){}sols.push({index:s,zip:z&&z.buf?{name:z.name,data:b64(z.buf)}:null})}
  const flowDefs={};for(const b of boards)for(const s of b.sols||[]){if(!s||!s.key||flowDefs[s.key])continue;try{const d=await pcIDB('readonly',st=>st.get(s.key));if(d)flowDefs[s.key]=d}catch(e){}}
- return{kind:'forge-suite-backup',v:1,when:Date.now(),sols,diagrams,boards,flowDefs}}
+ const links={};for(const k of keys)if(ix.links&&ix.links[k])links[k]=ix.links[k];
+ return{kind:'forge-suite-backup',v:1,when:Date.now(),sols,diagrams,boards,flowDefs,links}}
 
 /* Merges a backup into this device. A diagram or board that's newer here is kept. One that isn't here
    at all comes back with today's date, so a sign-in doesn't treat it as deleted. */
@@ -241,9 +280,10 @@ async function restore(j){if(!j||j.kind!=='forge-suite-backup')throw new Error('
   if((!st.cur||!st[listKey][st.cur])&&first)st.cur=first;
   try{localStorage.setItem(k,JSON.stringify(st))}catch(e){throw new Error('This browser’s storage is full, so not everything could be restored')}};
  merge(DDK,'projects',j.diagrams);merge(PCK,'boards',j.boards);
+ {const ix=load();for(const [k,L] of Object.entries(j.links||{})){if(!ix.sols[k])continue;const M=linkSet(ix,k);for(const a of ['dd','pc','xdd','xpc'])for(const id of L[a]||[])if(!M[a].includes(id))M[a].push(id)}save(ix)}
  for(const [k,d] of Object.entries(j.flowDefs||{})){try{await pcIDB('readwrite',st=>st.put(d,k))}catch(e){}}
  emit();return out}
 
-window.Suite={peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
+window.Suite={chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
  _test:{scanFlow,resolver,idents,exprRefs,normCol}};
 })();
