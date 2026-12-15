@@ -109,7 +109,7 @@ a{color:var(--accent)}
 .tscr{font:600 11px var(--ui);color:var(--muted);padding:8px 14px 2px;text-transform:uppercase;letter-spacing:.03em}
 .tref{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:7px 10px;margin:0 6px;border-radius:6px;cursor:pointer;font-size:12.5px}.tref:hover{background:var(--soft)}.tref.on{background:var(--accent-soft)}
 .tref .lv{text-align:center}.tr-w{color:#ca5010;background:color-mix(in srgb,#ca5010 14%,transparent)}.tr-r{color:#0f6cbd;background:color-mix(in srgb,#0f6cbd 12%,transparent)}.tr-d{color:#498205;background:color-mix(in srgb,#498205 14%,transparent)}.tr-x{color:#8764b8;background:color-mix(in srgb,#8764b8 14%,transparent)}
-.tw2{display:flex;gap:4px;align-items:baseline;min-width:0}.tw2 b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tw2 code{font:11px var(--mono);color:var(--muted);background:var(--soft);padding:0 4px;border-radius:3px;margin-left:4px}.tw2 .muted{font-size:11px;white-space:nowrap}
+.tw2{display:flex;min-width:0}.tw3{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;font-size:11.5px;color:var(--muted)}.tw3 code{font:11px var(--mono);background:var(--soft);padding:0 4px;border-radius:3px}.tw2 b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tw2 code{font:11px var(--mono);color:var(--muted);background:var(--soft);padding:0 4px;border-radius:3px;margin-left:4px}.tw2 .muted{font-size:11px;white-space:nowrap}
 .tref pre{margin:3px 0 0;font:11.5px/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}.tref mark,.code mark{background:color-mix(in srgb,#ffb900 40%,transparent);color:var(--ink);border-radius:2px}
 .code .sym{cursor:pointer;text-decoration:underline dotted color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}.code .sym:hover{color:var(--accent)}.code .sym.cur{background:color-mix(in srgb,#ffb900 40%,transparent);border-radius:2px}
 .code .ln.hit{background:color-mix(in srgb,var(--accent) 14%,transparent);display:inline-block;min-width:100%}
@@ -260,7 +260,7 @@ html.suite-embedded .acct{display:none}
 <input type="file" id="rfile" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="../Forge/suite.js"></script>
+<script src="../Forge/suite.js?v=2026121502"></script>
 <script>
 {
 'use strict';
@@ -439,7 +439,7 @@ const TK={ds:['Data sources','data'],flow:['Flows','flow'],coll:['Collections','
 const TGROUP={all:null,data:['ds','flow'],vars:['coll','var','ctx','nf','state'],ctl:['ctl']};
 const ROLE={set:['Set','w'],add:['Add','w'],clear:['Clear','w'],change:['Edit','w'],def:['Define','d'],refresh:['Refresh','x'],run:['Run','x'],action:['Action','x'],read:['Read','r']};
 function traceOf(a){a=a||curApp();return a&&window.ForgeApps&&ForgeApps.trace?ForgeApps.trace(a):null}
-function symSub(s){const n=s.refs.length;if(!n)return'Not used in any formula';const b=[];if(s.writes)b.push(`${s.writes} set`);if(s.reads)b.push(`${s.reads} read`);const o=s.refs.length-s.writes-s.reads-s.refs.filter(r=>r.role==='def').length;if(o>0)b.push(`${o} other`);
+function symSub(s){const n=s.refs.length;if(!n)return'Not used in any formula';const b=[];const c=k=>s.refs.filter(r=>r.role===k).length;const rd=c('read'),rn=c('run'),rf=c('refresh');if(s.writes)b.push(`${s.writes} set`);if(rd)b.push(`${rd} read`);if(rn)b.push(plural(rn,'run'));if(rf)b.push(`${rf} refresh`);const o=s.refs.length-s.writes-rd-rn-rf-c('def');if(o>0)b.push(`${o} other`);
  const sc=s.screens.filter(x=>x!=='App'&&x!=='page.tsx');return b.join(' · ')+(sc.length>1?` · ${sc.length} ${s.gen?'components':'screens'}`:sc.length===1&&s.kind!=='ctx'&&s.kind!=='state'?` · ${sc[0]}`:'')}
 function traceUI(){const el=$('.pane[data-p=trace]');const a=curApp();const T=traceOf(a);const top=el.scrollTop;
  if(!a){el.innerHTML='<div class="empty">Import a solution to trace its apps</div>';return}
@@ -462,7 +462,7 @@ function symHTML(a,s){const T=traceOf(a);let h=`<div class="chd"><button class="
  for(const i of s.issues)h+=`<div class="tiss-row"><span class="lv warn">Check</span><span>${esc(i)}</span></div>`;
  if(!s.refs.length)return h+'<div class="empty">No formula mentions it</div>';
  const W=s.refs.filter(r=>ROLE[r.role][1]==='w'||r.role==='def'),R=s.refs.filter(r=>!(ROLE[r.role][1]==='w'||r.role==='def'));
- const row=(r)=>{const i=s.refs.indexOf(r);const on=S.traceRef===i;return`<div class="tref${on?' on':''}" data-tref="${i}"><span class="lv tr-${ROLE[r.role][1]}">${ROLE[r.role][0]}</span><div><div class="tw2"><b>${esc(r.ctl)}</b>${r.prop?`<span>.${esc(r.prop)}</span>`:''}${r.op&&r.role!=='read'||s.kind==='ctl'&&r.op?`<code>${esc(r.op)}</code>`:''}<span class="muted" style="margin-left:auto">line ${r.line}</span></div><pre>${refLine(r)}</pre></div></div>`};
+ const row=(r)=>{const i=s.refs.indexOf(r);const on=S.traceRef===i;return`<div class="tref${on?' on':''}" data-tref="${i}"><span class="lv tr-${ROLE[r.role][1]}">${ROLE[r.role][0]}</span><div><div class="tw2"><b title="${esc(r.ctl)}">${esc(r.ctl)}</b></div><div class="tw3">${r.prop?`<span>${esc(r.prop)}</span>`:''}${r.op&&r.role!=='read'||s.kind==='ctl'&&r.op?`<code>${esc(r.op)}</code>`:''}<span>line ${r.line}</span></div><pre>${refLine(r)}</pre></div></div>`};
  const grp=(L,title)=>{if(!L.length)return'';let o=`<div class="xh">${title}<span>${L.length}</span></div>`;let last=null;
   for(const r of L){const sc=a.type==='gen'?'':r.screen;if(sc&&sc!==last){o+=`<div class="tscr">${esc(sc==='App'?'App':sc)}</div>`;last=sc}o+=row(r)}return o};
  h+=grp(W,s.kind==='ctl'?'Changed by':s.kind==='nf'?'Defined in':'Where it is set')+grp(R,s.kind==='ds'?'Where it is read or used':s.kind==='ctl'?'Read by':'Where it is read');
