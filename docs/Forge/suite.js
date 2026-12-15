@@ -268,7 +268,7 @@ const otherItems=app=>{const st=readLS(app==='dd'?DDK:PCK)||{};return Object.val
 /* ---------- the solution chip in each app's header ---------- */
 let chipGet=null;
 function chip(app,get){chipGet={app,get};const st=document.createElement('style');
- st.textContent=`.suite-ch[hidden]{display:none}.suite-ch{max-width:240px;font-weight:500}.suite-ch span{overflow:hidden;text-overflow:ellipsis}.suite-ch svg{flex:none}.suite-ch.none{color:var(--muted);border-style:dashed;font-weight:400}
+ st.textContent=`.suite-ch[hidden]{display:none}.suite-ch{max-width:240px;font-weight:500}.suite-ch span{overflow:hidden;text-overflow:ellipsis}.suite-ch svg{flex:none}.suite-ch.none{color:var(--muted);border-style:dashed;font-weight:400}.suite-ch.none span{display:none}
 .suite-m h4{margin:8px 10px 2px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.suite-m button.suite-it{display:flex;width:100%;gap:8px;align-items:center;padding:7px 10px;border:0;background:none;border-radius:6px;color:var(--ink);font:13.5px var(--ui);text-align:left;cursor:pointer}
 .suite-m button.suite-it:hover{background:var(--soft)}.suite-m button.suite-it small{margin-left:auto;color:var(--muted);font-size:12px}.suite-m .sb{max-height:60vh;overflow:auto}
 .suite-cm{max-width:340px}.suite-cm [hidden]{display:none!important}.suite-cm button span{overflow:hidden;text-overflow:ellipsis}.suite-cm .hd{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.suite-cm button.cur{background:var(--accent-soft)}
