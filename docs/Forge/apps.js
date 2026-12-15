@@ -175,8 +175,8 @@ async function readCanvasApp(C,z,readZip,M){const name=txt(C,'Name'),display=txt
   for(const m of r.ns.matchAll(/\bNavigate\s*\(\s*('([^']+)'|[A-Za-z_]\w*)/g)){const tgt=m[2]||m[1];if(byName.has(tgt)&&scrNode&&scrNode.id!=='scr:'+tgt)app.edges.push({a:scrNode.id,b:'scr:'+tgt,kind:'nav',from:node.id,prop:r.p})}
   for(const {d,rx} of dsRx)if(rx.test(r.ns)){const cs=[];if(d.table){for(const [c,dl] of Object.entries(d.cols)){if(new RegExp(`(^|[^\\w])${c}(?![\\w])`,'i').test(r.ns)||(dl&&r.ns.includes(`'${dl}'`)))cs.push(c)}node.uses.push({t:d.table,c:cs,ds:d.name,p:r.p})}
    if(scrNode&&scrNode!==node)scrNode.dsUse=(scrNode.dsUse||new Set()).add(d.name);node.dsUse=(node.dsUse||new Set()).add(d.name)}
-  for(const m of r.ns.matchAll(/\b(Set)\s*\(\s*([A-Za-z_]\w*)/g))(sets[m[2]]=sets[m[2]]||[]).push(node.id);
-  for(const m of r.ns.matchAll(/\b(ClearCollect|Collect)\s*\(\s*([A-Za-z_]\w*)/g))(cols[m[2]]=cols[m[2]]||[]).push(node.id);
+  for(const m of r.ns.matchAll(/\b(Set)\s*\(\s*([A-Za-z_]\w*)(?![\w(])(?!\s*\()/g))(sets[m[2]]=sets[m[2]]||[]).push(node.id);
+  for(const m of r.ns.matchAll(/\b(ClearCollect|Collect)\s*\(\s*([A-Za-z_]\w*)(?![\w(])(?!\s*\()/g))(cols[m[2]]=cols[m[2]]||[]).push(node.id);
   for(const m of r.ns.matchAll(/\bUpdateContext\s*\(\s*\{/g)){const inner=argsAt(r.ns,r.ns.indexOf('(',m.index));for(const k of splitTop(inner.trim().replace(/^\{|\}$/g,'')))
    {const km=/^\s*([A-Za-z_]\w*)\s*:/.exec(k);if(km)(ctx[r.c.screen+'|'+km[1]]=ctx[r.c.screen+'|'+km[1]]||[]).push(node.id)}}
   for(const m of r.ns.matchAll(/\b([A-Za-z_]\w*)\s*\.\s*Run\s*\(/g)){const fname=m[1];const d=ds.find(x=>x.name===fname);
@@ -359,6 +359,9 @@ function trace(app){if(!app.cx)return null;if(app.cx._trace)return app.cx._trace
  const nodeId=c=>c.screen==='App'?'app':c.name===c.screen?'scr:'+c.name:'ctl:'+c.name;
  const order=new Map();X.ctrl.forEach((c,i)=>order.set(c.name,i));
  const R=X.all.map(r=>({...r,m:maskFx(r.s)}));
+ // every name in every formula, found once: name -> [{r, at, len}]
+ const occ=new Map();for(const r of R)for(const m of r.m.matchAll(/(?<![\w'.@])('(?:[^'\n]|'')+'|[A-Za-z_]\w*)(?![\w'])/g)){const nm=m[1][0]==="'"?m[1].slice(1,-1).replace(/''/g,"'"):m[1];let L=occ.get(nm);if(!L)occ.set(nm,L=[]);L.push({r,at:m.index,len:m[1].length})}
+ const occOf=n=>occ.get(n)||[];
  const isScreen=n=>X.screens.includes(n);
  // named formulas
  const nf=[];if(X.appCtl&&X.appCtl.rules.Formulas){const s=X.appCtl.rules.Formulas,m=maskFx(s);let d=0,st=0;
@@ -375,21 +378,19 @@ function trace(app){if(!app.cx)return null;if(app.cx._trace)return app.cx._trace
  // controls other formulas point at
  const ctlNames=X.ctrl.filter(c=>c.screen!=='App'&&!isScreen(c.name)).map(c=>c.name);
  const ref=(sym,r,p,len,role,op)=>{const L=lineOf(r.s,p);sym.refs.push({node:nodeId(r.c),ctl:r.c.name,screen:r.c.screen,prop:r.p,role,op:op||'',line:L.line,text:L.text,col:L.col,len,ord:order.get(r.c.name)||0,event:/^On[A-Z]/.test(r.p)})};
- for(const sym of T.syms){const rx=symRx(sym.name);
-  for(const r of R){if(sym.kind==='ctx'&&r.c.screen!==sym.screen){// Navigate(thisScreen, …, {v: …}) on another screen sets it too
-    if(!/\bNavigate\s*\(/.test(r.m))continue}
-   if(sym.kind==='nf'&&r.c===X.appCtl&&r.p==='Formulas'){for(const m of r.m.matchAll(rx)){const own=nf.find(n=>n.name===sym.name&&n.pos===m.index);ref(sym,r,m.index,m[0].length,own?'def':'read')}continue}
-   for(const m of r.m.matchAll(rx)){const at=callAt(r.m,m.index,m[0].length);let role='read',op='';
+ for(const sym of T.syms){
+  for(const o of occOf(sym.name)){const r=o.r;const m={index:o.at,0:{length:o.len}};
+   if(sym.kind==='nf'&&r.c===X.appCtl&&r.p==='Formulas'){const own=nf.find(n=>n.name===sym.name&&n.pos===m.index);ref(sym,r,m.index,o.len,own?'def':'read');continue}
+   {const at=callAt(r.m,m.index,o.len);let role='read',op='';
     if(sym.kind==='ctx'){if(at.key){if(at.fn==='UpdateContext'&&r.c.screen===sym.screen){role='set';op='UpdateContext'}
        else if(at.fn==='Navigate'&&at.arg===2){const inner=argsAt(r.m,callAt(r.m,r.m.lastIndexOf('{',m.index),1).open);const tgt=(/^\s*'?([^',]+?)'?\s*,/.exec(inner)||[])[1];if(tgt!==sym.screen)continue;role='set';op='Navigate'}else continue}
       else if(r.c.screen!==sym.screen)continue}
     else{if(at.key)continue;if(at.fn&&ROLE_FN[at.fn]&&at.arg===0){role=ROLE_FN[at.fn];op=at.fn;if(role==='action')role='read'}
-     if(sym.kind==='flow'&&/^\s*\.\s*Run\s*\(/.test(r.m.slice(m.index+m[0].length))){role='run';op='Run'}}
-    ref(sym,r,m.index,m[0].length,role,op)}}}
+     if(sym.kind==='flow'&&/^\s*\.\s*Run\s*\(/.test(r.m.slice(m.index+o.len,m.index+o.len+40))){role='run';op='Run'}}
+    ref(sym,r,m.index,o.len,role,op)}}}
  for(const name of ctlNames){const sym={id:'ctl:'+name,kind:'ctl',name,screen:(X.byName.get(name)||{}).screen,info:((X.byName.get(name)||{}).tpl||'Control')};sym.refs=[];sym.issues=[];
-  const rx=new RegExp(`(?<![\\w'.@])(?:'${rxEsc(name).replace(/'/g,"''")}'${/^[A-Za-z_]\w*$/.test(name)?'|'+name:''})(?![\\w'])(\\s*\\.\\s*([A-Za-z_]\\w*))?`,'g');
-  for(const r of R){if(r.c.name===name)continue;for(const m of r.m.matchAll(rx)){const at=callAt(r.m,m.index,m[0].length);if(at.key)continue;
-    let role='read',op=m[2]||'';if(at.fn&&ROLE_FN[at.fn]==='action'&&at.arg===0){role='action';op=at.fn}else if(!m[2])continue;ref(sym,r,m.index,m[0].length,role,op)}}
+  for(const o of occOf(name)){const r=o.r;if(r.c.name===name)continue;const pm=/^\s*\.\s*([A-Za-z_]\w*)/.exec(r.m.slice(o.at+o.len,o.at+o.len+60));const at=callAt(r.m,o.at,o.len);if(at.key)continue;
+   let role='read',op=pm?pm[1]:'';if(at.fn&&ROLE_FN[at.fn]==='action'&&at.arg===0){role='action';op=at.fn}else if(!pm)continue;ref(sym,r,o.at,o.len+(pm?pm[0].length:0),role,op)}
   if(sym.refs.length){T.syms.push(sym);T.byId.set(sym.id,sym)}}
  // sort refs: App first, then screens in order, writes before reads
  const sIx=s=>s==='App'?-1:X.screens.includes(s)?X.screens.indexOf(s):999;
