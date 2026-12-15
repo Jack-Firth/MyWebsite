@@ -100,11 +100,25 @@ a{color:var(--accent)}
 .fd small{color:var(--muted);display:block;font-size:12px}.fd>div,.fcard p{overflow-wrap:anywhere}
 .dpill{display:inline-block;font-size:11px;border-radius:4px;padding:0 6px;margin-left:6px;border:1px solid var(--line);color:var(--muted)}.dpill.fix{color:var(--accent);border-color:var(--accent)}.dpill.accept{color:var(--ok);border-color:var(--ok)}.dpill.na{color:var(--muted)}
 .fd.decided{opacity:.62}
+.tk-ds,.tk-flow{color:#0f6cbd;background:color-mix(in srgb,#0f6cbd 13%,transparent)}.tk-flow{color:#c50f1f;background:color-mix(in srgb,#c50f1f 11%,transparent)}
+.tk-coll{color:#038387;background:color-mix(in srgb,#038387 14%,transparent)}.tk-var,.tk-state{color:#8764b8;background:color-mix(in srgb,#8764b8 15%,transparent)}
+.tk-ctx{color:#ca5010;background:color-mix(in srgb,#ca5010 13%,transparent)}.tk-nf{color:#498205;background:color-mix(in srgb,#498205 14%,transparent)}.tk-ctl{color:var(--muted);background:var(--soft)}
+.tsym .lv{min-width:30px;text-align:center}.tiss{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--warn);color:#fff;font:700 10px var(--ui);vertical-align:1px}
+.tsum{padding:10px 12px 4px;font-size:13px;display:grid;gap:2px}.muted{color:var(--muted)}
+.tiss-row{display:flex;gap:8px;align-items:flex-start;margin:6px 10px 0;padding:8px 10px;border-radius:6px;background:color-mix(in srgb,var(--warn) 9%,transparent);font-size:12.5px}
+.tscr{font:600 11px var(--ui);color:var(--muted);padding:8px 14px 2px;text-transform:uppercase;letter-spacing:.03em}
+.tref{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:7px 10px;margin:0 6px;border-radius:6px;cursor:pointer;font-size:12.5px}.tref:hover{background:var(--soft)}.tref.on{background:var(--accent-soft)}
+.tref .lv{text-align:center}.tr-w{color:#ca5010;background:color-mix(in srgb,#ca5010 14%,transparent)}.tr-r{color:#0f6cbd;background:color-mix(in srgb,#0f6cbd 12%,transparent)}.tr-d{color:#498205;background:color-mix(in srgb,#498205 14%,transparent)}.tr-x{color:#8764b8;background:color-mix(in srgb,#8764b8 14%,transparent)}
+.tw2{display:flex;gap:4px;align-items:baseline;min-width:0}.tw2 b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tw2 code{font:11px var(--mono);color:var(--muted);background:var(--soft);padding:0 4px;border-radius:3px;margin-left:4px}.tw2 .muted{font-size:11px;white-space:nowrap}
+.tref pre{margin:3px 0 0;font:11.5px/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}.tref mark,.code mark{background:color-mix(in srgb,#ffb900 40%,transparent);color:var(--ink);border-radius:2px}
+.code .sym{cursor:pointer;text-decoration:underline dotted color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}.code .sym:hover{color:var(--accent)}.code .sym.cur{background:color-mix(in srgb,#ffb900 40%,transparent);border-radius:2px}
+.code .ln.hit{background:color-mix(in srgb,var(--accent) 14%,transparent);display:inline-block;min-width:100%}
+#svg.tracing .nd.t-dim{opacity:.28}#svg .nd.t-w>rect:first-of-type{stroke:#ca5010;stroke-width:2.5}#svg .nd.t-r>rect:first-of-type{stroke:#0f6cbd;stroke-width:2.5}
 .empty{padding:26px 14px;text-align:center;color:var(--muted);font-size:13px}
 .foot{position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:6px 12px;font-size:12px;color:var(--muted);display:flex;gap:12px}
 
 .code{font:12.5px/19px var(--mono);display:flex;min-width:max-content}
-.code .gut{padding:8px 8px 30px 10px;color:var(--muted);text-align:right;user-select:none;white-space:pre;opacity:.6;position:sticky;left:0;background:var(--panel)}
+.code .gut{padding:8px 8px 30px 10px;color:color-mix(in srgb,var(--muted) 60%,var(--panel));text-align:right;user-select:none;white-space:pre;position:sticky;left:0;z-index:1;background:var(--panel)}
 .code pre{margin:0;padding:8px 16px 30px 6px;white-space:pre;tab-size:4}
 .code .dl{display:block}.code .dl.a{background:color-mix(in srgb,var(--add) 14%,transparent)}.code .dl.d{background:color-mix(in srgb,var(--del) 14%,transparent);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--del) 50%,transparent)}
 .chd{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
@@ -220,6 +234,7 @@ html.suite-embedded .acct{display:none}
       <button data-tab="checks" role="tab">Checks <span class="cnt" id="ckn" hidden></span></button>
       <button data-tab="chg" role="tab" hidden>Changes <span class="cnt c" id="chn" hidden></span></button>
       <button data-tab="code" role="tab">Code</button>
+      <button data-tab="trace" role="tab" title="Where each data source, collection and variable is set and read">Trace</button>
       <button data-tab="find" role="tab">Search</button>
     </nav>
     <div class="lbody">
@@ -227,6 +242,7 @@ html.suite-embedded .acct{display:none}
       <div class="pane" data-p="checks" hidden></div>
       <div class="pane" data-p="chg" hidden></div>
       <div class="pane" data-p="code" hidden></div>
+      <div class="pane" data-p="trace" hidden></div>
       <div class="pane" data-p="find" hidden><input class="xq" id="fq" type="search" placeholder="Search apps, e.g. rdp_status, Navigate, Gallery1" aria-label="Search every app" autocomplete="off" spellcheck="false"><div id="fres"></div></div>
     </div>
   </aside>
@@ -287,7 +303,7 @@ const vDel=k=>idb('readwrite',s=>s.delete(k)).catch(()=>null);
 async function versionsOf(key){const ks=(await vKeys()).filter(k=>String(k).startsWith(key+'@'));return ks.map(k=>String(k).slice(key.length+1)).sort((a,b)=>verCmp(b,a))}
 
 /* ---------- state ---------- */
-const S={focus:null,fnodes:[],key:null,ver:'',M:null,cmp:null,app:null,sel:null,tab:'exp',ckScope:'app',lv:{error:true,warn:true,tip:true},hideDecided:false,open:new Set(),codeIx:0,codeDiff:true,busy:false};
+const S={trace:null,tq:'',tk:'all',codeJump:null,focus:null,fnodes:[],key:null,ver:'',M:null,cmp:null,app:null,sel:null,tab:'exp',ckScope:'app',lv:{error:true,warn:true,tip:true},hideDecided:false,open:new Set(),codeIx:0,codeDiff:true,busy:false};
 const cache=new Map();// key@ver -> model
 const curApp=()=>S.M&&S.M.apps.find(a=>a.key===S.app)||null;
 const nodeOf=(app,id)=>app&&(app.nodes.find(n=>n.id===id)||(app===curApp()&&S.fnodes.find(n=>n.id===id)))||null;
@@ -306,7 +322,7 @@ async function openSolution(key,ver,opts){opts=opts||{};const s=Suite.get(key);i
    if(!buf)throw new Error('The solution file isn’t stored on this device. Import the .zip again.');
    M=await parse(buf);cache.set(key+'@'+ver,M);
    if(!(await vGet(key+'@'+M.sol.ver)))vPut(key+'@'+M.sol.ver,{name:s.name,ver:M.sol.ver,when:Date.now(),buf})}
-  S.key=key;S.ver=M.sol.ver||ver;S.M=M;S.cmp=null;S.sel=null;S.focus=null;S.fnodes=[];S.open.clear();prefs().last=key;saveStore();
+  S.key=key;S.ver=M.sol.ver||ver;S.M=M;S.cmp=null;S.sel=null;S.trace=null;S.codeJump=null;S.focus=null;S.fnodes=[];S.open.clear();prefs().last=key;saveStore();
   if(!s.apps&&ver===curVer)Suite.refreshApps(key).catch(()=>{});
   const want=opts.app&&M.apps.find(a=>a.key===opts.app);S.app=want?want.key:(M.apps.find(a=>a.key===S.app)||M.apps[0]||{}).key||null;
   if(opts.cmp)await setCompare(opts.cmp,true);
@@ -369,7 +385,7 @@ function welcomeUI(){const w=$('#welcome');const sols=Suite.list();if(S.M&&S.M.a
 
 /* ---------- left pane ---------- */
 function leftUI(){$$('.ltabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));$$('.pane').forEach(p=>p.hidden=p.dataset.p!==S.tab);
- ({exp:explorerUI,checks:checksUI,chg:changesUI,code:codeUI,find:findUI})[S.tab]()}
+ ({exp:explorerUI,checks:checksUI,chg:changesUI,code:codeUI,find:findUI,trace:traceUI})[S.tab]()}
 function kids(app,id){return app.nodes.filter(n=>n.parent===id)}
 function explorerUI(){const el=$('.pane[data-p=exp]');if(!S.M){el.innerHTML='<div class="empty">Import a solution to see its apps</div>';return}
  const a=curApp();let h=`<div class="xh">Apps<span>${S.M.apps.length}</span></div>`;
@@ -416,8 +432,62 @@ function codeUI(){const el=$('.pane[data-p=code]');const a=curApp();if(!a){el.in
  let h=`<div class="chd"><select id="csel" aria-label="Source to show">${E.map((c,j)=>`<option value="${j}"${j===i?' selected':''}>${esc(c.title)}</option>`).join('')}</select>${before!=null?`<label class="tog"><input type="checkbox" id="cdiff"${S.codeDiff?' checked':''}> Changes</label>`:''}<button class="btn sm" data-act="copycode">Copy</button></div>`;
  if(before!=null&&S.codeDiff){const L=ForgeApps.lineDiff(before,e.text);let ln=0;const g=[],b=[];for(const x of L){g.push(x.t==='-'?'':String(++ln));b.push(`<span class="dl ${x.t==='+'?'a':x.t==='-'?'d':''}">${hl(x.s,e.lang)||' '}</span>`)}
   h+=`<div class="code"><div class="gut">${g.join('\n')}</div><pre>${b.join('')}</pre></div>`}
- else{const lines=String(e.text).split('\n');h+=`<div class="code"><div class="gut">${lines.map((_,j)=>j+1).join('\n')}</div><pre>${lines.map(l=>hl(l,e.lang)).join('\n')}</pre></div>`}
- el.innerHTML=h}
+ else{const lines=String(e.text).split('\n');h+=`<div class="code"><div class="gut">${lines.map((_,j)=>j+1).join('\n')}</div><pre>${lines.map((l,j)=>`<span class="ln" data-l="${j}">${hl(l,e.lang)}</span>`).join('\n')}</pre></div>`}
+ el.innerHTML=h;codeSyms(el,n,e)}
+/* ---------- trace: where data sources, collections, variables and controls are set and read ---------- */
+const TK={ds:['Data sources','data'],flow:['Flows','flow'],coll:['Collections','col'],var:['Global variables','var'],ctx:['Context variables','ctx'],nf:['Named formulas','nf'],state:['State','st'],ctl:['Controls other formulas read','ctl']};
+const TGROUP={all:null,data:['ds','flow'],vars:['coll','var','ctx','nf','state'],ctl:['ctl']};
+const ROLE={set:['Set','w'],add:['Add','w'],clear:['Clear','w'],change:['Edit','w'],def:['Define','d'],refresh:['Refresh','x'],run:['Run','x'],action:['Action','x'],read:['Read','r']};
+function traceOf(a){a=a||curApp();return a&&window.ForgeApps&&ForgeApps.trace?ForgeApps.trace(a):null}
+function symSub(s){const n=s.refs.length;if(!n)return'Not used in any formula';const b=[];if(s.writes)b.push(`${s.writes} set`);if(s.reads)b.push(`${s.reads} read`);const o=s.refs.length-s.writes-s.reads-s.refs.filter(r=>r.role==='def').length;if(o>0)b.push(`${o} other`);
+ const sc=s.screens.filter(x=>x!=='App'&&x!=='page.tsx');return b.join(' · ')+(sc.length>1?` · ${sc.length} ${s.gen?'components':'screens'}`:sc.length===1&&s.kind!=='ctx'&&s.kind!=='state'?` · ${sc[0]}`:'')}
+function traceUI(){const el=$('.pane[data-p=trace]');const a=curApp();const T=traceOf(a);const top=el.scrollTop;
+ if(!a){el.innerHTML='<div class="empty">Import a solution to trace its apps</div>';return}
+ if(!T||!T.syms.length){el.innerHTML=`<div class="empty">${a.type==='mda'?'Model-driven apps have no formulas to trace. Pick a canvas app, custom page or generative page.':'Nothing to trace in this app'}</div>`;return}
+ const sym=S.trace&&T.byId.get(S.trace);
+ if(sym){el.innerHTML=symHTML(a,sym);el.scrollTop=S.traceKeep?top:0;S.traceKeep=false;return}
+ const q=lc(S.tq||'');const ks=TGROUP[S.tk];const L=T.syms.filter(s=>(!ks||ks.includes(s.kind))&&(!q||lc(s.name).includes(q)||lc(s.screen||'').includes(q)||lc(s.table||'').includes(q)));
+ let h=`<input class="xq" id="tq" type="search" placeholder="Filter, e.g. colTasks, varUser, Gallery1" aria-label="Filter traced names" value="${esc(S.tq||'')}" autocomplete="off" spellcheck="false">
+ <div class="fl"><span class="seg">${[['all','All'],['data','Data'],['vars',a.type==='gen'?'State':'Variables'],...(a.type==='gen'?[]:[['ctl','Controls']])].map(([k,t])=>`<button data-tk="${k}" class="${S.tk===k?'on':''}">${t}</button>`).join('')}</span></div>`;
+ if(!L.length)h+='<div class="empty">Nothing matches</div>';
+ for(const k of Object.keys(TK)){const G=L.filter(s=>s.kind===k);if(!G.length)continue;h+=`<div class="xh">${TK[k][0]}<span>${G.length}</span></div>`;
+  h+=G.map(s=>`<div class="fd tsym" data-sym="${esc(s.id)}"><span class="lv tk-${s.kind}">${TK[s.kind][1]}</span><div>${esc(s.name)}${s.kind==='ctx'||s.kind==='state'?` <small style="display:inline">on ${esc(s.screen)}</small>`:''}${s.issues.length?` <span class="tiss" title="${esc(s.issues.join(' '))}">!</span>`:''}<small>${esc(symSub(s))}</small></div></div>`).join('')}
+ el.innerHTML=h;el.scrollTop=S.traceKeep?top:0;S.traceKeep=false;
+ if(S.tqFocus){const i=$('#tq');i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
+function refLine(r){const t=r.text,c=r.col,st=Math.max(0,c-60),en=Math.min(t.length,c+r.len+70);let pre=t.slice(st,c).replace(/^\s+/,''),post=t.slice(c+r.len,en);
+ return`${st>0&&pre.length?'…':''}${esc(pre)}<mark>${esc(t.slice(c,c+r.len))}</mark>${esc(post)}${en<t.length?'…':''}`}
+function symHTML(a,s){const T=traceOf(a);let h=`<div class="chd"><button class="btn sm" data-act="trace-back">← All</button><b style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name)}</b><span class="lv tk-${s.kind}" style="margin-left:auto">${TK[s.kind][1]}</span></div>`;
+ h+=`<div class="tsum"><div>${esc(s.info)}${s.table&&s.kind==='ds'?` · <a href="${esc(Suite.url('dd',{suite:S.key,table:s.table}))}">${esc(s.table)}</a>`:''}</div><div class="muted">${esc(symSub(s))}</div></div>`;
+ if(s.kind==='flow'){const f=Object.values(S.M.flows).find(f=>lc(f.name).replace(/[^a-z0-9]/g,'')===lc(s.name).replace(/[^a-z0-9]/g,''));if(f)h+=`<div class="lk" style="padding:0 12px"><a class="btn sm" href="${esc(Suite.url('pc',{suite:S.key,flow:f.id}))}">Show in Process Canvas</a></div>`}
+ for(const i of s.issues)h+=`<div class="tiss-row"><span class="lv warn">Check</span><span>${esc(i)}</span></div>`;
+ if(!s.refs.length)return h+'<div class="empty">No formula mentions it</div>';
+ const W=s.refs.filter(r=>ROLE[r.role][1]==='w'||r.role==='def'),R=s.refs.filter(r=>!(ROLE[r.role][1]==='w'||r.role==='def'));
+ const row=(r)=>{const i=s.refs.indexOf(r);const on=S.traceRef===i;return`<div class="tref${on?' on':''}" data-tref="${i}"><span class="lv tr-${ROLE[r.role][1]}">${ROLE[r.role][0]}</span><div><div class="tw2"><b>${esc(r.ctl)}</b>${r.prop?`<span>.${esc(r.prop)}</span>`:''}${r.op&&r.role!=='read'||s.kind==='ctl'&&r.op?`<code>${esc(r.op)}</code>`:''}<span class="muted" style="margin-left:auto">line ${r.line}</span></div><pre>${refLine(r)}</pre></div></div>`};
+ const grp=(L,title)=>{if(!L.length)return'';let o=`<div class="xh">${title}<span>${L.length}</span></div>`;let last=null;
+  for(const r of L){const sc=a.type==='gen'?'':r.screen;if(sc&&sc!==last){o+=`<div class="tscr">${esc(sc==='App'?'App':sc)}</div>`;last=sc}o+=row(r)}return o};
+ h+=grp(W,s.kind==='ctl'?'Changed by':s.kind==='nf'?'Defined in':'Where it is set')+grp(R,s.kind==='ds'?'Where it is read or used':s.kind==='ctl'?'Read by':'Where it is read');
+ // related: other names that appear in the same formulas where this one is set
+ if(a.type!=='gen'&&W.length){const rel=new Map();for(const r of W)for(const o of T.syms)if(o!==s&&o.refs.some(x=>x.ctl===r.ctl&&x.prop===r.prop))rel.set(o.id,o);
+  if(rel.size)h+=`<div class="xh">Set alongside</div><div class="cols" style="padding:0 12px">${[...rel.values()].slice(0,30).map(o=>`<a href="#" data-sym="${esc(o.id)}">${esc(o.name)}</a>`).join('')}</div>`}
+ return h}
+/* outline the map cards that set or read the traced name */
+function traceHi(){const a=curApp();const T=S.trace&&traceOf(a);const sym=T&&T.byId.get(S.trace);const svg=$('#svg');svg.classList.toggle('tracing',!!sym);if(!sym)return;
+ const w=new Set(),r=new Set();for(const x of sym.refs){let id=x.node;if(a.type==='gen'&&S.focus&&x.ctl){const f=S.fnodes.find(n=>n.name===x.ctl);if(f)id=f.id}const c=mapCardFor(id);if(!c)continue;(ROLE[x.role][1]==='w'||x.role==='def'?w:r).add(c)}
+ if(sym.kind==='ds'){const c=mapCardFor('ds:'+sym.name)||mapCardFor('table:'+sym.table);if(c)r.add(c)}if(sym.kind==='flow'){const c=layout.nodes.find(n=>n.id.startsWith('flow:')&&n.title===sym.name);if(c)r.add(c.id)}
+ if(sym.kind==='ctl'){const c=mapCardFor('ctl:'+sym.name);if(c)w.add(c)}
+ $$('#svg .nd').forEach(g=>{const id=g.dataset.node;g.classList.toggle('t-w',w.has(id));g.classList.toggle('t-r',r.has(id)&&!w.has(id));g.classList.toggle('t-dim',!w.has(id)&&!r.has(id))})}
+function setTrace(id,keep){S.trace=id||null;S.traceRef=null;S.tab='trace';if($('#lp').hidden)setPane('lp',true);S.traceKeep=!!keep;leftUI();traceHi()}
+/* in the code pane: mark the traced name, jump to the line, and make every traced name clickable */
+function codeSyms(el,n,e){const a=curApp();const T=traceOf(a);if(!T||!T.syms.length||!/^(fx|yaml|js)$/.test(e.lang))return;
+ const scr=n&&n.ctl?n.ctl.screen:null;const by=new Map();for(const s of T.syms){if(s.kind==='ctl'||(s.gen&&s.kind==='ds'))continue;const k=s.name;const cur=by.get(k);if(!cur||(s.kind==='ctx'&&s.screen===scr))by.set(k,s)}
+ if(!by.size)return;const names=[...by.keys()].sort((x,y)=>y.length-x.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));const rx=new RegExp(`(?<![\\w$.'])(${names.join('|')})(?![\\w$'])`,'g');
+ const pre=el.querySelector('.code pre');if(!pre)return;const walker=document.createTreeWalker(pre,NodeFilter.SHOW_TEXT);const tn=[];while(walker.nextNode()){const t=walker.currentNode;if(t.parentElement.closest('.ks,.kc'))continue;rx.lastIndex=0;if(rx.test(t.nodeValue))tn.push(t)}
+ for(const t of tn){const f=document.createDocumentFragment();let last=0;const v=t.nodeValue;rx.lastIndex=0;for(const m of v.matchAll(rx)){f.append(v.slice(last,m.index));const sp=document.createElement('span');const s=by.get(m[1]);sp.className='sym'+(s.id===S.trace?' cur':'');sp.dataset.sym=s.id;sp.title=`${TK[s.kind][0].replace(/s$/,'')}: click to trace`;sp.textContent=m[1];f.append(sp);last=m.index+m[0].length}f.append(v.slice(last));t.replaceWith(f)}
+ const J=S.codeJump;if(J&&J.node===(S.sel||'app')){S.codeJump=null;const lines=String(e.text).split('\n');let at=-1;
+  if(J.code){at=J.line-1}else{const pi=lines.findIndex(l=>new RegExp(`^\\s*${J.prop}:\\s*=`).test(l));if(pi>=0){const firstLine=lines[pi].replace(/^\s*[\w]+:\s*=\s*/,'').trim();at=firstLine?pi+J.line-1:pi+J.line}}
+  const ln=at>=0&&el.querySelector(`.ln[data-l="${at}"]`);if(ln){ln.classList.add('hit');requestAnimationFrame(()=>{const pr=el.getBoundingClientRect(),lr=ln.getBoundingClientRect();el.scrollTop+=lr.top-pr.top-el.clientHeight/2;el.scrollLeft=0})}}}
+function tracesFor(a,n){const T=traceOf(a);if(!T||!T.byNode)return'';const m=T.byNode.get(n.id);if(!m||!m.size)return'';
+ return`<h3>Traced names</h3><div class="cols">${[...m.values()].slice(0,40).map(o=>{const w=[...o.roles].some(r=>ROLE[r][1]==='w'||r==='def');return`<a href="#" data-sym="${esc(o.sym.id)}" title="${esc(TK[o.sym.kind][0])}${w?', set here':''}">${w?'✎ ':''}${esc(o.sym.name)}</a>`}).join('')}</div>`}
 function hl(line,lang){let s=esc(line);if(lang==='text')return s;
  if(lang==='xml')return s.replace(/(&lt;\/?)([\w:.-]+)/g,'$1<span class="kt">$2</span>').replace(/([\w:-]+)=(&quot;[^&]*&quot;)/g,'<span class="kp">$1</span>=<span class="ks">$2</span>');
  if(lang==='yaml'&&/^\s*#/.test(line))return`<span class="kc">${s}</span>`;
@@ -504,7 +574,7 @@ function svgOf(L,C,forExport){const a=curApp();let g='';const pad=forExport?30:0
  return{defs,g,w:B.w+pad*2,h:B.h+pad*2}}
 function bbox(L){let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;for(const n of [...L.nodes,...L.frames]){x1=Math.min(x1,n.x);y1=Math.min(y1,n.y);x2=Math.max(x2,n.x+n.w);y2=Math.max(y2,n.y+n.h)}if(x1===Infinity)return{x:0,y:0,w:100,h:100};return{x:x1,y:y1-50,w:x2-x1+60,h:y2-y1+90}}
 function drawMap(fit){const a=curApp();layout=layoutApp(a);const C=colors();const r=svgOf(layout,C,false);
- $('#svg').innerHTML=`${r.defs}<g id="vp">${r.g}</g>`;if(fit)fitMap();else applyCam();
+ $('#svg').innerHTML=`${r.defs}<g id="vp">${r.g}</g>`;traceHi();if(fit)fitMap();else applyCam();
  const lg=$('#legend');lg.hidden=!prefs().legend||!layout.legend;if(!lg.hidden)lg.innerHTML=layout.legend.map(([c,t,d])=>`<span><i style="border-color:${c};${d?'border-top-style:dashed':''}"></i>${esc(t)}</span>`).join('')+(S.cmp?`<span><i style="border-color:var(--add)"></i>New</span><span><i style="border-color:var(--chg)"></i>Changed</span><span><i style="border-color:var(--del);border-top-style:dashed"></i>Removed</span>`:'')}
 function applyCam(){const vp=$('#vp');if(vp)vp.setAttribute('transform',`translate(${cam.x} ${cam.y}) scale(${cam.k})`);$('#zl').textContent=Math.round(cam.k*100)+'%';const cv=$('#cv');cv.style.backgroundPosition=`${cam.x}px ${cam.y}px`;cv.style.backgroundSize=`${20*cam.k}px ${20*cam.k}px`}
 function fitMap(){if(!layout||!layout.nodes.length){cam={x:40,y:60,k:1};applyCam();return}const B=bbox(layout);const r=$('#cv').getBoundingClientRect();const k=Math.max(.25,Math.min(1.2,Math.min((r.width-60)/B.w,(r.height-90)/B.h)));cam={k,x:(r.width-B.w*k)/2-B.x*k,y:Math.max(50,(r.height-B.h*k)/2)-B.y*k+20};applyCam()}
@@ -572,7 +642,7 @@ function detailsUI(){const el=$('#rb');const a=curApp();if(!a){el.innerHTML=S.M?
  if(n.link){const g=S.M.apps.find(x=>x.key===n.link);if(g)h+=`<div class="lk"><button class="btn sm" data-app="${esc(g.key)}">Open ${esc(g.name)}</button></div>`}
  const kk=kids(a,n.id);if(kk.length&&n.kind!=='app'&&n.kind!=='table'&&n.kind!=='group'&&n.kind!=='area'&&kk.length<=60)h+=`<h3>Contains</h3><div class="cols">${kk.map(k=>`<a href="#" data-node="${esc(k.id)}">${esc(k.name)}</a>`).join('')}</div>`;
  else if(kk.length&&(n.kind==='table'||n.kind==='group'||n.kind==='area'))h+=`<h3>Contains</h3>`+kk.map(k=>`<button class="row" data-node="${esc(k.id)}" style="margin:0;width:100%"><span class="ti"><b>${esc(k.name)}</b><small>${esc(KIND[k.kind])}${k.props.Type?' · '+esc(k.props.Type):k.props.Opens?' · '+esc(k.props.Opens):''}</small></span>${bdg(counts(a,new Set([k.id])))}</button>`).join('');
- h+=usesHTML(n);
+ h+=usesHTML(n);h+=tracesFor(a,n);
  const ids=new Set([n.id]);if(n.kind==='screen'||n.kind==='comp'||n.kind==='table'){let ch=true;while(ch){ch=false;for(const x of a.nodes)if(x.parent&&ids.has(x.parent)&&!ids.has(x.id)){ids.add(x.id);ch=true}}}
  if(n.kind!=='app'){const F=a.findings.filter(f=>ids.has(f.node)&&(f.level!=='tip'||(prefs().tips!==false)));if(F.length)h+=`<h3>Review · ${F.length}</h3>`+F.map(f=>findingCard(a,f,f.node!==n.id)).join('')}
  {const ft=!removed&&focusTarget(a,n);const canF=ft&&ft!==S.focus&&focusTree(a,ft);if((n.code||[]).length||canF)h+=`<div class="lk">${canF?`<button class="btn sm pri" data-act="focus" data-id="${esc(n.id)}">Focus on ${esc(n.kind==='app'?(a.type==='gen'?'its components':'its screen'):n.kind==='sub'?'its table':KIND[n.kind].toLowerCase())}</button>`:''}${(n.code||[]).length?'<button class="btn sm" data-act="showcode">Show the source</button>':''}</div>`}
@@ -604,9 +674,9 @@ function findingCard(a,f,showWhere){const d=decOf(a.key,f);const n=nodeOf(a,f.no
  <div class="dec">${Object.entries(DECN).map(([k,v])=>`<button data-dec="${k}" aria-pressed="${d&&d.d===k?'true':'false'}">${v}</button>`).join('')}</div>${d?`<div class="note">${esc(DECN[d.d])}${d.by?' · '+esc(d.by):''} · ${esc(when(d.when))}${d.note?': '+esc(d.note):''}</div>`:''}</div>`}
 
 /* ---------- selection ---------- */
-function select(id,opts){opts=opts||{};const a=curApp();if(!a)return;if(S.focus&&id&&!String(id).startsWith('fx~')&&layout&&!layout.nodes.some(n=>n.id===id)){S.focus=null;S.fnodes=[];chipsUI();drawMap(true)}S.sel=id&&id!=='app'?id:null;S.codeIx=0;S.selF=opts.f||null;
+function select(id,opts){opts=opts||{};const a=curApp();if(!a)return;if(S.focus&&id&&!String(id).startsWith('fx~')&&layout&&!layout.nodes.some(n=>n.id===id)){S.focus=null;S.fnodes=[];chipsUI();drawMap(true)}S.sel=id&&id!=='app'?id:null;if(!opts.keepCode)S.codeIx=0;S.selF=opts.f||null;
  const c=mapCardFor(S.sel||'app');drawMap(false);if(c&&opts.centre!==false)centreOn(c);detailsUI();if(S.tab!=='find')leftUI();if(window.innerWidth<1100&&S.sel)setPane('rp',true)}
-function switchApp(key,node){if(!S.M||!S.M.apps.some(a=>a.key===key))return;const same=S.app===key;if(!same){S.focus=null;S.fnodes=[];S.app=key;S.sel=null;S.open.clear();S.pq='';chipsUI();drawMap(true)}if(node)select(node);else if(same&&S.sel)select(null);else{detailsUI();leftUI();chipsUI();drawMap(false)}
+function switchApp(key,node){if(!S.M||!S.M.apps.some(a=>a.key===key))return;const same=S.app===key;if(!same){S.trace=null;S.codeJump=null;S.focus=null;S.fnodes=[];S.app=key;S.sel=null;S.open.clear();S.pq='';chipsUI();drawMap(true)}if(node)select(node);else if(same&&S.sel)select(null);else{detailsUI();leftUI();chipsUI();drawMap(false)}
  try{const u=new URL(location.href);u.searchParams.set('suite',S.key);u.searchParams.set('app',key);history.replaceState(null,'',u)}catch(e){}}
 
 /* ---------- menus ---------- */
@@ -644,7 +714,7 @@ function dialog(title,html,buttons){return new Promise(res=>{const b=document.cr
  b.onclick=e=>{if(e.target===b)return done(null);const x=e.target.closest('[data-i]');if(x){const bt=buttons[+x.dataset.i];done(bt.v&&bt.read?bt.read(b):bt.v)}};document.body.appendChild(b);const f=b.querySelector('textarea,input');(f||b.querySelector('.btn:last-child')).focus()})}
 async function askNote(title,label,ok){return dialog(title,`<p>${esc(label)}</p><textarea rows="3" id="dn" placeholder="Optional"></textarea>`,[{label:'Cancel',v:null},{label:ok,cls:'pri',v:1,read:b=>({note:b.querySelector('#dn').value.trim()})}])}
 function help(){dialog('App Atlas',`<p>App Atlas maps and reviews every app in a Power Platform solution: model-driven apps, canvas apps, custom pages, component libraries and generative pages. It reads the solution .zip in your browser, and nothing is uploaded.</p>
- <ul><li><b>Explorer</b> lists the apps and every part of the one you pick.</li><li><b>Checks</b> reviews them, including the App Checker results Power Apps saves in each canvas app. Mark each finding Fix, Accept or Not relevant, then sign off the version.</li><li><b>Compare</b> shows what changed between two versions of the solution. Every version you open is kept on this device.</li><li><b>Code</b> shows the Power Fx, form XML, FetchXML, scripts and page source of what you select.</li></ul>
+ <ul><li><b>Explorer</b> lists the apps and every part of the one you pick.</li><li><b>Checks</b> reviews them, including the App Checker results Power Apps saves in each canvas app. Mark each finding Fix, Accept or Not relevant, then sign off the version.</li><li><b>Compare</b> shows what changed between two versions of the solution. Every version you open is kept on this device.</li><li><b>Code</b> shows the Power Fx, form XML, FetchXML, scripts and page source of what you select. Underlined names are traced: click one to follow it.</li><li><b>Trace</b> lists every data source, collection, variable, named formula, flow and control that formulas use, and shows each place it is set and read, in order, with the line of code. The map outlines where it is set in orange and read in blue.</li><li><b>Focus</b>: double-click a card, or press <kbd>F</kbd>, to open a screen, table, form or page and see the parts inside it.</li></ul>
  <p>Your review decisions sync to your Google account when you sign in. Solution files stay on this device.</p>
  <p><kbd>0</kbd> fit the map · <kbd>+</kbd> <kbd>−</kbd> zoom · <kbd>Ctrl</kbd>+<kbd>F</kbd> search every app · <kbd>Esc</kbd> clear the selection</p>`,[{label:'Close',cls:'pri',v:1}])}
 
@@ -719,12 +789,18 @@ document.addEventListener('click',async e=>{const t=e.target;
  const dc=t.closest('[data-dec]');if(dc){const card=dc.closest('[data-fk]');const [ak,...rest]=card.dataset.fk.split('|');const a=S.M.apps.find(x=>x.key===ak);const f=a&&a.findings.find(x=>x.key===rest.join('|'));if(!f)return;
   const cur=decOf(ak,f);const v=dc.dataset.dec;if(cur&&cur.d===v){setDec(ak,f,null)}else if(v==='fix')setDec(ak,f,'fix');else{const r=await askNote(v==='accept'?'Accept this finding':'Mark as not relevant',v==='accept'?'Why is it acceptable? The reason goes in the review export.':'Why doesn’t it apply here?',DECN[v]);if(!r)return;setDec(ak,f,v,r.note)}
   headerUI();chipsUI();drawMap(false);detailsUI();if(S.tab==='checks'||S.tab==='exp')leftUI();return}
+ const sy=t.closest('[data-sym]');if(sy){e.preventDefault();setTrace(sy.dataset.sym);return}
+ const tk=t.closest('[data-tk]');if(tk){S.tk=tk.dataset.tk;traceUI();return}
+ const tr=t.closest('[data-tref]');if(tr){const a=curApp();const s=traceOf(a).byId.get(S.trace);const r=s&&s.refs[+tr.dataset.tref];if(!r)return;S.traceRef=+tr.dataset.tref;
+  S.codeJump={node:r.node,prop:r.prop,line:r.line,code:r.code};const E=(nodeOf(a,r.node)||{}).code||[];S.codeIx=Math.max(0,r.code?E.findIndex(c=>c.title===r.code):0);
+  S.traceKeep=true;if(e.detail>1||t.closest('[data-act=trace-code]')){S.tab='code'}select(r.node==='app'?null:r.node,{keepCode:true});if(S.tab==='trace'){S.traceKeep=true;traceUI()}return}
  const nd=t.closest('[data-node]');if(nd){e.preventDefault();if(nd.closest('#svg'))return;select(nd.dataset.node);return}
  const act=t.closest('[data-act]');if(!act)return;const A=act.dataset.act;closeMenus();
  if(A==='import')$('#file').click();
  else if(A==='cmp-import')$('#cfile').click();
  else if(A==='lpane')setPane('lp');else if(A==='rpane')setPane('rp');
  else if(A==='help')help();
+ else if(A==='trace-back'){S.trace=null;S.traceKeep=false;traceUI();traceHi()}
  else if(A==='focus')setFocus(act.dataset.id);else if(A==='unfocus')setFocus(null);
  else if(A==='fit')fitMap();else if(A==='zin')zoomAt(1.2);else if(A==='zout')zoomAt(1/1.2);
  else if(A==='exp-png')expPNG();else if(A==='exp-svg')expSVG();else if(A==='exp-md')expMD();else if(A==='exp-csv')expCSV();else if(A==='exp-rev')expReview();else if(A==='imp-rev')$('#rfile').click();
@@ -751,7 +827,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='file'&&t.files[0]){importMain(t.files[0]);t.value=''}
  if(t.id==='cfile'&&t.files[0]){importCompare(t.files[0]);t.value=''}
  if(t.id==='rfile'&&t.files[0]){impReview(t.files[0]);t.value=''}});
-document.addEventListener('input',e=>{if(e.target.id==='pq'){S.pq=e.target.value;S.pqFocus=true;explorerUI();S.pqFocus=false}if(e.target.id==='fq')findUI()});
+document.addEventListener('input',e=>{if(e.target.id==='tq'){S.tq=e.target.value;S.tqFocus=true;traceUI();S.tqFocus=false;return}if(e.target.id==='pq'){S.pq=e.target.value;S.pqFocus=true;explorerUI();S.pqFocus=false}if(e.target.id==='fq')findUI()});
 // map: click, pan and zoom
 const cv=$('#cv');let drag=null,lastUp=null;
 cv.addEventListener('pointerdown',e=>{if(e.target.closest('.chips,.zoom,.legend,.welcome'))return;const nd=e.target.closest('.nd');drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false,nd:nd&&nd.dataset.node};cv.setPointerCapture(e.pointerId)});
