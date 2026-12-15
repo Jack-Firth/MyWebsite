@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dataverse Diagram</title>
+<script>try{const t=localStorage.getItem('dvdiagram.theme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1.5' y='2.5' width='9' height='8' rx='2' fill='%230f6cbd'/%3E%3Crect x='13.5' y='13.5' width='9' height='8' rx='2' fill='%23038387'/%3E%3Cpath d='M10.5 6.5h4a2 2 0 0 1 2 2v5' fill='none' stroke='%238764b8' stroke-width='1.8'/%3E%3C/svg%3E">
 <meta name="claude:search" content="A Dataverse and Power Platform entity relationship diagram designer in the style of dbdiagram.io. Write tables, columns, choices and lookups as code on the left and see a draggable diagram on the right with crow's-foot relationships, cascade behaviours, coloured headers, groups, sticky notes, diagram views and solution naming checks. Exports PNG, SVG, a Markdown data dictionary, Mermaid ER and a CSV column list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -115,6 +116,9 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
   <button data-act="resetlines">Reset all line routes</button>
 </div>
 <div class="menu" id="m-disp" hidden>
+  <div class="hd">Theme</div>
+  <div class="segr"><label><input type="radio" name="theme" data-set="theme" value=""> System</label><label><input type="radio" name="theme" data-set="theme" value="light"> Light</label><label><input type="radio" name="theme" data-set="theme" value="dark"> Dark</label></div>
+  <div class="sep"></div>
   <div class="hd">Column names</div>
   <label><input type="radio" name="names" data-set="names" value="logical"> Logical names</label>
   <label><input type="radio" name="names" data-set="names" value="display"> Display names</label>
@@ -1321,10 +1325,10 @@ function closeMenus(){$$('.menu').forEach(m=>m.hidden=true)}
 function openMenu(id,btn){const m=$('#'+id);const was=!m.hidden;closeMenus();if(was)return;trHook('menu:'+id);if(id==='m-proj')renderProjMenu();if(id==='m-disp'||id==='m-arr')syncDisp();m.hidden=false;const r=btn.getBoundingClientRect();const w=m.offsetWidth,hh=m.offsetHeight;m.style.top=(r.bottom+6+hh>innerHeight-8?Math.max(8,r.top-6-hh):r.bottom+6)+'px';m.style.left=clamp(r.left,8,innerWidth-w-8)+'px'}
 function renderProjMenu(){const all=Object.values(store.projects).filter(p=>!p.training).sort((a,b)=>(b.updated||0)-(a.updated||0));const ps=all.slice(0,8);
  $('#m-proj').innerHTML=`<button data-act="files">All diagrams…<kbd>Ctrl+O</kbd></button>${proj()&&proj().training?`<button data-act="training" class="cur">Training lessons…<small>practice</small></button><button data-act="trleave">Leave training</button>`:`<button data-act="training">Training mode…<small>learn the tool</small></button>`}<div class="sep"></div><div class="hd">Recent${all.length>8?` · ${all.length} in all`:''}</div>${ps.map(p=>`<button data-act="popen" data-v="${esc(p.id)}" class="${p.id===store.cur?'cur':''}">${esc(p.name)}</button>`).join('')}<div class="sep"></div><button data-act="pnew">New blank diagram</button><button data-act="psample">New from sample</button><button data-act="importsol">New from solution export…</button><button data-act="pdup">Duplicate this diagram</button><button data-act="psettings">Project settings and prefix…</button><button data-act="prefs">Referenced diagrams…</button><button data-act="pren">Rename…</button><button data-act="pdel" style="color:var(--err)">Delete this diagram…</button>`}
-function syncDisp(){const s=S();$$('#m-arr [data-act=arrange]').forEach(b=>b.classList.toggle('cur',b.dataset.v===s.arrange));$$('#m-disp [data-set],#m-arr [data-set]').forEach(i=>{if(i.type==='radio')i.checked=s[i.dataset.set]===i.value;else i.checked=!!s[i.dataset.set]})}
+function syncDisp(){const s=S();const th=document.documentElement.dataset.theme||'';$$('#m-arr [data-act=arrange]').forEach(b=>b.classList.toggle('cur',b.dataset.v===s.arrange));$$('#m-disp [data-set],#m-arr [data-set]').forEach(i=>{if(i.dataset.set==='theme')i.checked=i.value===th;else if(i.type==='radio')i.checked=s[i.dataset.set]===i.value;else i.checked=!!s[i.dataset.set]})}
 $('#m-arr').addEventListener('change',e=>{const i=e.target.closest('[data-set]');if(!i)return;S()[i.dataset.set]=i.value;doArrange(S().arrange||'lr',true)});
 function doArrange(mode,keepMenu){const s=S();s.arrange=mode;const vis=visible();arrange(mode,vis);for(const r of B.rels)if(vis.has(r.many)&&vis.has(r.one))delete lay().e[r.id];for(const n of visNotes())delete lay().n[n.id];touch();render();fit();if(keepMenu)syncDisp();else toast({lr:'Arranged left to right',pipeline:'Arranged as a pipeline',snowflake:'Arranged as a snowflake',compact:'Arranged compactly'}[mode])}
-$('#m-disp').addEventListener('change',e=>{const i=e.target.closest('[data-set]');if(!i)return;const s=S();s[i.dataset.set]=i.type==='radio'?i.value:i.checked;touch();if(i.dataset.set==='system'||i.dataset.set==='keys')reparse();else render()});
+$('#m-disp').addEventListener('change',e=>{const i=e.target.closest('[data-set]');if(!i)return;if(i.dataset.set==='theme'){setTheme(i.value);return}const s=S();s[i.dataset.set]=i.type==='radio'?i.value:i.checked;touch();if(i.dataset.set==='system'||i.dataset.set==='keys')reparse();else render()});
 
 /* ---------- export ---------- */
 const dlP=(window.claude&&window.claude.use)?Promise.race([claude.use('downloads').catch(()=>null),new Promise(r=>setTimeout(()=>r(null),4000))]):Promise.resolve(null);
@@ -2002,6 +2006,7 @@ ACT.pcflow=a=>{if(window.Suite)Suite.go('pc',{suite:a.dataset.s,flow:a.dataset.v
 ACT.impsel=a=>{$$('.mb').forEach(m=>m.remove());select({k:'r',id:a.dataset.v})};ACT.trleave=()=>{closeMenus();trExit()};
 
 /* ---------- start ---------- */
+function setTheme(v){v=v==='light'||v==='dark'?v:'';try{if(v)localStorage.setItem('dvdiagram.theme',v);else localStorage.removeItem('dvdiagram.theme')}catch(e){}if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme}
 new MutationObserver(()=>render()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>render());
 loadLocal();
