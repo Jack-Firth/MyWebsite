@@ -69,7 +69,7 @@ a{color:var(--accent)}
 .card h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 8px;font-weight:600;display:flex;align-items:center;gap:8px}
 .card h3 .cnt{font-weight:400;text-transform:none;letter-spacing:0}
 .card h3 .acts{margin-left:auto;display:flex;gap:6px;text-transform:none;letter-spacing:0;font-weight:400}
-.ai{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;color:#fff;font:700 9.5px var(--ui);font-style:normal;flex:none}
+.suite-logo{flex:none}.ai{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;color:#fff;font:700 9.5px var(--ui);font-style:normal;flex:none}
 .rows{display:grid;gap:2px}
 .row{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:6px}.row:hover{background:var(--soft)}
 .row a.nm{flex:1;color:var(--ink);text-decoration:none;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row a.nm:hover{color:var(--accent);text-decoration:underline}
@@ -174,7 +174,7 @@ a{color:var(--accent)}
 </div>
 <div class="drop" id="drop" hidden>Drop a solution .zip or a backup file</div>
 <div class="toast" id="toast" hidden></div>
-<script src="suite.js?v=2026121505"></script>
+<script src="suite.js?v=2026121506"></script>
 <script>
 {
 'use strict';
@@ -185,8 +185,7 @@ let tt=0;function toast(m,ms){const t=$('#toast');t.textContent=m;t.hidden=false
 const when=ts=>ts?new Date(ts).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
 const nm=k=>String(k).replace(/_/g,' ');
 const pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
-const IC={dd:['#0f6cbd','DD'],pc:['#ca5010','PC'],aa:['#038387','AA'],sol:['#605e5c','S']};
-const ai=k=>`<i class="ai" style="background:${IC[k][0]}" aria-hidden="true">${IC[k][1]}</i>`;
+const ai=k=>Suite.logo(k,20);
 Suite.switcher('hub');Suite.links('hub');
 const small=()=>innerWidth<=900;
 

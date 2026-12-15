@@ -269,7 +269,7 @@ html.suite-embedded .acct{display:none}
 <input type="file" id="rfile" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="../Forge/suite.js?v=2026121505"></script>
+<script src="../Forge/suite.js?v=2026121506"></script>
 <script>
 {
 'use strict';
@@ -709,14 +709,14 @@ async function solMenu(m){const ss=Suite.list();let h='';
 async function cmpMenu(m){if(!S.key){m.innerHTML='<div class="hd">Open a solution first</div>';return}const vs=(await versionsOf(S.key)).filter(v=>v!==S.ver);
  let h=`<div class="hd">Compare ${esc(S.ver)} with</div>`;h+=vs.length?vs.map(v=>`<button data-cmp="${esc(v)}" class="${S.cmp&&S.cmp.ver===v?'cur':''}">Version ${esc(v)}<small>${verCmp(v,S.ver)<0?'older':'newer'}</small></button>`).join(''):'<div class="hd" style="padding-bottom:6px">No other version on this device yet</div>';
  h+=`<div class="sep"></div><button data-act="cmp-import">Import a version to compare…</button>${S.cmp?'<button data-cmp="">Stop comparing</button>':''}`;m.innerHTML=h}
-function forgeMenu(m){const s=S.key&&Suite.get(S.key);if(!s){m.innerHTML=`<a data-nopeek href="${esc(Suite.url('hub'))}"><span class="mi" style="background:#323130">FO</span>Forge<small>Solutions and impact</small></a>`;return}
+function forgeMenu(m){const s=S.key&&Suite.get(S.key);if(!s){m.innerHTML=`<a data-nopeek href="${esc(Suite.url('hub'))}">${Suite.logo('hub',22)}Forge<small>Solutions and impact</small></a>`;return}
  const a=curApp();const tabs=new Set(),flows=new Set();if(a)for(const n of a.nodes){for(const u of n.uses||[])if(u.t&&S.M.tables[u.t])tabs.add(u.t);for(const c of n.calls||[])if(c.flow)flows.add(c.flow)}
  const nt=Object.keys(s.tables||{}).length,nf=(s.flows||[]).length;
  m.innerHTML=`<div class="hd">${esc(s.name)}</div>
- <a data-nopeek href="${esc(Suite.url('hub',{sol:S.key}))}"><span class="mi" style="background:#323130">FO</span>Solution in Forge<small>Impact</small></a>
- ${nt?`<a href="${esc(Suite.url('dd',{suite:S.key,open:1}))}"><span class="mi" style="background:#0f6cbd">DD</span>Tables in Dataverse Diagram<small>${nt}</small></a>`:''}
- ${nf?`<a href="${esc(Suite.url('pc',{suite:S.key,open:1}))}"><span class="mi" style="background:#ca5010">PC</span>Flows in Process Canvas<small>${nf}</small></a>`:''}
- ${a&&(tabs.size||flows.size)?`<div class="sep"></div><div class="hd">Used by ${esc(a.name)}</div>${[...tabs].slice(0,12).map(t=>`<a href="${esc(Suite.url('dd',{suite:S.key,table:t}))}"><span class="mi" style="background:#0f6cbd">DD</span>${esc(S.M.tables[t].display)}</a>`).join('')}${tabs.size>12?`<div class="hd">and ${tabs.size-12} more tables</div>`:''}${[...flows].slice(0,8).map(f=>`<a href="${esc(Suite.url('pc',{suite:S.key,flow:f}))}"><span class="mi" style="background:#ca5010">PC</span>${esc(S.M.flows[f]?S.M.flows[f].name:f)}</a>`).join('')}`:''}`}
+ <a data-nopeek href="${esc(Suite.url('hub',{sol:S.key}))}">${Suite.logo('hub',22)}Solution in Forge<small>Impact</small></a>
+ ${nt?`<a href="${esc(Suite.url('dd',{suite:S.key,open:1}))}">${Suite.logo('dd',22)}Tables in Dataverse Diagram<small>${nt}</small></a>`:''}
+ ${nf?`<a href="${esc(Suite.url('pc',{suite:S.key,open:1}))}">${Suite.logo('pc',22)}Flows in Process Canvas<small>${nf}</small></a>`:''}
+ ${a&&(tabs.size||flows.size)?`<div class="sep"></div><div class="hd">Used by ${esc(a.name)}</div>${[...tabs].slice(0,12).map(t=>`<a href="${esc(Suite.url('dd',{suite:S.key,table:t}))}">${Suite.logo('dd',22)}${esc(S.M.tables[t].display)}</a>`).join('')}${tabs.size>12?`<div class="hd">and ${tabs.size-12} more tables</div>`:''}${[...flows].slice(0,8).map(f=>`<a href="${esc(Suite.url('pc',{suite:S.key,flow:f}))}">${Suite.logo('pc',22)}${esc(S.M.flows[f]?S.M.flows[f].name:f)}</a>`).join('')}`:''}`}
 function dispMenu(m){const t=prefs().theme||'';m.querySelectorAll('input[name=theme]').forEach(i=>i.checked=i.value===t);$('#o-data').checked=prefs().data!==false;$('#o-tips').checked=prefs().tips!==false;$('#o-legend').checked=!!prefs().legend}
 function acctMenu(m){const u=G_.user;m.innerHTML=u?`<div class="who">${esc(u.displayName||u.email)}</div><div class="hd" style="padding-top:0">${esc(u.email||'')}</div><div class="sep"></div><button data-act="sync">Sync reviews now</button><button data-act="signout">Sign out</button>`:''}
 function applyTheme(){const t=prefs().theme||'';if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}
