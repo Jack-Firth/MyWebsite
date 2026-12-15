@@ -38,6 +38,9 @@ G> Approve?
 Process <id> {
 	name: "<display name>"
 	color: "<colour>"          // optional: tints the process frame
+	group: "<group name>"      // optional: groups processes in lists and Arrange
+	tags: "<tag>, <tag>"       // optional: filter the board by tag
+	links: "<id>, <id>"        // optional: related processes, drawn as dashed lines
 	<key>: "<value>"           // any other metadata: owner, status, version…
 	lanes {
 		<code>: "<lane name>" [color: <colour>]  // in drawing order; colour optional
@@ -48,6 +51,9 @@ Process <id> {
 | Item | Rule |
 |---|---|
 | `<id>` | Letters, digits and `_`. Other processes link to this one with it (see `P>`). |
+| `group` | Puts the process in a group. The process list and Explorer show processes by group, and **Arrange** gives each group its own rows. |
+| `tags` | Comma-separated tags, shown on the frame. Click a tag in Explorer or the details pane to show only the processes that carry it. |
+| `links` | Comma-separated IDs (or names) of related processes. A dashed teal line joins the frames, and both details panes list the link. A link to a process that isn't on the board is a warning. A `P>` step whose title or `"process"` names another process links to it too. |
 | `name` | Title of the pool. Defaults to `<id>`. |
 | `lanes` | Sets the lane order. The code is what goes in `[ ]`. Lanes with no steps are still drawn. |
 | Other keys | Kept as process metadata and shown in the details panel |
