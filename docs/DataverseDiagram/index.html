@@ -1236,7 +1236,7 @@ function impactModal(tkey,col){if(!window.Suite)return;const t=B.tables.get(tkey
  h+=rs.length?`<ul class="cl">${rs.map(r=>{const o=B.tables.get(r.many===t.key?r.one:r.many);return`<li data-act="impsel" data-v="${esc(r.id)}"><i class="g" style="background:var(--soft);width:30px">${r.kind==='N:N'?'N:N':r.many===t.key?'N:1':'1:N'}</i><span>${esc(o?o.display:'')}</span><code>${esc(r.schema)}</code></li>`}).join('')}</ul>`:'<p class="hint" style="margin:0">None.</p>';
  if(views.length)h+=`<h4 style="margin:14px 0 4px">Views</h4><p class="hint" style="margin:0">${views.map(v=>esc(v.name)).join(', ')}</p>`;
  modal(`Impact: ${t.display}${c?` › ${c.display} (${c.name})`:''}`,h,[{label:'Open in Suite',fn:()=>{Suite.open('hub',{table:t.name,col})}},{label:'Close',pri:true}],true)}
-function offerFlows(ix){if(!window.Suite)return;const n=ix.flows.length;modal('Open its flows too?',`<p style="margin:0">“${esc(ix.name)}” also has ${n} cloud flow${n===1?'':'s'}. Open ${n===1?'it':'them'} in Process Canvas to map ${n===1?'it':'them'}. Steps that use a table link back to this diagram.</p>`,[{label:'Not now'},{label:'Open in Process Canvas',pri:true,fn:()=>window.open(Suite.url('pc',{suite:ix.key,open:1}),'_blank')}])}
+function offerFlows(ix){if(!window.Suite)return;const n=ix.flows.length;modal('Open its flows too?',`<p style="margin:0">“${esc(ix.name)}” also has ${n} cloud flow${n===1?'':'s'}. Open ${n===1?'it':'them'} in Process Canvas to map ${n===1?'it':'them'}. Steps that use a table link back to this diagram.</p>`,[{label:'Not now'},{label:'Open in Process Canvas',pri:true,fn:()=>Suite.peek('pc',{suite:ix.key,open:1})}])}
 function findTableKey(name){const want=window.Suite?Suite.resolveTable(name):String(name).toLowerCase();if(B&&B.tables.has(want))return want;if(B)for(const t of B.tables.values())if(t.name.toLowerCase()===want)return t.key;return null}
 function revealTable(name,col,quiet){let k=findTableKey(name);
  if(!k){const want=window.Suite?Suite.resolveTable(name):String(name).toLowerCase();const re=new RegExp('^\\s*table\\s+'+want.replace(/[^\w]/g,'')+'\\b','im');
@@ -1246,7 +1246,8 @@ function revealTable(name,col,quiet){let k=findTableKey(name);
  if(!visible().has(k))setView('all');
  const t=B.tables.get(k);const ck=col&&t.cols.find(c=>c.key===String(col).toLowerCase())?String(col).toLowerCase():null;
  select(ck?{k:'t',id:k,row:ck}:{k:'t',id:k});requestAnimationFrame(()=>{render();centreOn(k)});return true}
-async function suiteBoot(){if(!window.Suite)return;Suite.switcher('dd');const P=Suite.params();if(!P.suite&&!P.table)return;Suite.clearParams();
+async function suiteBoot(){if(!window.Suite)return;Suite.switcher('dd');Suite.links('dd',suiteGo);const P=Suite.params();if(!P.suite&&!P.table)return;Suite.clearParams();suiteGo(P)}
+async function suiteGo(P){
  if(P.suite){const ex=Object.values(store.projects).filter(p=>p.suite===P.suite&&!p.training).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
   if(ex&&!P.reimport){if(ex.id!==store.cur)openProject(ex.id)}
   else{const z=await Suite.zip(P.suite),ix=Suite.get(P.suite);if(z&&ix){try{await importSolutionBuf(z.buf,z.name,{indexed:ix})}catch(e){toast(e.message||'Couldn’t open that solution')}}else toast('That solution isn’t on this device any more. Import it again.')}}
@@ -1996,7 +1997,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!
 window.addEventListener('resize',()=>{if(TR.pos)trPlace()});
 ACT.training=()=>{$$('.mb').forEach(m=>m.remove());trList()};
 ACT.impact=a=>{const s=state.sel;if(s&&s.k==='t')impactModal(s.id,a.dataset.v||'')};
-ACT.pcflow=a=>{if(window.Suite)Suite.open('pc',{suite:a.dataset.s,flow:a.dataset.v})};
+ACT.pcflow=a=>{if(window.Suite)Suite.go('pc',{suite:a.dataset.s,flow:a.dataset.v})};
 ACT.impsel=a=>{$$('.mb').forEach(m=>m.remove());select({k:'r',id:a.dataset.v})};ACT.trleave=()=>{closeMenus();trExit()};
 
 /* ---------- start ---------- */

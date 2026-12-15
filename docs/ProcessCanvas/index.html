@@ -2331,9 +2331,10 @@ function dvUses(sk,fid,k,sid){if(!window.Suite)return'';const key=suiteKeyOf(sk)
  return'<h3>Dataverse</h3>'+us.map(u=>`<div class="dvu"><div><span class="dvk ${u.kind}">${DVKL[u.kind]||u.kind}</span> ${ddLink(u.table,null,sk)} <span class="sub">${esc(u.op)}</span></div>${u.cols.length?`<div class="dvc">${u.cols.map(c=>`<a href="${esc(ddHref(u.table,c,sk))}" title="Show ${esc(c)} in Dataverse Diagram"><code>${esc(c)}</code></a>`).join('')}</div>`:''}</div>`).join('')+
   `<p class="hint" style="margin-top:6px"><a href="${esc(Suite.url('hub',{table:us[0].table}))}">Impact of changing ${esc(us[0].table)}</a></p>`}
 function offerTables(ix){const n=Object.keys(ix.tables).length;
- ask({title:'Open its tables too?',text:`“${ix.name}” also has ${n} table${n===1?'':'s'}. Open ${n===1?'it':'them'} in Dataverse Diagram to see the data model. Steps that use a table link to it.`,ok:'Open in Dataverse Diagram',noInput:true}).then(v=>{if(v!=null)window.open(Suite.url('dd',{suite:ix.key,open:1}),'_blank')})}
+ ask({title:'Open its tables too?',text:`“${ix.name}” also has ${n} table${n===1?'':'s'}. Open ${n===1?'it':'them'} in Dataverse Diagram to see the data model. Steps that use a table link to it.`,ok:'Open in Dataverse Diagram',noInput:true}).then(v=>{if(v!=null)Suite.peek('dd',{suite:ix.key,open:1})})}
 function findSuiteSol(key){for(const s of B.sols||[])if(s.suite===key||String(s.uname||'').toLowerCase()===key)return s;return null}
-async function suiteBoot(){if(!window.Suite)return;Suite.switcher('pc');const P=Suite.params();if(!P.suite)return;Suite.clearParams();
+async function suiteBoot(){if(!window.Suite)return;Suite.switcher('pc');Suite.links('pc',suiteGo);const P=Suite.params();if(!P.suite)return;Suite.clearParams();suiteGo(P)}
+async function suiteGo(P){if(!P.suite)return;
  let sol=findSuiteSol(P.suite);
  if(!sol){const bd=Object.values(store.boards).filter(b=>!b.training&&(b.sols||[]).some(s=>s.suite===P.suite||String(s.uname||'').toLowerCase()===P.suite)).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];if(bd){openBoard(bd.id);sol=findSuiteSol(P.suite)}}
  const fromZip=async()=>{const z=await Suite.zip(P.suite);if(!z){toast('That solution isn’t on this device any more. Import it again.');return null}busy(true);try{const r=await readSource(z.name,z.buf);r.sol.suite=P.suite;await takeImport(r)}catch(e){toast(e.message||String(e))}finally{busy(false)}return findSuiteSol(P.suite)};
