@@ -139,8 +139,6 @@ code,.mono{font-family:var(--mono)}
 .mmx{position:absolute;top:2px;right:2px;width:24px;height:24px;border:0;border-radius:6px;background:var(--panel);color:var(--muted);cursor:pointer;font-size:16px;line-height:1;opacity:.75}
 .swipe{display:flex;align-items:center;gap:2px;padding:0 2px 0 6px}.swipe span{font-size:12px;color:var(--muted);margin-right:2px;white-space:nowrap}.swipe button[aria-pressed=true],#mapb[aria-pressed=true]{background:var(--accent-soft)!important;color:var(--accent);font-weight:500}
 .zs{width:1px;height:20px;background:var(--line);margin:0 2px}@media (pointer:coarse){.swipe,.swipe+.zs{display:none}}@media (max-width:620px){.swipe span{display:none}.mmap{width:160px;height:110px}}
-.sug{position:fixed;z-index:75;background:var(--panel);border:1px solid var(--line);border-radius:7px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px;min-width:220px;max-width:420px;max-height:280px;overflow:auto;font:13px var(--mono)}.sug[hidden]{display:none}
-.sug button{display:flex;gap:12px;width:100%;border:0;background:none;padding:4px 8px;border-radius:4px;cursor:pointer;text-align:left;align-items:baseline}.sug button.on{background:var(--accent-soft)}.sug span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sug small{margin-left:auto;color:var(--muted);font-size:11.5px;white-space:nowrap}
 .dlg.pal{place-items:start center;padding-top:12vh}.dlg.pal>div{width:min(620px,100%);gap:8px;padding:12px}.dlg.pal input{height:40px;border:1px solid var(--accent);border-radius:7px;padding:0 12px;background:var(--panel);font-size:15px}
 .pall{max-height:52vh;overflow:auto;display:grid}.pall button{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;align-items:baseline;border:0;background:none;text-align:left;padding:7px 8px;border-radius:6px;cursor:pointer}.pall button.on{background:var(--accent-soft)}
 .pall b{color:var(--muted);font-weight:400}.pall span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pall small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
@@ -418,12 +416,12 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
   </aside>
 </div>
 <div class="pop" id="pop" hidden></div>
-<div class="sug" id="sug" hidden role="listbox"></div>
 <div class="toast" id="toast" hidden role="status"></div>
 <div class="dlg" id="dlg" hidden></div>
 <input type="file" id="file" multiple accept=".zip,.json,.bpnl,.txt,.bpmn,.xml,.vsdx,.drawio,.svg,.html,.htm,.pdf,.png,.jpg,.jpeg,.webp,application/zip,application/json,application/pdf,image/*,text/plain" hidden>
 <input type="file" id="bfile" accept=".json,application/json" hidden>
 <script src="../Forge/suite.js?v=2026121509"></script>
+<script src="../Forge/editor.js?v=2026121510"></script>
 <script>
 'use strict';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -1559,39 +1557,23 @@ function caretFollow(force){if(!follow&&!force)return;const it=caretId&&byId(car
 let glideRaf=0;function glide(tx,ty){cancelAnimationFrame(glideRaf);const sx=cam.x,sy=cam.y,t0=performance.now(),D=matchMedia('(prefers-reduced-motion:reduce)').matches?0:220;
  const step=t=>{const p=D?1:Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);cam.x=sx+(tx-sx)*e;cam.y=sy+(ty-sy)*e;applyCam();if(p<1)glideRaf=requestAnimationFrame(step);else saveCam()};glideRaf=requestAnimationFrame(step)}
 
-/* ---------- autocomplete for @steps and [lanes] ---------- */
-let SUG=null;
-function sugCtx(){const ta=$('#src'),v=ta.value,p=ta.selectionStart;if(ta.selectionEnd!==p)return null;const ls=v.lastIndexOf('\n',p-1)+1,before=v.slice(ls,p);if(before.includes('{')||/^\s*(\/\/|@)/.test(before))return null;
- let m=/(?:^|\s)@([^@{\[\]]*)$/.exec(before);if(m)return{kind:'ref',q:m[1].trim(),from:p-m[1].length,to:p};
- m=/\[([^\]\[,:]*)$/.exec(before);if(m&&MK.test(before.trimStart()))return{kind:'lane',q:m[1].trim(),from:p-m[1].length,to:p};return null}
-function sugOpen(force){const x=sugCtx(),pr=curProc();if(!x||!pr){sugClose();return}pr.code=$('#src').value;const c=parseProc(pr),q=x.q.toLowerCase();let items=[];
+/* ---------- autocomplete: step markers, @steps, [lanes], colours ---------- */
+const MARKS=[['->','Task'],['G>','Gateway: its children are its paths'],['Y>','Yes path'],['N>','No path'],['1>','Path 1 (0> is No)'],['+>','Parallel gateway'],['!>','Error path'],['P>','Sub-process'],['D>','Document'],['*>','Note on the step above'],['/>','Terminate (end event)'],['G< @','Return to a step'],['\\>','Start event']];
+function sugCtx(force){const ta=$('#src'),v=ta.value,p=ta.selectionStart;if(ta.selectionEnd!==p)return null;const ls=v.lastIndexOf('\n',p-1)+1,before=v.slice(ls,p);if(before.includes('{')&&!/color\s*:\s*"?[\w#]*$/.test(before)||/^\s*(\/\/|@)/.test(before))return null;
+ let m=/color\s*:\s*"?([\w#]*)$/.exec(before);if(m)return{kind:'color',q:m[1],from:p-m[1].length,to:p};
+ m=/(?:^|\s)@([^@{\[\]]*)$/.exec(before);if(m)return{kind:'ref',q:m[1].trim(),from:p-m[1].length,to:p};
+ m=/\[([^\]\[,:]*)$/.exec(before);if(m&&MK.test(before.trimStart()))return{kind:'lane',q:m[1].trim(),from:p-m[1].length,to:p};
+ m=/^(\s*)([-\\\/*+!]?|\S{0,1})$/.exec(before);if(m&&(force||/^[-\\\/*+!]$/.test(m[2])))return{kind:'mark',q:m[2],from:ls+m[1].length,to:p};
+ return null}
+function sugItems(force){const x=sugCtx(force),pr=curProc();if(!x||!pr)return null;pr.code=$('#src').value;const c=parseProc(pr),q=x.q.toLowerCase();let items=[];
  if(x.kind==='ref'){const ln=caretLine();for(const v of c.G.V){if(v.auto||v.kind==='note'||v.ln===ln)continue;const t=v.text||'';if(q&&!(t.toLowerCase().includes(q)||(v.sid||'').toLowerCase().includes(q)))continue;items.push({label:t||'(untitled)',hint:v.sid?'#'+v.sid:'line '+v.ln,ins:v.sid||t,pre:(v.sid||t).toLowerCase().startsWith(q)})}}
- else for(const l of c.P.lanes){if(q&&!(l.code.toLowerCase().includes(q)||l.name.toLowerCase().includes(q)))continue;items.push({label:l.code,hint:l.name,ins:l.code,close:']',pre:l.code.toLowerCase().startsWith(q)})}
- items.sort((a,b)=>(b.pre-a.pre));items=items.slice(0,12);if(!items.length){sugClose();return}SUG={...x,items,i:0};drawSug()}
-function drawSug(){const b=$('#sug'),ta=$('#src');if(!SUG){b.hidden=true;return}const v=ta.value,ls=v.lastIndexOf('\n',SUG.from-1)+1,li=v.slice(0,SUG.from).split('\n').length-1;
- const col=v.slice(ls,SUG.from).replace(/\t/g,'    ').length,st=getComputedStyle(ta);mctx.font=`${st.fontSize} ${st.fontFamily}`;const cw=mctx.measureText('MMMMMMMMMM').width/10,rc=ta.getBoundingClientRect();
- b.innerHTML=SUG.items.map((x,i)=>`<button class="${i===SUG.i?'on':''}" data-si="${i}"><span>${esc(x.label)}</span><small>${esc(x.hint)}</small></button>`).join('');b.hidden=false;
- const lh=lineH();let X=rc.left+parseFloat(st.paddingLeft)+col*cw-4,Y=rc.top+parseFloat(st.paddingTop)+(li+1)*lh+2;if(Y+b.offsetHeight>innerHeight-8)Y=Y-lh-b.offsetHeight-4;b.style.left=clamp(X,4,innerWidth-b.offsetWidth-4)+'px';b.style.top=Y+'px'}
-function sugClose(){SUG=null;const b=$('#sug');if(b)b.hidden=true}
-function sugAccept(i){if(!SUG)return;const x=SUG.items[i],ta=$('#src');const next=ta.value[SUG.to];ta.setSelectionRange(SUG.from,SUG.to);insText(x.ins+(x.close&&next!==x.close?x.close:''));if(x.close&&next===x.close){const p=ta.selectionStart+1;ta.setSelectionRange(p,p)}sugClose()}
+ else if(x.kind==='lane')for(const l of c.P.lanes){if(q&&!(l.code.toLowerCase().includes(q)||l.name.toLowerCase().includes(q)))continue;items.push({label:l.code,hint:l.name,ins:l.code,close:']',pre:l.code.toLowerCase().startsWith(q)})}
+ else if(x.kind==='color')for(const k of COLS){if(q&&!k.startsWith(q))continue;items.push({label:k,hint:'colour',ins:k,pre:true})}
+ else for(const [mk,h] of MARKS){if(q&&!mk.toLowerCase().startsWith(q))continue;items.push({label:mk,hint:h,ins:mk+' ',again:/@ $/.test(mk+' '),pre:true})}
+ items.sort((a,b)=>(b.pre-a.pre));return{from:x.from,to:x.to,items:items.slice(0,14)}}
 
-/* ---------- VS Code-style editing ---------- */
-function selLines(){const ta=$('#src'),v=ta.value,s0=ta.selectionStart,s1=ta.selectionEnd;const a=v.lastIndexOf('\n',s0-1)+1;let e=s1>s0&&v[s1-1]==='\n'?s1-1:s1;let b=v.indexOf('\n',e);if(b<0)b=v.length;return[a,b]}
-function replaceSel(a,b,t,s0,s1){const ta=$('#src');ta.focus();ta.setSelectionRange(a,b);insText(t);if(s0!=null)ta.setSelectionRange(s0,s1)}
-function moveLines(dir){const ta=$('#src'),v=ta.value,[a,b]=selLines(),s0=ta.selectionStart,s1=ta.selectionEnd,blk=v.slice(a,b);
- if(dir<0){if(a===0)return;const pa=v.lastIndexOf('\n',a-2)+1,prev=v.slice(pa,a-1),d=prev.length+1;replaceSel(pa,b,blk+'\n'+prev,s0-d,s1-d)}
- else{if(b>=v.length)return;let ne=v.indexOf('\n',b+1);if(ne<0)ne=v.length;const next=v.slice(b+1,ne),d=next.length+1;replaceSel(a,ne,next+'\n'+blk,s0+d,s1+d)}}
-function copyLines(dir){const ta=$('#src'),v=ta.value,[a,b]=selLines(),s0=ta.selectionStart,s1=ta.selectionEnd,blk=v.slice(a,b);
- if(dir>0)replaceSel(b,b,'\n'+blk,s0+blk.length+1,s1+blk.length+1);else replaceSel(a,a,blk+'\n',s0,s1)}
-function deleteLines(){const ta=$('#src'),v=ta.value;let [a,b]=selLines();if(b<v.length)b++;else if(a>0)a--;ta.focus();ta.setSelectionRange(a,b);if(!document.execCommand('delete'))insText('');const p=Math.min(a+(v[a]==='\n'&&a>0?1:0),ta.value.length);ta.setSelectionRange(p,p)}
-function newLine(above){const ta=$('#src'),v=ta.value,[a,b]=selLines(),line=v.slice(a,b);let ind=/^[\t ]*/.exec(line)[0];if(above){replaceSel(a,a,ind+'\n',a+ind.length,a+ind.length);return}if(/^[\t ]*([gGyYnN+0-9!])>/.test(line))ind+='\t';const t='\n'+ind;replaceSel(b,b,t,b+t.length,b+t.length)}
-function toggleComment(){const ta=$('#src'),v=ta.value,[a,b]=selLines(),L=v.slice(a,b).split('\n');const all=L.filter(l=>l.trim()).every(l=>/^\s*\/\//.test(l));
- const N=L.map(l=>all?l.replace(/^(\s*)\/\/ ?/,'$1'):l.trim()?l.replace(/^(\s*)/,'$1// '):l).join('\n');replaceSel(a,b,N,a,a+N.length)}
-function selectNext(){const ta=$('#src'),v=ta.value,s0=ta.selectionStart,s1=ta.selectionEnd;
- if(s0===s1){let a=s0,b=s0;while(a>0&&/[\w#@-]/.test(v[a-1]))a--;while(b<v.length&&/[\w-]/.test(v[b]))b++;if(b>a)ta.setSelectionRange(a,b);return}
- const t=v.slice(s0,s1);let i=v.indexOf(t,s1);if(i<0)i=v.indexOf(t);if(i>=0){ta.setSelectionRange(i,i+t.length);const ln=v.slice(0,i).split('\n').length;$('#ed').scrollTop=Math.max(0,(ln-5)*lineH())}}
-function smartHome(shift){const ta=$('#src'),v=ta.value,p=ta.selectionStart===ta.selectionEnd?ta.selectionStart:ta.selectionDirection==='backward'?ta.selectionStart:ta.selectionEnd;const ls=v.lastIndexOf('\n',p-1)+1,fi=ls+/^[\t ]*/.exec(v.slice(ls))[0].length;const t=p===fi?ls:fi;
- if(shift){const anchor=ta.selectionDirection==='backward'?ta.selectionEnd:ta.selectionStart;ta.setSelectionRange(Math.min(t,anchor),Math.max(t,anchor),t<anchor?'backward':'forward')}else ta.setSelectionRange(t,t)}
+/* ---------- VS Code-style editing: shared with the other Forge apps (Forge/editor.js) ---------- */
+let EDX=null;const sugOpen=f=>EDX&&EDX.suggest(f),sugClose=()=>EDX&&EDX.close();
 function refAt(pos){const ta=$('#src'),v=ta.value,ls=v.lastIndexOf('\n',pos-1)+1;let le=v.indexOf('\n',pos);if(le<0)le=v.length;const line=stripLine(v.slice(ls,le))[0],c=pos-ls;
  const body=line.split('{')[0];let at=-1;for(let i=Math.min(c,body.length-1);i>=0;i--){if(body[i]==='@'&&(i===0||/\s/.test(body[i-1]))){at=i;break}}
  if(at>=0){let end=body.length;const nx=body.slice(at+1).search(/\s@/);if(nx>=0)end=at+1+nx;if(c<=end)return body.slice(at+1,end).trim()}return null}
@@ -1599,32 +1581,6 @@ function goToDef(pos){const pr=curProc();if(!pr)return false;const r=refAt(pos);
  const byId=c.G.V.find(v=>v.sid&&v.sid.toLowerCase()===r.toLowerCase());let t=byId;if(!t){const m=c.G.V.filter(v=>!v.auto&&normName(v.text)===normName(r));const b=m.filter(v=>v.ln<ln);t=b.length?b[b.length-1]:m[0]}
  if(!t){toast(`No step called “${r}”`);return true}codeGoto(t.ln);caretFollow(true);return true}
 async function gotoLinePrompt(){const v=await ask({title:'Go to line',value:String(caretLine()),ok:'Go'});const n=parseInt(v,10);if(n>0)codeGoto(n)}
-const PAIRS={'{':'}','[':']','"':'"'};
-function editorKey(e){const ta=$('#src'),c=e.ctrlKey||e.metaKey,k=e.key;
- if(SUG&&(k===' '&&!c||k===']'))sugClose();
- if(SUG){if(k==='ArrowDown'||k==='ArrowUp'){e.preventDefault();SUG.i=(SUG.i+(k==='ArrowDown'?1:SUG.items.length-1))%SUG.items.length;drawSug();return}
-  if(k==='Enter'||k==='Tab'){e.preventDefault();sugAccept(SUG.i);return}if(k==='Escape'){e.preventDefault();sugClose();return}}
- if(e.altKey&&!c&&(k==='ArrowUp'||k==='ArrowDown')){e.preventDefault();(e.shiftKey?copyLines:moveLines)(k==='ArrowUp'?-1:1);return}
- if(c&&e.shiftKey&&k.toLowerCase()==='k'){e.preventDefault();deleteLines();return}
- if(c&&k==='Enter'){e.preventDefault();newLine(e.shiftKey);return}
- if(c&&(k==='/'||e.code==='Slash')){e.preventDefault();toggleComment();return}
- if(c&&(k===']'||k==='[')){e.preventDefault();shiftLines(k==='[');return}
- if(c&&!e.shiftKey&&k.toLowerCase()==='d'){e.preventDefault();selectNext();return}
- if(c&&!e.shiftKey&&k.toLowerCase()==='l'){e.preventDefault();const [a,b]=selLines();ta.setSelectionRange(a,Math.min(b+1,ta.value.length));return}
- if(c&&!e.shiftKey&&k.toLowerCase()==='g'){e.preventDefault();gotoLinePrompt();return}
- if(c&&k===' '){e.preventDefault();sugOpen(true);return}
- if(k==='F12'){e.preventDefault();goToDef(ta.selectionStart);return}
- if(k==='Home'&&!c&&!e.altKey){e.preventDefault();smartHome(e.shiftKey);return}
- if(k==='Tab'){e.preventDefault();const v=ta.value;if(e.shiftKey||v.slice(ta.selectionStart,ta.selectionEnd).includes('\n'))shiftLines(e.shiftKey);else insText('\t');return}
- if(k==='Enter'&&!c&&!e.isComposing){const v=ta.value,s=ta.selectionStart,ls=v.lastIndexOf('\n',s-1)+1,line=v.slice(ls,s);let ind=/^[\t ]*/.exec(line)[0];
-  if(/^[\t ]*([gGyYnN+0-9!])>/.test(line)||/\{\s*$/.test(stripLine(line)[0]))ind+='\t';e.preventDefault();insText('\n'+ind);return}
- if(PAIRS[k]&&!c&&!e.altKey){const s=ta.selectionStart,t=ta.selectionEnd,v=ta.value;
-  if(s!==t){e.preventDefault();const inner=v.slice(s,t);replaceSel(s,t,k+inner+PAIRS[k],s+1,t+1);return}
-  if(k==='"'&&v[s]==='"'){e.preventDefault();ta.setSelectionRange(s+1,s+1);return}
-  if(!v[s]||/[\s\]})]/.test(v[s])){if(k==='"'&&/\w/.test(v[s-1]||''))return;e.preventDefault();insText(k+PAIRS[k]);ta.setSelectionRange(s+1,s+1);return}}
- if((k===']'||k==='}')&&!c&&ta.value[ta.selectionStart]===k&&ta.selectionStart===ta.selectionEnd){e.preventDefault();sugClose();ta.setSelectionRange(ta.selectionStart+1,ta.selectionStart+1);return}
- if(k==='Backspace'&&!c&&ta.selectionStart===ta.selectionEnd){const s=ta.selectionStart,v=ta.value;if(PAIRS[v[s-1]]&&v[s]===PAIRS[v[s-1]]){e.preventDefault();ta.setSelectionRange(s-1,s+1);document.execCommand('delete');return}}
- if(k==='Escape'){ta.blur();$('#cv').focus({preventScroll:true});markCaret()}}
 function codeKey(){const d=$('#dlg');d.className='dlg wide';
  const r=[['Process id { … }','name: "…", color: "teal", any other key, and lanes { CODE: "Lane name" [color: blue] } in drawing order'],['XX |label| #id Title [P] @S {JS}','Every step line, in this order. Only the marker is required.'],
   ['\\>','Start event (added for you if missing)'],['->','Task'],['P>','Sub-process, or a call to another process {"process": "id"}'],['G>','Gateway. Its children are its paths.'],
@@ -1633,16 +1589,16 @@ function codeKey(){const d=$('#dlg');d.className='dlg wide';
   ['|label|','Label on the line into the step'],['#id','Unique ID for the step'],['[P]  [P, color: red]','Lane code, with optional settings. [color: red] colours a step without changing its lane.'],['@S','This step is an input into S: by #id, or by title (nearest above wins)'],
   ['{JS}','JSON object, last on the line, can span lines. Understood keys: type, loop, trigger, process, color, pa.'],['_  =','Message or data flow into the step, before the marker'],['//  /* */','Comments'],
   ['Colours','blue, navy, teal, green, lime, gold, orange, red, pink, purple, grey, brown, black, or a hex code like #0f6cbd']];
- const k=[['Ctrl+P','Go to a step or process; > for commands'],['Alt+N','New process'],['Alt+↑ ↓','Move lines'],['Shift+Alt+↑ ↓','Copy lines'],['Ctrl+Shift+K','Delete lines'],['Ctrl+Enter','New line below (Shift: above)'],['Ctrl+/','Comment or uncomment'],['Ctrl+] [','Indent, outdent'],['Ctrl+D','Select word, then the next match'],['Ctrl+L','Select line'],['Ctrl+G','Go to line'],['F12 or Ctrl+click','Go to the step an @ points at'],['@  [  Ctrl+Space','Suggest steps and lanes'],['Esc','Back to the canvas'],['Ctrl+B','Show or hide this pane'],['Ctrl+Shift+E / M','Explorer, Checks'],['M','Overview map']];
+ const k=[['Ctrl+P','Go to a step or process; > for commands'],['Alt+N','New process'],['Alt+↑ ↓','Move lines'],['Shift+Alt+↑ ↓','Copy lines'],['Ctrl+Shift+K','Delete lines'],['Ctrl+Enter','New line below (Shift: above)'],['Ctrl+/','Comment or uncomment'],['Ctrl+] [','Indent, outdent'],['Ctrl+D','Select word, then the next match'],['Ctrl+L','Select line'],['Ctrl+G','Go to line'],['F12 or Ctrl+click','Go to the step an @ points at'],['Ctrl+Space','Suggest markers (or type - at a line start), steps after @, lanes after [, colours after color:'],['Ctrl+Shift+\\','Jump to the matching bracket'],['Home','First character, then start of line'],['Esc','Back to the canvas'],['Ctrl+B','Show or hide this pane'],['Ctrl+Shift+E / M','Explorer, Checks'],['M','Overview map']];
  d.innerHTML=`<div role="dialog" aria-modal="true" aria-label="BPNL key"><h2>BPNL</h2><p>Lines at the same indent follow one another; an indented line hangs off the line above it; the lines under a gateway are its paths.</p>
  <div class="keys">${r.map(([a,b])=>`<span><kbd>${esc(a)}</kbd></span><span>${esc(b)}</span>`).join('')}</div><h3 style="margin:4px 0 0;font-size:14px">Keyboard</h3><div class="keys">${k.map(([a,b])=>`<span><kbd>${esc(a)}</kbd></span><span>${esc(b)}</span>`).join('')}</div>
  <div class="bt"><button class="btn" data-act="csample">New process from the sample</button><button class="btn pri" data-dlg="no">Done</button></div></div>`;d.hidden=false}
 function initCode(){const ta=$('#src');
- ta.addEventListener('input',()=>{codeInput();sugOpen()});ta.addEventListener('keydown',editorKey);
- ta.addEventListener('keyup',e=>{if(!/^(Arrow|Home|End|Page)/.test(e.key))return;if(SUG&&!/^Arrow(Up|Down)$/.test(e.key))sugOpen();onCaret()});ta.addEventListener('click',e=>{onCaret();if(e.ctrlKey||e.metaKey){goToDef(ta.selectionStart)}});
- ta.addEventListener('focus',()=>{onCaret();markCaret()});ta.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==ta){sugClose();markCaret()}},120));
- $('#ed').addEventListener('scroll',sugClose);
- $('#sug').addEventListener('pointerdown',e=>{e.preventDefault();const b=e.target.closest('[data-si]');if(b)sugAccept(+b.dataset.si)});
+ ta.addEventListener('input',codeInput);
+ EDX=ForgeEditor.attach(ta,{indent:'\t',strip:l=>stripLine(l)[0],indentAfter:l=>/^[\t ]*([gGyYnN+0-9!])>/.test(l)||/\{\s*$/.test(stripLine(l)[0]),suggest:c=>sugItems(c.force),def:p=>goToDef(p),gotoLine:gotoLinePrompt,lineHeight:lineH,
+  onEscape:()=>{ta.blur();$('#cv').focus({preventScroll:true});markCaret()}});
+ ta.addEventListener('keyup',e=>{if(/^(Arrow|Home|End|Page)/.test(e.key))onCaret()});ta.addEventListener('click',()=>onCaret());
+ ta.addEventListener('focus',()=>{onCaret();markCaret()});ta.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==ta)markCaret()},120));
  $('#cerr').addEventListener('click',e=>{const b=e.target.closest('[data-ln]');if(b){codeGoto(+b.dataset.ln);caretFollow(true)}});
  $('#xq').addEventListener('input',renderExplorer);$('#xq').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.target.value='';renderExplorer()}});
  const sp=$('#split');let sx=0,sw=0;sp.addEventListener('pointerdown',e=>{sx=e.clientX;sw=$('#code').offsetWidth;sp.setPointerCapture(e.pointerId);sp.classList.add('on')});
