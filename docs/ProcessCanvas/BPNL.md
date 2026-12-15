@@ -38,6 +38,9 @@ G> Approve?
 Process <id> {
 	name: "<display name>"
 	color: "<colour>"          // optional: tints the process frame
+	group: "<group name>"      // optional: groups processes in lists and Arrange
+	tags: "<tag>, <tag>"       // optional: filter the board by tag
+	links: "<id>, <id>"        // optional: related processes, drawn as dashed lines
 	<key>: "<value>"           // any other metadata: owner, status, version…
 	lanes {
 		<code>: "<lane name>" [color: <colour>]  // in drawing order; colour optional
@@ -48,6 +51,9 @@ Process <id> {
 | Item | Rule |
 |---|---|
 | `<id>` | Letters, digits and `_`. Other processes link to this one with it (see `P>`). |
+| `group` | Puts the process in a group. The process list and Explorer show processes by group, and **Arrange** gives each group its own rows. |
+| `tags` | Comma-separated tags, shown on the frame. Click a tag in Explorer or the details pane to show only the processes that carry it. |
+| `links` | Comma-separated IDs (or names) of related processes. A dashed teal line joins the frames, and both details panes list the link. A link to a process that isn't on the board is a warning. A `P>` step whose title or `"process"` names another process links to it too. |
 | `name` | Title of the pool. Defaults to `<id>`. |
 | `lanes` | Sets the lane order. The code is what goes in `[ ]`. Lanes with no steps are still drawn. |
 | Other keys | Kept as process metadata and shown in the details panel |
@@ -140,6 +146,7 @@ A modifier goes in front of the marker and sets the type of the line coming into
 | A step | `-> Escalate [HOC, color: red]`, or `{"color": "red"}` in its JSON |
 | A lane | `HOC: "HOC" [color: orange]` in the `lanes` block |
 | The process frame | `color: "teal"` in the Process block |
+| A note | `*> Check this [color: yellow]`. Notes take Dataverse Diagram's sticky-note colours: yellow, blue, green, pink, purple or grey (the default). |
 
 Colours are the same names as Dataverse Diagram (blue, navy, teal, green, lime, gold, orange, red, pink, purple, grey, brown, black) or a hex code such as `#0f6cbd`. Steps get a light tint of the colour with a border in the full colour. Lanes without a colour cycle through a default set. An unknown colour is a warning.
 

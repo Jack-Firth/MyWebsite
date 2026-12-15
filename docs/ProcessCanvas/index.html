@@ -116,6 +116,12 @@ code,.mono{font-family:var(--mono)}
 .trb{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:12px 0 6px}.trb .sp{flex:1}.trchip{background:#5b2c8f}.trprog{font-size:12px;color:var(--muted);margin-left:6px;white-space:nowrap}
 .psel{list-style:none;padding:0;margin:8px 0;display:grid;gap:2px;max-height:40vh;overflow:auto}.lnk{border:0;background:none;color:var(--accent);cursor:pointer;padding:3px 0;text-align:left;font:inherit}.lnk:hover{text-decoration:underline}.cxn{font-size:13px;font-weight:600;padding:0 6px;white-space:nowrap}
 .flb{position:absolute;left:-8px;top:-9px;background:#0066ff;color:#fff;border-radius:9px;font:600 10.5px var(--mono);padding:1px 5px;box-shadow:0 1px 3px rgba(0,0,0,.2);pointer-events:none}
+#lines .plk{fill:none;stroke:#038387;stroke-width:2;stroke-dasharray:7 5;stroke-linecap:round;opacity:.8}#lines .plkd{fill:#038387}
+.sw6{display:flex;gap:6px;margin:6px 0}.sw6 button{width:26px;height:26px;border-radius:4px;border:1.5px solid;cursor:pointer;padding:0}.sw6 button.on{outline:2px solid var(--ink);outline-offset:2px}
+.ptags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 4px}.ptg{display:inline-flex;align-items:center;gap:2px;font-size:12px;border:1px solid color-mix(in srgb,#038387 45%,var(--line));background:color-mix(in srgb,#038387 10%,var(--panel));border-radius:12px;padding:1px 4px 1px 9px}.ptg .lnk{font-size:12px;color:inherit}.ptg .x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:11px;padding:0 3px}.tgin{height:24px;border:1px dashed var(--line);border-radius:12px;padding:0 9px;font-size:12px;background:var(--panel);color:var(--ink);width:110px}
+.tgrow{display:flex;flex-wrap:wrap;gap:4px;padding:2px 10px 6px}.tgrow button{font-size:11px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--panel);color:var(--ink);cursor:pointer}.tgrow button.on{background:#038387;border-color:#038387;color:#fff}.xg{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:8px 10px 2px}
+.it.frame .ftg{position:absolute;right:0;bottom:100%;margin-bottom:7px;display:flex;gap:4px;max-width:60%;overflow:hidden;pointer-events:none}.it.frame .ftg span{font-size:11px;white-space:nowrap;border-radius:9px;padding:0 7px;background:color-mix(in srgb,#038387 14%,var(--panel));color:#03686b;border:1px solid color-mix(in srgb,#038387 40%,transparent)}.it.frame .ftg span.gp{background:none;border-color:transparent;color:var(--muted)}
+.vt.tgv{background:#038387!important;color:#fff!important}
 #lines .flk{fill:none;stroke:#8764b8;stroke-width:1.6;stroke-dasharray:2 5;stroke-linecap:round;opacity:.85}#lines .flkd{fill:#8764b8}
 .lkl{display:grid;gap:4px;margin:6px 0}.lk{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:4px 6px}.lk .lnk{flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lk small{color:var(--muted);flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lk .x{border:0;background:none;cursor:pointer;color:var(--muted);border-radius:4px;height:22px;width:22px}.lk .x:hover{background:var(--soft);color:var(--err)}.lk .pa{font:600 9.5px var(--mono);font-style:normal;background:#0066ff;color:#fff;border-radius:3px;padding:1px 3px}
@@ -331,7 +337,7 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
   <label><input type="checkbox" data-set="code"> Code pane<small>Ctrl+B</small></label>
   <label><input type="checkbox" data-set="side"> Details pane</label>
   <label><input type="checkbox" data-set="map"> Overview map<small>M</small></label>
-  <label><input type="checkbox" data-set="follow"> Follow the cursor</label><label><input type="checkbox" data-set="links"> Stage → flow links</label>
+  <label><input type="checkbox" data-set="follow"> Follow the cursor</label><label><input type="checkbox" data-set="links"> Links between processes and flows</label>
   <label><input type="checkbox" data-set="swipe"> “Swipe to” buttons<small>this device</small></label>
   <div class="sep"></div>
   <button data-act="arrange">Arrange processes in a grid</button>
@@ -524,7 +530,7 @@ function itemHTML(it){const st=`transform:translate(${it.x}px,${it.y}px);width:$
   case'sticky':return`<div class="it sticky${tx?'':' empty'}" data-id="${it.id}" style="${st};background:${cf(it.c||'yellow')}"><div class="tx" style="${fsz};--k:#201f1e"><div class="te" data-ph="Type something">${esc(tx)}</div></div></div>`;
   case'shape':{const c=it.c||'white';return`<div class="it shape ${it.k||'rect'}${it.lb?' lb'+it.lb:''}${tx?'':' empty'}" data-id="${it.id}" style="${st}"${it.f?` title="${esc(it.f.map(x=>x[0]+': '+x[1]).join('\n'))}"`:''}><svg width="${it.w}" height="${it.h}" viewBox="0 0 ${it.w} ${it.h}">${shapeEls(it.k,it.w,it.h,cf(c),cs(c))}${deco(it,cs(c))}</svg><div class="tx" style="${fsz};--k:${ck(c)}${it.b?';font-weight:600':''}"><div class="te" data-ph="">${esc(tx)}</div></div>${it.wn?`<span class="wn" title="${it.wn} review warning${it.wn>1?'s':''}">${it.wn}</span>`:''}${it.fl?`<span class="flb" title="Automated by: ${esc(it.fl.join(', '))}">⚡${it.fl.length>1?it.fl.length:''}</span>`:''}</div>`}
   case'text':return`<div class="it text${tx?'':' empty'}" data-id="${it.id}" style="${st}"><div class="tx" style="${fsz}${it.b?';font-weight:600':''}"><div class="te" data-ph="Text">${esc(tx)}</div></div></div>`;
-  case'frame':{const c=it.c||'white';return`<div class="it frame${it.lane?' lane':''}${it.sc?' sc':''}" data-id="${it.id}" style="${st};--ff:${cf(c)};--fs:${cs(c)}">${it.text||it.lane?`<div class="ft" style="${it.sc?'':''}">${esc(tx)}</div>`:''}</div>`}
+  case'frame':{const c=it.c||'white';return`<div class="it frame${it.lane?' lane':''}${it.sc?' sc':''}" data-id="${it.id}" style="${st};--ff:${cf(c)};--fs:${cs(c)}">${it.text||it.lane?`<div class="ft" style="${it.sc?'':''}">${esc(tx)}</div>`:''}${it.pool&&(it.tags||it.grp)?`<div class="ftg">${it.grp?`<span class="gp">${esc(it.grp)}</span>`:''}${(it.tags||[]).map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}</div>`}
   case'step':{const m=it.m||{};return`<div class="it step${m.kind==='trigger'?' trig':''}${m.kind==='table'?' tbl':''}" data-id="${it.id}" style="${st};--c:${m.c||'#605e5c'}"><span class="bd">${esc(m.ab||'')}</span><span class="tt"><b>${esc(m.ti||'')}</b><i>${esc(m.sb||'')}</i></span>${m.wn?`<span class="wn" title="${m.wn} review note${m.wn>1?'s':''}">${m.wn}</span>`:''}</div>`}}
  return''}
 function lineSVG(L){const pts=ends(L);if(!pts||pts.length<2)return'';const col=L.c?cs(L.c):'var(--edge)',d=pathD(pts);
@@ -1251,13 +1257,13 @@ function genItems(G,P,pr){const {V,E,lanes}=G,O=pr.origin,gp=pr.gpos||{},ge=pr.g
  for(const v of V){const r=rel.get(v),gl=geo(v.lane),js=v.js||{},jstr=x=>x==null?'':typeof x==='string'?x:JSON.stringify(x),ty=TYPES[jstr(js.type).toLowerCase()]||'';
   const it={id:pre+r.gk,g:1,gp:pr.id,gk:r.gk,gl:v.lane,ln:v.ln,sid:v.sid||undefined,js:v.js||undefined,f:v.js?Object.entries(v.js).map(([k,x])=>[k,typeof x==='string'?x:JSON.stringify(x,null,2)]):undefined,x:Math.round(O.x+r.rx),y:Math.round(gl.top+LP+r.ry-gl.mn),w:r.w,h:Math.round(r.h),t:'shape',fs:'s',text:v.text};
   Object.assign(it,{task:{k:'round',c:'white'},sub:{k:'round',c:'white',sp:1},gw:{k:'gw',c:'yellow',lb:'a'},par:{k:'pgw',c:'yellow',lb:'a'},start:{k:'start',c:'green',lb:'b'},end:{k:'end',c:'red',lb:'b'},msg:{k:'msg',c:'blue',lb:'b'},doc:{k:'doc',c:'white'},note:{k:'note',c:'grey'}}[v.kind]||{k:'round',c:'white'});
-  const col=colorOf((v.set&&v.set.color)||js.color);if(col)it.c=col;
+  const col=colorOf((v.set&&v.set.color)||js.color);if(col)it.c=col;if(v.kind==='note'){const nc=String((v.set&&v.set.color)||js.color||'').trim().toLowerCase();if(NOTECOLS.includes(nc))it.c=nc}
   if(ty&&(v.kind==='task'||v.kind==='sub'))it.ic=ty;
   if(v.kind==='start'){const tr=(jstr(js.trigger)+' '+jstr(js.type)).toLowerCase();if(/every|daily|weekly|monthly|schedul|recurr|timer|\bat \d/.test(tr))it.ic='timer';else if(/message|email|request|http|manual|power apps/.test(tr))it.ic='receive';else if(/row|record|change|modif|added|condition/.test(tr))it.ic='cond'}
   if(js.loop)it.loop=1;if(v.sid&&warn[v.sid])it.wn=warn[v.sid];{const fl=flowsOf(v.js);if(fl.length)it.fl=fl}
   items.set(v,it);out.push(it);maxX=Math.max(maxX,it.x+r.w)}
  const pw=Math.max(maxX+40,O.x+XL+150,O.x+tw(P.title,15,600)+40,O.x+460)-O.x,ph=y-O.y;
- const fr=[{id:pre+'pool',g:1,gp:pr.id,pool:1,t:'frame',x:O.x,y:O.y,w:pw,h:ph,c:colorOf(P.meta.color)||'white',text:P.title}];
+ const fr=[{id:pre+'pool',g:1,gp:pr.id,pool:1,t:'frame',x:O.x,y:O.y,w:pw,h:ph,c:colorOf(P.meta.color)||'white',text:P.title}];{const tg=splitList(mget(P.meta,'tags')),gr=String(mget(P.meta,'group')||'').trim();if(tg.length)fr[0].tags=tg;if(gr)fr[0].grp=gr}
  const LC=['blue','teal','purple','orange','green','pink','yellow','grey'];
  if(hasL)GEO.lanes.forEach((g,i)=>{const d=P.lanes.find(x=>x.name===g.l);fr.push({id:pre+'lane_'+hashKey(g.l),g:1,gp:pr.id,t:'frame',lane:true,x:O.x,y:g.top,w:pw,h:g.bot-g.top,c:colorOf(d&&d.color)||colorOf(P.meta.color)||LC[i%LC.length],text:g.l})});
  const ec={};
@@ -1301,8 +1307,8 @@ function expandBlock(t){const m=/^Process\s+([A-Za-z0-9_]+)\s*\{(.*)$/.exec(t);i
  return out}
 function procBlock(ls){for(let i=0;i<ls.length;i++){let t=stripLine(ls[i])[0].trim();if(/^Process\s+[A-Za-z0-9_]+\s*\{.+/.test(t)){const ex=expandBlock(t);if(ex){ls.splice(i,1,...ex);t=ls[i].trim()}}if(/^Process\s+[A-Za-z0-9_]+\s*\{$/.test(t)){let d=1;for(let j=i+1;j<ls.length;j++){const u=stripLine(ls[j])[0].trim();if(/\{$/.test(u))d++;if(u==='}'&&!--d)return{start:i,end:j}}return{start:i,end:ls.length-1}}if(t&&MK.test(t))break}return null}
 function ensureBlock(ls,pr){let b=procBlock(ls);if(!b){ls.unshift(`Process ${slugId(procTitle(pr))||'process'} {`,'}','');b={start:0,end:1}}return b}
-function setProcMeta(pr,key,val){editCode(pr,ls=>{const b=ensureBlock(ls,pr);let d=0,at=-1;for(let i=b.start+1;i<b.end;i++){const t=stripLine(ls[i])[0].trim();if(/\{$/.test(t)){d++;continue}if(t==='}'){d--;continue}if(!d&&new RegExp('^"?'+key+'"?\\s*:','i').test(t)){at=i;break}}
- if(val==null||val===''){if(at>=0)ls.splice(at,1)}else{const line=`\t${key}: ${JSON.stringify(val)}`;if(at>=0)ls[at]=line;else ls.splice(b.start+1,0,line)}})}
+function setProcMeta(pr,key,val,atEnd){editCode(pr,ls=>{const b=ensureBlock(ls,pr);let d=0,at=-1,ins=b.start+1;for(let i=b.start+1;i<b.end;i++){const t=stripLine(ls[i])[0].trim();if(/\{$/.test(t)){d++;continue}if(!d&&t&&!/^\/\//.test(t))ins=i+1;if(t==='}'){d--;continue}if(!d&&new RegExp('^"?'+key+'"?\\s*:','i').test(t)){at=i;break}}
+ if(val==null||val===''){if(at>=0)ls.splice(at,1)}else{const line=`\t${key}: ${JSON.stringify(val)}`;if(at>=0)ls[at]=line;else ls.splice(atEnd?ins:b.start+1,0,line)}})}
 function setLaneDef(pr,laneName,{name,color,code}){const c0=PC[pr.id];if(!code&&c0&&!c0.P.lanes.some(x=>x.name===laneName))return;editCode(pr,ls=>{const c=PC[pr.id],d=c&&c.P.lanes.find(x=>x.name===laneName);const b=ensureBlock(ls,pr);let l0=-1,le=-1;
  for(let i=b.start+1;i<b.end;i++){if(/^lanes\s*\{$/i.test(stripLine(ls[i])[0].trim())){l0=i;for(let j=i+1;j<=b.end;j++)if(stripLine(ls[j])[0].trim()==='}'){le=j;break}break}}
  if(l0<0){ls.splice(b.end,0,'\tlanes {','\t}');l0=b.end;le=b.end+1}
@@ -1438,32 +1444,32 @@ function renderViews(){const el=$('#vbar');if(!el||!B)return;if(B.training){el.i
  el.innerHTML=(focus?`<span class="fchip" title="${esc(procTitle(focus))}"><span class="vn">Focus: ${esc(procTitle(focus))}</span><button data-act="pview" data-v="all" title="Show every process (Esc)">Show all</button></span>`
   :`<button class="vt${v==='all'&&!curPid?' on':''}" data-act="pview" data-v="all" title="Fit every process">All<span>${ps.length}</span></button>`)+
   (ps.length?`<button class="vt pick" data-act="procmenu" title="Find a process (Ctrl+P)">☰ ${ps.length} process${ps.length===1?'':'es'} ▾</button>`:'')+
-  (focus?'':rec.slice(0,4).map(tab).join(''))+`<button class="vt add" data-act="pnew" title="New process (Alt+N)">+ Process</button>`}
+  (B.tagf?`<button class="vt tgv" data-act="tagclr" title="Stop showing only this tag">Tag: ${esc(B.tagf)} ✕</button>`:'')+(focus?'':rec.slice(0,4).map(tab).join(''))+`<button class="vt add" data-act="pnew" title="New process (Alt+N)">+ Process</button>`}
 function procMenu(btn){const m=$('#m-procs');const was=!m.hidden;closeMenus();if(was)return;
- m.innerHTML=`<input class="mq" id="pmq" placeholder="Find a process, or text inside one" autocomplete="off"><div class="pl" id="pml"></div><div class="sep"></div><button data-act="arrange">Arrange processes in a grid</button>`;
+ m.innerHTML=`<input class="mq" id="pmq" placeholder="Find a process, group, #tag or text inside one" autocomplete="off"><div class="pl" id="pml"></div><div class="sep"></div><button data-act="arrange">Arrange processes in a grid</button>`;
  const draw=()=>{const q=$('#pmq').value.trim().toLowerCase(),groups=new Map();const hitN=p=>{if(!q)return 0;let n=0;for(const l of String(p.code||'').split('\n'))if(l.toLowerCase().includes(q))n++;return n};
-  for(const p of procs()){const inT=!q||procTitle(p).toLowerCase().includes(q),hn=inT?0:hitN(p);if(!inT&&!hn)continue;p._hn=hn;const g=p.src?(findSol(p.src.sol)||{name:'Power Automate'}).name:'Typed or imported';if(!groups.has(g))groups.set(g,[]);groups.get(g).push(p)}
-  let h='';for(const [g,ps] of groups){h+=`<div class="hd">${esc(g)} · ${ps.length}</div>`+ps.sort((a,b)=>procTitle(a).localeCompare(procTitle(b))).map(p=>{const c=PC[p.id],e=c?c.P.errs.filter(x=>x.l==='error').length:0;return`<button data-act="pview" data-v="${p.id}" class="${p.id===curPid?'cur':''}"><span>${esc(procTitle(p))}</span>${p._hn?`<small>${p._hn} match${p._hn===1?'':'es'}</small>`:''}${e?`<small class="er">${e} errors</small>`:''}<small title="Show only this process" data-act="pfocus" data-v="${p.id}">Focus</small></button>`}).join('')}
+  for(const p of procs()){const inT=!q||procTitle(p).toLowerCase().includes(q)||procGroup(p).toLowerCase().includes(q)||procTags(p).some(t=>t.toLowerCase().includes(q.replace(/^#/,''))),hn=inT?0:hitN(p);if(!inT&&!hn)continue;p._hn=hn;const g=procGroup(p)||(p.src?(findSol(p.src.sol)||{name:'Power Automate'}).name:'Typed or imported');if(!groups.has(g))groups.set(g,[]);groups.get(g).push(p)}
+  let h='';for(const [g,ps] of groups){h+=`<div class="hd">${esc(g)} · ${ps.length}</div>`+ps.sort((a,b)=>procTitle(a).localeCompare(procTitle(b))).map(p=>{const c=PC[p.id],e=c?c.P.errs.filter(x=>x.l==='error').length:0;return`<button data-act="pview" data-v="${p.id}" class="${p.id===curPid?'cur':''}"><span>${esc(procTitle(p))}</span>${procTags(p).slice(0,3).map(t=>`<small>#${esc(t)}</small>`).join('')}${p._hn?`<small>${p._hn} match${p._hn===1?'':'es'}</small>`:''}${e?`<small class="er">${e} errors</small>`:''}<small title="Show only this process" data-act="pfocus" data-v="${p.id}">Focus</small></button>`}).join('')}
   $('#pml').innerHTML=h||'<div class="hd">Nothing matches</div>'};
  m.hidden=false;const r=btn.getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=clamp(r.left,8,innerWidth-m.offsetWidth-8)+'px';m.style.width='min(380px,92vw)';draw();
  const q=$('#pmq');q.addEventListener('input',draw);q.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){const b=$('#pml [data-act=pview]');if(b){closeMenus();setView(b.dataset.v)}}if(e.key==='Escape')closeMenus()});q.focus()}
 function applyDim(){if(!B)return;const v=B.view&&B.view!=='all'?B.view:null;
- const only=findOn()&&FIND.only?FIND.set:null;for(const el of document.querySelectorAll('#world [data-id]')){const it=byId(el.dataset.id);el.classList.toggle('dim',!!(it&&((v&&it.gp!==v)||(only&&!(it.gp?only.has(it.gp):FIND.free.has(it.id))))))}markHits()}
+ const only=findOn()&&FIND.only?FIND.set:null;for(const el of document.querySelectorAll('#world [data-id]')){const it=byId(el.dataset.id);el.classList.toggle('dim',!!(it&&((v&&it.gp!==v)||(B.tagf&&it.gp&&!tagHit(procById(it.gp)))||(only&&!(it.gp?only.has(it.gp):FIND.free.has(it.id))))))}markHits()}
 function setView(v){if(v==='all'){B.view='all';applyDim();renderViews();fit();drawMap();touch();return}if(B.view&&B.view!=='all'&&B.view!==v){B.view=v;applyDim()}focusProcess(v);renderViews();touch()}
 function focusMode(pid){B.view=pid;sel.clear();focusProcess(pid);applyDim();renderViews();drawMap();touch()}
 /* lay processes out in rows, keeping the board roughly screen-shaped */
-function arrangeProcs(only){const ps=(only||procs()).slice().sort((a,b)=>(a.src?1:0)-(b.src?1:0)||procTitle(a).localeCompare(procTitle(b)));if(!ps.length)return;snap();
+function arrangeProcs(only){const gk=p=>procGroup(p)||'\uffff';const ps=(only||procs()).slice().sort((a,b)=>gk(a).localeCompare(gk(b))||(a.src?1:0)-(b.src?1:0)||procTitle(a).localeCompare(procTitle(b)));const byG=ps.some(p=>procGroup(p));let pg=null;if(!ps.length)return;snap();
  const sz=ps.map(p=>{const f=poolOf(p.id);return{p,w:f?f.w:500,h:f?f.h+30:200}});const area=sz.reduce((s,x)=>s+(x.w+PGAP)*(x.h+PGAP),0);const W=Math.max(...sz.map(x=>x.w),Math.sqrt(area*1.7));
  const set=new Set(ps.map(p=>p.id));const b=bbox(B.items.filter(i=>i.t!=='line'&&!set.has(i.gp)));let x0=b?Math.round(b.x):0,y=b?Math.round(b.y+b.h+PGAP*2):0,x=x0,rowH=0;
- for(const s of sz){if(x>x0&&x+s.w>x0+W){x=x0;y+=rowH+PGAP;rowH=0}s.p.origin={x,y:y+30};x+=s.w+PGAP;rowH=Math.max(rowH,s.h)}
+ for(const s of sz){const g=gk(s.p);if(x>x0&&(x+s.w>x0+W||(byG&&pg!==null&&g!==pg))){x=x0;y+=rowH+PGAP*(byG&&g!==pg?1.6:1);rowH=0}pg=g;s.p.origin={x,y:y+30};x+=s.w+PGAP;rowH=Math.max(rowH,s.h)}
  for(const s of sz)regen(s.p.id,{noRender:true,noPush:true});render();renderViews();touch();fit()}
 /* ---------- left pane tabs ---------- */
 let ctab='code';
 function codeTab(t){ctab=t;$$('#code .ltabs [data-ltab]').forEach(b=>b.classList.toggle('on',b.dataset.ltab===t));$$('#code .lpane').forEach(p=>p.hidden=p.dataset.p!==t);if(t==='exp')renderExplorer();if(t==='checks')renderChecks();if(t==='find'){if(FIND.q!==$('#fq').value.trim())findRun($('#fq').value);else{findCount();applyDim()}setTimeout(()=>$('#fq').focus())}else if(typeof FIND!=='undefined'&&FIND.q)applyDim()}
 function renderChecks(){const el=$('#cklist');if(!el||!B)return;let n=0,h='';
- for(const p of procs()){const c=PC[p.id];if(!c)continue;const es=[...c.P.errs].sort((a,b)=>a.ln-b.ln),rv=srcChecks(p);n+=es.length+rv.filter(x=>x.l==='warn').length;if(!es.length&&!rv.length)continue;
+ for(const p of procs()){const c=PC[p.id];if(!c)continue;const es=[...c.P.errs].sort((a,b)=>a.ln-b.ln),rv=srcChecks(p).concat(procLinks(p).filter(l=>!l.p).map(l=>({l:'warn',m:`Links to “${l.r}”, which isn’t on this board`,src:'Process links'})));n+=es.length+rv.filter(x=>x.l==='warn').length;if(!es.length&&!rv.length)continue;
   h+=`<div class="xh">${esc(procTitle(p))}</div>`+es.map(e=>`<button class="ck ${e.l}" data-act="ckgo" data-p="${p.id}" data-ln="${e.ln}"><i></i><span>${esc(e.m)}<small>Line ${e.ln}</small></span></button>`).join('')
-   +rv.map(r=>`<button class="ck ${r.l==='warn'?'warn':'info'}" data-act="ckgo" data-p="${p.id}" data-sid="${esc(r.k?sidOf(r.k):'')}"><i></i><span>${esc(r.m)}<small>${r.k?esc(nm(r.k))+' · ':''}Flow review</small></span></button>`).join('')}
+   +rv.map(r=>`<button class="ck ${r.l==='warn'?'warn':'info'}" data-act="ckgo" data-p="${p.id}" data-sid="${esc(r.k?sidOf(r.k):'')}"><i></i><span>${esc(r.m)}<small>${r.k?esc(nm(r.k))+' · ':''}${r.src||'Flow review'}</small></span></button>`).join('')}
  el.innerHTML=h||'<p class="hint" style="padding:10px">No problems in any process.</p>';const b=$('#ckn');if(b){b.textContent=n||'';b.hidden=!n}}
 function ckGo(el){const pid=el.dataset.p;if(el.dataset.ln){codeGoto(+el.dataset.ln,pid);caretFollow(true);return}const sid=el.dataset.sid;const it=sid&&B.items.find(i=>i.gp===pid&&i.sid===sid);
  if(it){selectStep(pid,it.id);if(it.ln)codeGoto(it.ln,pid)}else focusProcess(pid)}
@@ -1479,8 +1485,12 @@ function renderExplorer(){const el=$('#xlist');if(!el||!B)return;const q=($('#xq
   if(rl.length)h+=`<div class="xh">Business rules · ${rl.length}</div>`+rl.map(([s,r])=>`<button class="xi" data-act="brule" data-s="${s.key}" data-v="${esc(r.id)}"><i class="d" style="background:#8764b8"></i><span>${esc(r.name)}</span><small>${esc(r.table)} · ${esc(r.scope)}</small></button>`).join('');
   el.innerHTML=h||'<p class="hint" style="padding:10px">Nothing matches.</p>';return}
  h+=`<div class="xh">Processes · ${ps.length}<button class="btn sm" data-act="pnew" style="margin-left:auto">+ Process</button></div>`;
- h+=ps.map(p=>{const c=PC[p.id],n=c?c.G.V.filter(v=>!v.auto&&v.kind!=='note').length:0,e=c?c.P.errs.filter(x=>x.l==='error').length:0;
-  return`<button class="xi${p.id===curPid?' on':''}" data-act="xproc" data-v="${p.id}"><i class="d" style="background:${p.src?'#0066ff':'var(--accent)'}"></i><span>${esc(procTitle(p))}</span><small>${p.src?'Flow · ':''}${n} steps${c&&c.G.lanes.length?' · '+c.G.lanes.length+' lanes':''}${e?` · <b class="er">${e} errors</b>`:''}</small></button>`}).join('')||'<p class="hint" style="padding:4px 10px">None yet. Type in the Code tab, or press Alt+N.</p>';
+ const tg=allTags();if(tg.length)h+=`<div class="tgrow">${tg.map(t=>`<button class="${B.tagf===t?'on':''}" data-act="tagf" data-v="${esc(t)}" aria-pressed="${B.tagf===t}" title="Show only processes tagged ${esc(t)}">#${esc(t)}</button>`).join('')}</div>`;
+ const pRow=p=>{const c=PC[p.id],n=c?c.G.V.filter(v=>!v.auto&&v.kind!=='note').length:0,e=c?c.P.errs.filter(x=>x.l==='error').length:0,ts=procTags(p),lk=procLinks(p).filter(l=>l.p).length+procCalls(p).length;
+  return`<button class="xi${p.id===curPid?' on':''}" data-act="xproc" data-v="${p.id}"><i class="d" style="background:${p.src?'#0066ff':'var(--accent)'}"></i><span>${esc(procTitle(p))}</span><small>${p.src?'Flow · ':''}${n} steps${c&&c.G.lanes.length?' · '+c.G.lanes.length+' lanes':''}${lk?` · ${lk} link${lk>1?'s':''}`:''}${ts.length?' · '+ts.map(t=>'#'+esc(t)).join(' '):''}${e?` · <b class="er">${e} errors</b>`:''}</small></button>`};
+ const shown=ps.filter(tagHit),grs=allGroups();
+ if(grs.length){for(const g of [...grs,'']){const gp=shown.filter(p=>procGroup(p)===g);if(gp.length)h+=`<div class="xg">${g?esc(g):'No group'} · ${gp.length}</div>`+gp.map(pRow).join('')}}else h+=shown.map(pRow).join('');
+ if(!ps.length)h+='<p class="hint" style="padding:4px 10px">None yet. Type in the Code tab, or press Alt+N.</p>';else if(!shown.length)h+='<p class="hint" style="padding:4px 10px">No process has that tag.</p>';
  for(const s of B.sols){const un=s.flows.filter(f=>!procFor(s.key,f.id)).length;
   h+=`<div class="xh">${esc(s.name)} · ${s.flows.length} flows<span class="xb"><button class="btn sm" data-act="overview" data-s="${s.key}" title="A map of the flows, the flows they call and the tables they use">Overview</button>${un&&SOLDEF[s.key]?`<button class="btn sm" data-act="mapall" data-s="${s.key}">Map ${un}</button>`:''}<button class="btn sm" data-act="solrm" data-s="${s.key}" title="Remove the solution list">✕</button></span></div>`+s.flows.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(f=>flowRow(s,f)).join('');
   h+=rulesExplorer(s);
@@ -2212,6 +2222,48 @@ function linkSVG(){if(!showLinks||!B)return'';const v=B.view&&B.view!=='all'?B.v
  for(const it of B.items){if(!it.fl||!it.gp)continue;for(const n of it.fl){const p=flowTarget(n);if(!p||p.id===it.gp)continue;const pool=poolOf(p.id);if(!pool)continue;if(v&&(it.gp!==v||pool.gp!==v))continue;
   const cx=it.x+it.w/2,right=pool.x>=cx,ax=right?it.x+it.w:it.x,ay=it.y+it.h/2,bx=right?pool.x:pool.x+pool.w,by=pool.y+Math.min(40,pool.h/2),dx=Math.max(60,Math.abs(bx-ax)/2)*(right?1:-1);
   o.push(`<path class="flk" d="M${ax} ${ay} C${ax+dx} ${ay} ${bx-dx} ${by} ${bx} ${by}"/><circle class="flkd" cx="${bx}" cy="${by}" r="4"/>`)}}
+ return o.join('')+procLinkSVG(v)}
+/* ---------- groups, tags and links between processes: kept in each Process block as group, tags and links ---------- */
+const splitList=v=>String(v==null?'':Array.isArray(v)?v.join(','):v).split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);
+const mget=(m,k)=>{if(!m)return'';if(k in m)return m[k];const x=Object.keys(m).find(y=>y.toLowerCase()===k);return x?m[x]:''};
+const metaOf=p=>(p&&PC[p.id]&&PC[p.id].P.meta)||{};
+const procGroup=p=>String(mget(metaOf(p),'group')||'').trim();
+const procTags=p=>[...new Set(splitList(mget(metaOf(p),'tags')))];
+const procPid=p=>(p&&PC[p.id]&&PC[p.id].P.pid)||'';
+function procByRef(r){r=String(r||'').trim().toLowerCase();if(!r)return null;return procs().find(p=>procPid(p).toLowerCase()===r)||procs().find(p=>procTitle(p).toLowerCase()===r)||null}
+const procLinks=p=>splitList(mget(metaOf(p),'links')).map(r=>({r,p:procByRef(r)}));
+/* P> steps that name another process on the board, by "process" in their JSON or by title */
+function procCalls(p){const out=[];if(!B)return out;for(const it of B.items){if(it.gp!==p.id||!it.sp)continue;const t=procByRef(it.js&&it.js.process)||procByRef(it.text);if(t&&t!==p)out.push({it,p:t})}return out}
+const refFor=p=>procPid(p)||procTitle(p);
+function setProcList(pr,key,list){setProcMeta(pr,key,list.length?list.join(', '):null,true)}
+function addProcTag(pr,t){t=String(t||'').replace(/[,;]/g,' ').replace(/\s+/g,' ').trim();if(!t)return;const ts=procTags(pr);if(ts.some(x=>x.toLowerCase()===t.toLowerCase()))return;setProcList(pr,'tags',[...ts,t])}
+function rmProcTag(pr,t){setProcList(pr,'tags',procTags(pr).filter(x=>x!==t))}
+function addProcLink(pr,to){if(!to||to===pr)return;const ls=procLinks(pr);if(ls.some(l=>l.p===to))return;setProcList(pr,'links',[...ls.map(l=>l.r),refFor(to)])}
+function rmProcLink(pr,r){setProcList(pr,'links',procLinks(pr).filter(l=>l.r!==r).map(l=>l.r))}
+const allGroups=()=>[...new Set(procs().map(procGroup).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+const allTags=()=>[...new Set(procs().flatMap(procTags))].sort((a,b)=>a.localeCompare(b));
+const tagHit=p=>!B||!B.tagf||procTags(p).some(t=>t.toLowerCase()===B.tagf.toLowerCase());
+function setTagFilter(t){if(!B)return;B.tagf=t&&B.tagf!==t?t:null;drawLines();renderViews();if(ctab==='exp')renderExplorer();touch();
+ if(B.tagf){const fs=procs().filter(tagHit).map(p=>poolOf(p.id)).filter(Boolean);if(fs.length)fit(fs,1);toast(`${fs.length} process${fs.length===1?'':'es'} tagged “${B.tagf}”`)}}
+function orgSection(pr){const g=procGroup(pr),tags=procTags(pr),ps=procs(),others=ps.filter(p=>p!==pr);
+ let h=`<h3>Group and tags</h3><div class="ed2"><label>Group<input type="text" list="pgl" data-edit="pgroup" data-p="${pr.id}" value="${esc(g)}" placeholder="No group" autocomplete="off"></label></div><datalist id="pgl">${allGroups().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
+ h+=`<div class="ptags">${tags.map(t=>`<span class="ptg"><button class="lnk" data-act="tagf" data-v="${esc(t)}" title="Show every process tagged ${esc(t)}">${esc(t)}</button><button class="x" data-act="ptagrm" data-p="${pr.id}" data-v="${esc(t)}" aria-label="Remove the tag ${esc(t)}" title="Remove">✕</button></span>`).join('')}<input class="tgin" type="text" list="ptl" data-edit="ptag" data-p="${pr.id}" placeholder="Add a tag" aria-label="Add a tag" autocomplete="off"></div><datalist id="ptl">${allTags().filter(t=>!tags.includes(t)).map(t=>`<option value="${esc(t)}">`).join('')}</datalist>`;
+ const out=procLinks(pr),inc=others.filter(p=>procLinks(p).some(l=>l.p===pr)),calls=procCalls(pr),by=others.flatMap(p=>procCalls(p).filter(c=>c.p===pr).map(c=>({...c,from:p})));
+ const row=(p,lab,x)=>`<div class="lk"><button class="lnk" data-act="pview" data-v="${p.id}" title="Go to ${esc(procTitle(p))}">${esc(procTitle(p))}</button><small>${lab}</small>${x||''}</div>`;
+ h+=`<h3>Linked processes</h3>`;const rows=[...out.map(l=>l.p?row(l.p,'Links to',`<button class="x" data-act="plinkrm" data-p="${pr.id}" data-v="${esc(l.r)}" aria-label="Unlink" title="Unlink">✕</button>`):`<div class="lk"><span>${esc(l.r)}</span><small class="er">Not on this board</small><button class="x" data-act="plinkrm" data-p="${pr.id}" data-v="${esc(l.r)}" aria-label="Unlink" title="Unlink">✕</button></div>`),
+  ...inc.map(p=>row(p,'Links here',`<button class="x" data-act="plinkrm" data-p="${p.id}" data-v="${esc(procLinks(p).find(l=>l.p===pr).r)}" aria-label="Unlink" title="Unlink">✕</button>`)),
+  ...calls.map(c=>row(c.p,'Called by the step '+esc(c.it.text||''))),...by.map(c=>row(c.from,'Calls this from '+esc(c.it.text||'')))];
+ h+=rows.length?`<div class="lkl">${rows.join('')}</div>`:'<p class="hint">Not linked to another process yet.</p>';
+ const opts=others.filter(p=>!out.some(l=>l.p===p)).sort((a,b)=>procTitle(a).localeCompare(procTitle(b))).map(p=>`<option value="${p.id}">${esc(procTitle(p))}${procGroup(p)?' · '+esc(procGroup(p)):''}</option>`).join('');
+ if(opts)h+=`<select class="lks" data-edit="plink" data-p="${pr.id}" aria-label="Link to another process"><option value="">Link to a process…</option>${opts}</select>`;
+ return h+`<p class="hint">Saved in the Process block as <code>group</code>, <code>tags</code> and <code>links</code>, so they travel with the BPNL. A <code>P&gt;</code> step whose title or <code>"process"</code> names another process links to it too.</p>`}
+/* dashed lines between linked process frames */
+function procLinkSVG(v){const o=[],hid=p=>!tagHit(p);/* side by side: right edge to left edge; stacked: bottom to top */
+ const curve=(a,b)=>{if(b.x>a.x+a.w+20||b.x+b.w<a.x-20){const right=b.x>a.x,ax=right?a.x+a.w:a.x,ay=a.y+Math.min(36,a.h/2),bx=right?b.x:b.x+b.w,by=b.y+Math.min(36,b.h/2),dx=Math.max(80,Math.abs(bx-ax)/2)*(right?1:-1);return[`M${ax} ${ay} C${ax+dx} ${ay} ${bx-dx} ${by} ${bx} ${by}`,bx,by]}
+  const down=b.y>a.y,ax=a.x+a.w/2,ay=down?a.y+a.h:a.y,bx=Math.min(b.x+b.w-30,Math.max(b.x+30,ax)),by=down?b.y:b.y+b.h,dy=Math.max(60,Math.abs(by-ay)/2)*(down?1:-1);return[`M${ax} ${ay} C${ax} ${ay+dy} ${bx} ${by-dy} ${bx} ${by}`,bx,by]};
+ for(const p of procs()){const a=poolOf(p.id);if(!a)continue;
+  for(const l of procLinks(p)){if(!l.p||l.p===p)continue;const b=poolOf(l.p.id);if(!b||hid(p)||hid(l.p)||(v&&p.id!==v&&l.p.id!==v))continue;const [d,bx,by]=curve(a,b);o.push(`<path class="plk" d="${d}"/><circle class="plkd" cx="${bx}" cy="${by}" r="5"/>`)}
+  for(const c of procCalls(p)){const b=poolOf(c.p.id);if(!b||hid(p)||hid(c.p)||(v&&p.id!==v&&c.p.id!==v))continue;const [d,bx,by]=curve(c.it,b);o.push(`<path class="plk" d="${d}"/><circle class="plkd" cx="${bx}" cy="${by}" r="5"/>`)}}
  return o.join('')}
 /* business rules */
 const tblKeys=t=>{const l=String(t||'').toLowerCase().trim();return new Set([l,l.replace(/ies$/,'y'),l.replace(/es$/,''),l.replace(/s$/,'')])};
@@ -2458,18 +2510,21 @@ function detailsPane(){const its=selItems();
  if(it.t==='frame'&&it.m&&it.m.flow){const f=findFlow(it.m.sol,it.m.flow);if(f)return flowPanel(findSol(it.m.sol),f);if(it.m.s)return flowPanel({key:'',name:'Pasted steps',flows:[]},{id:it.m.flow,name:it.text,on:true,s:it.m.s})}
  if(it.t==='frame'&&it.m&&it.m.ov){const s=findSol(it.m.ov);if(s)return solCard(s,true)}
  const names={sticky:'Sticky note',shape:'Shape',text:'Text',frame:it.lane?'Swimlane':'Frame',line:'Connector'};
- return`<h2>${names[it.t]||'Item'}</h2><p class="hint">${it.t==='line'?'Double-click the line to label it. Drag its round ends to reconnect.':it.t==='frame'?'Moving a frame moves everything inside it. Double-click to rename it.':'Double-click to edit the text. Use the blue + handles to add a connected step.'}</p>`}
+ return`<h2>${names[it.t]||'Item'}</h2>${it.t==='sticky'?`<h3>Colour</h3>${noteSwatches(it.c||'yellow',`data-id="${esc(it.id)}"`)}`:''}<p class="hint">${it.t==='line'?'Double-click the line to label it. Drag its round ends to reconnect.':it.t==='frame'?'Moving a frame moves everything inside it. Double-click to rename it.':'Double-click to edit the text. Use the blue + handles to add a connected step.'}</p>`}
+/* note colours, the same six as Dataverse Diagram's sticky notes */
+const NOTECOLS=['yellow','blue','green','pink','purple','grey'];
+function noteSwatches(cur,attrs){return`<div class="sw6">${NOTECOLS.map(c=>`<button data-act="ncol" data-c="${c}" ${attrs} class="${cur===c?'on':''}" style="background:${COL[c].f};border-color:${COL[c].s}" title="${c[0].toUpperCase()+c.slice(1)}" aria-label="${c}" aria-pressed="${cur===c}"></button>`).join('')}</div>`}
 const SWN=['','blue','navy','teal','green','lime','gold','orange','red','pink','purple','grey','brown'];
 const colName=c=>!c?'':isHex(c)?(Object.keys(BCOL).find(k=>BCOL[k]===c)||c):c;
 function swatches(kind,cur,attrs){cur=colName(cur);return`<div class="sws2">${SWN.map(c=>`<button data-act="ecol" data-k="${kind}" data-c="${c}" ${attrs} class="${cur===c?'on ':''}${c?'':'none'}" style="${c?'background:'+BCOL[c]:''}" title="${c||'No colour'}" aria-label="${c||'No colour'}"></button>`).join('')}</div>`}
 const fieldRows=o=>'<div class="prm">'+o.map(([k,v])=>`<div><span>${esc(k)}</span><pre class="pv">${hl(typeof v==='string'?v:JSON.stringify(v,null,2))}</pre></div>`).join('')+'</div>';
 function procPanel(pr){const c=PC[pr.id];if(!c)return'';const P=c.P,errs=P.errs.filter(e=>e.l==='error').length,warns=P.errs.length-errs;
  let h='';if(pr.src){const sol=findSol(pr.src.sol),f=findFlow(pr.src.sol,pr.src.flow);if(sol&&f)h+=flowPanel(sol,f)}
- const edit=`<div class="ed2"><label>Name<input type="text" data-edit="pname" data-p="${pr.id}" value="${esc(P.title)}"></label><label>Colour${swatches('proc',colorOf(P.meta.color),`data-p="${pr.id}"`)}</label></div><div class="chips"><button class="btn sm" data-act="pfocus" data-v="${pr.id}">Focus on this process</button></div>${pr.src?'<p class="hint">Re-importing the solution rewrites this code from the flow; your layout is kept.</p>':''}`;
+ const edit=`<div class="ed2"><label>Name<input type="text" data-edit="pname" data-p="${pr.id}" value="${esc(P.title)}"></label><label>Colour${swatches('proc',colorOf(P.meta.color),`data-p="${pr.id}"`)}</label></div><div class="chips"><button class="btn sm" data-act="pfocus" data-v="${pr.id}">Focus on this process</button></div>${pr.src?'<p class="hint">Re-importing the solution rewrites this code from the flow; your layout is kept.</p>':''}`+orgSection(pr);
  if(!h)h=`<h2>${esc(P.title)}</h2><p class="sub">Process${P.pid?' · '+esc(P.pid):''}</p>`+edit;else h=edit+'<hr style="border:0;border-top:1px solid var(--line);margin:16px 0">'+h;
  if(pr.src)h+=flowStagesSection(pr);if(pr.br){const s=findSol(pr.br.sol),r=s&&(s.rules||[]).find(x=>x.id===pr.br.rule);if(r)h+=`<p class="hint">Mapped from the business rule <button class="lnk" data-act="brule" data-s="${s.key}" data-v="${esc(r.id)}">${esc(r.name)}</button>.</p>`}
  h+=`<h3>BPNL</h3>`+kv([['Steps',String(c.G.V.filter(v=>!v.auto&&v.kind!=='note').length)],['Lanes',c.G.lanes.join(', ')||'One'],['Problems',errs||warns?`${errs} error${errs===1?'':'s'}, ${warns} warning${warns===1?'':'s'}`:'None']]);
- const meta=Object.entries(P.meta).filter(([k])=>!pr.src||!['name','source','description'].includes(k));if(meta.length)h+='<h3>Process details</h3>'+fieldRows(meta);
+ const meta=Object.entries(P.meta).filter(([k])=>!['group','tags','links'].includes(k.toLowerCase())&&(!pr.src||!['name','source','description'].includes(k)));if(meta.length)h+='<h3>Process details</h3>'+fieldRows(meta);
  return h+`<div class="chips" style="margin-top:14px"><button class="btn sm" data-act="cgo" data-v="1" data-p="${pr.id}">Edit the code</button><button class="btn sm" data-act="pdel" data-v="${pr.id}">Delete process</button></div>`}
 function genPanel(it){const pr=procById(it.gp);if(it.pool&&pr)return procPanel(pr);
  if(it.lane&&it.t==='frame'&&pr){const l=PC[pr.id]&&PC[pr.id].P.lanes.find(x=>x.name===it.text);return`<h2>${esc(it.text)}</h2><p class="sub">Lane · ${esc(procTitle(pr))}${l?' · ['+esc(l.code)+']':''}</p><div class="ed2"><label>Name<input type="text" data-edit="lname" data-p="${pr.id}" data-l="${esc(it.text)}" value="${esc(it.text)}"></label><label>Colour${swatches('lane',l&&colorOf(l.color),`data-p="${pr.id}" data-l="${esc(it.text)}"`)}</label></div><p class="hint">Steps in this lane use the code${l?' <code>['+esc(l.code)+']</code>':''} in the BPNL.</p>`}
@@ -2478,6 +2533,7 @@ function genPanel(it){const pr=procById(it.gp);if(it.pool&&pr)return procPanel(p
  let h=`<h2>${esc(it.text||(it.t==='frame'?'Lane':K[it.k]||'Step'))}</h2><p class="sub">${esc(it.t==='frame'?'Lane':K[it.k]||'Step')}${it.sid?' · #'+esc(it.sid):''}${it.gl?' · '+esc(it.gl):''}${pr?' · '+esc(procTitle(pr)):''}</p>`;
  const lanesP=PC[pr.id]?PC[pr.id].P.lanes:[];
  if(it.ln&&!['note'].includes(it.k))h+=`<div class="ed2"><label>Title<input type="text" data-edit="stitle" data-p="${pr.id}" data-ln="${it.ln}" value="${esc(it.text)}"></label>${lanesP.length?`<label>Lane<select data-edit="slane" data-p="${pr.id}" data-ln="${it.ln}">${lanesP.map(l=>`<option value="${esc(l.name)}" ${l.name===it.gl?'selected':''}>${esc(l.name)} [${esc(l.code)}]</option>`).join('')}</select></label>`:''}<label>Colour${swatches('step',it.c&&isHex(it.c)?it.c:'',`data-p="${pr.id}" data-ln="${it.ln}"`)}</label></div>`;
+ if(it.ln&&it.k==='note')h+=`<h3>Colour</h3>${noteSwatches(it.c||'grey',`data-p="${pr.id}" data-ln="${it.ln}"`)}<p class="hint">Saved on the note’s line as <code>[color: …]</code>, as in Dataverse Diagram.</p>`;
  const js=it.js||{},pa=js.pa,top=Object.entries(js).filter(([k])=>k!=='pa');
  if(pa){const cn=pa.connector?connInfo(pa.connector).d:'Built-in',op=pa.operation?opName(pa.connector,pa.operation):(pa.action||'').replace(/([a-z])([A-Z])/g,'$1 $2');
   h+=`<h3>Power Automate</h3>`+kv([['Action',it.sid||''],['Connector',cn],['Operation',op+(pa.operation?` (${pa.operation})`:'')],['Table',pa.table?ddLink(pa.table,null,pr&&pr.src&&pr.src.sol):'',1]]);
@@ -2612,7 +2668,7 @@ async function act(a,el){const v=el&&el.dataset.v,s=el&&el.dataset.s,f=el&&el.da
   case'carr':{const pr=curProc();if(!pr)break;snap();pr.gpos={};pr.gedge={};regen(pr.id);touch();break}
   case'pnew':newProcess();break;case'train':enterTraining();break;case'trexit':exitTraining();break;case'trnext':trLesson(TR.i+1);break;case'trprev':trLesson(TR.i-1);break;case'trreset':trReset();break;case'trans':trAnswer();break;
   case'seldel':delSel();break;case'selarr':{const ps=selItems().filter(i=>i.pool).map(i=>procById(i.gp)).filter(Boolean);arrangeProcs(ps);fit(ps.map(p=>poolOf(p.id)).filter(Boolean));break}case'selexp':zipBpnl(selItems().filter(i=>i.pool).map(i=>procById(i.gp)).filter(Boolean),B.name+' selection');break;case'procmenu':procMenu(el);break;case'find':findOpen();break;case'fnext':findGo(1);break;case'fprev':findGo(-1);break;case'fgo':findGo(0,+v);break;case'pfocus':closeMenus();focusMode(v);break;case'arrange':arrangeProcs();break;case'snip':snippet(v);break;case'addlane':addLane();break;case'pastebpnl':pasteDlg();break;
-  case'ecol':{const pr=procById(el.dataset.p),c=el.dataset.c||null,k=el.dataset.k;if(!pr)break;if(k==='proc')setProcMeta(pr,'color',c);else if(k==='lane')setLaneDef(pr,el.dataset.l,{color:c});else{const ln=+el.dataset.ln;setStepColor(pr,ln,c);reselect(pr,ln)}break}case'pdel':removeProcess(v);break;case'pview':setView(v);break;case'ltab':codeTab(v);break;
+  case'ecol':{const pr=procById(el.dataset.p),c=el.dataset.c||null,k=el.dataset.k;if(!pr)break;if(k==='proc')setProcMeta(pr,'color',c);else if(k==='lane')setLaneDef(pr,el.dataset.l,{color:c});else{const ln=+el.dataset.ln;setStepColor(pr,ln,c);reselect(pr,ln)}break}case'ncol':{const c=el.dataset.c;if(el.dataset.id){const it=byId(el.dataset.id);if(it){snap();it.c=c;changed();renderSide()}break}const pr=procById(el.dataset.p),ln=+el.dataset.ln;if(pr&&ln){setStepColor(pr,ln,c==='grey'?null:c);reselect(pr,ln)}break}case'pdel':removeProcess(v);break;case'ptagrm':{const pr=procById(el.dataset.p);if(pr)rmProcTag(pr,v);break}case'plinkrm':{const pr=procById(el.dataset.p);if(pr)rmProcLink(pr,v);break}case'tagf':setTagFilter(v);break;case'tagclr':setTagFilter(null);break;case'pview':setView(v);break;case'ltab':codeTab(v);break;
   case'xproc':focusProcess(v);break;case'xstep':selectStep(el.dataset.p,v);{const it=byId(v);if(it&&it.ln)codeGoto(it.ln,el.dataset.p)}break;case'ckgo':ckGo(el);break;
   case'mmap':setMap(!mapOn);break;case'swipe':swipe=v;try{localStorage.setItem('pcanvas.swipe',v)}catch(_){}$$('.swipe [data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));break;
   case'csample':closeDlg();addProcess(CODE_SAMPLE);break;case'help':help();break;case'undo':undo();break;case'redo':redo();break;
@@ -2665,6 +2721,7 @@ function wire(){const cv=$('#cv');
  document.addEventListener('change',e=>{const el=e.target;
   if(el.dataset.set){setDisp(el.dataset.set,el.type==='checkbox'?el.checked:el.value);return}
   const k=el.dataset.edit;if(!k)return;if(k==='stagelink'){const [pid,ln]=String(el.value).split('|'),p2=procById(pid);if(p2&&ln){linkFlow(p2,+ln,el.dataset.v,true);toast(`Linked to “${procTitle(p2)}”`)}return}const pr=procById(el.dataset.p);if(!pr)return;const v=el.value.trim();
+  if(k==='pgroup'){setProcMeta(pr,'group',v.replace(/\s+/g,' ')||null,true);return}if(k==='ptag'){el.value='';addProcTag(pr,v);return}if(k==='plink'){const to=procById(el.value);if(to){addProcLink(pr,to);toast(`Linked to “${procTitle(to)}”`)}return}
   if(k==='pname'&&v)setProcMeta(pr,'name',v);else if(k==='lname'&&v)setLaneDef(pr,el.dataset.l,{name:v});
   else if(k==='stitle'&&v){const ln=+el.dataset.ln;const old=selItems()[0];setStepTitle(pr,ln,v);reselect(pr,ln,old)}
   else if(k==='flowlink'&&v){linkFlow(pr,+el.dataset.ln,el.value,true);toast(`Linked “${el.value}”`)}
