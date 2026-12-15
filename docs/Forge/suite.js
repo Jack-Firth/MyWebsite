@@ -1,0 +1,305 @@
+/* Forge Works suite: shared by Dataverse Diagram, Process Canvas, App Atlas and the Forge hub.
+   One solution .zip is read once and kept on this device:
+   - the zip itself in IndexedDB (forgesuite / zips), so either app can open it without another upload
+   - a small index in localStorage (forgesuite.v1): tables, columns, relationships, and every place a
+     cloud flow touches a Dataverse table or column
+   Nothing here is sent anywhere. */
+(function(){
+'use strict';
+const LSK='forgesuite.v1',DBN='forgesuite',VER=1;
+const ROOT=(()=>{const s=document.currentScript&&document.currentScript.src;return s?s.replace(/Forge\/suite\.js(\?.*)?$/,''):'../'})();
+const APPS={hub:{name:'Forge',path:'Forge/',desc:'Solutions, links and impact'},aa:{name:'App Atlas',path:'AppAtlas/',desc:'Apps, screens and review'},dd:{name:'Dataverse Diagram',path:'DataverseDiagram/',desc:'Tables, columns and relationships'},pc:{name:'Process Canvas',path:'ProcessCanvas/',desc:'Processes and cloud flows'}};
+const lc=s=>String(s==null?'':s).toLowerCase();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- storage ---------- */
+function load(){try{const j=JSON.parse(localStorage.getItem(LSK)||'null');if(j&&j.v===VER&&j.sols)return j}catch(e){}return{v:VER,sols:{}}}
+function save(ix){try{localStorage.setItem(LSK,JSON.stringify(ix));return true}catch(e){return false}}
+let dbP=null;
+function db(){if(dbP)return dbP;return dbP=new Promise((res,rej)=>{try{const r=indexedDB.open(DBN,1);r.onupgradeneeded=()=>r.result.createObjectStore('zips');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+async function idb(mode,fn){const d=await db();return new Promise((res,rej)=>{const t=d.transaction('zips',mode);const st=t.objectStore('zips');const rq=fn(st);t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+const putZip=(k,v)=>idb('readwrite',s=>s.put(v,k));
+const getZip=k=>idb('readonly',s=>s.get(k));
+const delZip=k=>idb('readwrite',s=>s.delete(k));
+
+/* ---------- zip ---------- */
+async function readZip(buf){const dv=new DataView(buf),td=new TextDecoder();let e=buf.byteLength-22;
+ while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('That file isn’t a .zip');
+ const n=dv.getUint16(e+10,true);let off=dv.getUint32(e+16,true);const ents=new Map();
+ for(let i=0;i<n;i++){if(dv.getUint32(off,true)!==0x02014b50)break;const meth=dv.getUint16(off+10,true),cs=dv.getUint32(off+20,true),nl=dv.getUint16(off+28,true),xl=dv.getUint16(off+30,true),cl=dv.getUint16(off+32,true),lho=dv.getUint32(off+42,true);
+  const name=td.decode(new Uint8Array(buf,off+46,nl)).replace(/\\/g,'/').replace(/^\//,'');off+=46+nl+xl+cl;if(!name.endsWith('/'))ents.set(name,{meth,cs,lho})}
+ const names=[...ents.keys()];
+ return{names,find:n=>names.find(x=>lc(x)===lc(n))||null,async text(name){const f=ents.get(name);if(!f)return null;const ln=dv.getUint16(f.lho+26,true),lx=dv.getUint16(f.lho+28,true);const data=new Uint8Array(buf,f.lho+30+ln+lx,f.cs);
+  let out;if(f.meth===0)out=td.decode(data);else if(f.meth===8){if(typeof DecompressionStream==='undefined')throw new Error('This browser can’t unzip files. Try a current Edge, Chrome, Firefox or Safari.');out=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}else throw new Error('Unsupported zip compression');
+  return out.replace(/^﻿/,'')},
+  async bytes(name){const f=ents.get(name);if(!f)return null;const ln=dv.getUint16(f.lho+26,true),lx=dv.getUint16(f.lho+28,true);const data=new Uint8Array(buf,f.lho+30+ln+lx,f.cs);
+  if(f.meth===0)return data.slice().buffer;if(f.meth===8){if(typeof DecompressionStream==='undefined')throw new Error('This browser can’t unzip files. Try a current Edge, Chrome, Firefox or Safari.');return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()}throw new Error('Unsupported zip compression')}}}
+/* ---------- apps (read by Forge/apps.js, loaded the first time it's needed) ---------- */
+let appsP=null;
+function loadApps(){if(window.ForgeApps)return Promise.resolve(window.ForgeApps);if(appsP)return appsP;
+ return appsP=new Promise((res,rej)=>{const s=document.createElement('script');s.src=ROOT+'Forge/apps.js';s.onload=()=>window.ForgeApps?res(window.ForgeApps):rej(new Error('App reader didn’t load'));s.onerror=()=>{appsP=null;rej(new Error('App reader didn’t load'))};document.head.appendChild(s)})}
+async function parseApps(buf){const A=await loadApps();return A.parse(await readZip(buf),readZip)}
+
+/* ---------- customizations.xml ---------- */
+const kids=(el,n)=>el?[...el.children].filter(c=>lc(c.localName)===lc(n)):[];
+const kid=(el,n)=>kids(el,n)[0]||null;
+const txt=(el,n)=>{const c=kid(el,n);return c?c.textContent.trim():''};
+function label(el,wrap,item,lang){const ls=kids(kid(el,wrap),item);const p=ls.find(l=>l.getAttribute('languagecode')===lang)||ls.find(l=>l.getAttribute('languagecode')==='1033')||ls[0];return p?(p.getAttribute('description')||'').trim():''}
+const plural=s=>/[^aeiou]y$/.test(s)?s.slice(0,-1)+'ies':/(s|x|ch|sh)$/.test(s)?s+'es':s+'s';
+function readCustomisations(xml){const d=new DOMParser().parseFromString(xml,'application/xml');if(d.getElementsByTagName('parsererror').length)throw new Error('customizations.xml couldn’t be read');
+ const root=d.documentElement;const lang=(kids(kid(root,'Languages'),'Language')[0]||{textContent:'1033'}).textContent.trim();
+ const tables={},rels=[],wf={};
+ for(const E of kids(kid(root,'Entities'),'Entity')){const info=kid(kid(E,'EntityInfo'),'entity');const schema=(info&&info.getAttribute('Name'))||txt(E,'Name');if(!schema)continue;const logical=lc(schema);
+  const t={name:logical,display:(info&&label(info,'LocalizedNames','LocalizedName',lang))||(kid(E,'Name')&&kid(E,'Name').getAttribute('LocalizedName'))||schema,set:lc(info&&txt(info,'EntitySetName'))||plural(logical),cols:{}};
+  for(const A of kids(kid(info,'attributes'),'attribute')){const ln=lc(txt(A,'LogicalName')||A.getAttribute('PhysicalName'));if(!ln)continue;t.cols[ln]={d:label(A,'displaynames','displayname',lang)||ln,t:lc(txt(A,'Type'))}}
+  tables[logical]=t}
+ for(const R of d.getElementsByTagName('EntityRelationship')){const ty=txt(R,'EntityRelationshipType');const name=R.getAttribute('Name')||'';
+  if(ty==='OneToMany'){const many=lc(txt(R,'ReferencingEntityName')),one=lc(txt(R,'ReferencedEntityName')),col=lc(txt(R,'ReferencingAttributeName'));if(many&&one)rels.push({name,kind:'N:1',many,one,col})}
+  else if(ty==='ManyToMany'){const a=lc(txt(R,'FirstEntityName')||txt(R,'Entity1LogicalName')),b=lc(txt(R,'SecondEntityName')||txt(R,'Entity2LogicalName')),it=lc(txt(R,'IntersectEntityName'));if(a&&b)rels.push({name,kind:'N:N',many:a,one:b,col:'',intersect:it})}}
+ for(const W of d.getElementsByTagName('Workflow')){const id=lc(W.getAttribute('WorkflowId')).replace(/[{}]/g,'');const jf=lc(txt(W,'JsonFileName')).replace(/^\//,'');const cat=txt(W,'Category');
+  if(cat==='5'&&jf)wf[jf]={id,name:W.getAttribute('Name')||id,on:txt(W,'StateCode')!=='0'}}
+ return{tables,rels,wf}}
+
+/* ---------- cloud flows: where they touch Dataverse ---------- */
+const DV_API=/commondataservice(forapps)?$/i;
+const OPK={ListRecords:'read',GetItem:'read',GetRelevantRows:'read',GetEntityFileImageFieldContent:'read',CreateRecord:'write',UpdateRecord:'write',UpdateOnlyRecord:'write',UpsertRecord:'write',AssociateEntities:'write',DisassociateEntities:'write',UpdateEntityFileImageFieldContent:'write',DeleteRecord:'delete',SubscribeWebhookTrigger:'trigger',PerformBoundAction:'action',PerformUnboundAction:'action'};
+const OPN={ListRecords:'List rows',GetItem:'Get a row by ID',GetRelevantRows:'Search rows',CreateRecord:'Add a new row',UpdateRecord:'Update a row',UpdateOnlyRecord:'Update a row',UpsertRecord:'Upsert a row',DeleteRecord:'Delete a row',AssociateEntities:'Relate rows',DisassociateEntities:'Unrelate rows',SubscribeWebhookTrigger:'When a row is added, modified or deleted',PerformBoundAction:'Perform a bound action',PerformUnboundAction:'Perform an unbound action',GetEntityFileImageFieldContent:'Download a file or an image',UpdateEntityFileImageFieldContent:'Upload a file or an image'};
+const ODATA=new Set(['eq','ne','gt','ge','lt','le','and','or','not','null','true','false','asc','desc','contains','startswith','endswith','any','all','in','has']);
+const stepName=k=>String(k).replace(/_/g,' ');
+function apiOf(a,cr){const h=(a.inputs&&a.inputs.host)||{};if(h.apiId)return String(h.apiId).split('/').pop();const cn=h.connectionName||(typeof h.connection==='string'?h.connection:h.connection&&h.connection.name)||'';const r=cr&&cr[cn];return r?((r.api&&r.api.name)||r.apiName||String(r.id||'').split('/').pop()||''):''}
+function walk(acts,path,out){for(const [k,a] of Object.entries(acts||{})){if(!a||typeof a!=='object')continue;out.push({k,a,path});
+ if(a.type==='If'){walk(a.actions,[...path,stepName(k)+' (yes)'],out);walk(a.else&&a.else.actions,[...path,stepName(k)+' (no)'],out)}
+ else if(a.type==='Switch'){for(const [cn,c] of Object.entries(a.cases||{}))walk(c&&c.actions,[...path,`${stepName(k)} (${stepName(cn)})`],out);walk(a.default&&a.default.actions,[...path,stepName(k)+' (default)'],out)}
+ else if(a.actions)walk(a.actions,[...path,stepName(k)],out)}return out}
+const normCol=c=>{c=lc(c).replace(/@odata\.bind$/,'').trim();const m=/^_(.+)_value$/.exec(c);return m?m[1]:c};
+function idents(s){const o=new Set();String(s||'').replace(/'(?:[^']|'')*'/g,' ').replace(/\b_?[a-z][a-z0-9_]*\b/gi,m=>{const n=normCol(m);if(!ODATA.has(n))o.add(n);return m});return o}
+function fetchCols(x){const o=new Set();String(x||'').replace(/\battribute\s*=\s*["']([\w]+)["']/gi,(m,a)=>{o.add(lc(a));return m}).replace(/<attribute\s+name\s*=\s*["']([\w]+)["']/gi,(m,a)=>{o.add(lc(a));return m});return o}
+function exprRefs(json){const out=[];const re=/(outputs|body)\('([^']+)'\)\??\[['"](?:body\/)?([A-Za-z_][\w@.]*)['"]\]|(triggerOutputs|triggerBody)\(\)\??\[['"](?:body\/)?([A-Za-z_][\w@.]*)['"]\]|items\('([^']+)'\)\??\[['"]([A-Za-z_][\w@.]*)['"]\]/g;let m;
+ while((m=re.exec(json))){if(m[2])out.push({step:m[2],col:m[3]});else if(m[4])out.push({step:'@trigger',col:m[5]});else out.push({loop:m[6],col:m[7]})}return out}
+
+/* Builds a resolver from Dataverse entity set or logical names to the tables known to this solution and to the rest of the index */
+function resolver(tables,ix){const by={};const add=t=>{by[lc(t.name)]=by[lc(t.name)]||t.name;if(t.set)by[lc(t.set)]=by[lc(t.set)]||t.name};
+ for(const t of Object.values(tables))add(t);if(ix)for(const s of Object.values(ix.sols))for(const t of Object.values(s.tables||{}))add(t);
+ return n=>{n=lc(n).trim();if(!n||/^@/.test(n))return n;if(by[n])return by[n];const a=n.replace(/ies$/,'y');if(by[a])return by[a];const b=n.replace(/(ss|x|ch|sh)es$/,'$1');if(by[b])return by[b];const c=n.replace(/s$/,'');if(by[c])return by[c];return c}}
+
+function scanFlow(def,res,known){const d=(def&&def.definition)||{},cr=def.connectionReferences||{};const uses=[];const stepTable={};
+ const trig=Object.entries(d.triggers||{})[0];const steps=[];if(trig)steps.push({k:trig[0],a:trig[1],path:[],trig:true});walk(d.actions,[],steps);
+ // first pass: which table each Dataverse step works on
+ for(const st of steps){const a=st.a,h=(a.inputs&&a.inputs.host)||{};const api=apiOf(a,cr);const p=(a.inputs&&a.inputs.parameters)||{};
+  const raw=p.entityName||p['subscriptionRequest/entityname']||'';if(!raw||!(DV_API.test(api)||OPK[h.operationId]))continue;
+  st.dv={op:h.operationId||'',table:res(raw),p};stepTable[st.trig?'@trigger':st.k]=st.dv.table}
+ const loopSrc={};for(const st of steps)if(st.a.type==='Foreach'){const m=/(?:outputs|body)\('([^']+)'\)/.exec(String(st.a.foreach||''));if(m)loopSrc[st.k]=m[1]}
+ const colsOK=(t,c)=>{const k=known(t);return !k||!!k[c]};
+ for(const st of steps){const a=st.a;let u=null;
+  if(st.dv){const {op,table,p}=st.dv;const kind=OPK[op]||'read';const cols=new Set();
+   for(const [k,v] of Object.entries(p)){if(/^item\//.test(k))cols.add(normCol(k.slice(5)))}
+   for(const c of String(p['$select']||'').split(','))if(c.trim())cols.add(normCol(c));
+   for(const c of String(p['subscriptionRequest/filteringattributes']||'').split(','))if(c.trim())cols.add(normCol(c));
+   for(const k of ['$filter','$orderby','subscriptionRequest/filterexpression'])for(const c of idents(p[k]))if(colsOK(table,c)&&(known(table)||c.includes('_')))cols.add(c);
+   for(const c of fetchCols(p.fetchXml))cols.add(c);
+   u={step:st.k,path:st.path,trig:!!st.trig,kind,op:OPN[op]||op,table,cols:[...cols].filter(c=>c&&!/^item$/.test(c))};uses.push(u)}
+  // columns read from earlier Dataverse steps through expressions, e.g. outputs('Get_task')?['body/rdp_name']
+  const js=JSON.stringify(st.trig?(a.conditions||[]):[a.inputs,a.expression,a.foreach]);const byT={};
+  for(const r of exprRefs(js)){let src=r.step;if(r.loop)src=loopSrc[r.loop];if(!src)continue;const key=src==='@trigger'?'@trigger':src.replace(/ /g,'_');const t=stepTable[key]||stepTable[src];if(!t)continue;const c=normCol(r.col);if(!c||c==='value'||c.startsWith('@'))continue;if(!colsOK(t,c))continue;
+   (byT[t]=byT[t]||{src:new Set(),cols:new Set()}).cols.add(c);byT[t].src.add(stepName(src==='@trigger'?'trigger':src))}
+  for(const [t,v] of Object.entries(byT)){const same=u&&u.table===t;const cols=[...v.cols].filter(c=>!(same&&u.cols.includes(c)));if(!cols.length)continue;uses.push({step:st.k,path:st.path,trig:!!st.trig,kind:'ref',op:'Uses '+[...v.src].join(', '),table:t,cols})}}
+ return uses}
+
+/* ---------- indexing a solution ---------- */
+async function indexZip(buf,fname){const z=await readZip(buf);let sol={key:'',name:String(fname||'Solution').replace(/\.zip$/i,'').replace(/_\d+_\d+_\d+_\d+(_managed)?$/i,'').replace(/_/g,' '),uname:'',ver:'',prefix:'',when:Date.now(),file:fname||'',tables:{},rels:[],flows:[]};
+ const sx=z.find('solution.xml');if(sx){const d=new DOMParser().parseFromString(await z.text(sx),'application/xml');const m=d.getElementsByTagName('SolutionManifest')[0];
+  if(m){sol.uname=txt(m,'UniqueName');const ln=kid(kid(m,'LocalizedNames'),'LocalizedName');sol.name=(ln&&ln.getAttribute('description'))||sol.uname||sol.name;sol.ver=txt(m,'Version');const p=kid(m,'Publisher');if(p)sol.prefix=lc(txt(p,'CustomizationPrefix'))}}
+ let wf={};const cx=z.find('customizations.xml');if(cx){const c=readCustomisations(await z.text(cx));sol.tables=c.tables;sol.rels=c.rels;wf=c.wf}
+ sol.key=lc(sol.uname)||('file:'+lc(sol.name));
+ const ix=load();const res=resolver(sol.tables,ix);
+ const known=t=>{const x=sol.tables[t];if(x)return x.cols;for(const s of Object.values(ix.sols))if(s.key!==sol.key&&s.tables&&s.tables[t])return s.tables[t].cols;return null};
+ for(const n of z.names){let def=null,id='',name='',on=true;
+  if(/^workflows\/.+\.json$/i.test(n)){const mt=wf[lc(n)];let j;try{j=JSON.parse(await z.text(n))}catch(e){continue}def=j.properties||j;const g=/-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.json$/i.exec(n);
+   id=mt?mt.id:(g?lc(g[1]):lc(n));name=mt?mt.name:n.replace(/^workflows\//i,'').replace(/-[0-9a-f-]{36}\.json$/i,'').replace(/\.json$/i,'');if(mt)on=mt.on}
+  else if(/(^|\/)microsoft\.flow\/flows\/[^/]+\/definition\.json$/i.test(n)){let j;try{j=JSON.parse(await z.text(n))}catch(e){continue}def=j.properties||j;id=lc(j.name||n.split('/').slice(-2)[0]);name=(j.properties&&j.properties.displayName)||id;on=!(j.properties&&j.properties.state==='Stopped')}
+  if(!def||!def.definition)continue;sol.flows.push({id,name,on,uses:scanFlow(def,res,known)})}
+ sol.flows.sort((a,b)=>a.name.localeCompare(b.name));
+ try{const A=await loadApps();sol.apps=A.summary(await A.parse(z,readZip))}catch(e){console.warn(e);sol.apps=[]}
+ if(!Object.keys(sol.tables).length&&!sol.flows.length&&!sol.apps.length)throw new Error('No tables, cloud flows or apps found in that zip');
+ ix.sols[sol.key]=sol;
+ // re-resolve the other solutions' flows now that more tables are known
+ const res2=resolver({},ix);for(const s of Object.values(ix.sols))for(const f of s.flows)for(const u of f.uses)u.table=res2(u.table);
+ if(!save(ix))throw new Error('This browser’s storage is full, so the solution couldn’t be kept');
+ try{await putZip(sol.key,{name:fname||sol.name+'.zip',when:sol.when,buf})}catch(e){}
+ emit();return sol}
+
+/* ---------- queries ---------- */
+const list=()=>Object.values(load().sols).sort((a,b)=>(b.when||0)-(a.when||0));
+const get=k=>load().sols[k]||null;
+async function zip(k){const r=await getZip(k);return r||null}
+async function remove(k){const ix=load();delete ix.sols[k];if(ix.links)delete ix.links[k];save(ix);try{await delZip(k)}catch(e){}emit()}
+function resolveTable(n){return resolver({},load())(n)}
+function findTable(n){const t=resolveTable(n);for(const s of list())if(s.tables&&s.tables[t])return{sol:s,table:s.tables[t]};return null}
+/* every flow step that touches table t (optionally one column c) */
+function usage(t,c){t=resolveTable(t);c=c?normCol(c):null;const out=[];
+ for(const s of list())for(const f of s.flows)for(const u of f.uses){if(u.table!==t)continue;if(c&&!u.cols.includes(c))continue;out.push({sol:s,flow:f,use:u})}return out}
+function flowsUsing(t){const by=new Map();for(const x of usage(t)){const k=x.sol.key+'|'+x.flow.id;if(!by.has(k))by.set(k,{sol:x.sol,flow:x.flow,kinds:new Set(),cols:new Set(),steps:[]});const o=by.get(k);o.kinds.add(x.use.kind==='ref'?'read':x.use.kind);x.use.cols.forEach(c=>o.cols.add(c));o.steps.push(x.use)}return[...by.values()]}
+function colCounts(t){const m={};for(const x of usage(t))for(const c of x.use.cols){m[c]=m[c]||new Set();m[c].add(x.sol.key+'|'+x.flow.id)}const o={};for(const k in m)o[k]=m[k].size;return o}
+function relsFor(t,c){t=resolveTable(t);c=c?normCol(c):null;const seen=new Set(),out=[];for(const s of list())for(const r of s.rels||[]){if(r.many!==t&&r.one!==t)continue;if(c&&!(r.many===t&&r.col===c)&&!(r.one===t&&c===t+'id'))continue;const k=r.name||r.many+r.col+r.one;if(seen.has(k))continue;seen.add(k);out.push({...r,sol:s})}return out}
+/* every app part (form, view, screen, control, page) that uses table t (optionally one column c) */
+function appUsage(t,c){t=resolveTable(t);c=c?normCol(c):null;const out=[];
+ for(const s of list())for(const a of s.apps||[])for(const u of a.uses||[]){if(resolveTable(u.t)!==t)continue;if(c&&!(u.c||[]).includes(c))continue;out.push({sol:s,app:a,use:u})}return out}
+/* reads the apps again from the stored zip, for solutions imported before Forge knew about apps */
+async function refreshApps(k){const ix=load();const s=ix.sols[k];if(!s)return null;const z=await zip(k);if(!z||!z.buf)return null;
+ const A=await loadApps();const M=await A.parse(await readZip(z.buf),readZip);const ix2=load();if(!ix2.sols[k])return M;ix2.sols[k].apps=A.summary(M);save(ix2);emit();return M}
+function impact(t,c){t=resolveTable(t);c=c?normCol(c):null;const ft=findTable(t);const col=ft&&c?ft.table.cols[c]:null;
+ return{table:t,col:c,display:ft?ft.table.display:t,colDisplay:col?col.d:c,known:!!ft,uses:usage(t,c),rels:relsFor(t,c),
+  writes:usage(t,c).filter(x=>x.use.kind==='write'||x.use.kind==='delete').length,
+  trig:usage(t,c).filter(x=>x.use.kind==='trigger').length,apps:appUsage(t,c)}}
+function search(q){q=lc(q).trim();if(!q)return[];const out=[];const seen=new Set();
+ for(const s of list())for(const t of Object.values(s.tables||{})){const tm=lc(t.name).includes(q)||lc(t.display).includes(q)||lc(t.set).includes(q);if(tm&&!seen.has(t.name)){seen.add(t.name);out.push({t:t.name,d:t.display,sol:s.name})}
+  for(const [c,v] of Object.entries(t.cols||{})){if(out.length>60)break;if(lc(c).includes(q)||lc(v.d).includes(q)){const k=t.name+'.'+c;if(seen.has(k))continue;seen.add(k);out.push({t:t.name,d:t.display,c,cd:v.d,sol:s.name})}}}
+ // tables only seen in flows
+ for(const s of list())for(const f of s.flows)for(const u of f.uses){if(!seen.has(u.table)&&lc(u.table).includes(q)){seen.add(u.table);out.push({t:u.table,d:u.table,sol:s.name,flowOnly:true})}}
+ return out.slice(0,60)}
+
+/* ---------- moving between the apps ---------- */
+function url(app,params){const u=new URL(ROOT+APPS[app].path,location.href);for(const [k,v] of Object.entries(params||{}))if(v!=null&&v!=='')u.searchParams.set(k,v);return u.toString()}
+const open=(app,params)=>{location.href=url(app,params)};
+function params(){const p=new URLSearchParams(location.search);const o={};for(const [k,v] of p)o[k]=v;return o}
+function clearParams(){try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}
+
+/* ---------- app switcher in each header ---------- */
+function switcher(cur){if(EMBED||document.getElementById('suite-sw'))return;const st=document.createElement('style');
+ st.textContent=`.suite-sw{position:relative}.suite-sw>button{height:34px;width:34px;padding:0;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer;display:inline-grid;place-items:center;color:var(--ink)}
+.suite-sw>button:hover{background:var(--soft)}.suite-m{position:fixed;z-index:80;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.16);padding:6px;min-width:260px}
+.suite-m a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:6px;color:var(--ink);text-decoration:none}.suite-m a:hover{background:var(--soft)}.suite-m a.cur{background:var(--accent-soft)}
+.suite-m b{display:block;font-weight:600;font-size:13.5px}.suite-m small{display:block;color:var(--muted);font-size:12px}.suite-m i{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:11px;color:#fff;flex:none}
+.suite-m hr{border:0;border-top:1px solid var(--line);margin:6px 4px}.suite-m p{margin:4px 10px 6px;color:var(--muted);font-size:12px}`;
+ document.head.appendChild(st);const top=document.querySelector('header.top');if(!top)return;const w=document.createElement('div');w.className='suite-sw';w.id='suite-sw';
+ w.innerHTML=`<button type="button" title="Switch app" aria-label="Switch app" aria-haspopup="true"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="currentColor"><rect x="1" y="1" width="4" height="4" rx="1"/><rect x="6" y="1" width="4" height="4" rx="1"/><rect x="11" y="1" width="4" height="4" rx="1"/><rect x="1" y="6" width="4" height="4" rx="1"/><rect x="6" y="6" width="4" height="4" rx="1"/><rect x="11" y="6" width="4" height="4" rx="1"/><rect x="1" y="11" width="4" height="4" rx="1"/><rect x="6" y="11" width="4" height="4" rx="1"/><rect x="11" y="11" width="4" height="4" rx="1"/></g></svg></button>`;
+ top.insertBefore(w,top.firstChild);const btn=w.firstChild;let m=null;
+ const close=()=>{if(m){m.remove();m=null}};
+ btn.addEventListener('click',e=>{e.stopPropagation();if(m){close();return}m=document.createElement('div');m.className='suite-m';m.setAttribute('role','menu');const n=list().length;
+  const ic={hub:['#323130','FO'],aa:['#038387','AA'],dd:['#0f6cbd','DD'],pc:['#ca5010','PC']};
+  m.innerHTML=Object.entries(APPS).map(([k,a])=>`<a role="menuitem" href="${esc(url(k))}" class="${k===cur?'cur':''}"><i style="background:${ic[k][0]}">${ic[k][1]}</i><span><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></span></a>`).join('')+`<hr><p>${n?`${n} solution${n===1?'':'s'} shared between the apps on this device`:'Import a solution in any app to share it with the others'}</p>`;
+  document.body.appendChild(m);const r=btn.getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px'});
+ document.addEventListener('click',e=>{if(m&&!m.contains(e.target))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
+
+/* ---------- peeking at the other app in a pop-up ---------- */
+const EMBED=window.parent!==window&&new URLSearchParams(location.search).has('peek');
+let here=null,handler=null,pk=null;
+function appOf(href){let u;try{u=new URL(href,location.href)}catch(e){return null}if(u.origin!==location.origin)return null;
+ for(const k of Object.keys(APPS)){const b=new URL(ROOT+APPS[k].path,location.href);if(u.pathname===b.pathname||u.pathname===b.pathname+'index.html')return k}return null}
+function peekStyle(){if(document.getElementById('suite-pk-css'))return;const st=document.createElement('style');st.id='suite-pk-css';
+ st.textContent=`.suite-pk{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.38);display:grid;place-items:center;padding:3vh 3vw}
+.suite-pk>div{width:100%;height:100%;max-width:1500px;background:var(--panel);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 16px 48px rgba(0,0,0,.3)}
+.suite-pk header{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-bottom:1px solid var(--line);font:600 13.5px var(--ui);color:var(--ink)}
+.suite-pk header i{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font:700 10px var(--ui);font-style:normal;color:#fff}
+.suite-pk header span{flex:1;font-weight:400;color:var(--muted)}
+.suite-pk header button{height:30px;padding:0 10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer;font:13px var(--ui)}
+.suite-pk header button:hover{background:var(--soft)}.suite-pk header button.x{width:30px;padding:0;font-size:18px;line-height:1}
+.suite-pk iframe{flex:1;border:0;width:100%;background:var(--bg)}
+@media (max-width:700px){.suite-pk{padding:0}.suite-pk>div{border-radius:0}.suite-pk header span{display:none}}`;document.head.appendChild(st)}
+function closePeek(){if(pk){pk.el.remove();pk=null;document.removeEventListener('keydown',pkKey,true)}}
+function pkKey(e){if(e.key==='Escape'&&pk){e.stopPropagation();e.preventDefault();closePeek()}}
+function peek(app,params){if(EMBED){parent.postMessage({suite:'link',app,params},location.origin);return}
+ peekStyle();const src=url(app,{...params,peek:1}),full=url(app,params);const ic={hub:['#323130','FO'],aa:['#038387','AA'],dd:['#0f6cbd','DD'],pc:['#ca5010','PC']}[app];
+ if(pk&&pk.app===app){pk.full=full;pk.el.querySelector('iframe').src=src;return}closePeek();
+ const el=document.createElement('div');el.className='suite-pk';el.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${esc(APPS[app].name)}"><header><i style="background:${ic[0]}">${ic[1]}</i>${esc(APPS[app].name)}<span>Changes here save as usual</span><button type="button" data-k="tab">Open in new tab</button><button type="button" class="x" data-k="x" aria-label="Close" title="Close (Esc)">×</button></header><iframe title="${esc(APPS[app].name)}"></iframe></div>`;
+ el.addEventListener('click',e=>{if(e.target===el)return closePeek();const b=e.target.closest('button[data-k]');if(!b)return;if(b.dataset.k==='tab')window.open(pk.full,'_blank');closePeek()});
+ document.body.appendChild(el);el.querySelector('iframe').src=src;pk={app,el,full};document.addEventListener('keydown',pkKey,true);el.querySelector('button.x').focus()}
+/* go: open a link to an app. The app you're in handles it in place; another app opens in a pop-up. */
+function go(app,params){if(EMBED){parent.postMessage({suite:'link',app,params},location.origin);return}
+ if(app===here&&handler){closePeek();handler(params);return}if(app===here||app==='hub'){location.href=url(app,params);return}peek(app,params)}
+function links(cur,fn){here=cur;handler=fn||null;
+ document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest&&e.target.closest('a[href]');if(!a||a.hasAttribute('data-nopeek')||a.target)return;
+  const app=appOf(a.href);if(!app||app==='hub')return;const u=new URL(a.href,location.href);if(!u.search)return;const p={};for(const [k,v] of u.searchParams)p[k]=v;e.preventDefault();go(app,p)});
+ if(EMBED){document.documentElement.classList.add('suite-embedded');addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('.mb,.dlgb,#dlg:not([hidden]),dialog[open]'))parent.postMessage({suite:'close'},location.origin)})}
+ else addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!e.data.suite)return;if(e.data.suite==='close')closePeek();else if(e.data.suite==='link')go(e.data.app,e.data.params||{})})}
+
+/* ---------- change events (other tabs too) ---------- */
+const subs=new Set();function emit(){for(const f of subs)try{f()}catch(e){}}
+addEventListener('storage',e=>{if(e.key===LSK)emit()});
+const on=f=>{subs.add(f);return()=>subs.delete(f)};
+
+/* ---------- the apps' own saved work (same site, so this page can read it) ---------- */
+const DDK='dvdiagram.v1',PCK='pcanvas.v1',AAK='appatlas.v1';
+function readLS(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+const ownsSol=(s,key)=>!!s&&(s.suite===key||lc(s.uname)===key);
+/* Links: a diagram or board belongs to a solution if it was made from it (implicit) or you linked it
+   (explicit, kept in this index). Unlinking an implicit one records an exclusion. */
+function linkSet(ix,key){ix.links=ix.links||{};const L=ix.links[key]=ix.links[key]||{};for(const k of ['dd','pc','xdd','xpc'])L[k]=L[k]||[];return L}
+function isLinked(app,id,key,implicit){const L=(load().links||{})[key]||{};if((L['x'+app]||[]).includes(id))return false;return !!implicit||(L[app]||[]).includes(id)}
+function linked(key){const dd=readLS(DDK),pc=readLS(PCK);
+ return{diagrams:Object.values((dd&&dd.projects)||{}).filter(p=>!p.training&&!p.sample&&isLinked('dd',p.id,key,p.suite===key)),
+  boards:Object.values((pc&&pc.boards)||{}).filter(b=>!b.training&&isLinked('pc',b.id,key,(b.sols||[]).some(s=>ownsSol(s,key))))}}
+/* the solutions a diagram or board belongs to; implicit = suite keys it was made from */
+function solsFor(app,id,implicit){implicit=implicit||[];return list().filter(s=>isLinked(app,id,s.key,implicit.includes(s.key)))}
+function link(key,app,id){const ix=load();if(!ix.sols[key])return;const L=linkSet(ix,key);if(!L[app].includes(id))L[app].push(id);L['x'+app]=L['x'+app].filter(x=>x!==id);save(ix);emit()}
+function unlink(key,app,id){const ix=load();const L=linkSet(ix,key);L[app]=L[app].filter(x=>x!==id);if(!L['x'+app].includes(id))L['x'+app].push(id);save(ix);emit()}
+const otherItems=app=>{const st=readLS(app==='dd'?DDK:PCK)||{};return Object.values((app==='dd'?st.projects:st.boards)||{}).filter(x=>!x.training&&!x.sample).sort((a,b)=>(b.updated||0)-(a.updated||0))};
+
+/* ---------- the solution chip in each app's header ---------- */
+let chipGet=null;
+function chip(app,get){chipGet={app,get};const st=document.createElement('style');
+ st.textContent=`.suite-ch{height:34px;padding:0 10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:13px var(--ui);white-space:nowrap;max-width:220px}
+.suite-ch span{overflow:hidden;text-overflow:ellipsis}.suite-ch:hover{background:var(--soft)}.suite-ch.none{color:var(--muted);border-style:dashed}
+.suite-m h4{margin:8px 10px 2px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.suite-m button.suite-it{display:flex;width:100%;gap:8px;align-items:center;padding:7px 10px;border:0;background:none;border-radius:6px;color:var(--ink);font:13.5px var(--ui);text-align:left;cursor:pointer}
+.suite-m button.suite-it:hover{background:var(--soft)}.suite-m button.suite-it small{margin-left:auto;color:var(--muted);font-size:12px}.suite-m .sb{max-height:60vh;overflow:auto}
+@media (max-width:700px){.suite-ch span{display:none}}`;document.head.appendChild(st);
+ const pb=document.querySelector('header.top .pbtn');if(!pb)return;const b=document.createElement('button');b.type='button';b.className='suite-ch';b.id='suite-ch';b.setAttribute('aria-haspopup','true');pb.after(b);
+ b.addEventListener('click',e=>{e.stopPropagation();chipMenu(b)});refreshChip();on(refreshChip)}
+function refreshChip(){const b=document.getElementById('suite-ch');if(!b||!chipGet)return;const c=chipGet.get();if(!c||!list().length){b.hidden=true;return}b.hidden=false;
+ const ss=solsFor(chipGet.app,c.id,c.implicit);const ico='<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.8 2.8 0 014 4L11 8.5M9 11.5l-1.2 1.2a2.8 2.8 0 01-4-4L5 7.5"/></svg>';
+ b.classList.toggle('none',!ss.length);b.innerHTML=ico+`<span>${ss.length?esc(ss.length===1?ss[0].name:ss.length+' solutions'):'Link to a solution'}</span>`;
+ b.title=ss.length?'Linked to '+ss.map(s=>s.name).join(', '):'Link this '+(chipGet.app==='dd'?'diagram':'board')+' to a solution'}
+let chM=null;function closeChip(){if(chM){chM.remove();chM=null}}
+document.addEventListener('click',e=>{if(chM&&!chM.contains(e.target))closeChip()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeChip()});
+function chipMenu(btn){if(chM){closeChip();return}const app=chipGet.app,c=chipGet.get();if(!c)return;const oth=app==='dd'?'pc':'dd',me=app==='dd'?'diagram':'board',them=app==='dd'?'board':'diagram';
+ const ss=solsFor(app,c.id,c.implicit),rest=list().filter(s=>!ss.some(x=>x.key===s.key));let h='<div class="sb">';const acts=[];const A=fn=>{acts.push(fn);return acts.length-1};
+ for(const s of ss){const L=linked(s.key);const cp=oth==='dd'?L.diagrams:L.boards;h+=`<h4>${esc(s.name)}</h4>`;
+  for(const x of cp)h+=`<button class="suite-it" data-i="${A(()=>go(oth,{suite:s.key,[oth==='dd'?'project':'board']:x.id}))}">${oth==='dd'?'Diagram':'Board'}: ${esc(x.name)}<small>Peek</small></button>`;
+  if(!cp.length)h+=`<button class="suite-it" data-i="${A(()=>go(oth,{suite:s.key,[oth==='dd'?'reimport':'newboard']:1,open:1}))}">New ${them} from this solution<small>Peek</small></button>`;
+  h+=`<button class="suite-it" data-i="${A(()=>{location.href=url('hub',{sol:s.key})})}">Open in Forge</button><button class="suite-it" data-i="${A(()=>unlink(s.key,app,c.id))}">Unlink this ${me}</button>`}
+ if(rest.length){h+=`<h4>${ss.length?'Also link to':'Link this '+me+' to'}</h4>`+rest.map(s=>`<button class="suite-it" data-i="${A(()=>link(s.key,app,c.id))}">${esc(s.name)}</button>`).join('')}
+ h+='</div>';chM=document.createElement('div');chM.className='suite-m';chM.setAttribute('role','menu');chM.innerHTML=h;document.body.appendChild(chM);
+ const r=btn.getBoundingClientRect();chM.style.top=(r.bottom+6)+'px';chM.style.left=Math.max(8,Math.min(r.left,innerWidth-chM.offsetWidth-8))+'px';
+ chM.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const f=acts[+b.dataset.i];closeChip();f()})}
+
+let pcP=null;
+function pcdb(){if(pcP)return pcP;return pcP=new Promise((res,rej)=>{try{const r=indexedDB.open('pcanvas',1);r.onupgradeneeded=()=>r.result.createObjectStore('sol');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+async function pcIDB(mode,fn){const d=await pcdb();return new Promise((res,rej)=>{const t=d.transaction('sol',mode);const rq=fn(t.objectStore('sol'));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+function b64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function unb64(s){const b=atob(s);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}
+
+/* A backup holds the solution zips and index, the diagrams and boards made from them, and the flow
+   definitions Process Canvas keeps for mapping. keys = suite keys, or null for everything. */
+async function backup(keys){const all=!keys;const ix=load();keys=all?Object.keys(ix.sols):keys;
+ const dd=readLS(DDK)||{},pc=readLS(PCK)||{};
+ const want=(app,id,imp)=>keys.some(k=>isLinked(app,id,k,imp(k)));
+ const diagrams=Object.values(dd.projects||{}).filter(p=>!p.training&&!p.sample&&(all||want('dd',p.id,k=>p.suite===k)));
+ const boards=Object.values(pc.boards||{}).filter(b=>!b.training&&(all||want('pc',b.id,k=>(b.sols||[]).some(s=>ownsSol(s,k)))));
+ const sols=[];for(const k of keys){const s=ix.sols[k];if(!s)continue;let z=null;try{z=await getZip(k)}catch(e){}sols.push({index:s,zip:z&&z.buf?{name:z.name,data:b64(z.buf)}:null})}
+ const flowDefs={};for(const b of boards)for(const s of b.sols||[]){if(!s||!s.key||flowDefs[s.key])continue;try{const d=await pcIDB('readonly',st=>st.get(s.key));if(d)flowDefs[s.key]=d}catch(e){}}
+ const links={};for(const k of keys)if(ix.links&&ix.links[k])links[k]=ix.links[k];
+ const aa=readLS(AAK)||{};const appReviews={};for(const k of keys)if(aa.reviews&&aa.reviews[k])appReviews[k]=aa.reviews[k];
+ return{kind:'forge-suite-backup',v:1,when:Date.now(),sols,diagrams,boards,flowDefs,links,appReviews}}
+
+/* Merges a backup into this device. A diagram or board that's newer here is kept. One that isn't here
+   at all comes back with today's date, so a sign-in doesn't treat it as deleted. */
+async function restore(j){if(!j||j.kind!=='forge-suite-backup')throw new Error('That isn’t a suite backup file');
+ const out={sols:0,diagrams:0,boards:0,kept:0};const now=Date.now();
+ for(const x of j.sols||[]){if(!x||!x.index)continue;let done=false;
+  if(x.zip&&x.zip.data){const buf=unb64(x.zip.data);try{await indexZip(buf,x.zip.name);done=true}catch(e){try{await putZip(x.index.key,{name:x.zip.name,when:x.index.when,buf})}catch(e2){}}}
+  if(!done){const ix=load();ix.sols[x.index.key]=x.index;if(!save(ix))throw new Error('This browser’s storage is full');}out.sols++}
+ const merge=(k,listKey,items)=>{const st=readLS(k)||{};st[listKey]=st[listKey]||{};st.deleted=st.deleted||{};let first=null;
+  for(const it of items||[]){if(!it||!it.id)continue;const l=st[listKey][it.id];
+   if(l&&(l.updated||0)>(it.updated||0)){out.kept++;continue}
+   st[listKey][it.id]=l?it:{...it,updated:now};delete st.deleted[it.id];first=first||it.id;out[listKey==='projects'?'diagrams':'boards']++}
+  if((!st.cur||!st[listKey][st.cur])&&first)st.cur=first;
+  try{localStorage.setItem(k,JSON.stringify(st))}catch(e){throw new Error('This browser’s storage is full, so not everything could be restored')}};
+ merge(DDK,'projects',j.diagrams);merge(PCK,'boards',j.boards);
+ if(j.appReviews){const aa=readLS(AAK)||{};aa.reviews=aa.reviews||{};for(const [k,r] of Object.entries(j.appReviews)){const l=aa.reviews[k];if(!l||(l.updated||0)<(r.updated||0))aa.reviews[k]=r}try{localStorage.setItem(AAK,JSON.stringify(aa))}catch(e){}}
+ {const ix=load();for(const [k,L] of Object.entries(j.links||{})){if(!ix.sols[k])continue;const M=linkSet(ix,k);for(const a of ['dd','pc','xdd','xpc'])for(const id of L[a]||[])if(!M[a].includes(id))M[a].push(id)}save(ix)}
+ for(const [k,d] of Object.entries(j.flowDefs||{})){try{await pcIDB('readwrite',st=>st.put(d,k))}catch(e){}}
+ emit();return out}
+
+window.Suite={readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
+ _test:{scanFlow,resolver,idents,exprRefs,normCol}};
+})();

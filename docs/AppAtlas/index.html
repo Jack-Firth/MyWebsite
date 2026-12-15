@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App Atlas</title>
+<meta name="description" content="Map and review every app in a Power Platform solution: model-driven apps, canvas apps, custom pages and generative pages. Compare two versions of a solution. Runs in your browser; nothing is uploaded.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='3' width='20' height='18' rx='3' fill='%23038387'/%3E%3Cpath d='M7 8h4v4H7zM13 12h4v4h-4z' fill='%23fff'/%3E%3Cpath d='M11 10h2v4' stroke='%23fff' stroke-width='1.4' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a maker tool for Power Platform people: calm, dense and exact, a sibling of Dataverse Diagram and Process Canvas.
+IDEA: an atlas of every app in a solution, with a review of each one.
+COLOUR and TYPE: Fluent neutrals, Microsoft blue as the one UI accent, teal (#038387) as App Atlas's own colour; IBM Plex Sans and JetBrains Mono.
+LAYOUT: top bar, left pane (Explorer, Checks, Changes, Code, Search), dotted canvas with the app map, details panel on the right.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f2f1,#141414);--panel:light-dark(#fff,#1f1f1f);--ink:light-dark(#201f1e,#ececec);--muted:light-dark(#605e5c,#a19f9d);
+--line:light-dark(#e1dfdd,#343434);--soft:light-dark(#f3f2f1,#2a2a2a);--accent:light-dark(#0f6cbd,#479ef5);--accent-soft:light-dark(#ebf3fc,#13283d);
+--canvas:light-dark(#faf9f8,#171717);--dot:light-dark(#d6d4d2,#2c2c2c);--edge:light-dark(#8a8886,#8f8d8b);
+--aa:light-dark(#038387,#55c8cb);--aa-soft:light-dark(#e6f5f5,#123d3e);
+--err:light-dark(#c50f1f,#ff6b78);--warn:light-dark(#bc4b09,#f7a35c);--ok:light-dark(#107c10,#6ccb5f);--tip:light-dark(#0f6cbd,#479ef5);
+--add:light-dark(#107c10,#6ccb5f);--chg:light-dark(#bc4b09,#f7a35c);--del:light-dark(#c50f1f,#ff6b78);
+--ui:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,Arial,sans-serif;--mono:"JetBrains Mono","Cascadia Code",Consolas,ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--ui);overflow:hidden;display:grid;grid-template-rows:52px minmax(0,1fr);height:100dvh}
+button,input,select,textarea{font:inherit;color:inherit}
+code,.mono{font-family:var(--mono)}
+a{color:var(--accent)}
+.btn{height:34px;padding:0 12px;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.btn:hover{background:var(--soft)}.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.btn.pri:hover{filter:brightness(1.08)}
+.btn.sm{height:28px;padding:0 9px;font-size:13px}.btn.ico{width:34px;padding:0;justify-content:center}
+.btn[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (pointer:coarse){.btn{min-height:44px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;position:relative;z-index:20}
+.top>*{flex:none}.sp{flex:1 1 0!important}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap;margin-right:4px}
+.pbtn{font-weight:500;max-width:280px}.pbtn span{overflow:hidden;text-overflow:ellipsis}
+.st{font-size:12px;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:6px}
+.st::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.st.ok::before{background:#13a10e}.st.busy::before{background:var(--warn)}.st.bad::before{background:var(--err)}
+.cmpb{border-color:var(--chg);color:var(--chg)}.cmpb b{font-weight:600}
+.acct{gap:8px}.acct .av{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:600}.acct.in{padding:0 10px 0 6px}
+@media (max-width:760px){.acct .an,.st,.hide-sm{display:none}.pbtn{max-width:150px}}
+
+.menu{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.16);padding:6px;min-width:240px;max-height:80vh;overflow:auto}
+.menu[hidden]{display:none}
+.menu button{display:flex;width:100%;align-items:center;gap:10px;border:0;background:none;padding:8px 10px;border-radius:5px;cursor:pointer;text-align:left;white-space:nowrap}
+.menu button:hover{background:var(--soft)}.menu button:disabled{opacity:.45;cursor:default}
+.menu .sep{height:1px;background:var(--line);margin:6px 4px}
+.menu .hd{font-size:12px;color:var(--muted);padding:6px 10px 2px}
+.menu small,.menu kbd{margin-left:auto;color:var(--muted);font:12px var(--mono)}
+.menu .cur{background:var(--accent-soft)}
+.menu label{display:flex;width:100%;align-items:center;gap:10px;padding:8px 10px;border-radius:5px;cursor:pointer;white-space:nowrap}.menu label:hover{background:var(--soft)}
+.menu .segr{display:flex;gap:2px;padding:2px 4px}.menu .segr label{flex:1;justify-content:center;padding:6px 8px;font-size:13px;gap:6px}
+.menu input[type=checkbox],.menu input[type=radio]{accent-color:var(--accent);width:16px;height:16px}
+.menu .who{padding:2px 10px 6px;font-weight:500}
+
+.main{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;min-height:0}
+.lp{width:360px;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--panel);border-right:1px solid var(--line);min-height:0}
+.lp[hidden],.rp[hidden]{display:none}
+.ltabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.ltabs button{border:0;background:none;padding:7px 9px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);font-weight:500;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.ltabs button.on{color:var(--ink);border-color:var(--accent)}.ltabs button[hidden]{display:none}
+.cnt{font-size:11px;background:var(--warn);color:#fff;border-radius:9px;padding:0 6px;line-height:17px}.cnt.e{background:var(--err)}.cnt.c{background:var(--chg)}.cnt[hidden]{display:none}
+.pane{overflow:auto;min-height:0;padding:0 0 30px}.pane[hidden]{display:none}
+.xh{font-size:12px;color:var(--muted);padding:14px 12px 4px;font-weight:600;display:flex;align-items:center;gap:8px}.xh span{margin-left:auto;font-weight:400}
+.xq{margin:10px 10px 4px;height:34px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--panel);width:calc(100% - 20px)}
+.row{display:flex;gap:10px;align-items:flex-start;padding:7px 10px;margin:0 6px;border-radius:6px;cursor:pointer;border:0;background:none;width:calc(100% - 12px);text-align:left}
+.row:hover{background:var(--soft)}.row.on{background:var(--accent-soft)}
+.row .ti{flex:1;min-width:0}.row .ti b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .ti small{display:block;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ic{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font:700 10px var(--ui);color:#fff;flex:none;margin-top:1px}
+.ic.mda{background:#0f6cbd}.ic.canvas{background:#742774}.ic.page{background:#8764b8}.ic.gen{background:#038387}.ic.lib{background:#605e5c}
+.bdg{display:flex;gap:4px;flex:none;align-items:center}.bdg i{font-style:normal;font-size:11px;border-radius:9px;padding:0 6px;line-height:17px;color:#fff}
+.bdg .e{background:var(--err)}.bdg .w{background:var(--warn)}.bdg .t{background:color-mix(in srgb,var(--tip) 75%,transparent)}
+.tree{list-style:none;margin:0;padding:0 0 0 6px}.tree .tree{padding-left:14px}
+.tree li>div{display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:5px;cursor:pointer;white-space:nowrap;font-size:13px}
+.tree li>div:hover{background:var(--soft)}.tree li>div.on{background:var(--accent-soft)}
+.tree .tw{width:14px;color:var(--muted);flex:none;text-align:center;font-size:10px}
+.tree .k{font:600 9.5px var(--ui);color:var(--muted);width:24px;flex:none;text-transform:uppercase;letter-spacing:.02em}
+.tree .nm{overflow:hidden;text-overflow:ellipsis}.tree .dot{width:7px;height:7px;border-radius:50%;flex:none;margin-left:auto}
+.st-added{color:var(--add)}.st-changed{color:var(--chg)}.st-removed{color:var(--del);text-decoration:line-through}
+
+.fl{display:flex;gap:6px;flex-wrap:wrap;padding:10px 10px 4px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{border:0;background:var(--panel);padding:4px 10px;cursor:pointer;font-size:13px}.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.tog{display:inline-flex;gap:5px;align-items:center;font-size:12.5px;color:var(--muted);cursor:pointer;padding:2px 4px}.tog input{accent-color:var(--accent)}
+.fd{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:8px 10px;margin:0 6px;border-radius:6px;cursor:pointer;font-size:13px}
+.fd:hover{background:var(--soft)}.fd.on{background:var(--accent-soft)}
+.lv{font:600 10.5px var(--ui);text-transform:uppercase;letter-spacing:.03em;padding:1px 6px;border-radius:4px;height:fit-content;margin-top:1px}
+.lv.error{background:color-mix(in srgb,var(--err) 16%,transparent);color:var(--err)}.lv.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}.lv.tip{background:color-mix(in srgb,var(--tip) 14%,transparent);color:var(--tip)}
+.fd small{color:var(--muted);display:block;font-size:12px}.fd>div,.fcard p{overflow-wrap:anywhere}
+.dpill{display:inline-block;font-size:11px;border-radius:4px;padding:0 6px;margin-left:6px;border:1px solid var(--line);color:var(--muted)}.dpill.fix{color:var(--accent);border-color:var(--accent)}.dpill.accept{color:var(--ok);border-color:var(--ok)}.dpill.na{color:var(--muted)}
+.fd.decided{opacity:.62}
+.empty{padding:26px 14px;text-align:center;color:var(--muted);font-size:13px}
+.foot{position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:6px 12px;font-size:12px;color:var(--muted);display:flex;gap:12px}
+
+.code{font:12.5px/19px var(--mono);display:flex;min-width:max-content}
+.code .gut{padding:8px 8px 30px 10px;color:var(--muted);text-align:right;user-select:none;white-space:pre;opacity:.6;position:sticky;left:0;background:var(--panel)}
+.code pre{margin:0;padding:8px 16px 30px 6px;white-space:pre;tab-size:4}
+.code .dl{display:block}.code .dl.a{background:color-mix(in srgb,var(--add) 14%,transparent)}.code .dl.d{background:color-mix(in srgb,var(--del) 14%,transparent);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--del) 50%,transparent)}
+.chd{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
+.chd select{flex:1;height:30px;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:0 6px}
+.kt{color:var(--accent)}.ks{color:light-dark(#107c10,#86d686)}.kn{color:light-dark(#8764b8,#c4a7f2)}.kc{color:var(--muted);font-style:italic}.kf{color:light-dark(#038387,#55c8cb)}.kp{color:light-dark(#ca5010,#f7a35c)}
+
+.cv{position:relative;overflow:hidden;background-color:var(--canvas);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:20px 20px;cursor:grab;touch-action:none}
+.cv.pan{cursor:grabbing}
+.cv svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cv .nd{cursor:pointer}
+.chips{position:absolute;top:0;left:0;right:0;display:flex;gap:6px;padding:8px 10px;align-items:center;overflow-x:auto;scrollbar-width:none;background:linear-gradient(var(--canvas) 70%,transparent);z-index:3}
+.chip{height:30px;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:0 10px;display:inline-flex;align-items:center;gap:7px;cursor:pointer;white-space:nowrap;font-size:13px;flex:none}
+.chip:hover{background:var(--soft)}.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:500}
+.chip .ic{width:18px;height:18px;font-size:8.5px;border-radius:4px;margin:0}
+.chip .sd{width:7px;height:7px;border-radius:50%}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:2px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px;z-index:3;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.zoom button{border:0;background:none;height:28px;min-width:30px;border-radius:5px;cursor:pointer;font-size:15px}.zoom button:hover{background:var(--soft)}.zoom span{font:12px var(--mono);min-width:46px;text-align:center;color:var(--muted)}
+.legend[hidden]{display:none}.legend{position:absolute;left:12px;bottom:12px;display:flex;gap:12px;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;z-index:3;flex-wrap:wrap;max-width:60%}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:5px}
+.welcome{position:absolute;inset:0;display:grid;place-items:center;padding:20px;z-index:4;background:var(--canvas)}
+.welcome[hidden]{display:none}
+.wcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:26px;max-width:560px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.06)}
+.wcard h1{font-size:20px;margin:0 0 6px}.wcard p{color:var(--muted);margin:0 0 12px}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:20px;text-align:center;margin:14px 0 10px;transition:background .15s}
+.drop.on,body.dragging .drop{background:var(--accent-soft);border-color:var(--accent)}
+.wsols{display:grid;gap:6px;margin-top:10px}
+
+.rp{width:340px;background:var(--panel);border-left:1px solid var(--line);overflow:auto;min-height:0}
+.rhd{display:flex;align-items:center;padding:6px 8px 0 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
+.rhd b{padding:8px 0;border-bottom:2px solid var(--accent);font-weight:500;margin-right:auto}
+.rhd button{border:0;background:none;width:30px;height:30px;border-radius:5px;cursor:pointer;font-size:18px;color:var(--muted)}.rhd button:hover{background:var(--soft)}
+.rb{padding:14px 16px 40px}
+.rb h2{font-size:16px;margin:0 0 2px;overflow-wrap:anywhere}.rb .kind{color:var(--muted);font-size:12.5px;margin-bottom:12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rb h3{font-size:11.5px;margin:18px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:13px}.kv dt{color:var(--muted)}.kv dd{margin:0;overflow-wrap:anywhere}
+.cols{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.cols code,.cols a{font-size:11.5px;background:var(--soft);padding:1px 6px;border-radius:4px;text-decoration:none;color:var(--ink)}.cols a:hover{background:var(--accent-soft);color:var(--accent)}
+.use{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:6px;font-size:13px}
+.use .h{display:flex;gap:6px;align-items:center}.use .h b{font-weight:500;flex:1}
+.lk{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.fcard{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px;font-size:13px}
+.fcard p{margin:6px 0}.fcard .fix{color:var(--muted)}
+.dec{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}.dec button{height:26px;font-size:12px;padding:0 8px;border:1px solid var(--line);border-radius:5px;background:var(--panel);cursor:pointer}
+.dec button:hover{background:var(--soft)}.dec button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:500}
+.note{font-size:12.5px;color:var(--muted);margin-top:6px;font-style:italic}
+.diff{border:1px solid var(--line);border-radius:8px;margin-top:8px;overflow:hidden}.diff .dh{padding:6px 10px;background:var(--soft);font-size:12.5px;font-weight:500}
+.diff pre{margin:0;padding:6px 10px;font:12px/18px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0}.sum div{background:var(--soft);border-radius:8px;padding:7px 9px}.sum b{display:block;font-size:18px}.sum span{color:var(--muted);font-size:12px}
+.sign{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:6px;font-size:13px}.sign b{color:var(--ok)}
+.prog{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin:6px 0 2px}.prog i{display:block;height:100%;background:var(--ok)}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:9px 16px;border-radius:8px;z-index:90;font-size:13px;max-width:min(560px,92vw);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast[hidden]{display:none}
+.dlgb{position:fixed;inset:0;background:rgba(0,0,0,.35);display:grid;place-items:center;z-index:95;padding:16px}
+.dlg{background:var(--panel);border-radius:10px;max-width:520px;width:100%;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.25);max-height:88vh;overflow:auto}
+.dlg h2{font-size:17px;margin:0 0 10px}.dlg p{margin:0 0 10px}.dlg .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.dlg textarea,.dlg input[type=text]{width:100%;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--panel)}
+.dlg kbd{font:12px var(--mono);background:var(--soft);border-radius:4px;padding:1px 5px}
+.dlg ul{padding-left:20px;margin:6px 0}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--aa);border-radius:50%;animation:sp 1s linear infinite;margin:0 auto 10px}@keyframes sp{to{transform:rotate(360deg)}}
+@media (max-width:1100px){.rp{position:absolute;right:0;top:0;bottom:0;z-index:8;box-shadow:-8px 0 24px rgba(0,0,0,.12)}}
+@media (max-width:760px){.lp{position:absolute;left:0;top:0;bottom:0;z-index:9;width:min(360px,92vw);box-shadow:8px 0 24px rgba(0,0,0,.12)}}
+html.suite-embedded .acct{display:none}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3" fill="#038387"/><rect x="5.5" y="7" width="5" height="4" rx="1" fill="#fff"/><rect x="13.5" y="13" width="5" height="4" rx="1" fill="#fff"/><path d="M10.5 9h2v6h1" stroke="#fff" stroke-width="1.4" fill="none"/></svg><span class="hide-sm">App Atlas</span></div>
+  <button class="btn ico" id="lpb" data-act="lpane" aria-pressed="true" title="Show or hide the left pane" aria-label="Show or hide the left pane"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 3v14" stroke="currentColor" stroke-width="1.5"/></svg></button>
+  <button class="btn pbtn" data-menu="m-sol" aria-haspopup="true"><span id="sname">Solution</span> ▾</button>
+  <span class="st" id="st">On this device</span>
+  <div class="sp"></div>
+  <button class="btn" id="cmpb" data-menu="m-cmp" aria-haspopup="true">Compare ▾</button>
+  <button class="btn pri" data-act="import" title="Import a solution .zip">+ Solution</button>
+  <button class="btn" data-menu="m-disp" aria-haspopup="true">Display ▾</button>
+  <button class="btn" data-menu="m-exp" aria-haspopup="true">Export ▾</button>
+  <button class="btn ico" data-act="rpane" id="rpb" aria-pressed="true" title="Details panel" aria-label="Show or hide the details panel"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12.5 3v14" stroke="currentColor" stroke-width="1.5"/></svg></button>
+  <button class="btn ico" data-act="help" aria-label="Help">?</button>
+  <button class="btn acct" id="acct" data-act="acct" hidden></button>
+</header>
+
+<div class="menu" id="m-sol" hidden></div>
+<div class="menu" id="m-cmp" hidden></div>
+<div class="menu" id="m-disp" hidden>
+  <div class="hd">Theme</div>
+  <div class="segr"><label><input type="radio" name="theme" value="">System</label><label><input type="radio" name="theme" value="light">Light</label><label><input type="radio" name="theme" value="dark">Dark</label></div>
+  <div class="sep"></div>
+  <label><input type="checkbox" id="o-data"> Data sources and flows on the map</label>
+  <label><input type="checkbox" id="o-tips"> Tips in Checks</label>
+  <label><input type="checkbox" id="o-legend"> Map key</label>
+  <div class="sep"></div>
+  <button data-act="fit">Fit the map<small>0</small></button>
+</div>
+<div class="menu" id="m-exp" hidden>
+  <div class="hd">This app</div>
+  <button data-act="exp-png">App map<small>.png</small></button>
+  <button data-act="exp-svg">App map<small>.svg</small></button>
+  <div class="sep"></div>
+  <div class="hd">Every app in the solution</div>
+  <button data-act="exp-md">App documentation<small>.md</small></button>
+  <button data-act="exp-csv">Review findings for Excel<small>.csv</small></button>
+  <div class="sep"></div>
+  <button data-act="exp-rev">Review file<small>.json</small></button>
+  <button data-act="imp-rev">Load a review file…</button>
+</div>
+<div class="menu" id="m-acct" hidden></div>
+
+<div class="main">
+  <aside class="lp" id="lp" aria-label="Apps, checks and code">
+    <nav class="ltabs" role="tablist">
+      <button data-tab="exp" class="on" role="tab">Explorer</button>
+      <button data-tab="checks" role="tab">Checks <span class="cnt" id="ckn" hidden></span></button>
+      <button data-tab="chg" role="tab" hidden>Changes <span class="cnt c" id="chn" hidden></span></button>
+      <button data-tab="code" role="tab">Code</button>
+      <button data-tab="find" role="tab">Search</button>
+    </nav>
+    <div>
+      <div class="pane" data-p="exp"></div>
+      <div class="pane" data-p="checks" hidden></div>
+      <div class="pane" data-p="chg" hidden></div>
+      <div class="pane" data-p="code" hidden></div>
+      <div class="pane" data-p="find" hidden><input class="xq" id="fq" type="search" placeholder="Search apps, e.g. rdp_status, Navigate, Gallery1" aria-label="Search every app" autocomplete="off" spellcheck="false"><div id="fres"></div></div>
+    </div>
+  </aside>
+  <section class="cv" id="cv" aria-label="App map">
+    <div class="chips" id="chips"></div>
+    <svg id="svg" role="img" aria-label="Map of the selected app"></svg>
+    <div class="legend" id="legend" hidden></div>
+    <div class="zoom"><button data-act="zout" aria-label="Zoom out">−</button><span id="zl">100%</span><button data-act="zin" aria-label="Zoom in">+</button><button data-act="fit" aria-label="Fit to screen" title="Fit (0)">⤢</button></div>
+    <div class="welcome" id="welcome"></div>
+  </section>
+  <aside class="rp" id="rp" aria-label="Details"><div class="rhd"><b>Details</b><button data-act="rpane" aria-label="Close panel">×</button></div><div class="rb" id="rb"></div></aside>
+</div>
+<input type="file" id="file" accept=".zip,application/zip" hidden>
+<input type="file" id="cfile" accept=".zip,application/zip" hidden>
+<input type="file" id="rfile" accept=".json,application/json" hidden>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="../Forge/suite.js"></script>
+<script>
+{
+'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lc=s=>String(s??'').toLowerCase();
+let tt=0;function toast(m,ms){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,ms||3200)}
+const HOSTED=/jackfirth\.com$/i.test(location.hostname)||location.protocol==='file:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const TYPEAB={mda:'MD',canvas:'CA',page:'CP',gen:'GP',lib:'CL'};
+const TYPENM={mda:'Model-driven app',canvas:'Canvas app',page:'Custom page',gen:'Generative page',lib:'Component library'};
+const KIND={app:'App',area:'Area',group:'Group',sub:'Navigation item',table:'Table',form:'Form',view:'View',rule:'Business rule',formula:'Formula column',webres:'Web resource',screen:'Screen',comp:'Component',control:'Control',ds:'Data source',flow:'Cloud flow'};
+const KAB={app:'app',area:'area',group:'grp',sub:'nav',table:'tbl',form:'form',view:'view',rule:'rule',formula:'fx',webres:'js',screen:'scr',comp:'cmp',control:'ctl',ds:'data',flow:'flow'};
+const LVN={error:'Error',warn:'Warning',tip:'Tip'};
+const DECN={fix:'Fix',accept:'Accept',na:'Not relevant'};
+const plural=(n,w,ws)=>`${n} ${n===1?w:(ws||w+'s')}`;
+const day=()=>new Date().toISOString().slice(0,10);
+const fname=s=>String(s).replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim()||'App Atlas';
+const when=ts=>ts?new Date(ts).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
+
+/* ---------- saved state: preferences and reviews (appatlas.v1) ---------- */
+const LSK='appatlas.v1';
+function load(){try{const j=JSON.parse(localStorage.getItem(LSK)||'null');if(j&&typeof j==='object'){j.reviews=j.reviews||{};j.prefs=j.prefs||{};return j}}catch(e){}return{reviews:{},prefs:{}}}
+let store=load();
+function saveStore(){try{localStorage.setItem(LSK,JSON.stringify(store))}catch(e){toast('This browser’s storage is full, so the review couldn’t be saved')}}
+const prefs=()=>store.prefs;
+function review(key){const r=store.reviews[key]=store.reviews[key]||{updated:0,d:{},sign:{}};r.d=r.d||{};r.sign=r.sign||{};return r}
+function decOf(appKey,f){const r=store.reviews[S.key];return r&&r.d&&r.d[appKey+'|'+f.key]||null}
+function setDec(appKey,f,d,note){const r=review(S.key);const k=appKey+'|'+f.key;if(!d)delete r.d[k];else r.d[k]={d,note:note||'',when:Date.now(),by:who()};r.updated=Date.now();saveStore();queueCloud(S.key)}
+const who=()=>G_.user?(G_.user.displayName||G_.user.email||''):'';
+
+/* ---------- versions of each solution kept on this device (IndexedDB appatlas / versions) ---------- */
+let dbP=null;
+function db(){if(dbP)return dbP;return dbP=new Promise((res,rej)=>{try{const r=indexedDB.open('appatlas',1);r.onupgradeneeded=()=>r.result.createObjectStore('versions');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+async function idb(mode,fn){const d=await db();return new Promise((res,rej)=>{const t=d.transaction('versions',mode);const rq=fn(t.objectStore('versions'));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+const vKeys=()=>idb('readonly',s=>s.getAllKeys()).catch(()=>[]);
+const vGet=k=>idb('readonly',s=>s.get(k)).catch(()=>null);
+const vPut=(k,v)=>idb('readwrite',s=>s.put(v,k)).catch(()=>null);
+const vDel=k=>idb('readwrite',s=>s.delete(k)).catch(()=>null);
+async function versionsOf(key){const ks=(await vKeys()).filter(k=>String(k).startsWith(key+'@'));return ks.map(k=>String(k).slice(key.length+1)).sort((a,b)=>verCmp(b,a))}
+
+/* ---------- state ---------- */
+const S={key:null,ver:'',M:null,cmp:null,app:null,sel:null,tab:'exp',ckScope:'app',lv:{error:true,warn:true,tip:true},hideDecided:false,open:new Set(),codeIx:0,codeDiff:true,busy:false};
+const cache=new Map();// key@ver -> model
+const curApp=()=>S.M&&S.M.apps.find(a=>a.key===S.app)||null;
+const nodeOf=(app,id)=>app&&app.nodes.find(n=>n.id===id)||null;
+function cmpApp(){if(!S.cmp)return null;return S.cmp.D.apps[S.app]||null}
+function oldApp(){if(!S.cmp)return null;return S.cmp.old.apps.find(a=>a.key===S.app)||null}
+function stateOf(id){const D=cmpApp();if(!D)return null;if(D.state==='added')return 'added';return D.nodes[id]||null}
+
+/* ---------- opening solutions ---------- */
+async function parse(buf){return Suite.parseApps(buf)}
+async function openSolution(key,ver,opts){opts=opts||{};const s=Suite.get(key);if(!s){toast('That solution isn’t on this device');return}
+ setBusy('Reading '+s.name+'…');
+ try{let M=null,buf=null;const curVer=s.ver||'';ver=ver||curVer;
+  if(cache.has(key+'@'+ver))M=cache.get(key+'@'+ver);
+  else{if(ver===curVer){const z=await Suite.zip(key);if(z&&z.buf)buf=z.buf}
+   if(!buf){const v=await vGet(key+'@'+ver);if(v&&v.buf)buf=v.buf}
+   if(!buf)throw new Error('The solution file isn’t stored on this device. Import the .zip again.');
+   M=await parse(buf);cache.set(key+'@'+ver,M);
+   if(!(await vGet(key+'@'+M.sol.ver)))vPut(key+'@'+M.sol.ver,{name:s.name,ver:M.sol.ver,when:Date.now(),buf})}
+  S.key=key;S.ver=M.sol.ver||ver;S.M=M;S.cmp=null;S.sel=null;S.open.clear();prefs().last=key;saveStore();
+  if(!s.apps&&ver===curVer)Suite.refreshApps(key).catch(()=>{});
+  const want=opts.app&&M.apps.find(a=>a.key===opts.app);S.app=want?want.key:(M.apps.find(a=>a.key===S.app)||M.apps[0]||{}).key||null;
+  if(opts.cmp)await setCompare(opts.cmp,true);
+  if(opts.node&&nodeOf(curApp(),opts.node))S.sel=opts.node;
+  renderAll(true);if(!M.apps.length)toast(`${s.name} has no apps. Its tables and flows are in Dataverse Diagram and Process Canvas.`,6000)}
+ catch(e){console.error(e);toast(e.message||'Couldn’t read that solution',6000)}finally{setBusy(null)}}
+async function setCompare(ver,quiet){if(!ver){S.cmp=null;if(S.tab==='chg')S.tab='exp';renderAll();return}
+ const key=S.key;let M=cache.get(key+'@'+ver);
+ if(!M){const v=await vGet(key+'@'+ver);if(!v||!v.buf){toast('That version isn’t stored on this device');return}setBusy('Reading version '+ver+'…');try{M=await parse(v.buf);cache.set(key+'@'+ver,M)}finally{setBusy(null)}}
+ const older=verCmp(ver,S.ver)<=0;const oldM=older?M:S.M,newM=older?S.M:M;
+ S.cmp={ver,old:oldM,neu:newM,swap:!older,D:Suite_diff(oldM,newM)};
+ // when the version picked is newer, the map shows the newer one so changes read forwards
+ if(!older){S.M=newM;S.ver=newM.sol.ver}
+ if(!quiet){S.tab='chg';renderAll(true);const n=Object.values(S.cmp.D.apps).filter(a=>a.state!=='same').length;toast(`Comparing ${oldM.sol.ver} with ${newM.sol.ver}: ${plural(n,'app')} changed`)}}
+const Suite_diff=(a,b)=>window.ForgeApps.diff(a,b);
+async function importMain(file){if(!/\.zip$/i.test(file.name)){toast(file.name+' isn’t a .zip');return}
+ setBusy('Reading '+file.name+'…');let s;
+ try{const buf=await file.arrayBuffer();const prev=Suite.list();s=await Suite.indexZip(buf,file.name);const ex=prev.find(p=>p.key===s.key);
+  const M=await parse(buf);cache.set(s.key+'@'+M.sol.ver,M);await vPut(s.key+'@'+M.sol.ver,{name:s.name,ver:M.sol.ver,when:Date.now(),buf});
+  setBusy(null);await openSolution(s.key,M.sol.ver);
+  toast(`Added ${s.name} ${M.sol.ver}: ${plural(M.apps.length,'app')}`+(ex&&ex.ver&&ex.ver!==M.sol.ver?`. Version ${ex.ver} is kept for comparing.`:''),5000);
+  if(ex&&ex.ver&&ex.ver!==M.sol.ver&&(await vGet(s.key+'@'+ex.ver)))setTimeout(()=>dialog('Compare with the last version?',`<p>${esc(s.name)} ${esc(ex.ver)} is also on this device. Compare it with ${esc(M.sol.ver)} to see what changed in each app.</p>`,[{label:'Not now',v:null},{label:'Compare',cls:'pri',v:1}]).then(v=>{if(v)setCompare(ex.ver)}),300)}
+ catch(e){console.error(e);toast(e.message||'Couldn’t read '+file.name,6000)}finally{setBusy(null)}}
+async function importCompare(file){if(!S.key)return;setBusy('Reading '+file.name+'…');
+ try{const buf=await file.arrayBuffer();const M=await parse(buf);const cur=Suite.get(S.key);
+  if(cur&&cur.uname&&M.sol.uname&&lc(M.sol.uname)!==lc(cur.uname)){setBusy(null);const ok=await dialog('Compare a different solution?',`<p>${esc(file.name)} is ${esc(M.sol.name||M.sol.uname)}, not ${esc(cur.name)}. Apps are matched by name, so most will show as added or removed.</p>`,[{label:'Cancel',v:null},{label:'Compare anyway',cls:'pri',v:1}]);if(!ok)return}
+  if(!M.sol.ver){toast('That file has no version number');return}
+  if(M.sol.ver===S.ver){toast('That’s the version already open');return}
+  cache.set(S.key+'@'+M.sol.ver,M);await vPut(S.key+'@'+M.sol.ver,{name:M.sol.name,ver:M.sol.ver,when:Date.now(),buf});setBusy(null);await setCompare(M.sol.ver)}
+ catch(e){console.error(e);toast(e.message||'Couldn’t read '+file.name,6000)}finally{setBusy(null)}}
+function setBusy(m){S.busy=!!m;const st=$('#st');if(m){st.className='st busy';st.textContent=m}else statusUI()}
+function statusUI(){const st=$('#st');st.className='st'+(G_.user?' ok':'');st.textContent=G_.user?(cloudErr?'Couldn’t sync reviews':'Reviews synced'):'On this device';if(cloudErr)st.className='st bad'}
+
+/* ---------- rendering ---------- */
+function renderAll(fit){headerUI();chipsUI();leftUI();drawMap(fit);detailsUI();welcomeUI()}
+function headerUI(){const s=S.key&&Suite.get(S.key);$('#sname').textContent=s?`${s.name}${S.ver?' · '+S.ver:''}`:'Solution';
+ const b=$('#cmpb');if(S.cmp){const o=S.cmp.old.sol.ver,n=S.cmp.neu.sol.ver;b.classList.add('cmpb');b.innerHTML=`<b>${esc(o)}</b> → <b>${esc(n)}</b> ▾`;b.title='Comparing two versions'}else{b.classList.remove('cmpb');b.textContent='Compare ▾';b.title='Compare with another version'}
+ b.disabled=!S.M;$('.ltabs [data-tab=chg]').hidden=!S.cmp;
+ let e=0,w=0;if(S.M)for(const a of S.M.apps)for(const f of a.findings){if(decOf(a.key,f))continue;if(f.level==='error')e++;else if(f.level==='warn')w++}
+ const ck=$('#ckn');ck.hidden=!(e+w);ck.textContent=e+w;ck.classList.toggle('e',!!e);
+ const ch=$('#chn');const nc=S.cmp?Object.values(S.cmp.D.apps).reduce((n,a)=>n+(a.state==='same'?0:a.state==='changed'?a.changes.length:1),0):0;ch.hidden=!nc;ch.textContent=nc}
+function counts(app,ids){const o={error:0,warn:0,tip:0};for(const f of app.findings){if(ids&&!ids.has(f.node))continue;if(decOf(app.key,f))continue;o[f.level]++}return o}
+function bdg(c,small){return`<span class="bdg">${c.error?`<i class="e" title="${plural(c.error,'error')}">${c.error}</i>`:''}${c.warn?`<i class="w" title="${plural(c.warn,'warning')}">${c.warn}</i>`:''}${!small&&c.tip?`<i class="t" title="${plural(c.tip,'tip')}">${c.tip}</i>`:''}</span>`}
+function appSub(a){const k=n=>a.nodes.filter(x=>x.kind===n).length;
+ if(a.type==='mda')return`${plural(k('sub'),'navigation item')} · ${plural(k('table'),'table')}`;
+ if(a.type==='gen')return`Generative page · ${plural(k('table'),'table')}`;
+ return`${TYPENM[a.type]} · ${plural(k('screen'),'screen')} · ${plural(k('control'),'control')}`}
+function appState(a){if(!S.cmp)return null;const D=S.cmp.D.apps[a.key];return D?D.state:null}
+const SC={added:'var(--add)',changed:'var(--chg)',removed:'var(--del)'};
+function chipsUI(){const el=$('#chips');if(!S.M){el.innerHTML='';return}
+ const apps=[...S.M.apps];if(S.cmp)for(const a of S.cmp.old.apps)if(!apps.some(x=>x.key===a.key))apps.push({...a,_removed:true});
+ el.innerHTML=apps.map(a=>{const st=a._removed?'removed':appState(a);return`<button class="chip${a.key===S.app?' on':''}" data-app="${esc(a.key)}" title="${esc(TYPENM[a.type])}${st&&st!=='same'?' · '+st:''}"><span class="ic ${a.type}">${TYPEAB[a.type]}</span><span class="${st&&st!=='same'?'st-'+st:''}">${esc(a.name)}</span>${st&&st!=='same'?`<span class="sd" style="background:${SC[st]}"></span>`:''}${a._removed?'':bdg(counts(a),true)}</button>`}).join('')}
+function welcomeUI(){const w=$('#welcome');const sols=Suite.list();if(S.M&&S.M.apps.length){w.hidden=true;return}w.hidden=false;
+ if(S.M&&!S.M.apps.length){w.innerHTML=`<div class="wcard"><h1>No apps in ${esc(S.M.sol.name)}</h1><p>This solution has no model-driven apps, canvas apps, custom pages or generative pages.</p><div class="lk"><a class="btn" href="${esc(Suite.url('dd',{suite:S.key,open:1}))}">Tables in Dataverse Diagram</a><a class="btn" href="${esc(Suite.url('pc',{suite:S.key,open:1}))}">Flows in Process Canvas</a><button class="btn pri" data-act="import">Import another solution</button></div></div>`;return}
+ w.innerHTML=`<div class="wcard"><h1>App Atlas</h1><p>See every app in a Power Platform solution as a map, review it against common problems, and compare two versions to see what changed.</p>
+ <div class="drop" id="drop"><p style="margin:0 0 10px;color:var(--muted)">Drop a solution .zip here</p><button class="btn pri" data-act="import">Choose a solution .zip…</button></div>
+ ${sols.length?`<h3 style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 4px">Already in Forge</h3><div class="wsols">${sols.map(s=>`<button class="row" data-sol="${esc(s.key)}"><span class="ic gen">AA</span><span class="ti"><b>${esc(s.name)}</b><small>${s.ver?'v'+esc(s.ver)+' · ':''}${s.apps?plural(s.apps.length,'app'):'Apps not read yet'}</small></span></button>`).join('')}</div>`:''}
+ <p style="margin-top:14px;font-size:12.5px">Solutions stay in this browser and nothing is uploaded. Each version you open is kept here so you can compare later.</p></div>`}
+
+/* ---------- left pane ---------- */
+function leftUI(){$$('.ltabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));$$('.pane').forEach(p=>p.hidden=p.dataset.p!==S.tab);
+ ({exp:explorerUI,checks:checksUI,chg:changesUI,code:codeUI,find:findUI})[S.tab]()}
+function kids(app,id){return app.nodes.filter(n=>n.parent===id)}
+function explorerUI(){const el=$('.pane[data-p=exp]');if(!S.M){el.innerHTML='<div class="empty">Import a solution to see its apps</div>';return}
+ const a=curApp();let h=`<div class="xh">Apps<span>${S.M.apps.length}</span></div>`;
+ for(const x of S.M.apps){const st=appState(x);h+=`<button class="row${x.key===S.app?' on':''}" data-app="${esc(x.key)}"><span class="ic ${x.type}">${TYPEAB[x.type]}</span><span class="ti"><b class="${st&&st!=='same'?'st-'+st:''}">${esc(x.name)}</b><small>${esc(appSub(x))}</small></span>${bdg(counts(x))}</button>`}
+ if(S.cmp)for(const x of S.cmp.old.apps)if(!S.M.apps.some(y=>y.key===x.key))h+=`<button class="row" disabled><span class="ic ${x.type}">${TYPEAB[x.type]}</span><span class="ti"><b class="st-removed">${esc(x.name)}</b><small>Removed since ${esc(S.cmp.old.sol.ver)}</small></span></button>`;
+ if(a){h+=`<div class="xh">Parts of ${esc(a.name)}</div><input class="xq" id="pq" type="search" placeholder="Filter parts" aria-label="Filter parts" value="${esc(S.pq||'')}" autocomplete="off">`;
+  const q=lc(S.pq||'');const all=a.nodes;const show=new Set();if(q){for(const n of all)if(lc(n.name).includes(q)||lc(n.id).includes(q)){let p=n;while(p){show.add(p.id);p=all.find(x=>x.id===p.parent)}}}
+  const sel=S.sel;if(sel){let p=nodeOf(a,sel);while(p&&p.parent){S.open.add(p.parent);p=nodeOf(a,p.parent)}}
+  const ORD=['area','group','sub','screen','comp','table','form','view','rule','formula','control','ds','flow','webres'];const rec=id=>{const ks=kids(a,id).filter(n=>!q||show.has(n.id)).sort((x,y)=>ORD.indexOf(x.kind)-ORD.indexOf(y.kind));if(!ks.length)return'';return`<ul class="tree">${ks.map(n=>{const kk=kids(a,n.id);const op=q||S.open.has(n.id);const st=stateOf(n.id);const c=counts(a,new Set([n.id]));const lvl=c.error?'var(--err)':c.warn?'var(--warn)':'';
+   return`<li><div class="${n.id===sel?'on':''}" data-node="${esc(n.id)}"><span class="tw" data-tw="${esc(n.id)}">${kk.length?(op?'▾':'▸'):''}</span><span class="k">${KAB[n.kind]||''}</span><span class="nm ${st?'st-'+st:''}">${esc(n.name)}</span>${lvl?`<span class="dot" style="background:${lvl}"></span>`:''}</div>${kk.length&&op?rec(n.id):''}</li>`}).join('')}</ul>`};
+  h+=`<ul class="tree"><li><div class="${sel==='app'||!sel?'on':''}" data-node="app"><span class="tw"></span><span class="k">app</span><span class="nm">${esc(a.name)}</span></div>${rec('app')}</li></ul>`}
+ el.innerHTML=h;const pq=$('#pq');if(pq&&S.pqFocus){pq.focus();pq.setSelectionRange(pq.value.length,pq.value.length)}}
+function visibleFindings(){if(!S.M)return[];const apps=S.ckScope==='all'?S.M.apps:[curApp()].filter(Boolean);const out=[];
+ for(const a of apps)for(const f of a.findings){if(!S.lv[f.level])continue;if(f.level==='tip'&&!(prefs().tips!==false))continue;const d=decOf(a.key,f);if(S.hideDecided&&d)continue;out.push({a,f,d})}return out}
+function checksUI(){const el=$('.pane[data-p=checks]');if(!S.M){el.innerHTML='<div class="empty">Import a solution to review its apps</div>';return}
+ const L=visibleFindings();const a=curApp();
+ let h=`<div class="fl"><span class="seg"><button data-scope="app" class="${S.ckScope==='app'?'on':''}">This app</button><button data-scope="all" class="${S.ckScope==='all'?'on':''}">All apps</button></span>
+ <label class="tog"><input type="checkbox" data-lv="error"${S.lv.error?' checked':''}> Errors</label><label class="tog"><input type="checkbox" data-lv="warn"${S.lv.warn?' checked':''}> Warnings</label>${(prefs().tips!==false)?`<label class="tog"><input type="checkbox" data-lv="tip"${S.lv.tip?' checked':''}> Tips</label>`:''}
+ <label class="tog"><input type="checkbox" id="hdec"${S.hideDecided?' checked':''}> Hide decided</label></div>`;
+ if(!L.length)h+=`<div class="empty">${a&&a.findings.length?'Nothing matches these filters':'No problems found'}${!(prefs().tips!==false)?'. Tips are hidden; turn them on in Display.':''}</div>`;
+ let lastApp=null;for(const {a:x,f,d} of L){if(S.ckScope==='all'&&x!==lastApp){h+=`<div class="xh">${esc(x.name)}</div>`;lastApp=x}const n=nodeOf(x,f.node);
+  h+=`<div class="fd${d?' decided':''}${S.selF===x.key+'|'+f.key?' on':''}" data-f="${esc(x.key+'|'+f.key)}"><span class="lv ${f.level}">${LVN[f.level]}</span><div>${esc(f.msg)}${d?`<span class="dpill ${d.d}">${DECN[d.d]}</span>`:''}<small>${esc(n?KIND[n.kind]+': '+n.name:'')}${f.src?' · '+esc(f.src):''}</small></div></div>`}
+ const all=S.M.apps.flatMap(x=>x.findings.map(f=>({x,f})));const dn=all.filter(({x,f})=>decOf(x.key,f)).length;
+ h+=`<div class="foot"><span>${plural(all.filter(o=>o.f.level==='error').length,'error')}</span><span>${plural(all.filter(o=>o.f.level==='warn').length,'warning')}</span><span>${plural(all.filter(o=>o.f.level==='tip').length,'tip')}</span><span style="margin-left:auto">${dn} of ${all.length} decided</span></div>`;
+ el.innerHTML=h}
+function changesUI(){const el=$('.pane[data-p=chg]');if(!S.cmp){el.innerHTML='';return}const C=S.cmp;let h=`<div class="xh">${esc(C.old.sol.ver)} → ${esc(C.neu.sol.ver)}</div>`;
+ const rows=Object.entries(C.D.apps).map(([k,D])=>{const a=C.neu.apps.find(x=>x.key===k)||C.old.apps.find(x=>x.key===k);return{k,D,a}});
+ const ch=rows.filter(r=>r.D.state!=='same');
+ if(!ch.length)h+='<div class="empty">No app changed between these versions</div>';
+ for(const {k,D,a} of ch)h+=`<button class="row${k===S.app?' on':''}" data-app="${esc(k)}"${D.state==='removed'?' disabled':''}><span class="ic ${a.type}">${TYPEAB[a.type]}</span><span class="ti"><b class="st-${D.state}">${esc(a.name)}</b><small>${D.state==='changed'?plural(D.changes.length,'change'):D.state==='added'?'New app':'Removed'}</small></span></button>`;
+ const D=C.D.apps[S.app];
+ if(D&&D.state==='changed'){const grp=st=>D.changes.filter(c=>c.state===st);
+  for(const [st,lab] of [['changed','Changed'],['added','Added'],['removed','Removed']]){const L=grp(st);if(!L.length)continue;h+=`<div class="xh">${lab}<span>${L.length}</span></div>`;
+   h+=L.map(c=>`<div class="fd${S.sel===c.id?' on':''}" data-node="${esc(c.id)}"><span class="lv ${st==='removed'?'error':st==='added'?'tip':'warn'}" style="${st==='added'?'color:var(--add);background:color-mix(in srgb,var(--add) 14%,transparent)':''}">${KAB[c.kind]||''}</span><div class="st-${st}">${esc(c.name)}<small>${c.detail?esc(c.detail.map(x=>x.what).slice(0,5).join(', ')+(c.detail.length>5?'…':'')):esc(KIND[c.kind]||'')}</small></div></div>`).join('')}
+  if(D.fixed.length||D.newFindings.length)h+=`<div class="xh">Review</div><div style="padding:0 14px;font-size:13px">${plural(D.fixed.length,'finding')} fixed since ${esc(C.old.sol.ver)}, ${plural(D.newFindings.length,'new finding')}.</div>`}
+ else if(D&&D.state==='added')h+='<div class="empty">This app is new in '+esc(C.neu.sol.ver)+'</div>';
+ el.innerHTML=h}
+function codeEntries(){const a=curApp();if(!a)return[];const n=nodeOf(a,S.sel||'app')||(S.cmp&&nodeOf(oldApp(),S.sel));if(!n)return[];return(n.code&&n.code.length?n.code:(a.code||[]))}
+function codeUI(){const el=$('.pane[data-p=code]');const a=curApp();if(!a){el.innerHTML='<div class="empty">Nothing selected</div>';return}
+ const n=nodeOf(a,S.sel||'app');const E=codeEntries();if(!E.length){el.innerHTML=`<div class="empty">${n?esc(KIND[n.kind]):''} ${esc(n?n.name:'')} has no source to show. Pick a screen, control, form, view, script or page.</div>`;return}
+ const i=Math.min(S.codeIx,E.length-1);const e=E[i];
+ // before and after, when comparing
+ let before=null;const st=stateOf(S.sel||'app');if(st==='changed'){const on=nodeOf(oldApp(),S.sel||'app');const oe=on&&(on.code||[]).find(c=>c.title===e.title);if(oe&&oe.text!==e.text)before=oe.text}
+ let h=`<div class="chd"><select id="csel" aria-label="Source to show">${E.map((c,j)=>`<option value="${j}"${j===i?' selected':''}>${esc(c.title)}</option>`).join('')}</select>${before!=null?`<label class="tog"><input type="checkbox" id="cdiff"${S.codeDiff?' checked':''}> Changes</label>`:''}<button class="btn sm" data-act="copycode">Copy</button></div>`;
+ if(before!=null&&S.codeDiff){const L=ForgeApps.lineDiff(before,e.text);let ln=0;const g=[],b=[];for(const x of L){g.push(x.t==='-'?'':String(++ln));b.push(`<span class="dl ${x.t==='+'?'a':x.t==='-'?'d':''}">${hl(x.s,e.lang)||' '}</span>`)}
+  h+=`<div class="code"><div class="gut">${g.join('\n')}</div><pre>${b.join('')}</pre></div>`}
+ else{const lines=String(e.text).split('\n');h+=`<div class="code"><div class="gut">${lines.map((_,j)=>j+1).join('\n')}</div><pre>${lines.map(l=>hl(l,e.lang)).join('\n')}</pre></div>`}
+ el.innerHTML=h}
+function hl(line,lang){let s=esc(line);if(lang==='text')return s;
+ if(lang==='xml')return s.replace(/(&lt;\/?)([\w:.-]+)/g,'$1<span class="kt">$2</span>').replace(/([\w:-]+)=(&quot;[^&]*&quot;)/g,'<span class="kp">$1</span>=<span class="ks">$2</span>');
+ if(lang==='yaml'&&/^\s*#/.test(line))return`<span class="kc">${s}</span>`;
+ const out=[];let rest=s;const re=/(\/\/.*$)|(&quot;(?:[^&]|&(?!quot;))*?&quot;|&#39;(?:[^&]|&(?!#39;))*?&#39;|`[^`]*`)|\b(\d+(?:\.\d+)?)\b|\b([A-Z][A-Za-z]*)(?=\s*\()|\b(If|Switch|And|Or|Not|true|false|Self|Parent|ThisItem|App|function|const|let|var|return|await|async|if|else|for|new|import|from|export|try|catch)\b|^(\s*-?\s*[\w.]+)(?=:\s)/g;
+ return rest.replace(re,(m,c,str,num,fn,kw,key)=>c?`<span class="kc">${c}</span>`:str?`<span class="ks">${str}</span>`:num?`<span class="kn">${num}</span>`:fn?`<span class="kf">${fn}</span>`:kw?`<span class="kt">${kw}</span>`:key?`<span class="kp">${key}</span>`:m)}
+function findUI(){const q=lc($('#fq').value.trim());const el=$('#fres');if(!S.M){el.innerHTML='';return}if(q.length<2){el.innerHTML='<div class="empty">Type at least two letters to search names, formulas, scripts, tables and columns in every app</div>';return}
+ const res=[];for(const a of S.M.apps)for(const n of a.nodes){let why='';if(lc(n.name).includes(q))why=KIND[n.kind];
+  else{for(const u of n.uses||[]){if(lc(u.t).includes(q)){why='Uses '+u.t;break}const c=(u.c||[]).find(c=>lc(c).includes(q));if(c){why=`Uses ${u.t}.${c}`;break}}}
+  if(!why)for(const c of n.code||[]){const i=lc(c.text).indexOf(q);if(i>=0){const st=c.text.lastIndexOf('\n',i)+1,en=c.text.indexOf('\n',i);why=c.text.slice(st,en<0?undefined:en).trim().slice(0,90);break}}
+  if(why)res.push({a,n,why});if(res.length>=200)break}
+ el.innerHTML=res.length?res.map(({a,n,why})=>`<div class="fd" data-goto="${esc(a.key)}" data-node="${esc(n.id)}"><span class="lv tip">${KAB[n.kind]}</span><div>${esc(n.name)}<small>${esc(a.name)} · ${esc(why)}</small></div></div>`).join('')+(res.length>=200?'<div class="empty">First 200 matches</div>':''):'<div class="empty">No matches</div>'}
+
+/* ---------- the map ---------- */
+const CW=230,CH=58,GX=70,GY=16;
+let cam={x:40,y:60,k:1},layout=null;
+function layoutApp(a){const L={nodes:[],edges:[],frames:[]};if(!a)return L;const showData=prefs().data!==false;
+ const old=oldApp();const D=cmpApp();const removed=D&&D.state==='changed'?D.changes.filter(c=>c.state==='removed').map(c=>c.node):[];
+ const nodes=[...a.nodes,...removed.filter(Boolean)];const get=id=>nodes.find(n=>n.id===id);
+ const card=(n,x,y,sub,extra)=>{const c={id:n.id,x,y,w:CW,h:CH,n,title:n.name,sub,kind:n.kind,st:stateOf(n.id),...(extra||{})};if(!c.st&&D&&c.ids&&n.kind!=='app'){for(const i of c.ids)if(D.nodes[i]){c.st='changed';break}if(!c.st&&D.state==='changed')for(const ch of D.changes)if(ch.state==='removed'&&ch.node&&c.ids.has(ch.node.parent)){c.st='changed';break}}L.nodes.push(c);return c};
+ const desc=id=>{const s=new Set([id]);let ch=true;while(ch){ch=false;for(const n of a.nodes)if(n.parent&&s.has(n.parent)&&!s.has(n.id)){s.add(n.id);ch=true}}return s};
+ if(a.type==='mda'){const groups=nodes.filter(n=>n.kind==='group');const areas=nodes.filter(n=>n.kind==='area');const cols=[];
+  cols.push({cards:[{n:get('app'),sub:`${plural(nodes.filter(n=>n.kind==='table'&&n.props['In the app']==='Yes').length,'table')} · ${plural((a.meta.roles||[]).length,'role')}`,x:{ids:new Set(['app']),accent:'#0f6cbd'}}]});
+  for(const g of groups){const ar=areas.length>1?(get(g.parent)||{}).name+' › ':'';const cards=[];
+   for(const s of nodes.filter(n=>n.parent===g.id)){const t=s.props.entity&&get('table:'+s.props.entity);const ids=new Set([s.id]);if(t)for(const i of desc(t.id))ids.add(i);
+    const fm=t?nodes.filter(n=>n.parent===t.id&&n.kind==='form').length:0,vw=t?nodes.filter(n=>n.parent===t.id&&n.kind==='view').length:0;
+    cards.push({n:s,sub:s.props.entity?`${s.props.entity} · ${fm} form${fm===1?'':'s'}, ${vw} view${vw===1?'':'s'}`:s.props.Opens,x:{ids,accent:s.props.genpage||s.props.page?'#038387':s.props.entity?'#0f6cbd':'#8a8886'}})}
+   cols.push({label:ar+g.name,st:stateOf(g.id),cards})}
+  const off=nodes.filter(n=>n.kind==='table'&&!(a.meta.navTables||[]).includes(n.table));
+  if(off.length)cols.push({label:'Not in the navigation',dashed:true,cards:off.map(t=>({n:t,sub:`${t.table} · ${plural(nodes.filter(n=>n.parent===t.id&&n.kind==='form').length,'form')}`,x:{ids:desc(t.id),accent:'#8a8886'}}))});
+  const wr=nodes.filter(n=>n.kind==='webres');if(wr.length&&showData)cols.push({label:'Scripts',dashed:true,cards:wr.map(w=>({n:w,sub:w.props['In this solution']==='Yes'?'Form script':'Not in this solution',x:{ids:new Set([w.id]),accent:'#ca5010'}}))});
+  const per=Math.max(3,Math.round(Math.sqrt(cols.length*2.2)));let y0=0;
+  for(let r=0;r<cols.length;r+=per){const row=cols.slice(r,r+per);let x=0,hmax=0;
+   for(const c of row){let y=y0;for(const k of c.cards){card(k.n,x,y,k.sub,k.x);y+=CH+GY}const h=Math.max(y-y0-GY,CH);if(c.label)L.frames.push({x:x-14,y:y0-34,w:CW+28,h:h+34+14,label:c.label,st:c.st,dashed:c.dashed});hmax=Math.max(hmax,h);x+=CW+GX}
+   y0+=hmax+34+14+56}
+  L.legend=[['#0f6cbd','Opens a table'],['#038387','Opens a page'],['#8a8886','Other']];return L}
+ if(a.type==='gen'){const app=get('app');card(app,0,0,a.meta.model||'Generative page',{ids:new Set(['app']),accent:'#038387'});let y=0;
+  for(const t of nodes.filter(n=>n.kind==='table')){card(t,CW+GX*2,y,(t.ops||[]).join(', ')||'Listed, not used',{ids:new Set([t.id]),accent:(t.ops||[]).some(o=>/create|update|delete/i.test(o))?'#ca5010':'#0f6cbd'});L.edges.push({a:'app',b:t.id,kind:'data',label:(t.ops||[]).length?'':'unused'});y+=CH+GY}
+  L.legend=[['#0f6cbd','Reads'],['#ca5010','Changes rows']];return L}
+ // canvas apps, custom pages, component libraries: screens in the order people reach them
+ const scr=nodes.filter(n=>n.kind==='screen'),comps=nodes.filter(n=>n.kind==='comp');const start=a.meta.start;
+ const nav=a.edges.filter(e=>e.kind==='nav');const lvl={};if(start){lvl['scr:'+start]=0;const q=['scr:'+start];while(q.length){const s=q.shift();for(const e of nav)if(e.a===s&&lvl[e.b]==null){lvl[e.b]=lvl[s]+1;q.push(e.b)}}}
+ const maxL=Math.max(0,...Object.values(lvl));const cols={};for(const s of scr){const l=lvl[s.id]!=null?lvl[s.id]:maxL+1;(cols[l]=cols[l]||[]).push(s)}
+ let x=0;card(get('app'),0,0,`${plural(scr.length,'screen')} · ${plural(nodes.filter(n=>n.kind==='control').length,'control')}`,{ids:new Set(['app']),accent:'#742774'});x=CW+GX;
+ const colKeys=Object.keys(cols).map(Number).sort((p,q)=>p-q);for(const l of colKeys){let y=0;for(const s of cols[l]){const ids=desc(s.id);const n=a.nodes.filter(z=>z.parent&&ids.has(z.id)&&z.kind==='control').length;
+   card(s,x,y,`${plural(n,'control')}${s.id==='scr:'+start?' · start':''}${lvl[s.id]==null&&s.id!=='scr:'+start&&a.type==='canvas'?' · not reached':''}`,{ids,accent:lvl[s.id]==null&&a.type==='canvas'&&s.id!=='scr:'+start?'#8a8886':'#742774',faded:lvl[s.id]==null&&a.type==='canvas'&&s.id!=='scr:'+start});y+=CH+GY*2}x+=CW+GX}
+ if(start&&get('scr:'+start))L.edges.push({a:'app',b:'scr:'+start,kind:'start'});
+ for(const e of nav)L.edges.push({a:e.a,b:e.b,kind:'nav'});
+ if(comps.length){let y=0;for(const c of comps){card(c,x,y,'Component',{ids:desc(c.id),accent:'#8764b8'});y+=CH+GY}L.frames.push({x:x-14,y:-34,w:CW+28,h:y+34,label:'Components',dashed:true});x+=CW+GX}
+ if(showData){const ds=nodes.filter(n=>n.kind==='ds'),fl=nodes.filter(n=>n.kind==='flow');x+=GX;let y=0;
+  for(const d of ds){card(d,x,y,d.props.Table||d.props.Connector||d.props.Type,{ids:new Set([d.id]),accent:'#0f6cbd'});y+=CH+GY}
+  for(const f of fl){card(f,x,y,f.props['In this solution']==='Yes'?'Cloud flow':'Not in this solution',{ids:new Set([f.id]),accent:'#ca5010'});y+=CH+GY}
+  if(ds.length||fl.length)L.frames.push({x:x-14,y:-34,w:CW+28,h:y+34,label:'Data and flows',dashed:true});
+  for(const e of a.edges)if(e.kind==='data'||e.kind==='calls')L.edges.push({a:e.a,b:e.b,kind:e.kind})}
+ L.legend=[['#742774','Navigate()',''],['#0f6cbd','Uses data','4 3'],['#ca5010','Calls a flow','4 3']];return L}
+function colors(){const cs=getComputedStyle(document.documentElement);const v=n=>cs.getPropertyValue(n).trim();
+ // light-dark() resolves on elements, so read through a probe
+ const pr=document.createElement('div');pr.style.display='none';document.body.appendChild(pr);const r={};for(const k of ['--panel','--ink','--muted','--line','--edge','--err','--warn','--tip','--add','--chg','--del','--accent','--accent-soft','--canvas','--soft']){pr.style.color=`var(${k})`;r[k]=getComputedStyle(pr).color}pr.remove();return r}
+function trunc(s,n){s=String(s??'');return s.length>n?s.slice(0,n-1)+'…':s}
+function svgOf(L,C,forExport){const a=curApp();let g='';const pad=forExport?30:0;
+ const B=bbox(L);const ox=forExport?-B.x+pad:0,oy=forExport?-B.y+pad:0;
+ for(const f of L.frames)g+=`<g><rect x="${f.x+ox}" y="${f.y+oy}" width="${f.w}" height="${f.h}" rx="10" fill="${forExport?C['--panel']:'none'}" fill-opacity="${forExport?.5:1}" stroke="${f.st?C['--'+(f.st==='added'?'add':f.st==='removed'?'del':'chg')]:C['--line']}" ${f.dashed?'stroke-dasharray="5 4"':''}/><text x="${f.x+ox+14}" y="${f.y+oy+21}" font-size="12" font-weight="600" fill="${C['--muted']}" font-family="IBM Plex Sans,Segoe UI,sans-serif">${esc(trunc(f.label,32))}</text></g>`;
+ const pos=new Map(L.nodes.map(n=>[n.id,n]));
+ for(const e of L.edges){const p=pos.get(e.a),q=pos.get(e.b);if(!p||!q)continue;const col=e.kind==='nav'||e.kind==='start'?'#742774':e.kind==='calls'?'#ca5010':C['--edge'];
+  let x1=p.x+p.w,y1=p.y+p.h/2,x2=q.x,y2=q.y+q.h/2;let d;
+  if(q.x>p.x+10){const mx=(x1+x2)/2;d=`M${x1+ox} ${y1+oy} C${mx+ox} ${y1+oy} ${mx+ox} ${y2+oy} ${x2+ox-2} ${y2+oy}`}
+  else if(Math.abs(q.x-p.x)<10){x1=p.x+p.w;x2=q.x+q.w;const bx=Math.max(x1,x2)+40;d=`M${x1+ox} ${y1+oy} C${bx+ox} ${y1+oy} ${bx+ox} ${y2+oy} ${x2+ox+2} ${y2+oy}`;e.back=true}
+  else{x1=p.x;x2=q.x+q.w;const by=Math.min(p.y,q.y)-40;d=`M${x1+ox} ${y1+oy} C${x1+ox-60} ${by+oy} ${x2+ox+60} ${by+oy} ${x2+ox+2} ${y2+oy}`;e.back=true}
+  g+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="${e.kind==='nav'||e.kind==='start'?1.6:1.2}" ${e.kind==='data'||e.kind==='calls'?'stroke-dasharray="4 3" opacity=".7"':''} marker-end="url(#ar-${e.kind==='nav'||e.kind==='start'?'n':e.kind==='calls'?'f':'d'})"/>`}
+ const selCard=mapCardFor(S.sel||'app');for(const c of L.nodes){const sel=c.id===selCard;const cnt=a&&!c.st?counts(a,c.ids):{error:0,warn:0,tip:0};const stc=c.st?C['--'+(c.st==='added'?'add':c.st==='removed'?'del':'chg')]:null;
+  const x=c.x+ox,y=c.y+oy;g+=`<g class="nd" data-node="${esc(c.id)}" opacity="${c.faded||c.st==='removed'?.62:1}"><title>${esc(KIND[c.kind]+': '+c.title)}</title>
+  <rect x="${x}" y="${y}" width="${c.w}" height="${c.h}" rx="8" fill="${C['--panel']}" stroke="${sel?C['--accent']:stc||C['--line']}" stroke-width="${sel?2:stc?1.6:1}" ${c.st==='removed'?'stroke-dasharray="5 3"':''}/>
+  <rect x="${x}" y="${y}" width="4" height="${c.h}" rx="2" fill="${c.accent||'#8a8886'}"/>
+  <text x="${x+16}" y="${y+24}" font-size="13" font-weight="600" fill="${C['--ink']}" font-family="IBM Plex Sans,Segoe UI,sans-serif" ${c.st==='removed'?'text-decoration="line-through"':''}>${esc(trunc(c.title,c.st?24:28))}</text>
+  <text x="${x+16}" y="${y+43}" font-size="11.5" fill="${C['--muted']}" font-family="IBM Plex Sans,Segoe UI,sans-serif">${esc(trunc(c.sub,34))}</text>`;
+  if(c.st)g+=`<rect x="${x+c.w-62}" y="${y+8}" width="54" height="17" rx="4" fill="${stc}" opacity=".16"/><text x="${x+c.w-35}" y="${y+20.5}" text-anchor="middle" font-size="10.5" font-weight="600" fill="${stc}" font-family="IBM Plex Sans,Segoe UI,sans-serif">${c.st==='added'?'New':c.st==='removed'?'Removed':'Changed'}</text>`;
+  else{let bx=x+c.w-10;for(const [k,col] of [['tip','--tip'],['warn','--warn'],['error','--err']]){if(!cnt[k]||(k==='tip'&&!(prefs().tips!==false)))continue;const t=String(cnt[k]);const w=Math.max(18,8+t.length*7);bx-=w;g+=`<rect x="${bx}" y="${y+8}" width="${w}" height="17" rx="8.5" fill="${C[col]}"/><text x="${bx+w/2}" y="${y+20.5}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#fff" font-family="IBM Plex Sans,Segoe UI,sans-serif">${t}</text>`;bx-=4}}
+  g+='</g>'}
+ const defs=`<defs>${[['n','#742774'],['f','#ca5010'],['d',C['--edge']]].map(([k,c])=>`<marker id="ar-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('')}</defs>`;
+ return{defs,g,w:B.w+pad*2,h:B.h+pad*2}}
+function bbox(L){let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;for(const n of [...L.nodes,...L.frames]){x1=Math.min(x1,n.x);y1=Math.min(y1,n.y);x2=Math.max(x2,n.x+n.w);y2=Math.max(y2,n.y+n.h)}if(x1===Infinity)return{x:0,y:0,w:100,h:100};return{x:x1,y:y1-50,w:x2-x1+60,h:y2-y1+90}}
+function drawMap(fit){const a=curApp();layout=layoutApp(a);const C=colors();const r=svgOf(layout,C,false);
+ $('#svg').innerHTML=`${r.defs}<g id="vp">${r.g}</g>`;if(fit)fitMap();else applyCam();
+ const lg=$('#legend');lg.hidden=!prefs().legend||!layout.legend;if(!lg.hidden)lg.innerHTML=layout.legend.map(([c,t,d])=>`<span><i style="border-color:${c};${d?'border-top-style:dashed':''}"></i>${esc(t)}</span>`).join('')+(S.cmp?`<span><i style="border-color:var(--add)"></i>New</span><span><i style="border-color:var(--chg)"></i>Changed</span><span><i style="border-color:var(--del);border-top-style:dashed"></i>Removed</span>`:'')}
+function applyCam(){const vp=$('#vp');if(vp)vp.setAttribute('transform',`translate(${cam.x} ${cam.y}) scale(${cam.k})`);$('#zl').textContent=Math.round(cam.k*100)+'%';const cv=$('#cv');cv.style.backgroundPosition=`${cam.x}px ${cam.y}px`;cv.style.backgroundSize=`${20*cam.k}px ${20*cam.k}px`}
+function fitMap(){if(!layout||!layout.nodes.length){cam={x:40,y:60,k:1};applyCam();return}const B=bbox(layout);const r=$('#cv').getBoundingClientRect();const k=Math.max(.25,Math.min(1.2,Math.min((r.width-60)/B.w,(r.height-90)/B.h)));cam={k,x:(r.width-B.w*k)/2-B.x*k,y:Math.max(50,(r.height-B.h*k)/2)-B.y*k+20};applyCam()}
+function zoomAt(f,px,py){const r=$('#cv').getBoundingClientRect();px=px??r.width/2;py=py??r.height/2;const k=Math.max(.2,Math.min(3,cam.k*f));cam.x=px-(px-cam.x)*k/cam.k;cam.y=py-(py-cam.y)*k/cam.k;cam.k=k;applyCam()}
+function centreOn(id){const c=layout&&layout.nodes.find(n=>n.id===id);if(!c)return;const r=$('#cv').getBoundingClientRect();const sx=c.x*cam.k+cam.x,sy=c.y*cam.k+cam.y;if(sx<0||sy<40||sx+c.w*cam.k>r.width||sy+c.h*cam.k>r.height){cam.x=r.width/2-(c.x+c.w/2)*cam.k;cam.y=r.height/2-(c.y+c.h/2)*cam.k;applyCam()}}
+/* the map card that stands for a part, e.g. a form is shown on its table's navigation item */
+function mapCardFor(id){if(!layout)return null;if(layout.nodes.some(n=>n.id===id))return id;const c=layout.nodes.find(n=>n.ids&&n.ids.has(id));return c?c.id:null}
+
+/* ---------- details ---------- */
+function detailsUI(){const el=$('#rb');const a=curApp();if(!a){el.innerHTML=S.M?'<p class="empty">Pick an app</p>':'<p class="empty">Import a solution to begin</p>';return}
+ const id=S.sel||'app';let n=nodeOf(a,id);let removed=false;if(!n&&S.cmp){n=nodeOf(oldApp(),id);removed=!!n}if(!n){S.sel=null;n=nodeOf(a,'app')}
+ const st=removed?'removed':stateOf(n.id);let h=`<h2>${esc(n.name)}</h2><div class="kind">${n.kind==='app'?`<span class="ic ${a.type}" style="width:20px;height:20px;font-size:9px">${TYPEAB[a.type]}</span>${esc(TYPENM[a.type])}`:esc(KIND[n.kind])}${st?` · <span class="st-${st}" style="text-decoration:none;font-weight:600">${st==='added'?'New':st==='removed'?'Removed':'Changed'}</span>`:''}</div>`;
+ if(n.kind==='app')h+=appDetails(a);
+ const props=Object.entries(n.props||{}).filter(([k,v])=>v!==''&&v!=null&&!/^(entity|genpage|page|webres)$/.test(k));
+ if(props.length)h+=`<h3>Properties</h3><dl class="kv">${props.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+ if(st==='changed'){const D=cmpApp();const c=D&&D.changes.find(x=>x.id===n.id);if(c&&c.detail&&c.detail.length){h+=`<h3>What changed since ${esc(S.cmp.old.sol.ver)}</h3>`;
+  for(const d of c.detail.slice(0,30)){if(d.fx){const L=ForgeApps.lineDiff(d.a,d.b);h+=`<div class="diff"><div class="dh">${esc(d.what)}</div><pre>${L.filter((x,i)=>x.t!==' '||L.slice(Math.max(0,i-2),i+3).some(y=>y.t!==' ')).map(x=>`<span class="dl ${x.t==='+'?'a':x.t==='-'?'d':''}" style="display:block">${esc((x.t===' '?'  ':x.t+' ')+x.s)}</span>`).join('')}</pre></div>`}
+   else h+=`<div class="diff"><div class="dh">${esc(d.what)}</div><pre><span class="dl d" style="display:block">${esc(d.a||'(none)')}</span><span class="dl a" style="display:block">${esc(d.b||'(none)')}</span></pre></div>`}}}
+ // what it opens: a navigation item that opens a table lists the forms and views the app includes
+ if(n.kind==='sub'&&n.props.entity){const t=nodeOf(a,'table:'+n.props.entity);if(t){const ks=kids(a,t.id);h+=`<h3>${esc(t.name)} in this app</h3>`+ks.map(k=>`<button class="row" data-node="${esc(k.id)}" style="margin:0;width:100%"><span class="ti"><b>${esc(k.name)}</b><small>${esc(KIND[k.kind])}${k.props.Type?' · '+esc(k.props.Type):''}</small></span>${bdg(counts(a,new Set([k.id])))}</button>`).join('')}}
+ if(n.link){const g=S.M.apps.find(x=>x.key===n.link);if(g)h+=`<div class="lk"><button class="btn sm" data-app="${esc(g.key)}">Open ${esc(g.name)}</button></div>`}
+ const kk=kids(a,n.id);if(kk.length&&n.kind!=='app'&&n.kind!=='table'&&n.kind!=='group'&&n.kind!=='area'&&kk.length<=60)h+=`<h3>Contains</h3><div class="cols">${kk.map(k=>`<a href="#" data-node="${esc(k.id)}">${esc(k.name)}</a>`).join('')}</div>`;
+ else if(kk.length&&(n.kind==='table'||n.kind==='group'||n.kind==='area'))h+=`<h3>Contains</h3>`+kk.map(k=>`<button class="row" data-node="${esc(k.id)}" style="margin:0;width:100%"><span class="ti"><b>${esc(k.name)}</b><small>${esc(KIND[k.kind])}${k.props.Type?' · '+esc(k.props.Type):k.props.Opens?' · '+esc(k.props.Opens):''}</small></span>${bdg(counts(a,new Set([k.id])))}</button>`).join('');
+ h+=usesHTML(n);
+ const ids=new Set([n.id]);if(n.kind==='screen'||n.kind==='comp'||n.kind==='table'){let ch=true;while(ch){ch=false;for(const x of a.nodes)if(x.parent&&ids.has(x.parent)&&!ids.has(x.id)){ids.add(x.id);ch=true}}}
+ if(n.kind!=='app'){const F=a.findings.filter(f=>ids.has(f.node)&&(f.level!=='tip'||(prefs().tips!==false)));if(F.length)h+=`<h3>Review · ${F.length}</h3>`+F.map(f=>findingCard(a,f,f.node!==n.id)).join('')}
+ if((n.code||[]).length)h+=`<div class="lk"><button class="btn sm" data-act="showcode">Show the source</button></div>`;
+ el.innerHTML=h}
+function appDetails(a){const k=t=>a.nodes.filter(x=>x.kind===t).length;let h='';
+ if(a.desc)h+=`<p style="margin:0 0 10px;font-size:13px">${esc(a.desc.length>400?a.desc.slice(0,400)+'…':a.desc)}</p>`;
+ const sm=a.type==='mda'?[[k('sub'),'navigation items'],[k('form'),'forms'],[k('view'),'views']]:a.type==='gen'?[[k('table'),'tables'],[(a.cx&&Object.keys(a.cx.ops).length)||0,'queried'],[a.cx&&a.cx.tsx?a.cx.tsx.split('\n').length:0,'lines of code']]:[[k('screen'),'screens'],[k('control'),'controls'],[k('ds'),'data sources']];
+ h+=`<div class="sum">${sm.map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>`;
+ const all=a.findings.filter(f=>f.level!=='tip'||(prefs().tips!==false));const dn=all.filter(f=>decOf(a.key,f)).length;const c={error:0,warn:0,tip:0};for(const f of a.findings)c[f.level]++;
+ h+=`<h3>Review</h3><div style="font-size:13px">${plural(c.error,'error')}, ${plural(c.warn,'warning')} and ${plural(c.tip,'tip')}${a.meta.appChecker?', including App Checker results':''}. ${dn} of ${all.length} decided.</div><div class="prog"><i style="width:${all.length?Math.round(dn/all.length*100):100}%"></i></div>`;
+ h+=`<div class="lk"><button class="btn sm" data-act="tab-checks">Open Checks</button></div>`;
+ const r=store.reviews[S.key];const sg=(r&&r.sign&&r.sign[a.key])||[];
+ h+=`<h3>Sign-off</h3>`;const mine=sg.find(s=>s.ver===S.ver);
+ h+=sg.slice(-4).reverse().map(s=>`<div class="sign"><b>✓ Signed off ${esc(s.ver)}</b>${s.by?' by '+esc(s.by):''} · ${esc(when(s.when))}${s.note?`<div class="note">${esc(s.note)}</div>`:''}</div>`).join('');
+ h+=`<div class="lk">${mine?`<button class="btn sm" data-act="unsign">Withdraw sign-off for ${esc(S.ver)}</button>`:`<button class="btn sm pri" data-act="sign">Sign off ${esc(a.name.length>24?'this app':a.name)} ${esc(S.ver)}</button>`}</div>`;
+ const tabs=new Set(),flows=new Set();for(const n of a.nodes){for(const u of n.uses||[])if(u.t)tabs.add(u.t);for(const c of n.calls||[])if(c.flow)flows.add(c.flow)}
+ h+=`<h3>Open in Forge</h3><div class="lk">${tabs.size?`<a class="btn sm" href="${esc(Suite.url('dd',{suite:S.key,open:1}))}">Tables in Dataverse Diagram</a>`:''}${Object.keys(S.M.flows).length?`<a class="btn sm" href="${esc(Suite.url('pc',{suite:S.key,open:1}))}">Flows in Process Canvas</a>`:''}<a class="btn sm" data-nopeek href="${esc(Suite.url('hub',{sol:S.key}))}">Solution in Forge</a></div>`;
+ return h}
+function usesHTML(n){const U=(n.uses||[]).filter(u=>u.t);let h='';if(U.length){const by=new Map();for(const u of U){const o=by.get(u.t)||{t:u.t,c:new Set(),p:new Set()};for(const c of u.c||[])o.c.add(c);if(u.p)o.p.add(u.p);by.set(u.t,o)}
+  h+=`<h3>Data it uses</h3>`+[...by.values()].map(o=>{const t=S.M.tables[o.t];const cols=[...o.c];return`<div class="use"><div class="h"><b>${esc(t?t.display:o.t)}</b><code style="font-size:11.5px;color:var(--muted)">${esc(o.t)}</code></div>
+   ${cols.length?`<div class="cols">${cols.slice(0,40).map(c=>`<a href="${esc(Suite.url('dd',{suite:S.key,table:o.t,col:c}))}" title="${esc(t&&t.cols[c]?t.cols[c].d:c)}">${esc(c)}</a>`).join('')}${cols.length>40?`<code>+${cols.length-40} more</code>`:''}</div>`:''}
+   ${o.p.size?`<div class="note" style="font-style:normal">In ${esc([...o.p].slice(0,6).join(', '))}</div>`:''}
+   <div class="lk"><a class="btn sm" href="${esc(Suite.url('dd',{suite:S.key,table:o.t}))}">Show in Dataverse Diagram</a><a class="btn sm" data-nopeek href="${esc(Suite.url('hub',{table:o.t}))}">Impact</a></div></div>`}).join('')}
+ const calls=(n.calls||[]);if(n.kind==='flow')calls.push({name:n.name,flow:n.flow});
+ if(calls.length){const seen=new Set();h+=`<h3>Cloud flows</h3>`+calls.filter(c=>!seen.has(c.name)&&seen.add(c.name)).map(c=>`<div class="use"><div class="h"><b>${esc(c.flow&&S.M.flows[c.flow]?S.M.flows[c.flow].name:c.name)}</b></div>${c.flow?`<div class="lk"><a class="btn sm" href="${esc(Suite.url('pc',{suite:S.key,flow:c.flow}))}">Show in Process Canvas</a></div>`:'<div class="note">Not in this solution</div>'}</div>`).join('')}
+ return h}
+function findingCard(a,f,showWhere){const d=decOf(a.key,f);const n=nodeOf(a,f.node);
+ return`<div class="fcard" data-fk="${esc(a.key+'|'+f.key)}"><span class="lv ${f.level}">${LVN[f.level]}</span>${f.src?` <small style="color:var(--muted)">${esc(f.src)}</small>`:''}<p>${esc(f.msg)}</p>${showWhere&&n?`<p><a href="#" data-node="${esc(n.id)}">${esc(KIND[n.kind]+': '+n.name)}</a></p>`:''}${f.fix?`<p class="fix">${esc(f.fix)}</p>`:''}
+ <div class="dec">${Object.entries(DECN).map(([k,v])=>`<button data-dec="${k}" aria-pressed="${d&&d.d===k?'true':'false'}">${v}</button>`).join('')}</div>${d?`<div class="note">${esc(DECN[d.d])}${d.by?' · '+esc(d.by):''} · ${esc(when(d.when))}${d.note?': '+esc(d.note):''}</div>`:''}</div>`}
+
+/* ---------- selection ---------- */
+function select(id,opts){opts=opts||{};const a=curApp();if(!a)return;S.sel=id&&id!=='app'?id:null;S.codeIx=0;S.selF=opts.f||null;
+ const c=mapCardFor(S.sel||'app');drawMap(false);if(c&&opts.centre!==false)centreOn(c);detailsUI();if(S.tab!=='find')leftUI();if(window.innerWidth<1100&&S.sel)setPane('rp',true)}
+function switchApp(key,node){if(!S.M||!S.M.apps.some(a=>a.key===key))return;const same=S.app===key;if(!same){S.app=key;S.sel=null;S.open.clear();S.pq='';chipsUI();drawMap(true)}if(node)select(node);else if(same&&S.sel)select(null);else{detailsUI();leftUI();chipsUI();drawMap(false)}
+ try{const u=new URL(location.href);u.searchParams.set('suite',S.key);u.searchParams.set('app',key);history.replaceState(null,'',u)}catch(e){}}
+
+/* ---------- menus ---------- */
+let openMenu=null;
+function closeMenus(){if(openMenu){openMenu.hidden=true;openMenu=null}}
+async function showMenu(id,btn){if(openMenu&&openMenu.id===id){closeMenus();return}closeMenus();const m=$('#'+id);
+ if(id==='m-sol')await solMenu(m);if(id==='m-cmp')await cmpMenu(m);if(id==='m-disp')dispMenu(m);if(id==='m-acct')acctMenu(m);
+ m.hidden=false;openMenu=m;const r=btn.getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px'}
+async function solMenu(m){const ss=Suite.list();let h='';
+ if(!ss.length)h+='<div class="hd">No solutions yet</div>';
+ for(const s of ss){const vs=await versionsOf(s.key);const others=vs.filter(v=>v!==s.ver);
+  h+=`<button data-sol="${esc(s.key)}" data-ver="${esc(s.ver||'')}" class="${S.key===s.key&&S.ver===s.ver?'cur':''}"><span style="overflow:hidden;text-overflow:ellipsis">${esc(s.name)}</span><small>${esc(s.ver||'')}</small></button>`;
+  for(const v of others)h+=`<button data-sol="${esc(s.key)}" data-ver="${esc(v)}" class="${S.key===s.key&&S.ver===v?'cur':''}" style="padding-left:26px;font-size:13px;color:var(--muted)"><span>Older version</span><small>${esc(v)}</small></button>`}
+ h+=`<div class="sep"></div><button data-act="import">Import a solution .zip…</button>${S.key?`<button data-act="forge">Manage solutions in Forge</button>`:''}`;
+ if(S.key){const vs=await versionsOf(S.key);if(vs.length>1)h+=`<button data-act="forget">Forget older versions of this solution…</button>`}
+ m.innerHTML=h}
+async function cmpMenu(m){if(!S.key){m.innerHTML='<div class="hd">Open a solution first</div>';return}const vs=(await versionsOf(S.key)).filter(v=>v!==S.ver);
+ let h=`<div class="hd">Compare ${esc(S.ver)} with</div>`;h+=vs.length?vs.map(v=>`<button data-cmp="${esc(v)}" class="${S.cmp&&S.cmp.ver===v?'cur':''}">Version ${esc(v)}<small>${verCmp(v,S.ver)<0?'older':'newer'}</small></button>`).join(''):'<div class="hd" style="padding-bottom:6px">No other version on this device yet</div>';
+ h+=`<div class="sep"></div><button data-act="cmp-import">Import a version to compare…</button>${S.cmp?'<button data-cmp="">Stop comparing</button>':''}`;m.innerHTML=h}
+function dispMenu(m){const t=prefs().theme||'';m.querySelectorAll('input[name=theme]').forEach(i=>i.checked=i.value===t);$('#o-data').checked=prefs().data!==false;$('#o-tips').checked=prefs().tips!==false;$('#o-legend').checked=!!prefs().legend}
+function acctMenu(m){const u=G_.user;m.innerHTML=u?`<div class="who">${esc(u.displayName||u.email)}</div><div class="hd" style="padding-top:0">${esc(u.email||'')}</div><div class="sep"></div><button data-act="sync">Sync reviews now</button><button data-act="signout">Sign out</button>`:''}
+function applyTheme(){const t=prefs().theme||'';if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}
+
+/* ---------- dialogs ---------- */
+function dialog(title,html,buttons){return new Promise(res=>{const b=document.createElement('div');b.className='dlgb';b.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2>${html}<div class="acts">${buttons.map((x,i)=>`<button class="btn ${x.cls||''}" data-i="${i}">${esc(x.label)}</button>`).join('')}</div></div>`;
+ const done=v=>{b.remove();document.removeEventListener('keydown',k,true);res(v)};const k=e=>{if(e.key==='Escape'){e.stopPropagation();done(null)}};document.addEventListener('keydown',k,true);
+ b.onclick=e=>{if(e.target===b)return done(null);const x=e.target.closest('[data-i]');if(x){const bt=buttons[+x.dataset.i];done(bt.v&&bt.read?bt.read(b):bt.v)}};document.body.appendChild(b);const f=b.querySelector('textarea,input');(f||b.querySelector('.btn:last-child')).focus()})}
+async function askNote(title,label,ok){return dialog(title,`<p>${esc(label)}</p><textarea rows="3" id="dn" placeholder="Optional"></textarea>`,[{label:'Cancel',v:null},{label:ok,cls:'pri',v:1,read:b=>({note:b.querySelector('#dn').value.trim()})}])}
+function help(){dialog('App Atlas',`<p>App Atlas maps and reviews every app in a Power Platform solution: model-driven apps, canvas apps, custom pages, component libraries and generative pages. It reads the solution .zip in your browser, and nothing is uploaded.</p>
+ <ul><li><b>Explorer</b> lists the apps and every part of the one you pick.</li><li><b>Checks</b> reviews them, including the App Checker results Power Apps saves in each canvas app. Mark each finding Fix, Accept or Not relevant, then sign off the version.</li><li><b>Compare</b> shows what changed between two versions of the solution. Every version you open is kept on this device.</li><li><b>Code</b> shows the Power Fx, form XML, FetchXML, scripts and page source of what you select.</li></ul>
+ <p>Your review decisions sync to your Google account when you sign in. Solution files stay on this device.</p>
+ <p><kbd>0</kbd> fit the map · <kbd>+</kbd> <kbd>−</kbd> zoom · <kbd>Ctrl</kbd>+<kbd>F</kbd> search every app · <kbd>Esc</kbd> clear the selection</p>`,[{label:'Close',cls:'pri',v:1}])}
+
+/* ---------- exports ---------- */
+function download(name,data,type){const blob=data instanceof Blob?data:new Blob([data],{type});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function mapSVG(){const a=curApp();const L=layoutApp(a);const C=colors();const r=svgOf(L,C,true);return`<svg xmlns="http://www.w3.org/2000/svg" width="${r.w}" height="${r.h}" viewBox="0 0 ${r.w} ${r.h}"><rect width="100%" height="100%" fill="${C['--canvas']}"/>${r.defs}<text x="30" y="26" font-size="15" font-weight="600" fill="${C['--ink']}" font-family="IBM Plex Sans,Segoe UI,sans-serif">${esc(a.name)} · ${esc(S.M.sol.name)} ${esc(S.ver)}${S.cmp?` (changes since ${esc(S.cmp.old.sol.ver)})`:''}</text><g transform="translate(0 20)">${r.g}</g></svg>`}
+function expSVG(){const a=curApp();if(!a)return;download(`${fname(a.name)} map.svg`,mapSVG(),'image/svg+xml')}
+function expPNG(){const a=curApp();if(!a)return;const s=mapSVG();const img=new Image();const w=+/width="(\d+(?:\.\d+)?)"/.exec(s)[1],h=+/height="(\d+(?:\.\d+)?)"/.exec(s)[1];const k=Math.min(2,8000/Math.max(w,h));
+ img.onload=()=>{const c=document.createElement('canvas');c.width=w*k;c.height=h*k;const g=c.getContext('2d');g.scale(k,k);g.drawImage(img,0,0);c.toBlob(b=>download(`${fname(a.name)} map.png`,b),'image/png')};img.onerror=()=>toast('Couldn’t draw the image');img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}
+function csvCell(v){v=String(v??'');return/[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v}
+function expCSV(){if(!S.M)return;const rows=[['Solution','Version','App','App type','Level','Source','Where','Finding','How to fix','Decision','Note','Decided by','Decided on']];
+ for(const a of S.M.apps)for(const f of a.findings){const n=nodeOf(a,f.node);const d=decOf(a.key,f);rows.push([S.M.sol.name,S.ver,a.name,TYPENM[a.type],LVN[f.level],f.src||'App Atlas',n?KIND[n.kind]+': '+n.name:'',f.msg,f.fix,d?DECN[d.d]:'',d?d.note:'',d?d.by:'',d?new Date(d.when).toISOString().slice(0,10):''])}
+ download(`${fname(S.M.sol.name)} ${S.ver} review ${day()}.csv`,'﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv')}
+function expMD(){if(!S.M)return;const M=S.M;const L=[`# ${M.sol.name} ${S.ver}: apps`,'',`Generated by App Atlas on ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}. ${plural(M.apps.length,'app')}.`,''];
+ const r=store.reviews[S.key];const mdc=s=>String(s??'').replace(/\|/g,'\\|').replace(/\n/g,' ');
+ for(const a of M.apps){L.push(`## ${a.name}`,'',`${TYPENM[a.type]}${a.desc?'. '+a.desc.replace(/\n+/g,' '):''}`,'');
+  if(a.type==='mda'){const roles=(a.meta.roles||[]).map(x=>M.roles[x]?M.roles[x].name:'Role not in this solution').join(', ');L.push(`**Security roles:** ${roles||'None'}`,'','### Navigation','');
+   for(const g of a.nodes.filter(n=>n.kind==='group')){L.push(`- **${g.name}**`);for(const s of kids(a,g.id))L.push(`  - ${s.name}${s.props.entity?` (${s.props.entity})`:s.props.Opens?` (${s.props.Opens})`:''}`)}
+   L.push('','### Tables, forms and views','','| Table | Forms | Views |','| --- | --- | --- |');for(const t of a.nodes.filter(n=>n.kind==='table'))L.push(`| ${mdc(t.name)} (\`${t.table}\`) | ${mdc(kids(a,t.id).filter(k=>k.kind==='form').map(k=>k.name+' ('+lc(k.props.Type)+')').join(', '))} | ${mdc(kids(a,t.id).filter(k=>k.kind==='view').map(k=>k.name).join(', '))} |`)}
+  else if(a.type==='gen'){L.push('### Tables','');for(const t of a.nodes.filter(n=>n.kind==='table'))L.push(`- ${t.name} (\`${t.table}\`): ${(t.ops||[]).join(', ')||'not used'}`)}
+  else{L.push('### Screens','','| Screen | Controls | Goes to |','| --- | --- | --- |');for(const s of a.nodes.filter(n=>n.kind==='screen')){const to=a.edges.filter(e=>e.kind==='nav'&&e.a===s.id).map(e=>e.b.slice(4));L.push(`| ${mdc(s.name)}${s.id==='scr:'+a.meta.start?' (start)':''} | ${s.props.Controls} | ${mdc(to.join(', '))} |`)}
+   const ds=a.nodes.filter(n=>n.kind==='ds');if(ds.length){L.push('','### Data sources','');for(const d of ds)L.push(`- ${d.name}${d.props.Table?` (\`${d.props.Table}\`)`:''}`)}
+   const fl=a.nodes.filter(n=>n.kind==='flow');if(fl.length){L.push('','### Cloud flows it calls','');for(const f of fl)L.push(`- ${f.name}${f.flow?'':' (not in this solution)'}`)}}
+  const sg=(r&&r.sign&&r.sign[a.key]||[]).find(s=>s.ver===S.ver);L.push('','### Review','',sg?`Signed off${sg.by?' by '+sg.by:''} on ${when(sg.when)}${sg.note?': '+sg.note:''}.`:'Not signed off yet.','');
+  if(a.findings.length){L.push('| Level | Where | Finding | Decision |','| --- | --- | --- | --- |');for(const f of a.findings){const n=nodeOf(a,f.node);const d=decOf(a.key,f);L.push(`| ${LVN[f.level]} | ${mdc(n?n.name:'')} | ${mdc(f.msg)} | ${d?mdc(DECN[d.d]+(d.note?': '+d.note:'')):''} |`)}}else L.push('No findings.');L.push('')}
+ download(`${fname(M.sol.name)} ${S.ver} apps.md`,L.join('\n'),'text/markdown')}
+function expReview(){if(!S.key)return;const r=review(S.key);download(`${fname(S.M?S.M.sol.name:'Solution')} review ${day()}.json`,JSON.stringify({kind:'appatlas-review',v:1,key:S.key,name:S.M&&S.M.sol.name,when:Date.now(),review:r},null,1),'application/json')}
+async function impReview(file){let j;try{j=JSON.parse(await file.text())}catch(e){toast(file.name+' isn’t a review file');return}if(!j||j.kind!=='appatlas-review'||!j.review){toast(file.name+' isn’t an App Atlas review file');return}
+ const key=Suite.get(j.key)?j.key:S.key;if(!key){toast('Open the solution first');return}const r=review(key);const n=Object.keys(j.review.d||{}).length;
+ for(const [k,v] of Object.entries(j.review.d||{})){const l=r.d[k];if(!l||(l.when||0)<(v.when||0))r.d[k]=v}
+ for(const [k,v] of Object.entries(j.review.sign||{})){r.sign[k]=r.sign[k]||[];for(const s of v)if(!r.sign[k].some(x=>x.ver===s.ver&&x.when===s.when))r.sign[k].push(s)}
+ r.updated=Date.now();saveStore();queueCloud(key);renderAll();toast(`Loaded ${plural(n,'decision')}`)}
+
+/* ---------- Google sign-in: Firebase project Forge-Works Apps, one record per solution at appatlas/{uid}/reviews/{key} ---------- */
+const FBC={apiKey:"AIzaSyCsHZnrOivgeV9M40Eo7NbmIcznp46Kf0M",authDomain:"forge-works-apps-43b3a.firebaseapp.com",projectId:"forge-works-apps-43b3a",storageBucket:"forge-works-apps-43b3a.firebasestorage.app",messagingSenderId:"862104559405",appId:"1:862104559405:web:b81fbf57a25999346b7da4"};
+const G_={auth:null,fs:null,user:null,F:null};let cloud=null,cloudErr=false;const dirty=new Set();let cloudT=0;
+const docId=k=>encodeURIComponent(k).replace(/\./g,'%2E');
+function acctUI(){const b=$('#acct');if(!b)return;b.hidden=!G_.F||Suite.embedded;const u=G_.user;b.classList.toggle('in',!!u);
+ b.innerHTML=u?`<span class="av">${esc((u.displayName||u.email||'?').trim()[0].toUpperCase())}</span><span class="an">${esc((u.displayName||u.email||'Account').split(' ')[0])}</span>`:`<svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span class="an">Sign in</span>`;
+ b.title=u?`Signed in as ${u.email||u.displayName}`:'Sign in with Google to keep your reviews in your account';b.setAttribute('aria-label',b.title)}
+function initCloud(){if(!HOSTED)return;const s=document.createElement('script');s.src='../DataverseDiagram/fb.js';s.async=true;
+ s.onload=()=>{const F=window.FBX;if(!F)return;try{const app=F.initializeApp(FBC,'appatlas');G_.auth=F.getAuth(app);G_.fs=F.getFirestore(app);G_.F=F}catch(e){return}acctUI();
+  F.getRedirectResult(G_.auth).catch(()=>{});
+  F.onAuthStateChanged(G_.auth,async u=>{G_.user=u;acctUI();if(!u){cloud=null;statusUI();return}
+   const col=F.collection(G_.fs,'appatlas',u.uid,'reviews');
+   cloud={save:async k=>{const r=store.reviews[k];if(!r)return;await F.setDoc(F.doc(col,docId(k)),{v:1,key:k,updated:r.updated||Date.now(),json:JSON.stringify(r)})},
+    pull:async()=>{const snap=await F.getDocs(col);let n=0;snap.forEach(d=>{const x=d.data();if(!x||!x.key)return;let r;try{r=JSON.parse(x.json)}catch(e){return}const l=store.reviews[x.key];if(!l||(l.updated||0)<(r.updated||0)){store.reviews[x.key]=r;n++}});
+     saveStore();for(const k of Object.keys(store.reviews)){const l=store.reviews[k];if(l.updated)dirty.add(k)}if(n)renderAll()}};
+   try{setBusy('Syncing reviews…');await cloud.pull();cloudErr=false;await flush()}catch(e){cloudErr=true;const c=e&&e.code||'';if(/permission/.test(c))toast('Signed in, but the database refused access. Check the Firestore rule for appatlas.',6000)}finally{setBusy(null)}})};
+ s.onerror=()=>{$('#acct').hidden=true};document.head.appendChild(s);
+ addEventListener('pagehide',()=>{if(cloud&&dirty.size)flush()})}
+function queueCloud(k){dirty.add(k);clearTimeout(cloudT);cloudT=setTimeout(flush,1500)}
+async function flush(){if(!cloud)return;for(const k of [...dirty]){try{await cloud.save(k);dirty.delete(k);cloudErr=false}catch(e){cloudErr=true}}statusUI()}
+async function googleSignIn(){const F=G_.F;if(!F)return;const prov=new F.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
+ try{await F.signInWithPopup(G_.auth,prov)}catch(e){const c=e&&e.code||'';if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment')F.signInWithRedirect(G_.auth,prov);else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request')toast('Sign-in didn’t work: '+c.replace('auth/','').replace(/-/g,' '))}}
+
+/* ---------- panes ---------- */
+function setPane(id,on){const p=$('#'+id);p.hidden=on==null?!p.hidden:!on;$(id==='lp'?'#lpb':'#rpb').setAttribute('aria-pressed',String(!p.hidden));prefs()[id]=!p.hidden;saveStore()}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{const t=e.target;
+ const mb=t.closest('[data-menu]');if(mb){e.stopPropagation();showMenu(mb.dataset.menu,mb);return}
+ if(openMenu&&!openMenu.contains(t))closeMenus();
+ const sol=t.closest('[data-sol]');if(sol){closeMenus();openSolution(sol.dataset.sol,sol.dataset.ver||null);return}
+ const cm=t.closest('[data-cmp]');if(cm){closeMenus();setCompare(cm.dataset.cmp||null);return}
+ const ap=t.closest('[data-app]');if(ap&&!ap.disabled){switchApp(ap.dataset.app);return}
+ const tab=t.closest('[data-tab]');if(tab){S.tab=tab.dataset.tab;leftUI();return}
+ const sc=t.closest('[data-scope]');if(sc){S.ckScope=sc.dataset.scope;checksUI();return}
+ const tw=t.closest('[data-tw]');if(tw){const id=tw.dataset.tw;S.open.has(id)?S.open.delete(id):S.open.add(id);explorerUI();return}
+ const fd=t.closest('[data-f]');if(fd){const [ak,...rest]=fd.dataset.f.split('|');const fk=rest.join('|');const a=S.M.apps.find(x=>x.key===ak);const f=a&&a.findings.find(x=>x.key===fk);if(f){if(S.app!==ak){S.app=ak;chipsUI();drawMap(true)}select(f.node,{f:fd.dataset.f})}return}
+ const gt=t.closest('[data-goto]');if(gt){switchApp(gt.dataset.goto,gt.dataset.node);return}
+ const dc=t.closest('[data-dec]');if(dc){const card=dc.closest('[data-fk]');const [ak,...rest]=card.dataset.fk.split('|');const a=S.M.apps.find(x=>x.key===ak);const f=a&&a.findings.find(x=>x.key===rest.join('|'));if(!f)return;
+  const cur=decOf(ak,f);const v=dc.dataset.dec;if(cur&&cur.d===v){setDec(ak,f,null)}else if(v==='fix')setDec(ak,f,'fix');else{const r=await askNote(v==='accept'?'Accept this finding':'Mark as not relevant',v==='accept'?'Why is it acceptable? The reason goes in the review export.':'Why doesn’t it apply here?',DECN[v]);if(!r)return;setDec(ak,f,v,r.note)}
+  headerUI();chipsUI();drawMap(false);detailsUI();if(S.tab==='checks'||S.tab==='exp')leftUI();return}
+ const nd=t.closest('[data-node]');if(nd){e.preventDefault();if(nd.closest('#svg'))return;select(nd.dataset.node);return}
+ const act=t.closest('[data-act]');if(!act)return;const A=act.dataset.act;closeMenus();
+ if(A==='import')$('#file').click();
+ else if(A==='cmp-import')$('#cfile').click();
+ else if(A==='lpane')setPane('lp');else if(A==='rpane')setPane('rp');
+ else if(A==='help')help();
+ else if(A==='fit')fitMap();else if(A==='zin')zoomAt(1.2);else if(A==='zout')zoomAt(1/1.2);
+ else if(A==='exp-png')expPNG();else if(A==='exp-svg')expSVG();else if(A==='exp-md')expMD();else if(A==='exp-csv')expCSV();else if(A==='exp-rev')expReview();else if(A==='imp-rev')$('#rfile').click();
+ else if(A==='forge')location.href=Suite.url('hub',{sol:S.key});
+ else if(A==='forget'){const vs=(await versionsOf(S.key)).filter(v=>v!==S.ver&&v!==(Suite.get(S.key)||{}).ver);if(!vs.length){toast('Only the current version is stored');return}
+  const ok=await dialog('Forget older versions?',`<p>${plural(vs.length,'older version')} of this solution (${esc(vs.join(', '))}) will be removed from this device. You can import them again to compare.</p>`,[{label:'Cancel',v:null},{label:'Forget',cls:'pri',v:1}]);if(!ok)return;for(const v of vs){await vDel(S.key+'@'+v);cache.delete(S.key+'@'+v)}if(S.cmp&&vs.includes(S.cmp.ver))S.cmp=null;renderAll();toast('Forgot '+plural(vs.length,'version'))}
+ else if(A==='tab-checks'){S.tab='checks';S.ckScope='app';leftUI()}
+ else if(A==='showcode'){S.tab='code';setPane('lp',true);leftUI()}
+ else if(A==='copycode'){const E=codeEntries();const c=E[Math.min(S.codeIx,E.length-1)];if(c)navigator.clipboard.writeText(c.text).then(()=>toast('Copied'),()=>toast('Couldn’t copy'))}
+ else if(A==='sign'){const a=curApp();const r=await askNote(`Sign off ${a.name} ${S.ver}`,'Signing off records that this version of the app has been reviewed.','Sign off');if(!r)return;const rv=review(S.key);(rv.sign[a.key]=rv.sign[a.key]||[]).push({ver:S.ver,when:Date.now(),by:who(),note:r.note});rv.updated=Date.now();saveStore();queueCloud(S.key);detailsUI();toast('Signed off '+S.ver)}
+ else if(A==='unsign'){const a=curApp();const rv=review(S.key);rv.sign[a.key]=(rv.sign[a.key]||[]).filter(s=>s.ver!==S.ver);rv.updated=Date.now();saveStore();queueCloud(S.key);detailsUI()}
+ else if(A==='acct'){if(G_.user)showMenu('m-acct',act);else googleSignIn()}
+ else if(A==='signout'){G_.F&&G_.F.signOut(G_.auth)}
+ else if(A==='sync'){if(cloud){setBusy('Syncing reviews…');try{await cloud.pull();await flush()}catch(e){cloudErr=true}finally{setBusy(null)}}}});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.name==='theme'){prefs().theme=t.value;saveStore();applyTheme();drawMap(false);return}
+ if(t.id==='o-data'){prefs().data=t.checked;saveStore();drawMap(true);return}
+ if(t.id==='o-tips'){prefs().tips=t.checked;saveStore();renderAll();return}
+ if(t.id==='o-legend'){prefs().legend=t.checked;saveStore();drawMap(false);return}
+ if(t.dataset.lv){S.lv[t.dataset.lv]=t.checked;checksUI();return}
+ if(t.id==='hdec'){S.hideDecided=t.checked;checksUI();return}
+ if(t.id==='csel'){S.codeIx=+t.value;codeUI();return}
+ if(t.id==='cdiff'){S.codeDiff=t.checked;codeUI();return}
+ if(t.id==='file'&&t.files[0]){importMain(t.files[0]);t.value=''}
+ if(t.id==='cfile'&&t.files[0]){importCompare(t.files[0]);t.value=''}
+ if(t.id==='rfile'&&t.files[0]){impReview(t.files[0]);t.value=''}});
+document.addEventListener('input',e=>{if(e.target.id==='pq'){S.pq=e.target.value;S.pqFocus=true;explorerUI();S.pqFocus=false}if(e.target.id==='fq')findUI()});
+// map: click, pan and zoom
+const cv=$('#cv');let drag=null;
+cv.addEventListener('pointerdown',e=>{if(e.target.closest('.chips,.zoom,.legend,.welcome'))return;const nd=e.target.closest('.nd');drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false,nd:nd&&nd.dataset.node};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<4)return;drag.moved=true;cv.classList.add('pan');cam.x=drag.cx+dx;cam.y=drag.cy+dy;applyCam()});
+cv.addEventListener('pointerup',()=>{if(!drag)return;cv.classList.remove('pan');if(!drag.moved){if(drag.nd)select(drag.nd,{centre:false});else if(S.sel)select(null)}drag=null});
+cv.addEventListener('wheel',e=>{if(e.target.closest('.chips,.welcome'))return;e.preventDefault();const r=cv.getBoundingClientRect();if(e.ctrlKey||e.metaKey)zoomAt(Math.exp(-e.deltaY*.01),e.clientX-r.left,e.clientY-r.top);else{cam.x-=e.deltaX;cam.y-=e.deltaY;applyCam()}},{passive:false});
+document.addEventListener('keydown',e=>{const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement&&document.activeElement.tagName||'');
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&S.M){e.preventDefault();S.tab='find';setPane('lp',true);leftUI();$('#fq').focus();$('#fq').select();return}
+ if(e.key==='Escape'){if(openMenu){closeMenus();return}if(S.sel&&!typing)select(null);return}
+ if(typing)return;if(e.key==='0')fitMap();else if(e.key==='+'||e.key==='=')zoomAt(1.2);else if(e.key==='-')zoomAt(1/1.2)});
+// drop a zip anywhere
+['dragenter','dragover'].forEach(k=>document.addEventListener(k,e=>{if([...(e.dataTransfer&&e.dataTransfer.types||[])].includes('Files')){e.preventDefault();document.body.classList.add('dragging')}}));
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('dragging')});
+document.addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('dragging');const f=e.dataTransfer.files[0];if(!f)return;if(S.M&&e.shiftKey)importCompare(f);else importMain(f)});
+addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(()=>drawMap(false),120)});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>drawMap(false));
+
+/* ---------- start ---------- */
+applyTheme();if(prefs().lp===false)setPane('lp',false);if(prefs().rp===false||innerWidth<1100)setPane('rp',false);if(innerWidth<760)setPane('lp',false);
+Suite.switcher('aa');
+Suite.links('aa',p=>{if(p.suite&&(p.suite!==S.key||p.ver&&p.ver!==S.ver))openSolution(p.suite,p.ver,{app:p.app,node:p.node});else if(p.app)switchApp(p.app,p.node)});
+Suite.on(()=>{if(!S.M)welcomeUI()});
+initCloud();
+(async()=>{const P=Suite.params();const ss=Suite.list();renderAll();
+ const key=P.suite&&Suite.get(P.suite)?P.suite:(prefs().last&&Suite.get(prefs().last)?prefs().last:(ss[0]||{}).key);
+ if(P.suite&&!Suite.get(P.suite))toast('That solution isn’t on this device. Import it in Forge or here.',5000);
+ if(key)await openSolution(key,P.ver||null,{app:P.app,node:P.node,cmp:P.cmp});})();
+}
+</script>
+</body>
+</html>
