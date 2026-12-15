@@ -296,6 +296,16 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 .cl li:hover,.cl li.on{background:var(--accent-soft)}
 .cl .g{width:18px;height:16px;border-radius:4px;font:700 10px/16px var(--mono);text-align:center;flex:none}
 .cl span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cl code{font-size:11px;color:var(--muted);white-space:nowrap}
+.fxc{border:0;background:#fdf0e6;color:#9a3a07;font:600 11px var(--ui);padding:1px 7px;border-radius:999px;cursor:pointer;white-space:nowrap;flex:none}.fxc:hover{filter:brightness(.95)}
+:root[data-theme=dark] .fxc{background:#4a2a12;color:#f7c49a}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .fxc{background:#4a2a12;color:#f7c49a}}
+.k5{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:4px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;background:var(--soft);color:var(--muted)}
+.k5.trigger{background:#f3e8fd;color:#6b2fa3}.k5.read{background:#e5f1fb;color:#0f548c}.k5.write{background:#fdf0e6;color:#9a3a07}.k5.delete{background:#fde7e9;color:#a4262c}
+.ifl a.btn,.ist a.btn{text-decoration:none;color:inherit}
+.ifl{border:1px solid var(--line);border-radius:8px;margin-top:8px;overflow:hidden}.ifl>header{display:flex;gap:8px;align-items:center;padding:7px 10px;background:var(--soft)}.ifl>header b{flex:1}
+.ist{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 10px;border-top:1px solid var(--line);font-size:13px}.ist small{color:var(--muted)}
+.ist .cs{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}.ist .cs code{font-size:11px;background:var(--soft);padding:0 5px;border-radius:4px}.ist .cs code.hit{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.isum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 10px}.isum div{background:var(--soft);border-radius:8px;padding:7px 9px}.isum b{display:block;font-size:18px}.isum span{color:var(--muted);font-size:12px}
+.iwarn{background:#fff4ce;color:#5c4400;border-radius:8px;padding:8px 10px;font-size:13px;margin:6px 0}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:0}
 .kv dt{color:var(--muted)}.kv dd{margin:0;overflow-wrap:anywhere}
 .insp select,.md select,.md input[type=text],.md input:not([type]),.md textarea{width:100%;height:36px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--panel);font-size:14px}
@@ -374,6 +384,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="file" accept=".json,.txt,.dbml,.ppml,.zip,.xml,text/plain,application/json,application/zip,text/xml" hidden>
 
+<script src="../Suite/suite.js"></script>
 <script>
 {
 'use strict';
@@ -1183,9 +1194,11 @@ function renderInspector(){const el=$('#insp');const s=state.sel;if(!s||!B){el.h
   if(vw)h+=`<div class="isec acts"><button class="btn sm" data-act="unview">Hide from “${esc(vw.name)}”</button></div>`;
   else if(views.length)h+=`<div class="isec"><select data-act="toview" aria-label="Add to view"><option value="">Add to a view…</option>${views.map(v=>`<option value="${esc(v.id)}"${v.tables.includes(t.key)?' disabled':''}>${esc(v.name)}${v.tables.includes(t.key)?' ✓':''}</option>`).join('')}</select></div>`;
   if(t.note&&t.defined&&!t.ext)h+=`<div class="isec"><p class="nt">${esc(t.note)}</p></div>`;
-  h+=`<div class="isec"><h4>Columns <span>${t.cols.length}</span></h4><ul class="cl">${t.cols.map(c=>{const [L,cc]=CAT[TYPES[c.type]?TYPES[c.type][0]:'text'];return `<li data-act="${c.ln&&!c.implicit?'goto':'noop'}" data-ln="${c.ln||''}" class="${s.row===c.key?'on':''}"><i class="g" style="background:${alpha(cc,.15)};color:${cc}">${L}</i><span>${esc(c.display)}${c.required?' <b style="color:var(--err)">*</b>':''}${c.isNew&&t.ext?' <b style="color:#107c10;font-size:11px">NEW</b>':''}</span><code>${esc(c.name)}</code></li>`}).join('')}</ul></div>`;
+  const FC=window.Suite&&!t.ghost?Suite.colCounts(t.name):{};
+  h+=`<div class="isec"><h4>Columns <span>${t.cols.length}</span></h4><ul class="cl">${t.cols.map(c=>{const [L,cc]=CAT[TYPES[c.type]?TYPES[c.type][0]:'text'];const fn=FC[c.key];return `<li data-act="${c.ln&&!c.implicit?'goto':'noop'}" data-ln="${c.ln||''}" class="${s.row===c.key?'on':''}"><i class="g" style="background:${alpha(cc,.15)};color:${cc}">${L}</i><span>${esc(c.display)}${c.required?' <b style="color:var(--err)">*</b>':''}${c.isNew&&t.ext?' <b style="color:#107c10;font-size:11px">NEW</b>':''}</span><code>${esc(c.name)}</code>${fn?`<button class="fxc" data-act="impact" data-v="${esc(c.key)}" title="Used by ${fn} flow${fn===1?'':'s'}. Show the impact of changing it.">${fn} flow${fn===1?'':'s'}</button>`:''}</li>`}).join('')}</ul></div>`;
   const rs=B.rels.filter(r=>r.many===t.key||r.one===t.key);
-  if(rs.length)h+=`<div class="isec"><h4>Relationships <span>${rs.length}</span></h4><ul class="cl">${rs.map(r=>{const other=B.tables.get(r.many===t.key?r.one:r.many);const kind=r.kind==='N:N'?'N:N':r.many===t.key?(r.one===t.key?'Self':'N:1'):'1:N';return `<li data-act="selr" data-v="${esc(r.id)}"><i class="g" style="background:var(--soft);width:30px">${kind}</i><span>${esc(other.display)}</span><code>${r.kind==='N:N'?'':BEHL[r.beh]}</code></li>`}).join('')}</ul></div>`}
+  if(rs.length)h+=`<div class="isec"><h4>Relationships <span>${rs.length}</span></h4><ul class="cl">${rs.map(r=>{const other=B.tables.get(r.many===t.key?r.one:r.many);const kind=r.kind==='N:N'?'N:N':r.many===t.key?(r.one===t.key?'Self':'N:1'):'1:N';return `<li data-act="selr" data-v="${esc(r.id)}"><i class="g" style="background:var(--soft);width:30px">${kind}</i><span>${esc(other.display)}</span><code>${r.kind==='N:N'?'':BEHL[r.beh]}</code></li>`}).join('')}</ul></div>`;
+  h+=suiteSection(t)}
  else if(s.k==='r'){const r=B.rels.find(x=>x.id===s.id);if(!r){el.hidden=true;return}const one=B.tables.get(r.one),many=B.tables.get(r.many);const c=many.cols.find(x=>x.key===r.mcol);
   h+=`<div class="ih" style="--hc:${r.kind==='N:N'?'#8764b8':th.accent}"><div><b>${r.kind==='N:N'?'Many-to-many':'One-to-many'}</b><code>${esc(r.schema)}</code></div><button class="x" data-act="close" aria-label="Close">×</button></div>`;
   h+=`<div class="isec"><dl class="kv">${r.kind==='N:N'?`<dt>Table A</dt><dd>${esc(many.display)}</dd><dt>Table B</dt><dd>${esc(one.display)}</dd><dt>Intersect</dt><dd><code>${esc(r.intersect)}</code></dd>`:`<dt>Primary (1)</dt><dd>${esc(one.display)} <code>${esc(one.name)}</code></dd><dt>Related (N)</dt><dd>${esc(many.display)} <code>${esc(many.name)}</code></dd><dt>Lookup</dt><dd>${esc(c?c.display:r.mcol)} <code>${esc(r.mcol)}</code></dd>`}<dt>Schema</dt><dd><code>${esc(r.schema)}</code>${r.name?'':' <span class="chip">suggested</span>'}</dd></dl></div>`;
@@ -1199,6 +1212,45 @@ function renderInspector(){const el=$('#insp');const s=state.sel;if(!s||!B){el.h
  else if(s.k==='g'){const g=B.groups[s.id];if(!g){el.hidden=true;return}
   h+=`<div class="ih" style="--hc:${col(g.color,th.muted)}"><div><b>${esc(g.name)}</b><code>${g.tables.length} tables</code></div><button class="x" data-act="close" aria-label="Close">×</button></div><div class="isec"><h4>Colour</h4>${swatches('gcolor',g.color)}</div><div class="isec"><label class="chk"><input type="checkbox" data-act="gcheck"${g.nocheck?' checked':''}> Exclude this group’s tables from checks</label></div>${g.note?`<div class="isec"><p class="nt">${esc(g.note)}</p></div>`:''}<div class="isec acts"><button class="btn sm" data-act="gview">Make a view from this group</button><button class="btn sm" data-act="goto" data-ln="${g.ln}">Go to code</button></div>`}
  el.innerHTML=h;el.hidden=false}
+
+/* ---------- suite: links to Process Canvas and impact ---------- */
+const SKL={trigger:'Trigger',read:'Read',write:'Write',delete:'Delete',ref:'Uses',action:'Action'};
+function suiteSection(t){if(!window.Suite||t.ghost)return'';const fu=Suite.flowsUsing(t.name);let h=`<div class="isec"><h4>Used by flows <span>${fu.length}</span></h4>`;
+ if(fu.length)h+=`<ul class="cl">${fu.map(x=>{const k=['trigger','write','delete','read','action'].filter(v=>x.kinds.has(v));return`<li data-act="pcflow" data-s="${esc(x.sol.key)}" data-v="${esc(x.flow.id)}" title="Open “${esc(x.flow.name)}” in Process Canvas"><i class="g" style="background:#fdf0e6;color:#ca5010">⇢</i><span>${esc(x.flow.name)}</span><code>${k.map(v=>SKL[v].toLowerCase()).join(', ')}</code></li>`}).join('')}</ul>`;
+ else h+=`<p class="hint" style="margin:0">${Suite.list().some(s=>s.flows.length)?'No imported cloud flow uses this table.':'Import a solution that has cloud flows, here or in Process Canvas, to see which flows use this table.'}</p>`;
+ h+=`<div class="acts" style="margin-top:8px"><button class="btn sm" data-act="impact" data-v="">Table impact</button><select data-act="impcol" aria-label="Show the impact of a column" style="max-width:190px"><option value="">Impact of a column…</option>${t.cols.map(c=>`<option value="${esc(c.key)}">${esc(c.display)} (${esc(c.name)})</option>`).join('')}</select></div></div>`;
+ return h}
+function impactModal(tkey,col){if(!window.Suite)return;const t=B.tables.get(tkey);if(!t)return;col=col?String(col).toLowerCase():'';const c=col?t.cols.find(x=>x.key===col):null;const I=Suite.impact(t.name,col);
+ const byF=new Map();for(const x of I.uses){const k=x.sol.key+'|'+x.flow.id;if(!byF.has(k))byF.set(k,{sol:x.sol,flow:x.flow,steps:[]});byF.get(k).steps.push(x.use)}
+ // relationships come from this diagram, so they match what you see
+ const rs=B.rels.filter(r=>col?((r.many===t.key&&r.mcol===col)||(r.one===t.key&&(r.ocol===col||(c&&(c.pk||c.primary))))):(r.many===t.key||r.one===t.key));
+ const views=(proj().views||[]).filter(v=>v.tables.includes(t.key));
+ let h=`<div class="isum"><div><b>${byF.size}</b><span>flow${byF.size===1?'':'s'}</span></div><div><b>${I.trig}</b><span>trigger${I.trig===1?'':'s'}</span></div><div><b>${I.writes}</b><span>write${I.writes===1?'':'s'} or delete${I.writes===1?'':'s'}</span></div><div><b>${rs.length}</b><span>relationship${rs.length===1?'':'s'}</span></div></div>`;
+ if(col&&I.writes)h+=`<div class="iwarn">Renaming, retyping or deleting this column changes data that ${I.writes===1?'a flow step writes':I.writes+' flow steps write'}. Test those flows after the change.</div>`;
+ if(col&&I.trig)h+=`<div class="iwarn">${I.trig===1?'A flow triggers':I.trig+' flows trigger'} when this column changes.</div>`;
+ h+='<h4 style="margin:12px 0 4px">Flow steps</h4>';
+ if(!byF.size)h+=`<p class="hint" style="margin:0">${Suite.list().some(s=>s.flows.length)?'No imported cloud flow uses this '+(col?'column':'table')+'. Flows outside the imported solutions, plug-ins, forms and views aren’t checked.':'No solutions with cloud flows are on this device yet. Import one here or in Process Canvas.'}</p>`;
+ for(const g of byF.values())h+=`<div class="ifl"><header><b>${esc(g.flow.name)}</b><small style="color:var(--muted)">${esc(g.sol.name)}</small><a class="btn sm" href="${esc(Suite.url('pc',{suite:g.sol.key,flow:g.flow.id}))}">Open flow</a></header>`+
+  g.steps.map(u=>`<div class="ist"><span class="k5 ${u.kind}">${SKL[u.kind]||u.kind}</span><div><div>${esc(String(u.step).replace(/_/g,' '))} <small>· ${esc(u.op)}</small></div>${u.path.length?`<small>Inside ${esc(u.path.join(' › '))}</small>`:''}${u.cols.length?`<div class="cs">${u.cols.map(x=>`<code class="${x===col?'hit':''}">${esc(x)}</code>`).join('')}</div>`:''}</div><a class="btn sm" href="${esc(Suite.url('pc',{suite:g.sol.key,flow:g.flow.id,step:u.step}))}">Step</a></div>`).join('')+'</div>';
+ h+='<h4 style="margin:14px 0 4px">Relationships in this diagram</h4>';
+ h+=rs.length?`<ul class="cl">${rs.map(r=>{const o=B.tables.get(r.many===t.key?r.one:r.many);return`<li data-act="impsel" data-v="${esc(r.id)}"><i class="g" style="background:var(--soft);width:30px">${r.kind==='N:N'?'N:N':r.many===t.key?'N:1':'1:N'}</i><span>${esc(o?o.display:'')}</span><code>${esc(r.schema)}</code></li>`}).join('')}</ul>`:'<p class="hint" style="margin:0">None.</p>';
+ if(views.length)h+=`<h4 style="margin:14px 0 4px">Views</h4><p class="hint" style="margin:0">${views.map(v=>esc(v.name)).join(', ')}</p>`;
+ modal(`Impact: ${t.display}${c?` › ${c.display} (${c.name})`:''}`,h,[{label:'Open in Suite',fn:()=>{Suite.open('hub',{table:t.name,col})}},{label:'Close',pri:true}],true)}
+function offerFlows(ix){if(!window.Suite)return;const n=ix.flows.length;modal('Open its flows too?',`<p style="margin:0">“${esc(ix.name)}” also has ${n} cloud flow${n===1?'':'s'}. Open ${n===1?'it':'them'} in Process Canvas to map ${n===1?'it':'them'}. Steps that use a table link back to this diagram.</p>`,[{label:'Not now'},{label:'Open in Process Canvas',pri:true,fn:()=>Suite.open('pc',{suite:ix.key,open:1})}])}
+function findTableKey(name){const want=window.Suite?Suite.resolveTable(name):String(name).toLowerCase();if(B&&B.tables.has(want))return want;if(B)for(const t of B.tables.values())if(t.name.toLowerCase()===want)return t.key;return null}
+function revealTable(name,col,quiet){let k=findTableKey(name);
+ if(!k){const want=window.Suite?Suite.resolveTable(name):String(name).toLowerCase();const re=new RegExp('^\\s*table\\s+'+want.replace(/[^\w]/g,'')+'\\b','im');
+  const other=Object.values(store.projects).filter(p=>!p.training&&p.id!==store.cur&&re.test(p.dsl||'')).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
+  if(other){openProject(other.id);k=findTableKey(name)}}
+ if(!k){const ft=window.Suite&&Suite.findTable(name);if(ft)modal('Table not in a diagram',`<p style="margin:0">“${esc(ft.table.display)}” (<code>${esc(ft.table.name)}</code>) is in the solution “${esc(ft.sol.name)}”, but not in any of your diagrams yet.</p>`,[{label:'Cancel'},{label:'Make a diagram from the solution',pri:true,fn:()=>{Suite.open('dd',{suite:ft.sol.key,table:ft.table.name,col,reimport:1})}}]);else if(!quiet)toast(`${name} isn’t in any of your diagrams`);return false}
+ if(!visible().has(k))setView('all');
+ const t=B.tables.get(k);const ck=col&&t.cols.find(c=>c.key===String(col).toLowerCase())?String(col).toLowerCase():null;
+ select(ck?{k:'t',id:k,row:ck}:{k:'t',id:k});requestAnimationFrame(()=>{render();centreOn(k)});return true}
+async function suiteBoot(){if(!window.Suite)return;Suite.switcher('dd');const P=Suite.params();if(!P.suite&&!P.table)return;Suite.clearParams();
+ if(P.suite){const ex=Object.values(store.projects).filter(p=>p.suite===P.suite&&!p.training).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
+  if(ex&&!P.reimport){if(ex.id!==store.cur)openProject(ex.id)}
+  else{const z=await Suite.zip(P.suite),ix=Suite.get(P.suite);if(z&&ix){try{await importSolutionBuf(z.buf,z.name,{indexed:ix})}catch(e){toast(e.message||'Couldn’t open that solution')}}else toast('That solution isn’t on this device any more. Import it again.')}}
+ if(P.table)requestAnimationFrame(()=>revealTable(P.table,P.col))}
 
 /* ---------- views ---------- */
 function renderViewbar(){const p=proj();const vs=p.views||[];const cv=curView();
@@ -1562,11 +1614,13 @@ function solutionToDsl(custXml,solXml){const xp=new DOMParser();const doc=xp.par
   `Project "${q(sol.name||sol.unique||'Imported solution')}" {`,...(sol.prefix?[`  prefix: ${ln(sol.prefix)}`]:[]),...(sol.optprefix?[`  optionprefix: ${sol.optprefix}`]:[]),`}`,'',
   ...(choices.length?[choices.join('\n\n'),'']:[]),tables.map(t=>t.text).join('\n\n'),...(refsOut.length||nnOut.length?['',...refsOut,...nnOut]:[]),...(warn.length?['','// Left out during import:',...warn.map(w=>'//   '+w)]:[])].join('\n')+'\n';
  return{dsl,name:sol.name||sol.unique||'Imported solution',stats,warn}}
-async function importSolution(file){const buf=await file.arrayBuffer();const u8=new Uint8Array(buf);let cust,sol;
+async function importSolution(file){return importSolutionBuf(await file.arrayBuffer(),file.name)}
+async function importSolutionBuf(buf,fname,opt){opt=opt||{};const u8=new Uint8Array(buf);let cust,sol;
  if(u8[0]===0x50&&u8[1]===0x4b){const e=await unzipEntries(buf,['customizations.xml','solution.xml']);cust=e['customizations.xml'];sol=e['solution.xml'];if(!cust)throw new Error('No customizations.xml in that .zip. Is it a solution export?')}
  else cust=new TextDecoder().decode(u8);
  const r=solutionToDsl(cust,sol);if(!r.stats.tables)throw new Error('No tables found in that solution');
- const p=newProject(r.name,r.dsl);store.projects[p.id]=p;openProject(p.id);touch();
+ let skey=null;if(window.Suite&&u8[0]===0x50&&u8[1]===0x4b){try{const ix=opt.indexed||await Suite.indexZip(buf,fname);skey=ix.key;if(!opt.indexed&&ix.flows.length)setTimeout(()=>offerFlows(ix),400)}catch(e){}}
+ const p=newProject(r.name,r.dsl,skey?{suite:skey}:null);store.projects[p.id]=p;openProject(p.id);touch();
  toast(`Imported ${r.stats.tables} table${r.stats.tables===1?'':'s'}, ${r.stats.choices} choice${r.stats.choices===1?'':'s'} and ${r.stats.rels} relationship${r.stats.rels===1?'':'s'}${r.warn.length?`. ${r.warn.length} item${r.warn.length===1?'':'s'} left out: see the end of the code`:''}`)}
 
 /* ---------- file handling: find, open, rename, duplicate, download and delete diagrams ---------- */
@@ -1666,6 +1720,7 @@ document.addEventListener('change',e=>{const a=e.target.closest('#insp [data-act
  else if(a.dataset.act==='tcheck'){const t=B.tables.get(s.id);setLineSetting(t.ln,['nocheck','checks'],a.checked?true:null)}
  else if(a.dataset.act==='gcheck'){const g=B.groups[s.id];setLineSetting(g.ln,['nocheck','checks'],a.checked?true:null)}
  else if(a.dataset.act==='nview'){const n=B.notes.find(x=>x.id===s.id);if(n){const to=a.value;setLineSetting(n.ln,['view'],to||null);state.sel=null;renderInspector();toast(to?`Note moved to “${to}”`:'Note moved to All tables')}}
+ else if(a.dataset.act==='impcol'&&a.value){const v=a.value;a.value='';impactModal(s.id,v)}
  else if(a.dataset.act==='toview'&&a.value){const v=proj().views.find(x=>x.id===a.value);if(v&&!v.tables.includes(s.id)){v.tables.push(s.id);touch();renderViewbar();toast(`Added to “${v.name}”`);renderInspector()}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus();hideTip()}});
 window.addEventListener('resize',()=>{closeMenus()});
@@ -1939,7 +1994,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!
  const mv=ev=>{TR.pos={x:ev.clientX-ox,y:ev.clientY-oy};$('#tr').style.right='auto';trPlace()};const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up)};h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up)});
  h.addEventListener('dblclick',()=>{TR.pos=null;trPlace()})}
 window.addEventListener('resize',()=>{if(TR.pos)trPlace()});
-ACT.training=()=>{$$('.mb').forEach(m=>m.remove());trList()};ACT.trleave=()=>{closeMenus();trExit()};
+ACT.training=()=>{$$('.mb').forEach(m=>m.remove());trList()};
+ACT.impact=a=>{const s=state.sel;if(s&&s.k==='t')impactModal(s.id,a.dataset.v||'')};
+ACT.pcflow=a=>{if(window.Suite)Suite.open('pc',{suite:a.dataset.s,flow:a.dataset.v})};
+ACT.impsel=a=>{$$('.mb').forEach(m=>m.remove());select({k:'r',id:a.dataset.v})};ACT.trleave=()=>{closeMenus();trExit()};
 
 /* ---------- start ---------- */
 new MutationObserver(()=>render()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -1947,7 +2005,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>rende
 loadLocal();
 if(!store.cur||!store.projects[store.cur]){const ids=Object.values(store.projects).sort((a,b)=>(b.updated||0)-(a.updated||0));if(ids.length)store.cur=ids[0].id;else{const p=sampleProject();store.projects[p.id]=p;store.cur=p.id}}
 if(matchMedia('(max-width:820px)').matches)setPane('diagram');
-openProject(store.cur);trResume();
+openProject(store.cur);trResume();suiteBoot();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{mcache.clear();render();if(!loadCam())fit()});
 setStatus('local');initCloud();setMap(mapOn);try{if(localStorage.getItem('dvdiagram.code')==='0')setCode(false,true)}catch(e){}
 }

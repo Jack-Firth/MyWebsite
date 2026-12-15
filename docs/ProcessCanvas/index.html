@@ -235,6 +235,11 @@ code,.mono{font-family:var(--mono)}
 .chip{font-size:12px;border:1px solid var(--line);border-radius:12px;padding:1px 9px;background:var(--panel);white-space:nowrap}
 .chip.r{border-color:color-mix(in srgb,var(--ok) 50%,transparent)}.chip.w{border-color:color-mix(in srgb,var(--warn) 60%,transparent)}
 .chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:6px 8px;border-radius:6px;cursor:pointer;border:0;background:none;width:100%;text-align:left}
+a.chip.ddl{text-decoration:none;color:inherit}a.chip.ddl:hover{filter:brightness(.95);text-decoration:underline}
+.dvu{padding:6px 0;border-top:1px solid var(--line);font-size:13px}.dvu:first-of-type{border-top:0}.dvu .sub{color:var(--muted);font-size:12px}
+.dvc{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.dvc a{text-decoration:none}.dvc code{font-size:11px;background:var(--soft);padding:1px 6px;border-radius:4px;color:var(--ink)}.dvc a:hover code{background:var(--accent-soft);color:var(--accent)}
+.dvk{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:4px;text-transform:uppercase;letter-spacing:.03em;background:var(--soft);color:var(--muted)}
+.dvk.trigger{background:#f3e8fd;color:#6b2fa3}.dvk.read{background:#e5f1fb;color:#0f548c}.dvk.write{background:#fdf0e6;color:#9a3a07}.dvk.delete{background:#fde7e9;color:#a4262c}
 .chk:hover{background:var(--soft)}
 .chk .dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--info,var(--accent))}
 .chk.warn .dot{background:var(--warn)}.chk.info .dot{background:var(--accent)}
@@ -411,6 +416,7 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
 <div class="dlg" id="dlg" hidden></div>
 <input type="file" id="file" multiple accept=".zip,.json,.bpnl,.txt,.bpmn,.xml,.vsdx,.drawio,.svg,.pdf,.png,.jpg,.jpeg,.webp,application/zip,application/json,application/pdf,image/*,text/plain" hidden>
 <input type="file" id="bfile" accept=".json,application/json" hidden>
+<script src="../Suite/suite.js"></script>
 <script>
 'use strict';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -2282,7 +2288,7 @@ function stepPanel(it){const m=it.m||{},d=it.d||{};const f=m.sol?findFlow(m.sol,
  let h=`<div class="hd2" style="--c:${m.c}"><span class="bd">${esc(m.ab)}</span><div><h2>${esc(m.ti)}</h2><div class="sub">${esc([m.cn,m.op].filter(Boolean).join(' · '))}</div></div></div>`;
  const ra=Object.entries(d.runAfter||{}).map(([p,v])=>`${nm(p)}${RA(v)?' ('+RA(v)+')':''}`).join(', ');
  const p=(d.inputs&&d.inputs.parameters)||{};const rc=d.runtimeConfiguration||{};
- h+='<h3>Step</h3>'+kv([['Name',`<code>${esc(m.k)}</code>`,1],['Type',d.type+(d.kind?` · ${d.kind}`:'')],['Operation',m.op&&d.inputs&&d.inputs.host&&d.inputs.host.operationId?`${esc(m.op)} <code>${esc(d.inputs.host.operationId)}</code>`:esc(m.op||''),1],['Table',m.tb],
+ h+='<h3>Step</h3>'+kv([['Name',`<code>${esc(m.k)}</code>`,1],['Type',d.type+(d.kind?` · ${d.kind}`:'')],['Operation',m.op&&d.inputs&&d.inputs.host&&d.inputs.host.operationId?`${esc(m.op)} <code>${esc(d.inputs.host.operationId)}</code>`:esc(m.op||''),1],['Table',m.tb?ddLink(m.tb,null,m.sol):'',1],
   ['Flow',f?`<a href="#" data-act="goflow" data-s="${esc(m.sol)}" data-f="${esc(m.fl)}">${esc(f.name)}</a>`:'',1],['Inside',m.pa||(m.kind==='trigger'?'':'Top level')],['Runs after',m.kind==='trigger'?'':ra||(m.pa?'First step in '+m.pa:'Trigger')],
   ['Description',d.description],['Concurrency',rc.concurrency&&rc.concurrency.repetitions?`${rc.concurrency.repetitions} at a time`:rc.concurrency&&rc.concurrency.runs?`${rc.concurrency.runs} runs at a time`:''],
   ['Pagination',rc.paginationPolicy?`On, up to ${rc.paginationPolicy.minimumItemCount}`:''],['Secure data',rc.secureData?[].concat(rc.secureData.properties||[]).join(', ')||'On':''],
@@ -2294,6 +2300,7 @@ function stepPanel(it){const m=it.m||{},d=it.d||{};const f=m.sol?findFlow(m.sol,
   if(d.recurrence)h+='<h3>Schedule</h3>'+kv([['Runs',recurText(d.recurrence)],['Starts',d.recurrence.startTime]]);
   if(d.conditions&&d.conditions.length)h+='<h3>Trigger conditions</h3>'+d.conditions.map(c=>`<pre class="pv">${hl(c.expression)}</pre>`).join('<div style="height:6px"></div>')}
  const pr=paramRows(d);if(pr.length&&!['If','Until','Foreach','Switch'].includes(d.type))h+='<h3>Parameters</h3><div class="prm">'+pr.map(([k,v])=>`<div><span>${esc(k)}</span><pre class="pv">${hl(v)}</pre></div>`).join('')+'</div>';
+ h+=dvUses(m.sol,m.fl,m.k);
  const ch=checksFor(m).filter(c=>c.k===m.k);if(ch.length)h+='<h3>Review notes</h3>'+chkHTML(ch,m.fl,m.sol);
  h+=`<details class="raw"><summary>Step JSON</summary><div style="display:flex;justify-content:flex-end;margin:8px 0 4px"><button class="btn sm" data-act="copyjson">Copy</button></div><pre class="pv" style="max-height:none">${esc(JSON.stringify(d,null,2))}</pre></details>`;
  return h}
@@ -2305,15 +2312,37 @@ function flowPanel(sol,f){const s=f.s||{},t=s.trig||{};const mapped=procFor(sol.
  h+='<h3>Trigger</h3>'+kv([['When',trigLine(t)],['Connector',t.cn]]);
  h+='<h3>At a glance</h3>'+kv([['Steps',String(s.n)],['Nesting',s.depth?s.depth+' level'+(s.depth>1?'s':''):''],['Review',warn?`${warn} warning${warn>1?'s':''}`:'No warnings']]);
  if(s.conns&&s.conns.length)h+=`<h3>Connectors</h3><div class="chips">${s.conns.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`;
- const tb=Object.values(s.tables||{});if(tb.length)h+=`<h3>Dataverse tables</h3><div class="chips">${tb.map(x=>`<span class="chip ${x.w?'w':'r'}" title="${[x.t&&'Trigger',x.r&&'Read',x.w&&'Write'].filter(Boolean).join(', ')}">${esc(x.name)} · ${[x.t&&'trigger',x.r&&'read',x.w&&'write'].filter(Boolean).join(', ')}</span>`).join('')}</div>`;
+ const tb=Object.values(s.tables||{});if(tb.length)h+=`<h3>Dataverse tables</h3><div class="chips">${tb.map(x=>{const lbl=`${esc(x.name)} · ${[x.t&&'trigger',x.r&&'read',x.w&&'write'].filter(Boolean).join(', ')}`,ti=[x.t&&'Trigger',x.r&&'Read',x.w&&'Write'].filter(Boolean).join(', ');return window.Suite?`<a class="chip ${x.w?'w':'r'} ddl" href="${esc(ddHref(x.name,null,sol.key))}" title="${ti}. Open in Dataverse Diagram">${lbl} ↗</a>`:`<span class="chip ${x.w?'w':'r'}" title="${ti}">${lbl}</span>`}).join('')}</div>`;
  if(s.vars&&s.vars.length)h+=`<h3>Variables</h3><div class="chips">${s.vars.map(v=>`<span class="chip mono">${esc(v)}</span>`).join('')}</div>`;
  if(s.env&&s.env.length)h+=`<h3>Environment variables</h3><div class="chips">${s.env.map(v=>`<span class="chip">${esc(v.replace(/\s*\([^)]*\)$/,''))}</span>`).join('')}</div>`;
  if(s.calls&&s.calls.length)h+=`<h3>Calls child flows</h3>${s.calls.map(c=>{const x=sol.flows.find(y=>y.id===c);return x?`<button class="chk info" data-act="showflow" data-s="${sol.key}" data-f="${c}"><span class="dot"></span><span>${esc(x.name)}</span></button>`:`<p class="hint">A flow outside this solution (${esc(c)})</p>`}).join('')}`;
  if(callers.length)h+=`<h3>Called by</h3>${callers.map(x=>`<button class="chk info" data-act="showflow" data-s="${sol.key}" data-f="${x.id}"><span class="dot"></span><span>${esc(x.name)}</span></button>`).join('')}`;
  h+='<h3>Review notes</h3>'+chkHTML(s.checks||[],f.id,sol.key);return h}
-function tablePanel(it){const m=it.m,sol=findSol(m.sol);let h=`<div class="hd2" style="--c:${m.c}"><span class="bd">DV</span><div><h2>${esc(m.ti)}</h2><div class="sub">Dataverse table</div></div></div><h3>Used by</h3>`;
+function tablePanel(it){const m=it.m,sol=findSol(m.sol);let h=`<div class="hd2" style="--c:${m.c}"><span class="bd">DV</span><div><h2>${esc(m.ti)}</h2><div class="sub">Dataverse table</div></div></div>${window.Suite?`<div style="margin:12px 0 0"><a class="btn sm" href="${esc(ddHref(m.ti,null,m.sol))}">Open in Dataverse Diagram</a> <a class="btn sm" href="${esc(Suite.url('hub',{table:Suite.resolveTable(m.ti)}))}">Impact</a></div>`:''}<h3>Used by</h3>`;
  if(!sol)return h+'<p class="hint">Solution not found.</p>';const us=sol.flows.filter(f=>f.s&&f.s.tables&&f.s.tables[m.tk]);
  return h+us.map(f=>{const t=f.s.tables[m.tk];return`<button class="chk info" data-act="showflow" data-s="${sol.key}" data-f="${f.id}"><span class="dot"></span><span>${esc(f.name)}<small>${[t.t&&'trigger',t.r&&'reads',t.w&&'writes'].filter(Boolean).join(', ')}</small></span></button>`}).join('')}
+/* ---------- suite: links to Dataverse Diagram ---------- */
+function suiteKeyOf(sk){const s=sk&&findSol(sk);return s?(s.suite||(s.uname?String(s.uname).toLowerCase():'')):''}
+function ddHref(table,col,sk){return Suite.url('dd',{suite:suiteKeyOf(sk),table:Suite.resolveTable(table),col})}
+function ddLink(table,col,sk){if(!window.Suite)return esc(table);return`<a href="${esc(ddHref(table,col,sk))}" title="Open in Dataverse Diagram">${esc(table)} ↗</a>`}
+const DVKL={trigger:'Trigger',read:'Read',write:'Write',delete:'Delete',ref:'Uses',action:'Action'};
+function dvUses(sk,fid,k,sid){if(!window.Suite)return'';const key=suiteKeyOf(sk);const S=key&&Suite.get(key);const f=S&&S.flows.find(x=>x.id===fid);if(!f)return'';
+ const us=f.uses.filter(u=>k?u.step===k:sidOf(u.step)===sid);if(!us.length)return'';
+ return'<h3>Dataverse</h3>'+us.map(u=>`<div class="dvu"><div><span class="dvk ${u.kind}">${DVKL[u.kind]||u.kind}</span> ${ddLink(u.table,null,sk)} <span class="sub">${esc(u.op)}</span></div>${u.cols.length?`<div class="dvc">${u.cols.map(c=>`<a href="${esc(ddHref(u.table,c,sk))}" title="Show ${esc(c)} in Dataverse Diagram"><code>${esc(c)}</code></a>`).join('')}</div>`:''}</div>`).join('')+
+  `<p class="hint" style="margin-top:6px"><a href="${esc(Suite.url('hub',{table:us[0].table}))}">Impact of changing ${esc(us[0].table)}</a></p>`}
+function offerTables(ix){const n=Object.keys(ix.tables).length;
+ ask({title:'Open its tables too?',text:`“${ix.name}” also has ${n} table${n===1?'':'s'}. Open ${n===1?'it':'them'} in Dataverse Diagram to see the data model. Steps that use a table link to it.`,ok:'Open in Dataverse Diagram',noInput:true}).then(v=>{if(v!=null)Suite.open('dd',{suite:ix.key,open:1})})}
+function findSuiteSol(key){for(const s of B.sols||[])if(s.suite===key||String(s.uname||'').toLowerCase()===key)return s;return null}
+async function suiteBoot(){if(!window.Suite)return;Suite.switcher('pc');const P=Suite.params();if(!P.suite)return;Suite.clearParams();
+ let sol=findSuiteSol(P.suite);
+ if(!sol){const bd=Object.values(store.boards).filter(b=>!b.training&&(b.sols||[]).some(s=>s.suite===P.suite||String(s.uname||'').toLowerCase()===P.suite)).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];if(bd){openBoard(bd.id);sol=findSuiteSol(P.suite)}}
+ const fromZip=async()=>{const z=await Suite.zip(P.suite);if(!z){toast('That solution isn’t on this device any more. Import it again.');return null}busy(true);try{const r=await readSource(z.name,z.buf);r.sol.suite=P.suite;await takeImport(r)}catch(e){toast(e.message||String(e))}finally{busy(false)}return findSuiteSol(P.suite)};
+ if(!sol)sol=await fromZip();if(!sol)return;
+ if(P.flow){const fid=String(P.flow).toLowerCase();if(!sol.flows.some(f=>f.id===fid)){toast('That flow isn’t in the solution on this board');return}
+  if(!await getDef(sol,fid)){sol=await fromZip();if(!sol)return}
+  await goStep(sol.key,fid,P.step||null)}
+ else if(P.open)focusAllOf(sol)}
+function focusAllOf(sol){const ps=procs().filter(p=>p.src&&p.src.sol===sol.key);const frs=ps.map(p=>poolOf(p.id)).filter(Boolean);if(frs.length)fit(frs,1)}
 let panelFlow=null;
 function detailsPane(){const its=selItems();
  if(panelRule&&!its.length){const s=findSol(panelRule.s),r=s&&(s.rules||[]).find(x=>x.id===panelRule.id);if(r)return rulePanel(s,r);panelRule=null}
@@ -2347,7 +2376,8 @@ function genPanel(it){const pr=procById(it.gp);if(it.pool&&pr)return procPanel(p
  if(it.ln&&!['note'].includes(it.k))h+=`<div class="ed2"><label>Title<input type="text" data-edit="stitle" data-p="${pr.id}" data-ln="${it.ln}" value="${esc(it.text)}"></label>${lanesP.length?`<label>Lane<select data-edit="slane" data-p="${pr.id}" data-ln="${it.ln}">${lanesP.map(l=>`<option value="${esc(l.name)}" ${l.name===it.gl?'selected':''}>${esc(l.name)} [${esc(l.code)}]</option>`).join('')}</select></label>`:''}<label>Colour${swatches('step',it.c&&isHex(it.c)?it.c:'',`data-p="${pr.id}" data-ln="${it.ln}"`)}</label></div>`;
  const js=it.js||{},pa=js.pa,top=Object.entries(js).filter(([k])=>k!=='pa');
  if(pa){const cn=pa.connector?connInfo(pa.connector).d:'Built-in',op=pa.operation?opName(pa.connector,pa.operation):(pa.action||'').replace(/([a-z])([A-Z])/g,'$1 $2');
-  h+=`<h3>Power Automate</h3>`+kv([['Action',it.sid||''],['Connector',cn],['Operation',op+(pa.operation?` (${pa.operation})`:'')],['Table',pa.table]]);
+  h+=`<h3>Power Automate</h3>`+kv([['Action',it.sid||''],['Connector',cn],['Operation',op+(pa.operation?` (${pa.operation})`:'')],['Table',pa.table?ddLink(pa.table,null,pr&&pr.src&&pr.src.sol):'',1]]);
+  if(pr&&pr.src)h+=dvUses(pr.src.sol,pr.src.flow,null,it.sid);
   const rest=Object.entries(pa).filter(([k])=>!['connector','operation','action','table'].includes(k));if(rest.length)h+=fieldRows(rest)}
  const topV=top.filter(([k])=>k!=='flows'&&k!=='flow');if(topV.length)h+=`<h3>${pa?'BPNL details':'Details'}</h3>`+fieldRows(topV);
  if(!pa)h+=stageSection(it,pr);if(pa&&pa.table)h+=rulesForTable(pa.table);
@@ -2375,7 +2405,9 @@ async function importFile(file,opt={}){if(!file)return;busy(true);let made=null;
   if(pendingNew){pendingNew=false;made=freshBoard(String(file.name).replace(/\.[^.]+$/,'').replace(/_\d+(_\d+)*$/,'').replace(/[_-]+/g,' ').trim()||'Imported board')}
   const dk=sniffDiagram(file.name,u8);if(dk){await importDiagram(file.name,buf,dk);return}
   if(!(u8[0]===0x50&&u8[1]===0x4b)){const t=new TextDecoder().decode(u8).replace(/^﻿/,'');if(/\.(bpnl|txt)$/i.test(file.name)||looksBpnl(t)){addProcess(t,{},{focus:false});toast('Added the process from '+file.name);return}}
-  const r=await readSource(file.name,buf);if(r&&r.board&&made&&store.boards[made.id]&&!made.items.length){removeBoards([made.id])}await takeImport(r)}catch(e){console.error(e);if(!opt.batch)toast(e.message||String(e))}finally{busy(false)}}
+  const r=await readSource(file.name,buf);if(r&&r.board&&made&&store.boards[made.id]&&!made.items.length){removeBoards([made.id])}
+  let ix=null;if(r&&r.sol&&window.Suite&&u8[0]===0x50&&u8[1]===0x4b){try{ix=await Suite.indexZip(buf,file.name);r.sol.suite=ix.key}catch(e){}}
+  await takeImport(r);if(ix&&!opt.batch&&!opt.fromSuite&&Object.keys(ix.tables).length)setTimeout(()=>offerTables(ix),400)}catch(e){console.error(e);if(!opt.batch)toast(e.message||String(e))}finally{busy(false)}}
 const looksBpnl=t=>/^\s*(\/\/[^\n]*\n\s*|\/\*[\s\S]*?\*\/\s*)*(Process\s+[A-Za-z0-9_]+\s*\{|[_=]?[-\/\\GDP+*!]>\s)/.test(t);
 async function takeImport(r){
  if(r.board){const b=r.board;b.id=uid();b.name=b.name||'Imported board';b.items=b.items||[];b.sols=b.sols||[];store.boards[b.id]=b;openBoard(b.id);touch();toast('Opened the board file');return}
@@ -2537,7 +2569,7 @@ function wire(){const cv=$('#cv');
 (function init(){loadLocal();if(!store.cur||!store.boards[store.cur]){const b=newBoard('My first board');store.boards[b.id]=b;store.cur=b.id}
  try{const sp=localStorage.getItem(LS+'.side');sideOn=sp?sp==='1':innerWidth>900}catch(e){sideOn=innerWidth>900}
  $('#side').hidden=!sideOn;$('#sideb').setAttribute('aria-pressed',String(sideOn));
- applyTheme();document.body.classList.toggle('noswipe',!swipeBtns);wire();initCode();setTool('select');openBoard(store.cur);renderViews();initCloud();setStatus('local')})();
+ applyTheme();document.body.classList.toggle('noswipe',!swipeBtns);wire();initCode();setTool('select');openBoard(store.cur);renderViews();initCloud();setStatus('local');suiteBoot()})();
 </script>
 </body>
 </html>

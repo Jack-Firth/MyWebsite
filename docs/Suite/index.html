@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suite · Dataverse Diagram and Process Canvas</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='9' height='9' rx='2' fill='%230f6cbd'/%3E%3Crect x='13' y='2' width='9' height='9' rx='2' fill='%23ca5010'/%3E%3Crect x='2' y='13' width='9' height='9' rx='2' fill='%23038387'/%3E%3Crect x='13' y='13' width='9' height='9' rx='2' fill='%238764b8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f2f1,#141414);--panel:light-dark(#fff,#1f1f1f);--ink:light-dark(#201f1e,#ececec);--muted:light-dark(#605e5c,#a19f9d);
+--line:light-dark(#e1dfdd,#343434);--soft:light-dark(#f3f2f1,#2a2a2a);--accent:light-dark(#0f6cbd,#479ef5);--accent-soft:light-dark(#ebf3fc,#13283d);
+--err:light-dark(#c50f1f,#ff6b78);--warn:light-dark(#bc4b09,#f7a35c);--ok:light-dark(#107c10,#86d686);--pc:light-dark(#ca5010,#f7a35c);
+--ui:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,Arial,sans-serif;--mono:"JetBrains Mono","Cascadia Code",Consolas,ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--ui)}
+button,input,select{font:inherit;color:inherit}
+code{font-family:var(--mono);font-size:12.5px}
+a{color:var(--accent)}
+.top{display:flex;align-items:center;gap:8px;padding:0 12px;height:52px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.sp{flex:1}
+.btn{height:34px;padding:0 12px;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.btn:hover{background:var(--soft)}.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.btn.pri:hover{filter:brightness(1.08)}
+.btn.sm{height:28px;padding:0 10px;font-size:13px}.btn.danger{color:var(--err)}.btn.pri.danger{background:var(--err);border-color:var(--err);color:#fff}
+@media (pointer:coarse){.btn{min-height:44px}}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:18px;align-items:start}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 10px}h3{font-size:13px;margin:16px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.hint{color:var(--muted);font-size:13px;margin:0}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:18px;text-align:center;margin-top:12px;transition:background .15s}
+.drop.on{background:var(--accent-soft);border-color:var(--accent)}
+.sols{display:grid;gap:10px;margin-top:14px}
+.sol{border:1px solid var(--line);border-radius:8px;padding:12px}
+.sol b{font-size:14.5px}.sol .meta{color:var(--muted);font-size:12.5px;margin:2px 0 8px}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chip{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);white-space:nowrap}
+.k{font-size:11px;font-weight:600;padding:1px 7px;border-radius:4px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+.k.trigger{background:#f3e8fd;color:#6b2fa3}.k.read{background:#e5f1fb;color:#0f548c}.k.write{background:#fdf0e6;color:#9a3a07}.k.delete{background:#fde7e9;color:#a4262c}.k.ref{background:var(--soft);color:var(--muted)}.k.action{background:#e6f5f5;color:#025d60}
+@media (prefers-color-scheme:dark){.k.trigger{background:#3a2550;color:#d7b8f5}.k.read{background:#16324a;color:#9cccf5}.k.write{background:#4a2a12;color:#f7c49a}.k.delete{background:#4a1a1e;color:#ff9ca4}.k.action{background:#123d3e;color:#8fe0e2}}
+.search{display:flex;gap:8px;margin-top:10px}
+.search input{flex:1;height:36px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--panel)}
+.res{list-style:none;padding:0;margin:8px 0 0;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.res:empty{display:none}
+.res li{padding:7px 10px;cursor:pointer;display:flex;gap:8px;align-items:baseline;border-bottom:1px solid var(--line)}
+.res li:last-child{border-bottom:0}.res li:hover,.res li.on{background:var(--accent-soft)}
+.res small{color:var(--muted);margin-left:auto;font-size:12px;white-space:nowrap}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.sum div{background:var(--soft);border-radius:8px;padding:8px 10px}.sum b{display:block;font-size:20px}.sum span{color:var(--muted);font-size:12px}
+.fl{border:1px solid var(--line);border-radius:8px;margin-top:8px;overflow:hidden}
+.fl>header{display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--soft)}
+.fl>header b{flex:1}
+.st{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;border-top:1px solid var(--line)}
+.st .p{color:var(--muted);font-size:12px}
+.st .cols{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+.st .cols code{background:var(--soft);padding:0 5px;border-radius:4px}.st .cols code.hit{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.rel{padding:7px 10px;border:1px solid var(--line);border-radius:8px;margin-top:6px;font-size:13px}
+.empty{padding:28px 10px;text-align:center;color:var(--muted)}
+.warnbox{background:#fff4ce;color:#5c4400;border-radius:8px;padding:8px 10px;font-size:13px;margin-top:10px}
+@media (prefers-color-scheme:dark){.warnbox{background:#3d3112;color:#f5d98b}}
+@media (max-width:600px){.top a.btn{display:none}.sum{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:12px 10px 40px}}
+.dlgb{position:fixed;inset:0;background:rgba(0,0,0,.35);display:grid;place-items:center;z-index:95;padding:16px}
+.dlg{background:var(--panel);border-radius:10px;max-width:460px;width:100%;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.25)}.dlg h2{margin:0 0 8px}.dlg p,.dlg ul{margin:0 0 10px;font-size:13.5px}.dlg ul{padding-left:18px;color:var(--muted)}
+.dlg .acts{justify-content:flex-end;margin-top:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:9px 14px;border-radius:8px;font-size:13.5px;z-index:90;max-width:90vw}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="9" height="9" rx="2" fill="#0f6cbd"/><rect x="13" y="2" width="9" height="9" rx="2" fill="#ca5010"/><rect x="2" y="13" width="9" height="9" rx="2" fill="#038387"/><rect x="13" y="13" width="9" height="9" rx="2" fill="#8764b8"/></svg>Suite</div>
+  <div class="sp"></div>
+  <a class="btn" href="../DataverseDiagram/">Dataverse Diagram</a>
+  <a class="btn" href="../ProcessCanvas/">Process Canvas</a>
+</header>
+<main>
+  <section class="card" aria-labelledby="sh">
+    <h1 id="sh">Solutions</h1>
+    <p class="hint">Import a solution export once. Its tables open in Dataverse Diagram, its cloud flows open in Process Canvas, and each app links to the other.</p>
+    <div class="drop" id="drop"><p class="hint" style="margin-bottom:10px">Drop a solution .zip or a backup file here</p><button class="btn pri" id="pick">Choose a solution .zip…</button><input type="file" id="file" accept=".zip,.json,application/zip,application/json" multiple hidden></div>
+    <div class="acts" style="margin-top:10px"><button class="btn sm" id="bkall">Back up everything</button><button class="btn sm" id="rst">Restore a backup…</button></div>
+    <div class="sols" id="sols"></div>
+    <p class="hint" style="margin-top:14px">Solutions stay in this browser on this device. Nothing is uploaded. Diagrams and boards still sync to your Google account as usual, but the solution files and the links between the apps don’t. Clearing this site’s data removes them, so use <b>Back up</b> to keep a copy or move your work to another device or browser.</p>
+  </section>
+  <section class="card" aria-labelledby="ih">
+    <h1 id="ih">Impact</h1>
+    <p class="hint">Pick a table or column to see every flow step that triggers on it, reads it or writes it, and every relationship that depends on it.</p>
+    <div class="search"><input id="q" type="search" placeholder="Search tables and columns, e.g. rdp_status or Due date" autocomplete="off" aria-label="Search tables and columns"></div>
+    <ul class="res" id="res" role="listbox"></ul>
+    <div id="imp"><div class="empty">Nothing selected yet</div></div>
+  </section>
+</main>
+<div class="toast" id="toast" hidden></div>
+<script src="suite.js"></script>
+<script>
+{
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KL={trigger:'Trigger',read:'Read',write:'Write',delete:'Delete',ref:'Uses',action:'Action'};
+let tt=0;function toast(m,ms){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,ms||3200)}
+const when=ts=>ts?new Date(ts).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+const nm=k=>String(k).replace(/_/g,' ');
+Suite.switcher('hub');
+
+function renderSols(){const ss=Suite.list();const el=$('#sols');
+ if(!ss.length){el.innerHTML='<div class="empty">No solutions yet</div>';return}
+ el.innerHTML=ss.map(s=>{const nt=Object.keys(s.tables||{}).length,nf=s.flows.length,nu=s.flows.reduce((a,f)=>a+f.uses.filter(u=>u.kind!=='ref').length,0);
+  return`<div class="sol"><b>${esc(s.name)}</b><div class="meta">${s.uname?`<code>${esc(s.uname)}</code> · `:''}${s.ver?'v'+esc(s.ver)+' · ':''}imported ${esc(when(s.when))}</div>
+  <div class="chips"><span class="chip">${nt} table${nt===1?'':'s'}</span><span class="chip">${(s.rels||[]).length} relationship${(s.rels||[]).length===1?'':'s'}</span><span class="chip">${nf} cloud flow${nf===1?'':'s'}</span><span class="chip">${nu} Dataverse step${nu===1?'':'s'}</span></div>
+  <div class="acts">${nt?`<a class="btn sm pri" href="${esc(Suite.url('dd',{suite:s.key,open:1}))}">Tables in Dataverse Diagram</a>`:''}${nf?`<a class="btn sm pri" href="${esc(Suite.url('pc',{suite:s.key,open:1}))}">Flows in Process Canvas</a>`:''}<button class="btn sm" data-bk="${esc(s.key)}">Back up</button><button class="btn sm danger" data-rm="${esc(s.key)}">Remove</button></div></div>`}).join('')}
+
+async function importFiles(files){for(const f of files){if(/\.json$/i.test(f.name)){await doRestore(f);continue}if(!/\.zip$/i.test(f.name)){toast(f.name+' isn’t a .zip or a backup file');continue}
+ try{toast('Reading '+f.name+'…',20000);const s=await Suite.indexZip(await f.arrayBuffer(),f.name);toast(`Added ${s.name}: ${Object.keys(s.tables).length} tables, ${s.flows.length} cloud flows`)}catch(e){toast(e.message||'Couldn’t read '+f.name,6000)}}
+ renderSols();if(cur)showImpact(cur.t,cur.c)}
+
+/* ---------- impact ---------- */
+let cur=null,hits=[],hi=-1;
+function runSearch(){const q=$('#q').value;hits=Suite.search(q);hi=-1;
+ $('#res').innerHTML=hits.map((h,i)=>`<li role="option" data-i="${i}">${h.c?`<span>${esc(h.cd)}</span><code>${esc(h.c)}</code><small>${esc(h.d)}</small>`:`<b>${esc(h.d)}</b><code>${esc(h.t)}</code><small>${h.flowOnly?'only in flows':'table · '+esc(h.sol)}</small>`}</li>`).join('')||(q.trim()?'<li class="empty" style="cursor:default">No tables or columns match</li>':'')}
+function pickHit(i){const h=hits[i];if(!h)return;$('#res').innerHTML='';$('#q').value=h.c?`${h.t}.${h.c}`:h.t;showImpact(h.t,h.c)}
+function showImpact(t,c){cur={t,c};const I=Suite.impact(t,c);const el=$('#imp');
+ try{const u=new URL(location.href);u.searchParams.set('table',I.table);if(I.col)u.searchParams.set('col',I.col);else u.searchParams.delete('col');history.replaceState(null,'',u)}catch(e){}
+ const byF=new Map();for(const x of I.uses){const k=x.sol.key+'|'+x.flow.id;if(!byF.has(k))byF.set(k,{sol:x.sol,flow:x.flow,steps:[]});byF.get(k).steps.push(x.use)}
+ const rd=I.uses.filter(x=>x.use.kind==='read'||x.use.kind==='ref').length;
+ const ft=Suite.findTable(I.table);
+ let h=`<h2 style="margin-top:14px">${esc(I.col?I.display+' › '+I.colDisplay:I.display)} <code>${esc(I.col?I.table+'.'+I.col:I.table)}</code></h2>`;
+ h+=`<div class="acts">${ft?`<a class="btn sm" href="${esc(Suite.url('dd',{suite:ft.sol.key,table:I.table,col:I.col}))}">Show in Dataverse Diagram</a>`:''}</div>`;
+ h+=`<div class="sum"><div><b>${byF.size}</b><span>flow${byF.size===1?'':'s'}</span></div><div><b>${I.trig}</b><span>trigger${I.trig===1?'':'s'}</span></div><div><b>${I.writes}</b><span>write${I.writes===1?'':'s'} or delete${I.writes===1?'':'s'}</span></div><div><b>${I.rels.length}</b><span>relationship${I.rels.length===1?'':'s'}</span></div></div>`;
+ if(!I.known)h+=`<div class="warnbox">This table isn’t defined in any imported solution, so only flow usage is shown. Import the solution that owns it to see its columns and relationships.</div>`;
+ if(I.writes&&I.col)h+=`<div class="warnbox">Renaming, retyping or deleting this column would change data that ${I.writes===1?'a flow step writes':I.writes+' flow steps write'}. Test those flows after the change.</div>`;
+ h+='<h3>Flow steps</h3>';
+ if(!byF.size)h+='<p class="hint">No imported cloud flow uses this'+(I.col?' column':' table')+'. Flows outside the imported solutions, plug-ins, forms and views aren’t checked.</p>';
+ for(const g of byF.values()){h+=`<div class="fl"><header><b>${esc(g.flow.name)}</b><span class="chip">${esc(g.sol.name)}</span><a class="btn sm" href="${esc(Suite.url('pc',{suite:g.sol.key,flow:g.flow.id}))}">Open flow</a></header>`+
+  g.steps.map(u=>`<div class="st"><span class="k ${u.kind}">${KL[u.kind]||u.kind}</span><div><div>${esc(nm(u.step))} <span class="p">· ${esc(u.op)}${u.table!==I.table?'':''}</span></div>${u.path.length?`<div class="p">Inside ${esc(u.path.join(' › '))}</div>`:''}${u.cols.length?`<div class="cols">${u.cols.map(x=>`<code class="${x===I.col?'hit':''}">${esc(x)}</code>`).join('')}</div>`:''}</div><a class="btn sm" href="${esc(Suite.url('pc',{suite:g.sol.key,flow:g.flow.id,step:u.step}))}">Step</a></div>`).join('')+'</div>'}
+ h+='<h3>Relationships</h3>';
+ h+=I.rels.length?I.rels.map(r=>`<div class="rel">${r.kind==='N:N'?`Many-to-many between <b>${esc(r.many)}</b> and <b>${esc(r.one)}</b>`:`<b>${esc(r.many)}</b>.<code>${esc(r.col)}</code> looks up <b>${esc(r.one)}</b>`} <span class="p" style="color:var(--muted)">· ${esc(r.name)}</span></div>`).join(''):'<p class="hint">None in the imported solutions.</p>';
+ if(!I.col&&ft){const cc=Suite.colCounts(I.table);const cols=Object.entries(ft.table.cols).sort((a,b)=>(cc[b[0]]||0)-(cc[a[0]]||0)||a[0].localeCompare(b[0]));
+  h+=`<h3>Columns</h3><div class="chips">${cols.map(([k,v])=>`<button class="chip" style="border:0;cursor:pointer" data-col="${esc(k)}" title="${esc(v.d)}">${esc(k)}${cc[k]?` · ${cc[k]} flow${cc[k]===1?'':'s'}`:''}</button>`).join('')}</div>`}
+ el.innerHTML=h}
+
+/* ---------- wiring ---------- */
+$('#pick').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{importFiles([...e.target.files]);e.target.value=''};
+const drop=$('#drop');['dragenter','dragover'].forEach(k=>document.addEventListener(k,e=>{if([...(e.dataTransfer&&e.dataTransfer.types||[])].includes('Files')){e.preventDefault();drop.classList.add('on')}}));
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)drop.classList.remove('on')});
+document.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('on');const fs=[...e.dataTransfer.files];if(fs.length)importFiles(fs)});
+function dialog(title,html,buttons){return new Promise(res=>{const b=document.createElement('div');b.className='dlgb';b.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2>${html}<div class="acts">${buttons.map((x,i)=>`<button class="btn ${x.cls||''}" data-i="${i}">${esc(x.label)}</button>`).join('')}</div></div>`;
+ const done=v=>{b.remove();document.removeEventListener('keydown',k);res(v)};const k=e=>{if(e.key==='Escape')done(null)};document.addEventListener('keydown',k);
+ b.onclick=e=>{if(e.target===b)return done(null);const x=e.target.closest('[data-i]');if(x)done(buttons[+x.dataset.i].v)};document.body.appendChild(b);b.querySelector('.btn:last-child').focus()})}
+const day=()=>new Date().toISOString().slice(0,10);
+const fname=s=>String(s).replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim()||'Suite';
+async function doBackup(keys,name){try{const j=await Suite.backup(keys);const blob=new Blob([JSON.stringify(j)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${fname(name)} backup ${day()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ toast(`Backed up ${j.sols.length} solution${j.sols.length===1?'':'s'}, ${j.diagrams.length} diagram${j.diagrams.length===1?'':'s'} and ${j.boards.length} board${j.boards.length===1?'':'s'}`);return true}catch(e){toast(e.message||'Couldn’t make the backup',6000);return false}}
+async function doRestore(file){let j;try{j=JSON.parse(await file.text())}catch(e){toast(file.name+' isn’t a backup file',6000);return}
+ if(!j||j.kind!=='forge-suite-backup'){toast(file.name+' isn’t a suite backup file',6000);return}
+ const ok=await dialog('Restore this backup?',`<p>From ${esc(new Date(j.when).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}))}: ${j.sols.length} solution${j.sols.length===1?'':'s'}, ${j.diagrams.length} diagram${j.diagrams.length===1?'':'s'} and ${j.boards.length} board${j.boards.length===1?'':'s'}.</p><p>It’s added to what’s here. If a diagram or board here has been edited since the backup, the newer one is kept.</p><p><b>Close Dataverse Diagram and Process Canvas in any other tabs first</b>, or they may save over the restored work.</p>`,[{label:'Cancel',v:null},{label:'Restore',cls:'pri',v:1}]);if(!ok)return;
+ try{toast('Restoring…',20000);const r=await Suite.restore(j);toast(`Restored ${r.sols} solution${r.sols===1?'':'s'}, ${r.diagrams} diagram${r.diagrams===1?'':'s'} and ${r.boards} board${r.boards===1?'':'s'}${r.kept?`. Kept ${r.kept} that ${r.kept===1?'is':'are'} newer on this device`:''}`,6000)}catch(e){toast(e.message||'Couldn’t restore that backup',6000)}
+ renderSols();if(cur)showImpact(cur.t,cur.c)}
+$("#bkall").onclick=()=>doBackup(null,"Suite");
+$('#rst').onclick=()=>$('#file').click();
+$('#sols').onclick=async e=>{const bk=e.target.closest('[data-bk]');if(bk){const s=Suite.get(bk.dataset.bk);if(s)doBackup([s.key],s.name);return}
+ const b=e.target.closest('[data-rm]');if(!b)return;const s=Suite.get(b.dataset.rm);if(!s)return;const L=Suite.linked(s.key);const n=L.diagrams.length+L.boards.length;
+ const list=[...L.diagrams.map(p=>'Diagram: '+p.name),...L.boards.map(x=>'Board: '+x.name)];
+ const v=await dialog(`Remove “${s.name}”?`,n?`<p>${n===1?'This is':'These are'} made from it:</p><ul>${list.slice(0,8).map(x=>`<li>${esc(x)}</li>`).join('')}${list.length>8?`<li>and ${list.length-8} more</li>`:''}</ul><p>They stay, but the links between the apps and the impact results for this solution stop working. Process Canvas can’t map its flows again until you import the solution again.</p>`:'<p>Nothing on this device was made from it. You can import it again at any time.</p>',
+  n?[{label:'Cancel',v:null},{label:'Back up, then remove',v:'bk'},{label:'Remove',cls:'pri danger',v:'rm'}]:[{label:'Cancel',v:null},{label:'Remove',cls:'pri',v:'rm'}]);
+ if(!v)return;if(v==='bk'&&!await doBackup([s.key],s.name))return;await Suite.remove(s.key);toast(`Removed ${s.name}`);renderSols();if(cur)showImpact(cur.t,cur.c)};
+$('#q').addEventListener('input',runSearch);
+$('#q').addEventListener('keydown',e=>{const li=[...$('#res').querySelectorAll('li[data-i]')];if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!li.length)return;hi=(hi+(e.key==='ArrowDown'?1:-1)+li.length)%li.length;li.forEach((x,i)=>x.classList.toggle('on',i===hi));li[hi].scrollIntoView({block:'nearest'})}else if(e.key==='Enter'){pickHit(hi<0?0:hi)}else if(e.key==='Escape'){$('#res').innerHTML=''}});
+$('#res').onclick=e=>{const li=e.target.closest('li[data-i]');if(li)pickHit(+li.dataset.i)};
+$('#imp').onclick=e=>{const b=e.target.closest('[data-col]');if(b&&cur){$('#q').value=cur.t+'.'+b.dataset.col;showImpact(cur.t,b.dataset.col)}};
+Suite.on(()=>{renderSols();if(cur)showImpact(cur.t,cur.c)});
+renderSols();
+const P=Suite.params();if(P.table){$('#q').value=P.col?P.table+'.'+P.col:P.table;showImpact(P.table,P.col)}
+}
+</script>
+</body>
+</html>
