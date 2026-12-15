@@ -135,7 +135,7 @@ async function indexZip(buf,fname,prog){const z=await readZip(buf);let sol={key:
 const list=()=>Object.values(load().sols).sort((a,b)=>(b.when||0)-(a.when||0));
 const get=k=>load().sols[k]||null;
 async function zip(k){const r=await getZip(k);return r||null}
-async function remove(k){const ix=load();delete ix.sols[k];if(ix.links)delete ix.links[k];save(ix);try{await delZip(k)}catch(e){}emit()}
+async function remove(k){const ix=load();delete ix.sols[k];if(ix.links)delete ix.links[k];for(const w of Object.values(ix.work||{}))w.items=w.items.filter(x=>!(x.a==='sol'&&x.id===k));save(ix);try{await delZip(k)}catch(e){}emit()}
 function resolveTable(n){return resolver({},load())(n)}
 function findTable(n){const t=resolveTable(n);for(const s of list())if(s.tables&&s.tables[t])return{sol:s,table:s.tables[t]};return null}
 /* every flow step that touches table t (optionally one column c) */
@@ -236,6 +236,26 @@ function linked(key){const dd=readLS(DDK),pc=readLS(PCK);
 function solsFor(app,id,implicit){implicit=implicit||[];return list().filter(s=>isLinked(app,id,s.key,implicit.includes(s.key)))}
 function link(key,app,id){const ix=load();if(!ix.sols[key])return;const L=linkSet(ix,key);if(!L[app].includes(id))L[app].push(id);L['x'+app]=L['x'+app].filter(x=>x!==id);save(ix);emit()}
 function unlink(key,app,id){const ix=load();const L=linkSet(ix,key);L[app]=L[app].filter(x=>x!==id);if(!L['x'+app].includes(id))L['x'+app].push(id);save(ix);emit()}
+/* ---------- projects: a named group of new work ----------
+   A project gathers diagrams, boards and solutions that belong together, e.g. a concept data model in
+   Dataverse Diagram and the boards that plan it in Process Canvas. Nothing has to be imported first.
+   Kept in this index as ix.work[id] = {id,name,note,created,updated,items:[{a:'dd'|'pc'|'sol',id}]} */
+const wid=()=>'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const WKIND={dd:'diagram',pc:'board',sol:'solution'};
+function works(){return Object.values(load().work||{}).sort((a,b)=>(b.updated||0)-(a.updated||0))}
+function work(id){return(load().work||{})[id]||null}
+function editWork(id,fn){const ix=load();ix.work=ix.work||{};const w=ix.work[id];if(!w)return null;fn(w);w.updated=Date.now();save(ix);emit();return w}
+function createWork(name,note,items){const ix=load();ix.work=ix.work||{};const now=Date.now();const w={id:wid(),name:String(name||'').trim()||'New project',note:String(note||'').trim(),created:now,updated:now,items:(items||[]).filter(x=>x&&WKIND[x.a]&&x.id)};
+ ix.work[w.id]=w;if(!save(ix))throw new Error('This browser’s storage is full');emit();return w}
+const renameWork=(id,name,note)=>editWork(id,w=>{if(name!=null&&String(name).trim())w.name=String(name).trim();if(note!=null)w.note=String(note).trim()});
+function deleteWork(id){const ix=load();if(!ix.work||!ix.work[id])return;delete ix.work[id];save(ix);emit()}
+const addToWork=(id,a,item)=>editWork(id,w=>{if(!w.items.some(x=>x.a===a&&x.id===item))w.items.push({a,id:item})});
+const removeFromWork=(id,a,item)=>editWork(id,w=>{w.items=w.items.filter(x=>!(x.a===a&&x.id===item))});
+const worksFor=(a,item)=>works().filter(w=>w.items.some(x=>x.a===a&&x.id===item));
+/* the diagrams, boards and solutions in a project that are still on this device */
+function workItems(id){const w=work(id);if(!w)return null;const dd=(readLS(DDK)||{}).projects||{},pc=(readLS(PCK)||{}).boards||{},ix=load();
+ const pick=(a,src)=>w.items.filter(x=>x.a===a&&src[x.id]).map(x=>src[x.id]);
+ return{work:w,diagrams:pick('dd',dd),boards:pick('pc',pc),sols:pick('sol',ix.sols)}}
 const otherItems=app=>{const st=readLS(app==='dd'?DDK:PCK)||{};return Object.values((app==='dd'?st.projects:st.boards)||{}).filter(x=>!x.training&&!x.sample).sort((a,b)=>(b.updated||0)-(a.updated||0))};
 
 /* ---------- the solution chip in each app's header ---------- */
@@ -245,25 +265,40 @@ function chip(app,get){chipGet={app,get};const st=document.createElement('style'
 .suite-ch span{overflow:hidden;text-overflow:ellipsis}.suite-ch:hover{background:var(--soft)}.suite-ch.none{color:var(--muted);border-style:dashed}
 .suite-m h4{margin:8px 10px 2px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.suite-m button.suite-it{display:flex;width:100%;gap:8px;align-items:center;padding:7px 10px;border:0;background:none;border-radius:6px;color:var(--ink);font:13.5px var(--ui);text-align:left;cursor:pointer}
 .suite-m button.suite-it:hover{background:var(--soft)}.suite-m button.suite-it small{margin-left:auto;color:var(--muted);font-size:12px}.suite-m .sb{max-height:60vh;overflow:auto}
+.suite-nw[hidden]{display:none}.suite-nw{display:flex;gap:6px;padding:4px 6px 6px}.suite-nw input{flex:1;height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--panel);color:var(--ink);font:13px var(--ui)}.suite-nw button{height:30px;padding:0 10px;border:0;border-radius:6px;background:var(--accent);color:#fff;font:600 13px var(--ui);cursor:pointer}
 @media (max-width:700px){.suite-ch span{display:none}}`;document.head.appendChild(st);
  const pb=document.querySelector('header.top .pbtn');if(!pb)return;const b=document.createElement('button');b.type='button';b.className='suite-ch';b.id='suite-ch';b.setAttribute('aria-haspopup','true');pb.after(b);
  b.addEventListener('click',e=>{e.stopPropagation();chipMenu(b)});refreshChip();on(refreshChip)}
-function refreshChip(){const b=document.getElementById('suite-ch');if(!b||!chipGet)return;const c=chipGet.get();if(!c||!list().length){b.hidden=true;return}b.hidden=false;
- const ss=solsFor(chipGet.app,c.id,c.implicit);const ico='<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.8 2.8 0 014 4L11 8.5M9 11.5l-1.2 1.2a2.8 2.8 0 01-4-4L5 7.5"/></svg>';
- b.classList.toggle('none',!ss.length);b.innerHTML=ico+`<span>${ss.length?esc(ss.length===1?ss[0].name:ss.length+' solutions'):'Link to a solution'}</span>`;
- b.title=ss.length?'Linked to '+ss.map(s=>s.name).join(', '):'Link this '+(chipGet.app==='dd'?'diagram':'board')+' to a solution'}
+function refreshChip(){const b=document.getElementById('suite-ch');if(!b||!chipGet)return;const c=chipGet.get();if(!c){b.hidden=true;return}b.hidden=false;
+ const ws=worksFor(chipGet.app,c.id),ss=solsFor(chipGet.app,c.id,c.implicit);const me=chipGet.app==='dd'?'diagram':'board';
+ const ico=ws.length?'<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M1.8 4.2c0-.7.5-1.2 1.2-1.2h3l1.4 1.6H13c.7 0 1.2.5 1.2 1.2v6.4c0 .7-.5 1.2-1.2 1.2H3c-.7 0-1.2-.5-1.2-1.2z"/></svg>':'<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.8 2.8 0 014 4L11 8.5M9 11.5l-1.2 1.2a2.8 2.8 0 01-4-4L5 7.5"/></svg>';
+ const names=[...ws.map(w=>w.name),...ss.map(s=>s.name)];
+ b.classList.toggle('none',!names.length);b.innerHTML=ico+`<span>${names.length?esc(names[0])+(names.length>1?` +${names.length-1}`:''):'Add to a project'}</span>`;
+ b.title=names.length?[ws.length?'In '+ws.map(w=>w.name).join(', '):'',ss.length?'Linked to '+ss.map(s=>s.name).join(', '):''].filter(Boolean).join(' · '):`Group this ${me} with other work in a project, or link it to a solution`}
 let chM=null;function closeChip(){if(chM){chM.remove();chM=null}}
 document.addEventListener('click',e=>{if(chM&&!chM.contains(e.target))closeChip()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeChip()});
 function chipMenu(btn){if(chM){closeChip();return}const app=chipGet.app,c=chipGet.get();if(!c)return;const oth=app==='dd'?'pc':'dd',me=app==='dd'?'diagram':'board',them=app==='dd'?'board':'diagram';
+ const ws=worksFor(app,c.id),restW=works().filter(w=>!ws.some(x=>x.id===w.id));
  const ss=solsFor(app,c.id,c.implicit),rest=list().filter(s=>!ss.some(x=>x.key===s.key));let h='<div class="sb">';const acts=[];const A=fn=>{acts.push(fn);return acts.length-1};
- for(const s of ss){const L=linked(s.key);const cp=oth==='dd'?L.diagrams:L.boards;h+=`<h4>${esc(s.name)}</h4>`;
-  for(const x of cp)h+=`<button class="suite-it" data-i="${A(()=>go(oth,{suite:s.key,[oth==='dd'?'project':'board']:x.id}))}">${oth==='dd'?'Diagram':'Board'}: ${esc(x.name)}<small>Peek</small></button>`;
-  if(!cp.length)h+=`<button class="suite-it" data-i="${A(()=>go(oth,{suite:s.key,[oth==='dd'?'reimport':'newboard']:1,open:1}))}">New ${them} from this solution<small>Peek</small></button>`;
-  h+=`<button class="suite-it" data-i="${A(()=>{location.href=url('hub',{sol:s.key})})}">Open in Forge</button>${!s.apps||s.apps.length?`<button class="suite-it" data-i="${A(()=>go('aa',{suite:s.key}))}">Apps in App Atlas<small>Peek</small></button>`:''}<button class="suite-it" data-i="${A(()=>unlink(s.key,app,c.id))}">Unlink this ${me}</button>`}
- if(rest.length){h+=`<h4>${ss.length?'Also link to':'Link this '+me+' to'}</h4>`+rest.map(s=>`<button class="suite-it" data-i="${A(()=>link(s.key,app,c.id))}">${esc(s.name)}</button>`).join('')}
+ const pv='<small>Peek</small>';
+ for(const w of ws){const W=workItems(w.id);h+=`<h4>Project · ${esc(w.name)}</h4>`;
+  for(const x of W.diagrams)if(!(app==='dd'&&x.id===c.id))h+=`<button class="suite-it" data-i="${A(()=>go('dd',{work:w.id,project:x.id}))}">Diagram: ${esc(x.name)}${pv}</button>`;
+  for(const x of W.boards)if(!(app==='pc'&&x.id===c.id))h+=`<button class="suite-it" data-i="${A(()=>go('pc',{work:w.id,board:x.id}))}">Board: ${esc(x.name)}${pv}</button>`;
+  for(const x of W.sols)h+=`<button class="suite-it" data-i="${A(()=>{location.href=url('hub',{sol:x.key})})}">Solution: ${esc(x.name)}</button>`;
+  h+=`<button class="suite-it" data-i="${A(()=>go(oth,{work:w.id,new:1}))}">+ New ${them} in this project${pv}</button><button class="suite-it" data-i="${A(()=>{location.href=url('hub',{work:w.id})})}">Open project in Forge</button><button class="suite-it" data-i="${A(()=>removeFromWork(w.id,app,c.id))}">Take this ${me} out of the project</button>`}
+ for(const s of ss){const L=linked(s.key);const cp=oth==='dd'?L.diagrams:L.boards;h+=`<h4>Solution · ${esc(s.name)}</h4>`;
+  for(const x of cp)h+=`<button class="suite-it" data-i="${A(()=>go(oth,{suite:s.key,[oth==='dd'?'project':'board']:x.id}))}">${oth==='dd'?'Diagram':'Board'}: ${esc(x.name)}${pv}</button>`;
+  if(!cp.length)h+=`<button class="suite-it" data-i="${A(()=>go(oth,{suite:s.key,[oth==='dd'?'reimport':'newboard']:1,open:1}))}">New ${them} from this solution${pv}</button>`;
+  h+=`<button class="suite-it" data-i="${A(()=>{location.href=url('hub',{sol:s.key})})}">Open in Forge</button>${!s.apps||s.apps.length?`<button class="suite-it" data-i="${A(()=>go('aa',{suite:s.key}))}">Apps in App Atlas${pv}</button>`:''}<button class="suite-it" data-i="${A(()=>unlink(s.key,app,c.id))}">Unlink this ${me}</button>`}
+ h+=`<h4>${ws.length?'Also add to a project':'Add this '+me+' to a project'}</h4>`+restW.map(w=>`<button class="suite-it" data-i="${A(()=>addToWork(w.id,app,c.id))}">${esc(w.name)}</button>`).join('')+
+  `<button class="suite-it" data-new="1">+ New project…</button><form class="suite-nw" hidden><input aria-label="Project name" placeholder="Project name" maxlength="80"><button type="submit">Create</button></form>`;
+ if(rest.length){h+=`<h4>${ss.length?'Also link to a solution':'Link this '+me+' to a solution'}</h4>`+rest.map(s=>`<button class="suite-it" data-i="${A(()=>link(s.key,app,c.id))}">${esc(s.name)}</button>`).join('')}
  h+='</div>';chM=document.createElement('div');chM.className='suite-m';chM.setAttribute('role','menu');chM.innerHTML=h;document.body.appendChild(chM);
  const r=btn.getBoundingClientRect();chM.style.top=(r.bottom+6)+'px';chM.style.left=Math.max(8,Math.min(r.left,innerWidth-chM.offsetWidth-8))+'px';
- chM.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const f=acts[+b.dataset.i];closeChip();f()})}
+ const fm=chM.querySelector('.suite-nw');
+ fm.addEventListener('submit',e=>{e.preventDefault();const n=fm.querySelector('input').value.trim();if(!n)return;closeChip();try{createWork(n,'',[{a:app,id:c.id}])}catch(err){console.warn(err)}});
+ chM.addEventListener('click',e=>{if(e.target.closest('[data-new]')){e.target.closest('[data-new]').hidden=true;fm.hidden=false;fm.querySelector('input').value=c.name||'';fm.querySelector('input').select();return}
+  const b=e.target.closest('[data-i]');if(!b)return;const f=acts[+b.dataset.i];closeChip();f()})}
 
 let pcP=null;
 function pcdb(){if(pcP)return pcP;return pcP=new Promise((res,rej)=>{try{const r=indexedDB.open('pcanvas',1);r.onupgradeneeded=()=>r.result.createObjectStore('sol');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
@@ -273,21 +308,25 @@ function unb64(s){const b=atob(s);const u=new Uint8Array(b.length);for(let i=0;i
 
 /* A backup holds the solution zips and index, the diagrams and boards made from them, and the flow
    definitions Process Canvas keeps for mapping. keys = suite keys, or null for everything. */
-async function backup(keys){const all=!keys;const ix=load();keys=all?Object.keys(ix.sols):keys;
+async function backup(keys,workIds){const all=!keys&&!workIds;const ix=load();
+ const W=Object.values(ix.work||{}).filter(w=>all||(workIds||[]).includes(w.id));
+ const inW=(a,id)=>W.some(w=>w.items.some(x=>x.a===a&&x.id===id));
+ keys=all?Object.keys(ix.sols):[...new Set([...(keys||[]),...W.flatMap(w=>w.items.filter(x=>x.a==='sol').map(x=>x.id))])];
  const dd=readLS(DDK)||{},pc=readLS(PCK)||{};
  const want=(app,id,imp)=>keys.some(k=>isLinked(app,id,k,imp(k)));
- const diagrams=Object.values(dd.projects||{}).filter(p=>!p.training&&!p.sample&&(all||want('dd',p.id,k=>p.suite===k)));
- const boards=Object.values(pc.boards||{}).filter(b=>!b.training&&(all||want('pc',b.id,k=>(b.sols||[]).some(s=>ownsSol(s,k)))));
+ const diagrams=Object.values(dd.projects||{}).filter(p=>!p.training&&!p.sample&&(all||inW('dd',p.id)||want('dd',p.id,k=>p.suite===k)));
+ const boards=Object.values(pc.boards||{}).filter(b=>!b.training&&(all||inW('pc',b.id)||want('pc',b.id,k=>(b.sols||[]).some(s=>ownsSol(s,k)))));
  const sols=[];for(const k of keys){const s=ix.sols[k];if(!s)continue;let z=null;try{z=await getZip(k)}catch(e){}sols.push({index:s,zip:z&&z.buf?{name:z.name,data:b64(z.buf)}:null})}
  const flowDefs={};for(const b of boards)for(const s of b.sols||[]){if(!s||!s.key||flowDefs[s.key])continue;try{const d=await pcIDB('readonly',st=>st.get(s.key));if(d)flowDefs[s.key]=d}catch(e){}}
  const links={};for(const k of keys)if(ix.links&&ix.links[k])links[k]=ix.links[k];
  const aa=readLS(AAK)||{};const appReviews={};for(const k of keys)if(aa.reviews&&aa.reviews[k])appReviews[k]=aa.reviews[k];
- return{kind:'forge-suite-backup',v:1,when:Date.now(),sols,diagrams,boards,flowDefs,links,appReviews}}
+ const work={};for(const w of W)work[w.id]=w;
+ return{kind:'forge-suite-backup',v:1,when:Date.now(),sols,diagrams,boards,flowDefs,links,appReviews,work}}
 
 /* Merges a backup into this device. A diagram or board that's newer here is kept. One that isn't here
    at all comes back with today's date, so a sign-in doesn't treat it as deleted. */
 async function restore(j){if(!j||j.kind!=='forge-suite-backup')throw new Error('That isn’t a suite backup file');
- const out={sols:0,diagrams:0,boards:0,kept:0};const now=Date.now();
+ const out={sols:0,diagrams:0,boards:0,works:0,kept:0};const now=Date.now();
  for(const x of j.sols||[]){if(!x||!x.index)continue;let done=false;
   if(x.zip&&x.zip.data){const buf=unb64(x.zip.data);try{await indexZip(buf,x.zip.name);done=true}catch(e){try{await putZip(x.index.key,{name:x.zip.name,when:x.index.when,buf})}catch(e2){}}}
   if(!done){const ix=load();ix.sols[x.index.key]=x.index;if(!save(ix))throw new Error('This browser’s storage is full');}out.sols++}
@@ -299,10 +338,11 @@ async function restore(j){if(!j||j.kind!=='forge-suite-backup')throw new Error('
   try{localStorage.setItem(k,JSON.stringify(st))}catch(e){throw new Error('This browser’s storage is full, so not everything could be restored')}};
  merge(DDK,'projects',j.diagrams);merge(PCK,'boards',j.boards);
  if(j.appReviews){const aa=readLS(AAK)||{};aa.reviews=aa.reviews||{};for(const [k,r] of Object.entries(j.appReviews)){const l=aa.reviews[k];if(!l||(l.updated||0)<(r.updated||0))aa.reviews[k]=r}try{localStorage.setItem(AAK,JSON.stringify(aa))}catch(e){}}
- {const ix=load();for(const [k,L] of Object.entries(j.links||{})){if(!ix.sols[k])continue;const M=linkSet(ix,k);for(const a of ['dd','pc','xdd','xpc'])for(const id of L[a]||[])if(!M[a].includes(id))M[a].push(id)}save(ix)}
+ {const ix=load();for(const [k,L] of Object.entries(j.links||{})){if(!ix.sols[k])continue;const M=linkSet(ix,k);for(const a of ['dd','pc','xdd','xpc'])for(const id of L[a]||[])if(!M[a].includes(id))M[a].push(id)}
+  ix.work=ix.work||{};for(const [id,w] of Object.entries(j.work||{})){if(!w||!Array.isArray(w.items))continue;const l=ix.work[id];if(l&&(l.updated||0)>(w.updated||0)){out.kept++;continue}ix.work[id]=w;out.works=(out.works||0)+1}save(ix)}
  for(const [k,d] of Object.entries(j.flowDefs||{})){try{await pcIDB('readwrite',st=>st.put(d,k))}catch(e){}}
  emit();return out}
 
-window.Suite={readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
+window.Suite={works,work,workItems,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
  _test:{scanFlow,resolver,idents,exprRefs,normCol}};
 })();

@@ -393,7 +393,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="file" accept=".json,.txt,.dbml,.ppml,.zip,.xml,.sql,text/plain,application/json,application/zip,text/xml" hidden>
 
-<script src="../Forge/suite.js"></script>
+<script src="../Forge/suite.js?v=2026121504"></script>
 <script>
 {
 'use strict';
@@ -1275,8 +1275,9 @@ function revealTable(name,col,quiet){let k=findTableKey(name);
  if(!visible().has(k))setView('all');
  const t=B.tables.get(k);const ck=col&&t.cols.find(c=>c.key===String(col).toLowerCase())?String(col).toLowerCase():null;
  select(ck?{k:'t',id:k,row:ck}:{k:'t',id:k});requestAnimationFrame(()=>{render();centreOn(k)});return true}
-async function suiteBoot(){if(!window.Suite)return;Suite.switcher('dd');Suite.links('dd',suiteGo);Suite.chip('dd',()=>{const p=proj();return p&&!p.training&&!p.sample?{id:p.id,implicit:p.suite?[p.suite]:[]}:null});const P=Suite.params();if(!P.suite&&!P.table)return;Suite.clearParams();suiteGo(P)}
+async function suiteBoot(){if(!window.Suite)return;Suite.switcher('dd');Suite.links('dd',suiteGo);Suite.chip('dd',()=>{const p=proj();return p&&!p.training&&!p.sample?{id:p.id,name:p.name,implicit:p.suite?[p.suite]:[]}:null});const P=Suite.params();if(!P.suite&&!P.table&&!P.work&&!P.project)return;Suite.clearParams();suiteGo(P)}
 async function suiteGo(P){let opened=false;
+ if(P.work&&P.new){const w=Suite.work(P.work);const p=newProject(w?w.name:'New diagram',blankDsl(B&&B.project.prefix||'new'));store.projects[p.id]=p;openProject(p.id);touch();if(w)Suite.addToWork(w.id,'dd',p.id);opened=true}
  if(P.project&&store.projects[P.project]){if(P.project!==store.cur)openProject(P.project);opened=true}
  if(P.suite&&!opened){const ex=Object.values(store.projects).filter(p=>!p.training&&!p.sample&&Suite.isLinked('dd',p.id,P.suite,p.suite===P.suite)).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
   if(ex&&!P.reimport){if(ex.id!==store.cur)openProject(ex.id)}
