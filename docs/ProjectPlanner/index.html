@@ -86,9 +86,6 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 .kf{color:light-dark(#038387,#55c8cb);font-weight:600}.kr{color:light-dark(#986f0b,#e5c45c)}.kl{color:var(--muted)}.kc{color:var(--muted);font-style:italic}.kq{color:light-dark(#a4262c,#f1a3a8)}
 .ln-on{background:color-mix(in srgb,var(--accent) 10%,transparent);display:inline-block;min-width:100%}
 .ce{background:color-mix(in srgb,var(--err) 14%,transparent);border-radius:2px}.cw{background:color-mix(in srgb,var(--warn) 14%,transparent);border-radius:2px}
-.sug{position:fixed;z-index:75;background:var(--panel);border:1px solid var(--line);border-radius:7px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px;min-width:240px;max-width:440px;max-height:280px;overflow:auto;font:13px var(--mono)}.sug[hidden]{display:none}
-.sug button{display:flex;gap:12px;width:100%;border:0;background:none;padding:4px 8px;border-radius:4px;cursor:pointer;text-align:left;align-items:baseline}.sug button.on{background:var(--accent-soft)}.sug span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sug small{margin-left:auto;color:var(--muted);font:11.5px var(--ui);white-space:nowrap}
-.sug .ft{font:11px var(--ui);color:var(--muted);padding:4px 8px 2px;border-top:1px solid var(--line);margin-top:2px}
 .cfoot{display:flex;gap:12px;align-items:center;padding:5px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden}.cfoot span:last-child{margin-left:auto}
 .ck{border:0;background:none;text-align:left;padding:6px 8px;border-radius:5px;cursor:pointer;display:flex;gap:8px;width:100%;font-size:13px}.ck:hover{background:var(--soft)}
 .ck b{font:500 12px var(--mono);white-space:nowrap}.ck.error b{color:var(--err)}.ck.warn b{color:var(--warn)}.ck.info b{color:var(--accent)}
@@ -371,8 +368,8 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 <div class="toast" id="toast" hidden></div>
 <aside class="trc" id="tr" hidden aria-label="Training mode"><div class="tr-hd" id="tr-hd" title="Drag to move. Double-click to put it back."><span class="k">Training</span><b id="tr-ti"></b><button data-tr="list" title="All lessons">Lessons</button><button data-tr="min" id="tr-mn" aria-label="Minimise">–</button><button data-tr="close" title="Leave training" aria-label="Leave training">×</button></div><div class="tr-dots" id="tr-dots"></div><div class="tr-bd" id="tr-bd" aria-live="polite"></div><div class="tr-st" id="tr-st" hidden></div><div class="tr-ft" id="tr-ft"></div></aside>
 <div class="pop" id="pop" hidden role="dialog" aria-label="Edit the plan"></div>
-<div class="sug" id="sug" hidden role="listbox" aria-label="Suggestions"></div>
 <script src="../Forge/suite.js?v=2026121509"></script>
+<script src="../Forge/editor.js?v=2026121510"></script>
 <script>
 {
 'use strict';
@@ -887,7 +884,7 @@ function reparse(){M_SRC=ed.value;try{M=parse(ed.value)}catch(e){console.error(e
  {const tr=typeof TR!=='undefined'&&TR.s.active;let ok=true;try{if(tr)localStorage.setItem(TRKEY,ed.value);else ok=savePlan()}catch(e){ok=false}statusUI(!ok)}
  $('#pname').textContent=M.name||'Untitled plan';
  if(sel&&!M.byId.has(sel))sel=null;paint();render()}
-ed.addEventListener('input',e=>{paint();clearTimeout(pt);pt=setTimeout(reparse,250);const f=!!(SUG&&SUG.set==='tail');if(e.inputType&&/^insert/.test(e.inputType)&&e.inputType!=='insertLineBreak'||SUG){clearTimeout(sugT);sugT=setTimeout(()=>sugOpen(f),0)}});
+ed.addEventListener('input',e=>{paint();clearTimeout(pt);pt=setTimeout(reparse,250)});
 function caretLine(){return ed.value.slice(0,ed.selectionStart).split('\n').length-1}
 function onCaret(){const ln=caretLine();$('#cpos').textContent='Ln '+(ln+1);if(ln===curLn)return;curLn=ln;paint();if(!M)return;
  const x=M.items.find(y=>y.ln===ln&&y.kind!=='gap')||M.streams.find(y=>y.ln===ln);if(!x)return;const id=x.kind==='stream'?(x.items[0]&&x.items[0].solo?x.items[0].id:null):x.id;
@@ -919,7 +916,7 @@ const SNIP={top:[
  off:[['Leave for one person','From..to, code, reason','$DATE..$DATE $0 "Annual leave"'],['Closed for everyone','A date with no code','$DATE "$0"']],
  raid:[['R','Risk','R $0 [] affects @ medium'],['A','Assumption','A $0'],['I','Issue','I $0 [] affects @'],['D','Decision','D $DATE $0 []']],
  tail:[['after @','Start when these finish','after @$0'],['with @','Start at the same time','with @$0'],['start','No earlier than','start $DATE'],['on','Pin a milestone','on $DATE'],['until','When a blocker clears','until $DATE'],['done','Status','done'],['doing 50%','Status','doing 50%'],['~3d','Own estimate','~3d'],['25%','Share of the stream','25%'],['[R: , A: ]','RACI','[R: $0]']]};
-let SUG=null,M_SRC=null,sugT=0;
+let M_SRC=null;
 function blockAt(lines,ln){const st=[];for(let i=0;i<ln;i++){const t=stripC(lines[i]).trim();if(!t)continue;if(/\{$/.test(t)&&!/^\{/.test(t)){const k=/^(\w+)/.exec(t);st.push(k?k[1].toLowerCase():'?')}else if(t==='}')st.pop()}return st[st.length-1]||'top'}
 function sugCtx(force){const v=ed.value,p=ed.selectionStart;if(ed.selectionEnd!==p)return null;const ls=v.lastIndexOf('\n',p-1)+1,before=v.slice(ls,p),L=v.split('\n'),ln=v.slice(0,p).split('\n').length-1;
  if(/\/\//.test(stripC(before)!==before?'//':'')||/"[^"]*$/.test(before.replace(/"[^"]*"/g,'')))return null;
@@ -930,82 +927,20 @@ function sugCtx(force){const v=ed.value,p=ed.selectionStart;if(ed.selectionEnd!=
  if(m=/^(\s*)(\S*)$/.exec(before)){const w=m[2];if(!force&&!w)return null;const set=blk==='stream'?'stream':SNIP[blk]?blk:'top';if(!force&&set==='people')return null;return{kind:'snip',set,q:w,from:ls+m[1].length,to:p,ind:m[1]}}
  if(force&&blk==='stream'&&/^\s*(->|M>|!>)/.test(before)){const w=/(\S*)$/.exec(before)[1];return{kind:'snip',set:'tail',q:w,from:p-w.length,to:p,ind:''}}
  return null}
-function sugOpen(force){const x=sugCtx(force);if(!x){sugClose();return}if((x.kind==='ref'||x.kind==='person')&&M_SRC!==ed.value){clearTimeout(pt);reparse()}const q=x.q.toLowerCase();let items=[];
+function sugItems(force){const x=sugCtx(force);if(!x)return null;if((x.kind==='ref'||x.kind==='person')&&M_SRC!==ed.value){clearTimeout(pt);reparse()}const q=x.q.toLowerCase();let items=[];
  if(x.kind==='ref'){const ln=caretLine();[...M.streams.map(s=>({id:s.id,name:s.name,h:'stream',ln:s.ln})),...M.items.filter(y=>!y.solo&&y.kind!=='gap').map(y=>({id:y.id,name:y.name,h:y.kind==='ms'?'milestone':y.kind==='blocker'?'blocker':'task',ln:y.ln}))]
   .forEach(r=>{if(r.ln===ln)return;if(q&&!(r.id.toLowerCase().includes(q)||r.name.toLowerCase().includes(q)))return;items.push({label:'@'+r.id,hint:r.h+(r.name!==r.id?' · '+r.name:''),ins:r.id,pre:r.id.toLowerCase().startsWith(q)})})}
  else if(x.kind==='person')M.people.forEach(p=>{if(q&&!(p.code.toLowerCase().startsWith(q)||p.name.toLowerCase().includes(q)))return;items.push({label:p.code,hint:p.name+(p.ext?' · external':''),ins:p.code,pre:p.code.toLowerCase().startsWith(q)})});
  else if(x.kind==='val')x.vals.forEach(([v,h])=>{if(!q||v.startsWith(q))items.push({label:v,hint:h,ins:v,pre:true})});
- else SNIP[x.set].forEach(([l,h,t])=>{if(q&&!l.toLowerCase().startsWith(q))return;items.push({label:l,hint:h,snip:t,pre:true})});
- items.sort((a,b)=>b.pre-a.pre);items=items.slice(0,14);if(!items.length||(items.length===1&&items[0].label===x.q&&!items[0].snip)){sugClose();return}SUG={...x,items,i:0};drawSug()}
-const mctx=document.createElement('canvas').getContext('2d');
-function drawSug(){const b=$('#sug');if(!SUG){b.hidden=true;return}const v=ed.value,ls=v.lastIndexOf('\n',SUG.from-1)+1,li=v.slice(0,SUG.from).split('\n').length-1;
- const col=v.slice(ls,SUG.from).replace(/\t/g,'    ').length,st=getComputedStyle(ed);mctx.font=`${st.fontSize} ${st.fontFamily}`;const cw=mctx.measureText('MMMMMMMMMM').width/10,rc=ed.getBoundingClientRect();
- b.innerHTML=SUG.items.map((x,i)=>`<button type="button" class="${i===SUG.i?'on':''}" data-si="${i}" role="option"><span>${esc(x.label)}</span><small>${esc(x.hint)}</small></button>`).join('')+`<div class="ft">↑↓ choose · Enter or Tab insert · Esc close</div>`;b.hidden=false;
- let X=rc.left+parseFloat(st.paddingLeft)+col*cw-4-ed.scrollLeft,Y=rc.top+parseFloat(st.paddingTop)+(li+1)*20+2-ed.scrollTop;if(Y+b.offsetHeight>innerHeight-8)Y=Y-20-b.offsetHeight-4;
- b.style.left=Math.max(4,Math.min(X,innerWidth-b.offsetWidth-4))+'px';b.style.top=Y+'px';const on=b.querySelector('.on');if(on)on.scrollIntoView({block:'nearest'})}
-function sugClose(){SUG=null;$('#sug').hidden=true}
-function sugAccept(i){if(!SUG)return;const x=SUG.items[i];let t=x.ins;
- if(x.snip){const ind=SUG.ind||'';t=x.snip.replace(/\$DATE/g,iso(nextMon())).split('\n').map((l,j)=>j?ind+l:l).join('\n')}
- const k=t.indexOf('$0');t=t.replace('$0','');ed.focus();ed.setSelectionRange(SUG.from,SUG.to);document.execCommand('insertText',false,t)||ed.setRangeText(t);
- if(k>=0){const p=SUG.from+k;ed.setSelectionRange(p,p)}sugClose();clearTimeout(sugT);if(/@$/.test(k>=0?t.slice(0,k):t))sugT=setTimeout(()=>sugOpen(false),0);paint();clearTimeout(pt);pt=setTimeout(reparse,250);
- if(x.snip&&/@\$0$/.test(x.snip))setTimeout(()=>sugOpen(false),0)}
-$('#sug').addEventListener('mousedown',e=>{const b=e.target.closest('[data-si]');if(b){e.preventDefault();sugAccept(+b.dataset.si)}});
-ed.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==ed)sugClose()},120));
-$('#ed').addEventListener('scroll',()=>{if(SUG)drawSug()});
+ else SNIP[x.set].forEach(([l,h,t])=>{if(q&&!l.toLowerCase().startsWith(q))return;items.push({label:l,hint:h,snip:t.replace(/\$DATE/g,iso(nextMon())),pre:true})});
+ items.sort((a,b)=>b.pre-a.pre);return{from:x.from,to:x.to,items:items.slice(0,14)}}
 
-/* ---------- VS Code-style editing, as in Process Canvas ---------- */
-function insText(t){ed.focus();let ok=false;try{ok=document.execCommand('insertText',false,t)}catch(e){}if(!ok){ed.setRangeText(t,ed.selectionStart,ed.selectionEnd,'end');ed.dispatchEvent(new Event('input'))}}
-function selLines(){const v=ed.value,s0=ed.selectionStart,s1=ed.selectionEnd,a=v.lastIndexOf('\n',s0-1)+1,e=s1>s0&&v[s1-1]==='\n'?s1-1:s1;let b=v.indexOf('\n',e);if(b<0)b=v.length;return[a,b]}
-function replaceSel(a,b,t,s0,s1){ed.focus();ed.setSelectionRange(a,b);insText(t);if(s0!=null)ed.setSelectionRange(s0,s1)}
-function moveLines(dir){const v=ed.value,[a,b]=selLines(),s0=ed.selectionStart,s1=ed.selectionEnd,blk=v.slice(a,b);
- if(dir<0){if(a===0)return;const pa=v.lastIndexOf('\n',a-2)+1,prev=v.slice(pa,a-1),d=prev.length+1;replaceSel(pa,b,blk+'\n'+prev,s0-d,s1-d)}
- else{if(b>=v.length)return;let ne=v.indexOf('\n',b+1);if(ne<0)ne=v.length;const next=v.slice(b+1,ne),d=next.length+1;replaceSel(a,ne,next+'\n'+blk,s0+d,s1+d)}}
-function copyLines(dir){const v=ed.value,[a,b]=selLines(),s0=ed.selectionStart,s1=ed.selectionEnd,blk=v.slice(a,b);
- if(dir>0)replaceSel(b,b,'\n'+blk,s0+blk.length+1,s1+blk.length+1);else replaceSel(a,a,blk+'\n',s0,s1)}
-function deleteLines(){const v=ed.value;let [a,b]=selLines();if(b<v.length)b++;else if(a>0)a--;ed.focus();ed.setSelectionRange(a,b);if(!document.execCommand('delete'))insText('');const p=Math.min(a+(v[a]==='\n'&&a>0?1:0),ed.value.length);ed.setSelectionRange(p,p)}
-function newLine(above){const v=ed.value,[a,b]=selLines(),line=v.slice(a,b);let ind=/^[\t ]*/.exec(line)[0];if(above){replaceSel(a,a,ind+'\n',a+ind.length,a+ind.length);return}
- if(/\{\s*$/.test(stripC(line)))ind+='\t';const t='\n'+ind;replaceSel(b,b,t,b+t.length,b+t.length)}
-function shiftLines(out){const v=ed.value,[a,b]=selLines(),blk=v.slice(a,b),nb=blk.split('\n').map(l=>out?l.replace(/^(\t| {1,4})/,''):'\t'+l).join('\n');ed.setSelectionRange(a,b);insText(nb);ed.setSelectionRange(a,a+nb.length)}
-function toggleComment(){trHook('comment');const v=ed.value,[a,b]=selLines(),L=v.slice(a,b).split('\n'),all=L.filter(l=>l.trim()).every(l=>/^\s*\/\//.test(l));
- const N=L.map(l=>all?l.replace(/^(\s*)\/\/ ?/,'$1'):l.trim()?l.replace(/^(\s*)/,'$1// '):l).join('\n');replaceSel(a,b,N,a,a+N.length)}
-function revealPos(i){const ln=ed.value.slice(0,i).split('\n').length-1,e=$('#ed'),y=ln*20;if(y<e.scrollTop+20||y>e.scrollTop+e.clientHeight-60)e.scrollTop=y-e.clientHeight/3}
-function selectNext(){const v=ed.value,s0=ed.selectionStart,s1=ed.selectionEnd;
- if(s0===s1){let a=s0,b=s0;while(a>0&&/[\w#@-]/.test(v[a-1]))a--;while(b<v.length&&/[\w-]/.test(v[b]))b++;if(b>a)ed.setSelectionRange(a,b);return}
- const t=v.slice(s0,s1);let i=v.indexOf(t,s1);if(i<0)i=v.indexOf(t);if(i>=0){ed.setSelectionRange(i,i+t.length);revealPos(i)}}
-function smartHome(shift){const v=ed.value,back=ed.selectionDirection==='backward',p=ed.selectionStart===ed.selectionEnd?ed.selectionStart:back?ed.selectionStart:ed.selectionEnd;
- const ls=v.lastIndexOf('\n',p-1)+1,fi=ls+/^[\t ]*/.exec(v.slice(ls))[0].length,t=p===fi?ls:fi;
- if(shift){const an=back?ed.selectionEnd:ed.selectionStart;ed.setSelectionRange(Math.min(t,an),Math.max(t,an),t<an?'backward':'forward')}else ed.setSelectionRange(t,t)}
+/* ---------- VS Code-style editing and autocomplete: shared with the other Forge apps (Forge/editor.js) ---------- */
 function refAt(pos){const v=ed.value;let a=pos,b=pos;while(a>0&&/[\w-]/.test(v[a-1]))a--;while(b<v.length&&/[\w-]/.test(v[b]))b++;if(v[a-1]==='@')return v.slice(a,b);if(v[pos]==='@'){let e=pos+1;while(e<v.length&&/[\w-]/.test(v[e]))e++;return v.slice(pos+1,e)}return null}
 function goToDef(pos){const r=refAt(pos);if(!r)return false;const x=M.byId.get(r)||M.streams.find(s=>s.id===r)||M.raid.find(o=>o.id===r);if(!x){toast(`Nothing is called @${r}`);return true}
  goLine(x.ln,true);if(M.byId.get(r)){sel=r;render();scrollToSel()}return true}
-const PAIRS={'{':'}','[':']','"':'"'};
-function editorKey(e){const c=e.ctrlKey||e.metaKey,k=e.key;
- if(SUG){if(k==='ArrowDown'||k==='ArrowUp'){e.preventDefault();SUG.i=(SUG.i+(k==='ArrowDown'?1:-1)+SUG.items.length)%SUG.items.length;drawSug();return}
-  if(k==='Enter'||k==='Tab'){e.preventDefault();sugAccept(SUG.i);return}if(k==='Escape'){e.preventDefault();e.stopPropagation();sugClose();return}}
- if(e.altKey&&!c&&(k==='ArrowUp'||k==='ArrowDown')){e.preventDefault();(e.shiftKey?copyLines:moveLines)(k==='ArrowUp'?-1:1);return}
- if(c&&e.shiftKey&&k.toLowerCase()==='k'){e.preventDefault();deleteLines();return}
- if(c&&k==='Enter'){e.preventDefault();newLine(e.shiftKey);return}
- if(c&&(k==='/'||e.code==='Slash')){e.preventDefault();toggleComment();return}
- if(c&&(k===']'||k==='[')){e.preventDefault();shiftLines(k==='[');return}
- if(c&&!e.shiftKey&&k.toLowerCase()==='d'){e.preventDefault();selectNext();return}
- if(c&&!e.shiftKey&&k.toLowerCase()==='l'){e.preventDefault();const [a,b]=selLines();ed.setSelectionRange(a,Math.min(b+1,ed.value.length));return}
- if(c&&k===' '){e.preventDefault();clearTimeout(sugT);sugOpen(true);return}
- if(k==='F12'){e.preventDefault();goToDef(ed.selectionStart);return}
- if(k==='Home'&&!c&&!e.altKey){e.preventDefault();smartHome(e.shiftKey);return}
- if(k==='Tab'){e.preventDefault();if(e.shiftKey||ed.value.slice(ed.selectionStart,ed.selectionEnd).includes('\n'))shiftLines(e.shiftKey);else insText('\t');return}
- if(k==='Enter'&&!c&&!e.isComposing){const v=ed.value,s=ed.selectionStart,ls=v.lastIndexOf('\n',s-1)+1,line=v.slice(ls,s);let ind=/^[\t ]*/.exec(line)[0];
-  const open=/\{\s*$/.test(stripC(line)),close=open&&v[ed.selectionEnd]==='}';e.preventDefault();
-  if(close){insText('\n'+ind+'\t\n'+ind);const p=s+ind.length+2;ed.setSelectionRange(p,p)}else insText('\n'+ind+(open?'\t':''));return}
- if(k==='}'&&!c){const v=ed.value,s=ed.selectionStart,ls=v.lastIndexOf('\n',s-1)+1,before=v.slice(ls,s);if(/^\t+$/.test(before)&&v[s]!=='}'){e.preventDefault();ed.setSelectionRange(ls,s);insText(before.slice(1)+'}');return}}
- if(PAIRS[k]&&!c&&!e.altKey){const s=ed.selectionStart,t=ed.selectionEnd,v=ed.value;
-  if(s!==t){e.preventDefault();replaceSel(s,t,k+v.slice(s,t)+PAIRS[k],s+1,t+1);return}
-  if(k==='"'&&v[s]==='"'){e.preventDefault();ed.setSelectionRange(s+1,s+1);return}
-  if(!v[s]||/[\s\]})]/.test(v[s])){if(k==='"'&&/\w/.test(v[s-1]||''))return;e.preventDefault();insText(k+PAIRS[k]);ed.setSelectionRange(s+1,s+1);return}}
- if((k===']'||k==='}')&&!c&&ed.value[ed.selectionStart]===k&&ed.selectionStart===ed.selectionEnd){e.preventDefault();sugClose();ed.setSelectionRange(ed.selectionStart+1,ed.selectionStart+1);return}
- if(k==='Backspace'&&!c&&ed.selectionStart===ed.selectionEnd){const s=ed.selectionStart,v=ed.value;if(PAIRS[v[s-1]]&&v[s]===PAIRS[v[s-1]]){e.preventDefault();ed.setSelectionRange(s-1,s+1);document.execCommand('delete');return}}
- if(k==='Escape'&&!e.defaultPrevented){ed.blur()}}
-ed.addEventListener('keydown',editorKey);
-ed.addEventListener('click',e=>{if((e.ctrlKey||e.metaKey)&&ed.selectionStart===ed.selectionEnd)goToDef(ed.selectionStart)});
+const EDX=ForgeEditor.attach(ed,{indent:'\t',strip:stripC,suggest:c=>sugItems(c.force),def:goToDef,onEscape:()=>ed.blur(),onAction:n=>{if(n==='comment')trHook('comment')},lineHeight:()=>20});
+const toggleComment=()=>EDX.toggleComment(),sugClose=()=>EDX.close();
 /* Ctrl+P: go to a stream, task, person or RAID entry; :42 goes to a line */
 function palette(pre){document.querySelector('.qo')?.remove();const b=document.createElement('div');b.className='qo';
  b.innerHTML=`<div class="qob" role="dialog" aria-label="Go to"><input placeholder="Go to a stream, task or person. Type : and a number for a line" autocomplete="off" spellcheck="false" value="${esc(pre||'')}"><div class="qol" role="listbox"></div></div>`;document.body.appendChild(b);
@@ -1305,7 +1240,7 @@ function syntaxDlg(){const b=document.createElement('div');b.className='dlgb';co
  ${row('start 2027-02-01','No earlier than this date. on 2027-03-15 pins a milestone to a date')}${row('[R: PR TM, A: JF, C: PT, I: EN]','RACI. Tasks take the stream’s roles unless they set their own. [PR] on its own means R')}
  ${row('~4-6w   ~6w ±25%','A range. Bars get a dotted worst-case tail, and the plan gets a worst-case finish')}
  ${row('done / doing 40%','Status')}${row('{"from": "pc:Initiation"}','Where it came from in the Forge project')}${row('// comment','Ignored')}</div>
- <h4>Keyboard</h4><div class="keys"><span><kbd>Ctrl+P</kbd></span><span>Go to a stream, task, person or RAID entry</span><span><kbd>Ctrl+G</kbd></span><span>Go to line</span><span><kbd>F12 or Ctrl+click</kbd></span><span>Go to what an @ points at</span><span><kbd>Ctrl+Space</kbd></span><span>Suggest what can go here</span><span><kbd>Alt+↑ ↓</kbd></span><span>Move lines</span><span><kbd>Shift+Alt+↑ ↓</kbd></span><span>Copy lines</span><span><kbd>Ctrl+Shift+K</kbd></span><span>Delete lines</span><span><kbd>Ctrl+Enter</kbd></span><span>New line below (Shift: above)</span><span><kbd>Ctrl+/</kbd></span><span>Comment or uncomment</span><span><kbd>Tab, Shift+Tab, Ctrl+] [</kbd></span><span>Indent, outdent</span><span><kbd>Ctrl+D</kbd></span><span>Select word, then the next match</span><span><kbd>Ctrl+L</kbd></span><span>Select line</span><span><kbd>Home</kbd></span><span>First character, then line start</span><span><kbd>Ctrl+B</kbd></span><span>Show or hide the code pane</span><span><kbd>Ctrl+Z, Ctrl+Y</kbd></span><span>Undo and redo, also for timeline edits</span></div>
+ <h4>Keyboard</h4><div class="keys"><span><kbd>Ctrl+P</kbd></span><span>Go to a stream, task, person or RAID entry</span><span><kbd>Ctrl+G</kbd></span><span>Go to line</span><span><kbd>F12 or Ctrl+click</kbd></span><span>Go to what an @ points at</span><span><kbd>Ctrl+Space</kbd></span><span>Suggest what can go here</span><span><kbd>Alt+↑ ↓</kbd></span><span>Move lines</span><span><kbd>Shift+Alt+↑ ↓</kbd></span><span>Copy lines</span><span><kbd>Ctrl+Shift+K</kbd></span><span>Delete lines</span><span><kbd>Ctrl+Enter</kbd></span><span>New line below (Shift: above)</span><span><kbd>Ctrl+/</kbd></span><span>Comment or uncomment</span><span><kbd>Tab, Shift+Tab, Ctrl+] [</kbd></span><span>Indent, outdent</span><span><kbd>Ctrl+D</kbd></span><span>Select word, then the next match</span><span><kbd>Ctrl+L</kbd></span><span>Select line</span><span><kbd>Home</kbd></span><span>First character, then line start</span><span><kbd>Ctrl+Shift+\\</kbd></span><span>Jump to the matching bracket</span><span><kbd>Ctrl+B</kbd></span><span>Show or hide the code pane</span><span><kbd>Ctrl+Z, Ctrl+Y</kbd></span><span>Undo and redo, also for timeline edits</span></div>
  <div class="acts"><button class="btn pri">Got it</button></div></div>`;document.body.appendChild(b);b.onclick=e=>{if(e.target===b||e.target.closest('.btn'))b.remove()}}
 function helpDlg(){const b=document.createElement('div');b.className='dlgb';
  b.innerHTML=`<div class="dlg narrow" role="dialog" aria-modal="true" aria-label="About Project Planner"><h2>${logo('av',20)} Project Planner</h2>

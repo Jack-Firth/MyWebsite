@@ -348,6 +348,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 @media (max-width:640px){.fmr{flex-wrap:wrap}.fmb{width:100%;justify-content:flex-start;padding-left:28px}}
 .help{font-size:13.5px}.help pre{background:var(--soft);border-radius:8px;padding:10px 12px;overflow:auto;font:12.5px/1.55 var(--mono);margin:6px 0 0}
 .help h4{margin:10px 0 0}.help p{margin:4px 0}
+.fekeys{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;align-items:baseline;font-size:13px;margin:6px 0}.fekeys kbd{font:12px var(--mono);background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:1px 6px;justify-self:start}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:120;background:#201f1e;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .toast[hidden]{display:none}
 @media (max-width:820px){
@@ -394,6 +395,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 <input type="file" id="file" accept=".json,.txt,.dbml,.ppml,.zip,.xml,.sql,text/plain,application/json,application/zip,text/xml" hidden>
 
 <script src="../Forge/suite.js?v=2026121509"></script>
+<script src="../Forge/editor.js?v=2026121510"></script>
 <script>
 {
 'use strict';
@@ -1139,11 +1141,50 @@ function onInput(){paintCode();proj().dsl=ed.value;touch();clearTimeout(parseT);
 ed.addEventListener('input',onInput);
 function ins(t){let ok=false;try{ok=document.execCommand('insertText',false,t)}catch(e){}if(!ok){ed.setRangeText(t,ed.selectionStart,ed.selectionEnd,'end');onInput()}}
 ed.addEventListener('keydown',e=>{
- if(e.key==='Tab'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(e.shiftKey){const v=ed.value,p=ed.selectionStart;const ls=v.lastIndexOf('\n',p-1)+1;if(v.slice(ls,ls+2)==='  '){ed.setSelectionRange(ls,ls+2);ins('');ed.setSelectionRange(Math.max(ls,p-2),Math.max(ls,p-2))}}else ins('  ')}
- else if(e.key==='Enter'&&!e.isComposing&&!e.ctrlKey&&!e.metaKey){const v=ed.value,p=ed.selectionStart;const ls=v.lastIndexOf('\n',p-1)+1;const line=v.slice(ls,p);let ind=line.match(/^\s*/)[0];if(/\{\s*$/.test(stripComment(line)))ind+='  ';e.preventDefault();ins('\n'+ind)}
- else if(e.key==='}'&&!e.ctrlKey){const v=ed.value,p=ed.selectionStart;const ls=v.lastIndexOf('\n',p-1)+1;const before=v.slice(ls,p);if(/^ {2,}$/.test(before)){e.preventDefault();ed.setSelectionRange(p-2,p);ins('}')}}
- else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveLocal();if(cloud)flush();toast(cloud?'Saved to your account':'Saved on this device')}});
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveLocal();if(cloud)flush();toast(cloud?'Saved to your account':'Saved on this device')}});
 const caretLine=()=>ed.value.slice(0,ed.selectionStart).split('\n').length;
+/* ---------- autocomplete and VS Code-style keys: shared with the other Forge apps (Forge/editor.js) ---------- */
+const SUG_TOP=[['Table','A Dataverse table','Table $0 "" [color: blue] {\n  \n}'],['Choice','A global choice (option set)','Choice $0 "" {\n  \n}'],['Ref','A relationship','Ref: $0'],['Group','Group tables on the canvas','Group "$0" [color: teal] {\n  \n}'],
+ ['Note','A sticky note','Note "$0" [color: yellow]'],['Reference','Tables from another diagram','Reference "$0"'],['Project','Name and publisher prefix','Project "$0" {\n  prefix: \n}']];
+const SUG_COLF=[['primary','Primary name column'],['required','Business required'],['recommended','Business recommended'],['pk','Primary key'],['searchable','Shown in search'],['audit','Audited'],['unique','Alternate key'],['secured','Column security'],['new','Not built yet'],['note: ','Description','note: \'$0\''],['behaviour: ','Lookup cascade','behaviour: $0']];
+const SUG_TBLF=[['color: ','Header colour','color: $0'],['ownership: ','user or organization','ownership: $0'],['source: ','sharepoint or sql','source: $0'],['note: ','Description','note: \'$0\'']];
+const SUG_VALS={behaviour:[['parental','Delete and share cascade to children'],['referential','Deleting the parent clears the lookup'],['restrict','Parent can’t be deleted while children exist'],['custom','Set in the maker portal']],
+ ownership:[['user','User or team owned'],['organization','Organisation owned']],source:[['sharepoint','A SharePoint list'],['sql','A SQL table']]};
+SUG_VALS.behavior=SUG_VALS.behaviour;
+function edBlock(L,ln){const st=[];for(let i=0;i<ln;i++){const t=stripComment(L[i]).trim();if(!t)continue;const o=(t.match(/\{/g)||[]).length,c=(t.match(/\}/g)||[]).length;
+ if(o>c){const k=/^(\w+)/.exec(t);st.push(k?k[1].toLowerCase():'?')}else if(c>o&&st.length)st.pop()}return st[st.length-1]||'top'}
+function edTables(){const out=new Map();if(B)for(const t of B.tables.values())out.set(t.key,{name:t.name||t.key,hint:t.display+(t.defined?'':t.std?' · standard':' · other diagram')});
+ for(const k of Object.keys(STD))if(!out.has(k))out.set(k,{name:k,hint:STD[k][0]+' · standard'});return[...out.values()]}
+function edChoices(){const out=new Map();if(M)for(const c of M.choices.values())out.set(c.key,{name:c.name,hint:c.display});if(B&&B.choices)for(const [k,c] of B.choices)if(!out.has(k))out.set(k,{name:(c&&c.name)||k,hint:(c&&c.display)||'choice'});return[...out.values()]}
+function edSuggest(c){const before=c.before,p=c.pos,q0=w=>({from:p-w.length,to:p});if(/^\s*\/\//.test(before)||/\/\//.test(stripComment(before)!==before?'//':''))return null;
+ if(((before.replace(/\\./g,'').match(/"/g)||[]).length%2)||((before.replace(/\\./g,'').match(/'/g)||[]).length%2))return null;
+ const L=c.value.split('\n'),blk=edBlock(L,c.line),R=ForgeEditor.rank;let m;
+ const list=(w,arr,f)=>({...q0(w),items:R(arr.map(f),w,x=>[x.label,x.hint])});
+ if(m=/\b(lookup|customer|owner|person)\(\s*(\w*)$/i.exec(before))return list(m[2],edTables(),t=>({label:t.name,hint:t.hint,ins:t.name,close:')'}));
+ if(m=/\b(choice|choices|state|status|metadata|enum)\(\s*(\w*)$/i.exec(before))return list(m[2],edChoices(),t=>({label:t.name,hint:t.hint,ins:t.name,close:')'}));
+ const ob=before.lastIndexOf('['),cb=before.lastIndexOf(']');
+ if(ob>cb){const seg=before.slice(ob+1).split(',').pop();
+  if(m=/^\s*([\w ]+?)\s*:\s*'?([\w#-]*)$/.exec(seg)){const k=m[1].toLowerCase();if(k==='color'||k==='headercolor')return list(m[2],Object.keys(COLORS),x=>({label:x,hint:COLORS[x],ins:x}));
+   if(SUG_VALS[k])return list(m[2],SUG_VALS[k],([x,h])=>({label:x,hint:h,ins:x}));return null}
+  if(m=/^\s*(\w*)$/.exec(seg)){const head=/^\s*(table|choice|enum|group|note|reference)\b/i.test(before);if(!m[1]&&!c.force&&!/[\[,]\s*$/.test(before))return null;
+   const used=new Set(before.slice(ob+1).split(',').map(x=>x.split(':')[0].trim().toLowerCase()));
+   return list(m[1],(head?SUG_TBLF:SUG_COLF).filter(([l])=>!used.has(l.replace(/:\s*$/,'').toLowerCase())),([l,h,sn])=>sn?{label:l.trim(),hint:h,snip:sn}:{label:l,hint:h,ins:l})}
+  return null}
+ if(m=/^\s*ref\b[^:]*:\s*(.*)$/i.exec(before)){const r=m[1];let n;
+  if(n=/(\w+)\.(\w*)$/.exec(r)){const t=B&&B.tables.get(n[1].toLowerCase());if(!t)return null;return list(n[2],t.cols,x=>({label:x.name,hint:x.display+' · '+x.type,ins:x.name}))}
+  if(n=/(?:^|[<>-]\s*)(\w*)$/.exec(r))return list(n[1],edTables(),t=>({label:t.name,hint:t.hint,ins:t.name}));return null}
+ if(blk==='table'&&(m=/^\s*[A-Za-z_]\w*\s+(?:("[^"]*"|'[^']*')\s+)?([a-z_]*)$/i.exec(before))&&!/^\s*note\s*:/i.test(before)){if(!m[2]&&!m[1]&&!c.force)return null;
+  return list(m[2],Object.keys(TYPES),k=>/^(lookup|customer|choice|choices)$/.test(k)?{label:k+'(…)',hint:TYPES[k][1],snip:k+'($0)'}:{label:k,hint:TYPES[k][1],ins:k+' '})}
+ if((blk==='group'||blk==='reference')&&(m=/(?:^\s*|[\s,])(\w*)$/.exec(before))&&(m[1]||c.force))return list(m[1],edTables(),t=>({label:t.name,hint:t.hint,ins:t.name}));
+ if(m=/^(\s*)(\w*)$/.exec(before)){if(!m[2]&&!c.force)return null;
+  if(blk==='top')return list(m[2],SUG_TOP,([l,h,sn])=>({label:l,hint:h,snip:sn}));
+  if(blk==='table'||blk==='choice'||blk==='group')return list(m[2],[['Note:','A description','Note: \'$0\'']],([l,h,sn])=>({label:l,hint:h,snip:sn}));
+  if(blk==='project')return list(m[2],[['prefix:','Publisher prefix','prefix: $0'],['optionprefix:','Choice value prefix','optionprefix: 10000'],['note:','Description','note: \'$0\'']],([l,h,sn])=>({label:l,hint:h,snip:sn}))}
+ return null}
+function edDef(pos){const v=ed.value;let a=pos,b=pos;while(a>0&&/\w/.test(v[a-1]))a--;while(b<v.length&&/\w/.test(v[b]))b++;const w=v.slice(a,b).toLowerCase();if(!w||!M)return false;
+ const ln=caretLine(),t=M.tables.get(w),ch=M.choices.get(w);const x=t&&t.ln!==ln?t:ch&&ch.ln!==ln?ch:null;if(!x){if(B&&B.tables.has(w)&&!t){toast(`${w} isn’t defined in this diagram`);return true}return false}gotoLine(x.ln);return true}
+function edGoto(){const md=modal('Go to line',`<label>Line<input id="gl" type="number" min="1" value="${caretLine()}"></label>`,[{label:'Cancel'},{label:'Go',pri:true,fn:m=>{const n=parseInt($('#gl',m).value,10);if(n>0)setTimeout(()=>gotoLine(n),0)}}])}
+const EDX=ForgeEditor.attach(ed,{indent:'  ',strip:stripComment,suggest:edSuggest,def:edDef,gotoLine:edGoto,lineHeight:()=>20,onEscape:()=>ed.blur()});
 function onCaret(){if(!B)return;const ln=caretLine();let hit=null;for(const t of B.tables.values())if(t.defined&&t.ln<=ln&&ln<=t.end){hit=t.key;break}
  $('#edfoot .pos')&&($('#edfoot .pos').textContent='Ln '+ln);if(hit!==state.cursor){state.cursor=hit;schedule()}}
 ed.addEventListener('keyup',onCaret);ed.addEventListener('click',onCaret);
@@ -2093,6 +2134,7 @@ Note longer [color: blue] {
   Several lines
   of text
 }</pre>
+<h4>Editing keys</h4><p>The code pane works like VS Code, the same as in the other Forge apps. Suggestions appear as you type keywords, column types, settings in [ ], tables in lookup( ) and Ref lines, and choices in choice( ).</p><div class="fekeys">${ForgeEditor.KEYS.map(([k,d])=>`<kbd>${esc(k)}</kbd><span>${esc(k.startsWith('F12')?'Go to the table or choice a name points at':d)}</span>`).join('')}<kbd>Ctrl+S</kbd><span>Save now</span></div>
 <h4>Colours</h4><p>blue, navy, teal, green, lime, gold, orange, red, pink, purple, brown, grey, or any #hex. Notes: yellow, blue, green, pink, purple, grey.</p>
 <h4>Your diagrams</h4><p>Project ▾ ▸ All diagrams (Ctrl + O) lists every diagram with search and sorting: open, rename, duplicate, download or delete them, one at a time or several at once. Deleting while signed in removes the diagram from your other devices too.</p>
 <h4>Importing a solution</h4><p>Import ▸ Power Platform solution reads an exported solution .zip (or its customizations.xml) and builds a new diagram: tables, columns, global and local choices, lookups with their cascade behaviour and relationship names, and many-to-many relationships. The publisher prefix and choice value prefix come from the solution. System columns are left out; anything else that couldn’t be brought across is listed at the end of the code.</p>
