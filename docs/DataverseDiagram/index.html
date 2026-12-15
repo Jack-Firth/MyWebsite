@@ -139,17 +139,22 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
   <button data-act="exp" data-v="xrm">Excel for XrmToolBox Attributes Factory<small>.xlsx</small></button>
   <button data-act="exp" data-v="csv">Column list for Excel<small>.csv</small></button>
   <button data-act="exp" data-v="mmd">Mermaid ER for DevOps wiki<small>.md</small></button>
+  <button data-act="exp" data-v="sql">SQL script (CREATE TABLE)<small>.sql</small></button>
   <div class="sep"></div>
   <button data-act="exp" data-v="code">Diagram code<small>.txt</small></button>
   <button data-act="exp" data-v="json">Project file<small>.json</small></button>
   <button data-act="copycode">Copy code to clipboard</button>
 </div>
 <div class="menu" id="m-imp" hidden>
-  <div class="hd">Each import opens as a new diagram</div>
+  <div class="hd">Bring tables in from</div>
   <button data-act="importsol">Power Platform solution<small>.zip or customizations.xml</small></button>
   <button data-act="import">Dataverse Diagram project file<small>.json</small></button>
   <button data-act="import">Diagram code or dbdiagram DBML<small>.txt .dbml</small></button>
   <button data-act="pastecode">Paste code or DBML…</button>
+  <div class="sep"></div>
+  <button data-act="spimport">SharePoint lists…<small>from a site</small></button>
+  <button data-act="import">SQL script<small>.sql</small></button>
+  <button data-act="sqlpaste">Paste SQL…</button>
   <div class="sep"></div>
   <button data-act="files">Open one of your diagrams…<kbd>Ctrl+O</kbd></button>
 </div>
@@ -386,7 +391,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 </style>
 <aside class="tr" id="tr" hidden aria-label="Training mode"><div class="tr-hd" id="tr-hd" title="Drag to move. Double-click to put it back."><span class="k">Training</span><b id="tr-ti"></b><button data-tr="list" title="All lessons">Lessons</button><button data-tr="min" id="tr-mn" aria-label="Minimise">–</button><button data-tr="close" title="Leave training" aria-label="Leave training">×</button></div><div class="tr-dots" id="tr-dots"></div><div class="tr-bd" id="tr-bd" aria-live="polite"></div><div class="tr-st" id="tr-st" hidden></div><div class="tr-ft" id="tr-ft"></div></aside>
 <div class="toast" id="toast" hidden></div>
-<input type="file" id="file" accept=".json,.txt,.dbml,.ppml,.zip,.xml,text/plain,application/json,application/zip,text/xml" hidden>
+<input type="file" id="file" accept=".json,.txt,.dbml,.ppml,.zip,.xml,.sql,text/plain,application/json,application/zip,text/xml" hidden>
 
 <script src="../Forge/suite.js"></script>
 <script>
@@ -413,10 +418,16 @@ const TYPES={text:['text','Single line of text'],multiline:['text','Multiple lin
  int:['num','Whole number'],decimal:['num','Decimal'],float:['num','Float'],currency:['num','Currency'],duration:['num','Duration'],language:['num','Language'],timezone:['num','Time zone'],
  choice:['choice','Choice'],choices:['choice','Choices'],state:['choice','Status'],status:['choice','Status reason'],yesno:['bool','Yes/No'],
  datetime:['date','Date and time'],dateonly:['date','Date only'],lookup:['lookup','Lookup'],customer:['lookup','Customer'],owner:['lookup','Owner'],
- file:['file','File'],image:['file','Image'],autonumber:['calc','Autonumber'],formula:['calc','Formula'],rollup:['calc','Rollup'],guid:['key','Unique identifier']};
+ file:['file','File'],image:['file','Image'],autonumber:['calc','Autonumber'],formula:['calc','Formula'],rollup:['calc','Rollup'],guid:['key','Unique identifier'],
+ person:['lookup','Person or group'],metadata:['choice','Managed metadata']};
 const ALIAS={wholenumber:'int',integer:'int',number:'int',bigint:'int',smallint:'int',tinyint:'int',string:'text',varchar:'text',nvarchar:'text',char:'text',bool:'yesno',boolean:'yesno',twooptions:'yesno',
  date:'dateonly',timestamp:'datetime',timestamptz:'datetime',time:'datetime',uniqueidentifier:'guid',uuid:'guid',multiselect:'choices',optionset:'choice',picklist:'choice',enum:'choice',
- memo:'multiline',json:'multiline',numeric:'decimal',money:'currency',double:'float',real:'float',multiline_text:'multiline'};
+ memo:'multiline',json:'multiline',numeric:'decimal',money:'currency',double:'float',real:'float',multiline_text:'multiline',
+ note:'multiline',hyperlink:'url',calculated:'formula',user:'person',people:'person',taxonomy:'metadata',managedmetadata:'metadata',counter:'int'};
+/* where a table lives: '' Dataverse, 'sp' SharePoint list, 'sql' SQL database table */
+const srcOf=st=>{st=st||{};const v=String(st.source||'').toLowerCase().trim();if(st.sharepoint||v==='sharepoint'||v==='sp'||v==='list')return'sp';if(st.sql||v==='sql'||v==='database')return'sql';return''};
+const SRCL={sp:'SharePoint',sql:'SQL'};
+const SRCC={sp:'#038387',sql:'#243a5e'};
 const STD={account:['Account','name'],contact:['Contact','fullname'],systemuser:['User','fullname'],team:['Team','name'],businessunit:['Business Unit','name'],organization:['Organization','name'],
  lead:['Lead','fullname'],opportunity:['Opportunity','name'],incident:['Case','title'],email:['Email','subject'],task:['Task','subject'],appointment:['Appointment','subject'],phonecall:['Phone Call','subject'],
  activitypointer:['Activity','subject'],queue:['Queue','name'],transactioncurrency:['Currency','currencyname'],product:['Product','name'],pricelevel:['Price List','name'],quote:['Quote','name'],
@@ -543,15 +554,19 @@ function build(M,S,X){X=X||{tables:new Map(),choices:new Map(),sols:[]};
  const T=new Map(),R=[],I=[...M.issues];
  const mkPk=(key,disp)=>({name:key+'id',key:key+'id',display:disp,type:'guid',arg:'',set:{},implicit:true,pk:true,note:'Primary key, created automatically'});
  const stdName=k=>({name:STD[k][1],key:STD[k][1],display:'Name',type:'text',arg:'',set:{},implicit:true,primary:true,note:'Standard primary name column'});
+ const spId=()=>({name:'ID',key:'id',display:'ID',type:'int',arg:'',set:{},implicit:true,pk:true,note:'List item ID, numbered automatically'});
+ const spTitle=()=>({name:'Title',key:'title',display:'Title',type:'text',arg:'255',set:{},implicit:true,primary:true,note:'Every SharePoint list has a Title column'});
  for(const t of M.tables.values()){
-  const std=!!STD[t.key];
-  const tt={key:t.key,name:t.name,display:t.display,color:t.color,note:t.note,ln:t.ln,end:t.end,set:t.settings,own:String(t.settings.ownership||'user').toLowerCase(),std,defined:true,cols:[]};
-  let pk=t.cols.find(c=>c.pk)||t.cols.find(c=>c.key===t.key+'id');
-  pk=pk?{...pk,pk:true}:mkPk(t.key,t.display);tt.cols.push(pk);
-  if(std&&!t.cols.some(c=>c.key===STD[t.key][1]))tt.cols.push(stdName(t.key));
-  for(const c of t.cols)if(c.key!==pk.key)tt.cols.push({...c});
+  const src=srcOf(t.settings);const std=!src&&!!STD[t.key];
+  const tt={key:t.key,name:t.name,display:t.display,color:t.color,note:t.note,ln:t.ln,end:t.end,set:t.settings,own:String(t.settings.ownership||'user').toLowerCase(),src,std,defined:true,cols:[]};
+  let pk=t.cols.find(c=>c.pk)||(src==='sp'?t.cols.find(c=>c.key==='id'):src?null:t.cols.find(c=>c.key===t.key+'id'));
+  if(src==='sql'){for(const c of t.cols)tt.cols.push({...c})}
+  else{pk=pk?{...pk,pk:true}:src==='sp'?spId():mkPk(t.key,t.display);tt.cols.push(pk);
+   const anyPrim=t.cols.some(c=>c.primary);if(src==='sp'&&!anyPrim&&!t.cols.some(c=>c.key==='title'))tt.cols.push(spTitle());
+   if(std&&!t.cols.some(c=>c.key===STD[t.key][1]))tt.cols.push(stdName(t.key));
+   for(const c of t.cols)if(c.key!==pk.key)tt.cols.push(src==='sp'&&!anyPrim&&c.key==='title'?{...c,primary:true}:{...c})}
   const ex=X.tables.get(t.key);const solSet=t.settings.solution&&t.settings.solution!==true?String(t.settings.solution):'';
-  if(ex&&!std){tt.ext=true;tt.sol=ex.sol;tt.extPrefix=ex.prefix;tt.extColor=ex.color;const have=new Set(ex.cols.map(c=>c.key));
+  if(ex&&!std&&!src){tt.ext=true;tt.sol=ex.sol;tt.extPrefix=ex.prefix;tt.extColor=ex.color;const have=new Set(ex.cols.map(c=>c.key));
    const own=tt.cols.filter(c=>!c.pk&&!c.implicit);tt.cols=[ex.cols[0]?{...ex.cols[0],ext:true,ln:null}:tt.cols[0],...ex.cols.slice(1).map(c=>({...c,ext:true,ln:null})),...own.filter(c=>!have.has(c.key)).map(c=>({...c,isNew:true}))];
    for(const c of own)if(have.has(c.key))I.push({ln:c.ln,msg:`${c.name} already exists in ${t.name} in “${ex.sol}”, so it’s shown from there`,sev:'info'})}
   else if(solSet){tt.ext=true;tt.sol=solSet;for(const c of tt.cols)if(!c.pk&&!c.implicit){if(c.isNew)continue;c.ext=true}}
@@ -565,7 +580,8 @@ function build(M,S,X){X=X||{tables:new Map(),choices:new Map(),sols:[]};
   T.set(key,t);return t};
  const ids=new Set();const rid=b=>{let id=b,n=2;while(ids.has(id))id=b+'~'+(n++);ids.add(id);return id};
  const targetsOf=c=>c.type==='lookup'?String(c.arg||'').split(/[|,\s]+/).filter(Boolean).map(x=>x.toLowerCase()):c.type==='customer'?(c.arg?c.arg.split(/[|,\s]+/):['account','contact']).map(x=>x.toLowerCase()):c.type==='owner'?['systemuser','team']:[];
- const mkRel=(t,c,o,beh)=>({id:rid(`${t}.${c.key}>${o}`),kind:'N:1',many:t,mcol:c.key,one:o,ocol:T.get(o).cols[0].key,beh:normBeh(beh)||'custom',badBeh:!!beh&&!normBeh(beh),req:!!c.required,ln:c.ln,via:'lookup',lbl:c.display,name:c.set.relationship||''});
+ const pkKey=k=>{const tb=T.get(k);const c=tb&&(tb.cols.find(x=>x.pk)||tb.cols[0]);return c?c.key:''};
+ const mkRel=(t,c,o,beh)=>({id:rid(`${t}.${c.key}>${o}`),kind:'N:1',many:t,mcol:c.key,one:o,ocol:pkKey(o),beh:normBeh(beh)||'custom',badBeh:!!beh&&!normBeh(beh),req:!!c.required,ln:c.ln,via:'lookup',lbl:c.display,name:c.set.relationship||''});
  for(const t of [...T.values()])for(const c of t.cols){
   if(c.implicit||c.ext)continue;
   if(c.set.ref&&!targetsOf(c).length){const m=String(c.set.ref).match(/^\s*(<>|>|<|-)\s*([\w]+)/);if(m&&(m[1]==='>'||m[1]==='-')){c.type='lookup';c.arg=m[2].toLowerCase()}}
@@ -575,7 +591,7 @@ function build(M,S,X){X=X||{tables:new Map(),choices:new Map(),sols:[]};
   for(const k of tg){ensure(k,c.ln);R.push(mkRel(t.key,c,k,c.set.behaviour||c.set.behavior||c.set.cascade))}}
  for(const r of M.refs){
   if(r.op==='<>'){ensure(r.a,r.ln);ensure(r.b,r.ln);const strip=x=>P&&x.startsWith(P)?x.slice(P.length):x;
-   R.push({id:rid(`${r.a}<>${r.b}`),kind:'N:N',many:r.a,one:r.b,mcol:T.get(r.a).cols[0].key,ocol:T.get(r.b).cols[0].key,ln:r.ln,via:'ref',name:r.name||r.set.name||'',intersect:r.set.intersect||`${P}${strip(r.a)}_${strip(r.b)}`});continue}
+   R.push({id:rid(`${r.a}<>${r.b}`),kind:'N:N',many:r.a,one:r.b,mcol:pkKey(r.a),ocol:pkKey(r.b),ln:r.ln,via:'ref',name:r.name||r.set.name||'',intersect:r.set.intersect||`${P}${strip(r.a)}_${strip(r.b)}`});continue}
   let [m,mc,o]=r.op==='<'?[r.b,r.bc,r.a]:[r.a,r.ac,r.b];
   if(r.op==='-')I.push({ln:r.ln,msg:'Dataverse has no native one-to-one relationship, so this is drawn as N:1 (a lookup).',sev:'warning'});
   const mt=ensure(m,r.ln);ensure(o,r.ln);
@@ -590,11 +606,11 @@ function build(M,S,X){X=X||{tables:new Map(),choices:new Map(),sols:[]};
  for(const rf of M.references)for(const x of rf.tables){if(X.tables.has(x.key))ensure(x.key,x.ln);else if(X.sols.some(s=>s.name===rf.name&&s.ok))I.push({ln:x.ln,msg:`“${rf.name}” has no table called ${x.key}`,sev:'warning'})}
  // lookups inside referenced tables, drawn only between tables already on the diagram
  for(const t of [...T.values()])if(t.ext)for(const c of t.cols){if(!c.ext||c.implicit)continue;const tg=targetsOf(c);c.targets=tg;for(const k of tg)if(T.has(k)&&!R.some(r=>r.many===t.key&&r.mcol===c.key&&r.one===k)){const r=mkRel(t.key,c,k,c.set.behaviour||c.set.behavior||c.set.cascade);r.ext=true;r.ln=null;R.push(r)}}
- if(S.system)for(const t of T.values()){if(t.ghost)continue;const org=t.own==='org'||t.own==='organization';
-  const sys=[['createdon','Created On','datetime'],['createdby','Created By','lookup','systemuser'],['modifiedon','Modified On','datetime'],['modifiedby','Modified By','lookup','systemuser'],
+ if(S.system)for(const t of T.values()){if(t.ghost||t.src==='sql')continue;const org=t.own==='org'||t.own==='organization';
+  const sys=t.src==='sp'?[['Created','Created','datetime'],['Modified','Modified','datetime'],['Author','Created By','person'],['Editor','Modified By','person']]:[['createdon','Created On','datetime'],['createdby','Created By','lookup','systemuser'],['modifiedon','Modified On','datetime'],['modifiedby','Modified By','lookup','systemuser'],
    ...(org?[['organizationid','Organization','lookup','organization']]:[['ownerid','Owner','owner'],['owningbusinessunit','Owning Business Unit','lookup','businessunit']]),
    ['statecode','Status','state'],['statuscode','Status Reason','status']];
-  for(const [k,d,ty,a] of sys)if(!t.cols.some(c=>c.key===k))t.cols.push({name:k,key:k,display:d,type:ty,arg:a||'',set:{},implicit:true,sys:true,note:'System column'})}
+  for(const [k,d,ty,a] of sys)if(!t.cols.some(c=>c.key===k.toLowerCase()))t.cols.push({name:k,key:k.toLowerCase(),display:d,type:ty,arg:a||'',set:{},implicit:true,sys:true,note:'System column'})}
  // schema names
  const seen={};for(const r of R){if(r.kind!=='N:1'||r.name)continue;const st=x=>P&&x.startsWith(P)?x.slice(P.length):x;const b=`${P||'new_'}${st(r.one)}_${st(r.many)}`;seen[b]=(seen[b]||0)+1}
  for(const r of R){if(r.kind!=='N:1'){r.schema=r.name||`${P||'new_'}${r.many}_${r.one}`;continue}if(r.name){r.schema=r.name;continue}const st=x=>P&&x.startsWith(P)?x.slice(P.length):x;const b=`${P||'new_'}${st(r.one)}_${st(r.many)}`;r.schema=seen[b]>1?`${b}_${st(r.mcol)}`:b}
@@ -622,6 +638,15 @@ function lint(M,T,R,I,P,X){
  else if(/^cr[0-9a-z]{3}$/.test(pre))add(M.projectBlk?M.projectBlk.ln:1,`“${pre}” looks like a default publisher prefix. Use your own publisher's prefix for real solutions.`,'info');
  for(const t of T.values()){
   if(!t.defined)continue;
+  if(t.src){if(!nameRe.test(t.name))add(t.ln,`Table name “${t.name}” can only use letters, numbers and underscores`,'error');
+   const seen=new Set();for(const c of t.cols){if(c.implicit)continue;if(seen.has(c.key))add(c.ln,`Column ${c.name} appears twice in ${t.name}`,'error');seen.add(c.key);
+    if(!nameRe.test(c.name))add(c.ln,`Column name “${c.name}” can only use letters, numbers and underscores`,'error');
+    if(t.src==='sp'&&c.type==='text'&&c.arg&&!(+c.arg>=1&&+c.arg<=255))add(c.ln,'A SharePoint single line of text holds 1 to 255 characters','error');
+    if(t.src==='sp'&&['autonumber','rollup','owner','customer','state','status','file','duration','timezone','language'].includes(c.type))add(c.ln,`SharePoint lists have no ${TYPES[c.type][1].toLowerCase()} column`,'warning');
+    if(t.src==='sql'&&(c.type==='person'||c.type==='metadata'))add(c.ln,`${TYPES[c.type][1]} is a SharePoint column type. SQL stores it as text`,'info');
+    if((c.type==='choice'||c.type==='choices')&&c.arg&&!hasChoice(c.arg.toLowerCase()))add(c.ln,`Choice “${c.arg}” isn’t defined`,'error')}
+   if(t.src==='sql'&&!t.cols.some(c=>c.pk))add(t.ln,`${t.display} has no primary key. Mark a column with [pk]`,'info');
+   continue}
   if(!nameRe.test(t.name))add(t.ln,`Table name “${t.name}” can only use letters, numbers and underscores`,'error');
   else if(t.name!==t.name.toLowerCase())add(t.ln,`Dataverse stores logical names in lowercase; “${t.name}” will become “${t.key}”`,'info');
   if(t.ext){for(const c of t.cols){if(!c.isNew)continue;if(!nameRe.test(c.name))add(c.ln,`Column name “${c.name}” can only use letters, numbers and underscores`,'error');if(P&&!c.key.startsWith(P))add(c.ln,`New column ${c.name} doesn’t start with “${P}”`,'warning');if((c.type==='choice'||c.type==='choices')&&c.arg&&!hasChoice(c.arg.toLowerCase()))add(c.ln,`Choice “${c.arg}” isn’t defined`,'error')}continue}
@@ -819,7 +844,7 @@ const mctx=document.createElement('canvas').getContext('2d');
 const mcache=new Map();
 const tw=(t,f)=>{const k=f+'\u0000'+t;let v=mcache.get(k);if(v==null){mctx.font=f;v=mctx.measureText(t).width;if(mcache.size>8000)mcache.clear();mcache.set(k,v)}return v};
 const F_ROW=`400 12.5px ${FONT}`,F_ROWB=`600 12.5px ${FONT}`,F_TY=`400 11px ${MONO}`,F_H1=`600 14px ${FONT}`,F_H2=`400 11px ${MONO}`,F_NOTE=`400 13px ${FONT}`;
-const typeLbl=c=>{switch(c.type){case'text':return c.arg?`text(${c.arg})`:'text';case'lookup':return '→ '+(c.arg||'?');case'customer':return '→ '+(c.arg||'account|contact');case'owner':return '→ owner';case'choice':return c.arg?`choice · ${c.arg}`:'choice';case'choices':return c.arg?`choices · ${c.arg}`:'choices';default:return c.type+(c.arg?`(${c.arg})`:'')}};
+const typeLbl=c=>{switch(c.type){case'text':return c.arg?`text(${c.arg})`:'text';case'lookup':return '→ '+(c.arg||'?');case'customer':return '→ '+(c.arg||'account|contact');case'owner':return '→ owner';case'person':return '→ person';case'choice':return c.arg?`choice · ${c.arg}`:'choice';case'choices':return c.arg?`choices · ${c.arg}`:'choices';default:return c.type+(c.arg?`(${c.arg})`:'')}};
 function colsShown(t){const keys=S().keys||lay().c[t.key];return keys?t.cols.filter(c=>c.pk||c.primary||(c.targets&&c.targets.length&&!c.sys)||c.implied):t.cols}
 function rowLabelW(c){const m=S().names;const f=(c.pk||c.primary)?F_ROWB:F_ROW;let w=m==='display'?tw(c.display,f):m==='both'?tw(c.display,f)+7+tw(c.name,`400 10.5px ${MONO}`):tw(c.name,f);return w+(c.required?10:0)}
 const badgeW=c=>(c.pk?28:0)+(c.primary?28:0)+(c.isNew?34:0);
@@ -904,14 +929,14 @@ function ctxNow(){const s=state.sel,R=B.rels;const focus=s&&s.k==='t'?s.id:state
  return lastCtx={hotR,hotRows,near,handles:s&&s.k==='r'?s.id:null,dim:!!s&&(s.k==='t'||s.k==='r'),sel:s&&s.k==='t'?s.id:null,cursor:state.cursor,gsel:s&&s.k==='g'?s.id:null,nsel:s&&s.k==='n'?s.id:null}}
 const plainCtx=()=>({handles:null,hotR:new Set(),hotRows:new Set(),near:new Set(),dim:false,sel:null,cursor:null,gsel:null,nsel:null});
 function tableSVG(t,g,th,cx){const s=S();const W=g.w,H=g.h;const dim=cx.dim&&!cx.near.has(t.key);const sel=cx.sel===t.key;
- const hc=t.ghost?th.err:(!t.defined&&t.std)?th.std:t.ext?col(t.color,'#5b6b7f'):col(t.color,th.accent);
+ const hc=t.ghost?th.err:(!t.defined&&t.std)?th.std:t.ext?col(t.color,'#5b6b7f'):col(t.color,SRCC[t.src]||th.accent);
  let o=`<g data-t="${esc(t.key)}" transform="translate(${g.x},${g.y})"${dim?' opacity=".4"':''}>`;
  o+=`<rect width="${W}" height="${H}" rx="8" fill="${th.tb}" filter="url(#sh)"/>`;
  o+=`<path data-h="1" d="M0,8a8,8 0 0 1 8,-8h${W-16}a8,8 0 0 1 8,8v${HDR-8}h${-W}z" fill="${hc}"/>`;
  o+=`<text x="${PADX}" y="22" font-size="14" font-weight="600" fill="#fff">${esc(t.display)}</text>`;
  o+=`<text x="${PADX}" y="39" font-size="11" fill="#fff" fill-opacity=".85" ${MONOA}>${esc(t.name)}</text>`;
  const shortSol=s=>s.length>16?s.slice(0,15)+'…':s;
- const badge=t.ghost?'Missing':t.ext?'↗ '+shortSol(t.sol):(!t.defined&&t.std)?'Standard':t.std?'Std + custom':(t.own==='org'||t.own==='organization')?'Org':'User';
+ const badge=t.ghost?'Missing':t.src?SRCL[t.src]:t.ext?'↗ '+shortSol(t.sol):(!t.defined&&t.std)?'Standard':t.std?'Std + custom':(t.own==='org'||t.own==='organization')?'Org':'User';
  const bw=tw(badge,`500 10.5px ${FONT}`)+14;o+=`<rect x="${W-PADX-bw}" y="11" width="${bw}" height="18" rx="9" fill="#fff" fill-opacity=".2"/><text x="${W-PADX-bw/2}" y="24" text-anchor="middle" font-size="10.5" font-weight="500" fill="#fff">${badge}</text>`;
  if(t.note)o+=`<g data-h="1"><circle cx="${W-PADX-bw-14}" cy="20" r="7.5" fill="#fff" fill-opacity=".25"/><text x="${W-PADX-bw-14}" y="24" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">i</text></g>`;
  g.cols.forEach((c,i)=>{const y=HDR+i*ROW;const hot=cx.hotRows.has(t.key+'|'+c.key);
@@ -998,7 +1023,7 @@ function paintMap(){const cv2=$('#mmc');const box=cv2.parentElement;const W=box.
  for(const g of GG){x.fillStyle=alpha(g.c||th.muted,.1);x.strokeStyle=alpha(g.c||th.muted,.45);x.lineWidth=1;rr(X(g.x),Y(g.y),g.w*s,g.h*s,4);x.fill();x.stroke()}
  x.strokeStyle=alpha(th.edge,.45);x.lineWidth=1;x.beginPath();for(const r of B.rels){const a=G[r.many],c=G[r.one];if(!a||!c)continue;x.moveTo(X(a.x+a.w/2),Y(a.y+a.h/2));x.lineTo(X(c.x+c.w/2),Y(c.y+c.h/2))}x.stroke();
  const sel=state.sel&&state.sel.k==='t'?state.sel.id:null;
- for(const k in G){const g=G[k],t=B.tables.get(k);if(!t)continue;const hc=t.ghost?th.err:t.ext?col(t.color,'#5b6b7f'):(!t.defined&&t.std)?th.std:col(t.color,th.accent);
+ for(const k in G){const g=G[k],t=B.tables.get(k);if(!t)continue;const hc=t.ghost?th.err:t.ext?col(t.color,'#5b6b7f'):(!t.defined&&t.std)?th.std:col(t.color,SRCC[t.src]||th.accent);
   const gx=X(g.x),gy=Y(g.y),gw=Math.max(2,g.w*s),gh=Math.max(2,g.h*s);x.fillStyle=th.tb;rr(gx,gy,gw,gh,2);x.fill();x.fillStyle=hc;x.fillRect(gx,gy,gw,Math.max(1.5,Math.min(gh,HDR*s)));
   x.strokeStyle=k===sel?th.accent:alpha(th.ink,.25);x.lineWidth=k===sel?2:.6;rr(gx,gy,gw,gh,2);x.stroke()}
  for(const k in NG){const n=NG[k];x.fillStyle='#f5d94a';x.fillRect(X(n.x),Y(n.y),Math.max(2,n.w*s),Math.max(2,n.h*s))}
@@ -1175,7 +1200,7 @@ function renderChecks(){const I=B.issues,H=B.hidden||[];const c={error:0,warning
  $('#cklist').innerHTML=list}
 function renderExplorer(){if(!B)return;const q=($('#xq').value||'').trim().toLowerCase();const th=lastTh||theme();const m=s=>!q||String(s).toLowerCase().includes(q);
  const ts=[...B.tables.values()].filter(t=>m(t.name)||m(t.display)||t.cols.some(c=>m(c.name)||m(c.display))).sort((a,b)=>(b.defined-a.defined)||a.display.localeCompare(b.display));
- let h=`<div class="xh">Tables · ${ts.length}</div>`+ts.map(t=>`<div class="xi" data-act="focus" data-v="${esc(t.key)}"><i class="d" style="background:${t.ghost?th.err:(!t.defined)?th.std:col(t.color,th.accent)}"></i><span>${esc(t.display)} <code>${esc(t.name)}</code></span><small>${t.cols.length}</small></div>`).join('');
+ let h=`<div class="xh">Tables · ${ts.length}</div>`+ts.map(t=>`<div class="xi" data-act="focus" data-v="${esc(t.key)}"><i class="d" style="background:${t.ghost?th.err:(!t.defined)?th.std:col(t.color,SRCC[t.src]||th.accent)}"></i><span>${esc(t.display)} <code>${esc(t.name)}</code></span><small>${t.cols.length}</small></div>`).join('');
  const cs=[...B.choices.values()].filter(c=>m(c.name)||m(c.display)||c.opts.some(o=>m(o.label)));
  if(cs.length){h+=`<div class="xh">Choices · ${cs.length}</div>`+cs.map(c=>{const used=[...B.tables.values()].reduce((n,t)=>n+t.cols.filter(x=>(x.type==='choice'||x.type==='choices')&&String(x.arg).toLowerCase()===c.key).length,0);
   return `<div class="xi" data-act="goto" data-ln="${c.ln}"><i class="d" style="background:#8764b8"></i><span>${esc(c.display)} <code>${esc(c.name)}</code></span><small>${used} use${used===1?'':'s'}</small></div><div class="ch">${c.opts.map(o=>`<div><i class="d" style="width:8px;height:8px;border-radius:50%;background:${col(o.color,'transparent')};border:1px solid ${o.color?'transparent':'var(--line)'}"></i>${esc(o.label)}<code>${o.value}</code></div>`).join('')}</div>`}).join('')}
@@ -1189,8 +1214,8 @@ $('#xq').addEventListener('input',renderExplorer);
 /* ---------- inspector ---------- */
 const swatches=(act,cur)=>`<div class="sw">${SWATCH.map(c=>`<button data-act="${act}" data-v="${c}" style="--c:${COLORS[c]}" title="${c}" aria-label="${c}" class="${String(cur).toLowerCase()===c?'on':''}"></button>`).join('')}</div>`;
 function renderInspector(){const el=$('#insp');const s=state.sel;if(!s||!B){el.hidden=true;return}const th=lastTh||theme();let h='';const vw=curView();const views=proj().views||[];
- if(s.k==='t'){const t=B.tables.get(s.id);if(!t){el.hidden=true;return}const hc=t.ghost?th.err:t.ext?col(t.color,'#5b6b7f'):(!t.defined)?th.std:col(t.color,th.accent);
-  h+=`<div class="ih" style="--hc:${hc}"><div><b>${esc(t.display)}</b><code>${esc(t.name)}</code></div><button class="x" data-act="close" aria-label="Close">×</button></div><div class="isec"><div class="chips"><span class="chip">${t.ghost?'Not defined':t.ext?`From “${esc(t.sol)}”${t.defined?', extended':''}`:t.std?(t.defined?'Standard, extended':'Standard table'):'Custom table'}</span>${B.excluded.has(t.key)?'<span class="chip">Not checked</span>':''}${t.defined?`<span class="chip">${t.own==='org'||t.own==='organization'?'Organisation owned':'User or team owned'}</span>`:''}<span class="chip">${t.cols.filter(c=>!c.sys).length} columns</span></div></div>`;
+ if(s.k==='t'){const t=B.tables.get(s.id);if(!t){el.hidden=true;return}const hc=t.ghost?th.err:t.ext?col(t.color,'#5b6b7f'):(!t.defined)?th.std:col(t.color,SRCC[t.src]||th.accent);
+  h+=`<div class="ih" style="--hc:${hc}"><div><b>${esc(t.display)}</b><code>${esc(t.name)}</code></div><button class="x" data-act="close" aria-label="Close">×</button></div><div class="isec"><div class="chips"><span class="chip">${t.ghost?'Not defined':t.src==='sp'?'SharePoint list':t.src==='sql'?'SQL table'+(t.set.schema&&t.set.schema!==true?` in ${esc(t.set.schema)}`:''):t.ext?`From “${esc(t.sol)}”${t.defined?', extended':''}`:t.std?(t.defined?'Standard, extended':'Standard table'):'Custom table'}</span>${B.excluded.has(t.key)?'<span class="chip">Not checked</span>':''}${t.src==='sp'&&/^https:\/\//.test(String(t.set.site||''))?`<a class="chip" href="${esc(String(t.set.site).replace(/\/+$/,'')+'/_layouts/15/viewlsts.aspx')}" target="_blank" rel="noopener">Site contents ↗</a>`:''}${t.defined&&!t.src?`<span class="chip">${t.own==='org'||t.own==='organization'?'Organisation owned':'User or team owned'}</span>`:''}<span class="chip">${t.cols.filter(c=>!c.sys).length} columns</span></div></div>`;
   if(t.defined)h+=`<div class="isec"><h4>Header colour</h4>${swatches('tcolor',t.color)}</div><div class="isec acts"><button class="btn sm" data-act="addcol">+ Column</button><button class="btn sm" data-act="goto" data-ln="${t.ln}">Go to code</button><button class="btn sm" data-act="collapse">${lay().c[t.key]?'Show all columns':'Keys only'}</button></div>`;
   else if(t.ext){const so=(B.sols||[]).find(x=>x.name===t.sol);h+=`<div class="isec"><p class="hint" style="margin-top:0">This table already exists in “${esc(t.sol)}”. It isn’t checked or exported. Add columns here to extend it from this solution.</p>${t.note?`<p class="nt" style="margin-top:8px">${esc(t.note)}</p>`:''}<div class="acts" style="margin-top:8px"><button class="btn sm pri" data-act="define">Add columns in this solution</button>${so&&so.id?`<button class="btn sm" data-act="popen" data-v="${esc(so.id)}">Open “${esc(t.sol)}”</button>`:''}</div></div>`}
   else h+=`<div class="isec"><p class="hint" style="margin-top:0">${esc(t.note)}</p><div class="acts" style="margin-top:8px"><button class="btn sm pri" data-act="define">${t.ghost?'Define this table':'Define custom columns'}</button></div></div>`;
@@ -1335,7 +1360,7 @@ const dlP=(window.claude&&window.claude.use)?Promise.race([claude.use('downloads
 let DL=undefined;dlP.then(d=>DL=d);
 const fname=ext=>(proj().name||'diagram').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().replace(/\s+/g,' ')+'.'+ext;
 const HOSTED=!(window.claude&&window.claude.use);
-const MIME={png:'image/png',svg:'image/svg+xml',md:'text/markdown;charset=utf-8',csv:'text/csv;charset=utf-8',txt:'text/plain;charset=utf-8',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
+const MIME={png:'image/png',svg:'image/svg+xml',md:'text/markdown;charset=utf-8',csv:'text/csv;charset=utf-8',txt:'text/plain;charset=utf-8',json:'application/json',sql:'application/sql;charset=utf-8',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
 function directDownload(name,data){const ext=(name.match(/\.(\w+)$/)||[])[1]||'txt';const blob=data instanceof Blob?data:new Blob([data],{type:MIME[ext]||'application/octet-stream'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);toast('Downloaded '+name)}
 async function deliver(name,data,mime){if(HOSTED){directDownload(name,data);return}const dl=DL===undefined?await Promise.race([dlP,new Promise(r=>setTimeout(()=>r(null),600))]):DL;
  if(dl){try{await dl.save({filename:name,data});toast('Saved '+name);return}catch(e){const c=e&&e.code;if(c==='declined')return;if(c==='rate_limited'){toast('Another save is waiting. Try again in a moment.');return}}}
@@ -1437,7 +1462,8 @@ function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],t
  const NP=opt.prefix&&P?opt.prefix+'_':P;const mp=n=>n&&P&&NP!==P&&String(n).toLowerCase().startsWith(P)?NP+String(n).slice(P.length):n;
  const ob=(parseInt(B.project.optionprefix,10)||10000)*10000,nb=opt.optionprefix?(+opt.optionprefix)*10000:ob;const mv=v=>v>=ob&&v<ob+10000?v-ob+nb:v;
  const lookupBeh={parental:'Parental',referential:'Referential',restrict:'Referential, restrict delete',custom:'Custom'};
- for(const t of [...B.tables.values()].filter(t=>t.defined).sort((a,b)=>a.name.localeCompare(b.name))){
+ for(const t of [...B.tables.values()].filter(t=>t.defined&&t.src))notes.push(`${t.name} is a ${SRCL[t.src]} ${t.src==='sp'?'list':'table'}, so it was left out.`);
+ for(const t of [...B.tables.values()].filter(t=>t.defined&&!t.src).sort((a,b)=>a.name.localeCompare(b.name))){
   const prim=t.cols.find(c=>c.primary&&!c.implicit);
   if(!t.std&&!t.ext)tables.push([mp(t.name),(t.own==='org'||t.own==='organization')?'Organization owned':'User owned',t.display,t.set.plural||plural(t.display),'No',prim?mp(prim.name):`${NP}name`,prim?prim.display:'Name',prim&&prim.arg?+prim.arg:100,prim?(prim.required?'Yes':'No'):'Yes',t.note||'']);
   for(const c of t.cols){if(c.implicit||c.pk||c.sys||c.ext)continue;if(c.primary&&!t.std&&!t.ext)continue;
@@ -1528,12 +1554,14 @@ async function doExport(k){closeMenus();if(!B)return;
  else if(k==='xrm'){const opt=await xrmOptions();if(!opt)return;toast('Building the workbook…');try{const r=await xrmWorkbook(opt);await deliver(fname('xlsx').replace(/\.xlsx$/,' Attributes Factory.xlsx'),r.blob);if(r.notes.length)setTimeout(()=>toast(`${r.notes.length} item${r.notes.length>1?'s':''} to check: see the Read me sheet`),2800)}catch(e){toast(e.message||'Couldn’t build the workbook')}}
  else if(k==='md')deliver(fname('md'),toMarkdown());
  else if(k==='csv')deliver(fname('csv'),toCSV());
+ else if(k==='sql')sqlExportModal();
  else if(k==='mmd')deliver(fname('md').replace(/\.md$/,' mermaid.md'),toMermaid());
  else if(k==='code')deliver(fname('txt'),proj().dsl);
  else if(k==='json'){const p=proj();deliver(fname('json'),JSON.stringify({format:'dataverse-diagram',version:1,name:p.name,dsl:p.dsl,layout:p.layout,views:p.views,s:p.s},null,2))}}
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  if(/\.(zip|xml)$/i.test(f.name)){toast('Reading the solution…');try{await importSolution(f)}catch(err){toast(err.message||'Couldn’t import that solution')}return}
  const text=await f.text();let p;
+ if(/\.sql$/i.test(f.name)||(!/^\s*[\[{]/.test(text)&&/\bcreate\s+table\b/i.test(text)&&!/^\s*table\s+\S+\s*(\"[^\"]*\"\s*)?(\[[^\]]*\]\s*)?\{/im.test(text))){sqlImport(text,f.name.replace(/\.\w+$/,''));return}
  try{const j=JSON.parse(text);if(j&&typeof j.dsl==='string')p=newProject(j.name||f.name.replace(/\.\w+$/,''),j.dsl,{layout:j.layout||{},views:j.views||[],s:{...DEF,...(j.s||{})}})}catch(_){}
  if(!p)p=newProject(f.name.replace(/\.\w+$/,''),text);store.projects[p.id]=p;openProject(p.id);touch();toast('Imported '+f.name)});
 
@@ -1629,6 +1657,272 @@ async function importSolutionBuf(buf,fname,opt){opt=opt||{};const u8=new Uint8Ar
  const p=newProject(r.name,r.dsl,skey?{suite:skey}:null);store.projects[p.id]=p;openProject(p.id);touch();
  toast(`Imported ${r.stats.tables} table${r.stats.tables===1?'':'s'}, ${r.stats.choices} choice${r.stats.choices===1?'':'s'} and ${r.stats.rels} relationship${r.stats.rels===1?'':'s'}${r.warn.length?`. ${r.warn.length} item${r.warn.length===1?'':'s'} left out: see the end of the code`:''}`)}
 
+/* ---------- SharePoint lists and SQL: import and export ---------- */
+const dq=s=>'"'+String(s??'').replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\s*\n\s*/g,' ')+'"';
+const sq=s=>"'"+String(s??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\s*\n\s*/g,' ')+"'";
+const safeId=(s,fb)=>{let x=String(s||'').replace(/_x([0-9a-f]{4})_/gi,'_').replace(/[^\w]+/g,'_').replace(/^_+|_+$/g,'');if(!x)x=fb||'item';if(/^\d/.test(x))x='_'+x;return x};
+const uniqName=(base,taken)=>{let n=base,i=2;while(taken.has(n.toLowerCase()))n=base+'_'+(i++);taken.add(n.toLowerCase());return n};
+const takenNames=()=>{const s=new Set();if(B){for(const k of B.tables.keys())s.add(k);for(const k of B.choices.keys())s.add(k)}return s};
+/* Ask where imported code goes: a new diagram, or the end of this one */
+function placeDsl(dsl,name,summary){const md=modal('Where should it go?',`<p style="margin:0">${esc(summary)}</p>`,[{label:'Cancel'},
+ {label:'Add to this diagram',fn:()=>{const ln=appendBlock(dsl.trim());touch();render();requestAnimationFrame(fit);toast('Added to '+proj().name);gotoLineKeep(ln)}},
+ {label:'New diagram',pri:true,fn:()=>{const p=newProject(name,dsl);store.projects[p.id]=p;openProject(p.id);touch();toast('Created '+name)}}]);return md}
+
+/* SharePoint: read the list details a site gives at /_api/web/lists (Atom XML or JSON), a fields-only answer, or a PnP provisioning template */
+const tf=v=>v===true||/^true$/i.test(String(v||''));
+const normGuid=g=>String(g||'').replace(/[{}]/g,'').trim().toLowerCase();
+const SP_SKIP=new Set(['id','contenttype','contenttypeid','attachments','edit','linktitle','linktitlenomenu','linktitle2','docicon','itemchildcount','folderchildcount','_uiversionstring','appauthor','appeditor','complianceassetid','_compliancetag','_complianceflags','_compliancetagwrittentime','_compliancetaguserid','_isrecord','_colortag','_commentcount','_likecount','_displayname','selecttitle','selectfilename','created','modified','author','editor','guid','owshiddenversion','fileref','fileleafref','_hascopydestinations','_copysource','_moderationstatus','_moderationcomments','workflowversion','workflowinstanceid','parentversionstring','parentleafname','instanceid','order','metainfo','_level','_isCurrentVersion'.toLowerCase(),'uniqueid','progid','scope_id','fsobjtype','permmask','created_x0020_date','last_x0020_modified','filedirref','sortbehavior','syncclientid','htmlfiletype','smtotalsize','smlastmodifieddate','smtotalfilestreamsize','smtotalfilecount','_virusstatus','_virusvendorid','_virusinfo','_shortcuturl','_shortcutsiteid','_shortcutwebid','_shortcutuniqueid','restricted','originatorid','noexecute','contentversion','_checkinglock','accesspolicy','_dlpstate','_ipclabelid','_ipclabelassignmentmethod','_ipclabelhash','_ipclabelpromotionctagversion','mediaservicemetadata','mediaservicefasttemplatemetadata']);
+function spField(o){const ch=o.Choices;const choices=!ch?[]:Array.isArray(ch)?ch:Array.isArray(ch.results)?ch.results:[];
+ return{name:o.InternalName||o.StaticName||o.EntityPropertyName||'',title:o.Title||o.InternalName||'',type:o.TypeAsString||'',required:tf(o.Required),hidden:tf(o.Hidden),ro:tf(o.ReadOnlyField),base:tf(o.FromBaseType),choices,list:o.LookupList||'',max:+o.MaxLength||0,fmt:o.DisplayFormat,rich:tf(o.RichText),multi:tf(o.AllowMultipleValues),desc:o.Description||'',formula:o.Formula||''}}
+function spFromJson(j){const arr=x=>!x?[]:Array.isArray(x)?x:Array.isArray(x.results)?x.results:Array.isArray(x.value)?x.value:[x];
+ const items=j.d?(Array.isArray(j.d.results)?j.d.results:[j.d]):Array.isArray(j.value)?j.value:Array.isArray(j)?j:[j];
+ const isField=o=>o&&('TypeAsString' in o||'FieldTypeKind' in o);
+ if(items.length&&items.every(isField))return{lists:[{id:'',title:'List',template:100,fields:items.map(spField)}],fieldsOnly:true};
+ return{lists:items.filter(o=>o&&typeof o.Title==='string').map(o=>({id:normGuid(o.Id),title:o.Title,template:+o.BaseTemplate||100,hidden:tf(o.Hidden),desc:o.Description||'',noFields:!o.Fields,fields:arr(o.Fields).map(spField)}))}}
+function spFromAtom(doc){const kids=(el,n)=>[...el.children].filter(c=>c.localName===n);
+ const props=e=>{const c=kids(e,'content')[0];const p=(c&&kids(c,'properties')[0])||kids(e,'properties')[0];const o={};if(!p)return o;
+  for(const d of p.children){const els=kids(d,'element');o[d.localName]=els.length||/^Collection/.test(d.getAttribute('m:type')||'')?els.map(x=>x.textContent):d.textContent}return o};
+ const inline=e=>{const out=[];let had=false;for(const l of kids(e,'link')){const inl=kids(l,'inline')[0];if(!inl)continue;had=true;const f=kids(inl,'feed')[0];out.push(...(f?kids(f,'entry'):kids(inl,'entry')))}return{out,had}};
+ const root=doc.documentElement;const top=root.localName==='entry'?[root]:kids(root,'entry');
+ const P=top.map(e=>({e,o:props(e)}));
+ if(P.length&&P.every(x=>'TypeAsString' in x.o))return{lists:[{id:'',title:'List',template:100,fields:P.map(x=>spField(x.o))}],fieldsOnly:true};
+ return{lists:P.filter(x=>'Title' in x.o).map(({e,o})=>{const f=inline(e);return{id:normGuid(o.Id),title:o.Title,template:+o.BaseTemplate||100,hidden:tf(o.Hidden),desc:o.Description||'',noFields:!f.had,fields:f.out.map(x=>spField(props(x)))}})}}
+function pnpField(f){const g=a=>f.getAttribute(a);const choices=[...f.getElementsByTagName('*')].filter(e=>e.localName==='CHOICE').map(e=>e.textContent);const fo=[...f.getElementsByTagName('*')].find(e=>e.localName==='Formula');
+ return{name:g('Name')||g('StaticName')||'',title:g('DisplayName')||g('Name')||'',type:g('Type')||'',required:tf(g('Required')),hidden:tf(g('Hidden')),ro:tf(g('ReadOnly')),base:false,choices,list:g('List')||'',max:+g('MaxLength')||0,fmt:g('Format')==='DateOnly'?0:1,rich:tf(g('RichText')),multi:tf(g('Mult')),desc:g('Description')||'',formula:fo?fo.textContent:''}}
+function spFromPnp(doc){const all=n=>[...doc.getElementsByTagName('*')].filter(e=>e.localName===n);const site={};
+ for(const sf of all('SiteFields'))for(const f of sf.children)if(f.localName==='Field'){const x=pnpField(f);const id=normGuid(f.getAttribute('ID'));if(id)site[id]=x;if(x.name)site[x.name.toLowerCase()]=x}
+ return{lists:all('ListInstance').map(li=>{const fields=[];for(const c of li.children){
+   if(c.localName==='Fields')for(const f of c.children){if(f.localName==='Field')fields.push(pnpField(f))}
+   if(c.localName==='FieldRefs')for(const r of c.children){if(r.localName!=='FieldRef')continue;const sf=site[normGuid(r.getAttribute('ID'))]||site[String(r.getAttribute('Name')||'').toLowerCase()];if(!sf)continue;
+    fields.push({...sf,title:r.getAttribute('DisplayName')||sf.title,required:r.hasAttribute('Required')?tf(r.getAttribute('Required')):sf.required,hidden:tf(r.getAttribute('Hidden'))||sf.hidden})}}
+  return{id:'',url:li.getAttribute('Url')||'',title:li.getAttribute('Title')||'List',template:+li.getAttribute('TemplateType')||100,hidden:tf(li.getAttribute('Hidden')),desc:li.getAttribute('Description')||'',fields}})}}
+function spRead(text){text=String(text||'').replace(/^\uFEFF/,'').trim();const st=text.search(/[<{\[]/);if(st>0)text=text.slice(st);if(!text)throw new Error('Paste the list details, or choose the saved file');
+ if(/^[\[{]/.test(text)){let j;try{j=JSON.parse(text)}catch(e){throw new Error('That JSON couldn’t be read')}const r=spFromJson(j);if(!r.lists.length)throw new Error('No lists found in that JSON');return r}
+ const a=text.indexOf('<');if(a<0)throw new Error('That doesn’t look like SharePoint list details');
+ text=text.slice(a).replace(/^\s*[-−▾▸▼▶]\s*(?=<)/gm,'');
+ const doc=new DOMParser().parseFromString(text,'application/xml');
+ if(doc.getElementsByTagName('parsererror').length)throw new Error('That XML couldn’t be read. Save the page as a file (Ctrl+S) and choose it instead.');
+ if([...doc.getElementsByTagName('*')].some(e=>e.localName==='ListInstance'))return spFromPnp(doc);
+ const r=spFromAtom(doc);if(!r.lists.length)throw new Error('No lists found. Open the link above and paste or save what it shows.');return r}
+const spKeep=f=>f.name&&!f.hidden&&!SP_SKIP.has(f.name.toLowerCase())&&!(f.base&&f.name!=='Title')&&(!f.ro||f.type==='Calculated')&&f.type!=='Computed'&&f.type!=='ContentTypeId'&&f.type!=='Attachments';
+function spTarget(ref,lists){ref=String(ref||'').trim();if(!ref)return null;const m=ref.match(/^\{listid:(.+)\}$/i);if(m)return lists.find(l=>l.title.toLowerCase()===m[1].toLowerCase())||null;
+ const g=normGuid(ref);return lists.find(l=>l.id&&l.id===g)||lists.find(l=>l.url&&l.url.toLowerCase()===ref.toLowerCase())||lists.find(l=>l.title.toLowerCase()===ref.replace(/^lists\//i,'').toLowerCase())||null}
+function spToDsl(sel,all,site,taken){const names=new Map();for(const l of sel)names.set(l,uniqName(safeId(l.title,'List'),taken));
+ let tabs='',chs='';const st={lists:sel.length,cols:0,rels:0};
+ for(const l of sel){const tn=names.get(l);const ts=['sharepoint'];if(site)ts.push('site: '+sq(site));const note=[l.template===101?'Document library':'',l.desc].filter(Boolean).join('. ');if(note)ts.push('note: '+sq(note));
+  tabs+=`Table ${tn} ${dq(l.title)} [${ts.join(', ')}] {\n`;
+  for(const f of l.fields.filter(spKeep)){st.cols++;let ty;const set=[];const nm=/^\w+$/.test(f.name)?f.name:safeId(f.name);
+   switch(f.type){
+    case'Text':ty=`text(${Math.min(f.max||255,255)})`;break;case'Note':ty=f.rich?'richtext':'multiline';break;
+    case'Number':ty='decimal';break;case'Integer':case'Counter':ty='int';break;case'Currency':ty='currency';break;
+    case'DateTime':ty=String(f.fmt)==='0'?'dateonly':'datetime';break;case'Boolean':ty='yesno';break;
+    case'Choice':case'MultiChoice':case'OutcomeChoice':{const k=f.type==='MultiChoice'?'choices':'choice';if(f.choices.length){const cn=uniqName(safeId(tn+'_'+nm),taken);chs+=`Choice ${cn} ${dq(f.title)} [local] {\n${f.choices.map(o=>'  '+dq(o)).join('\n')}\n}\n\n`;ty=`${k}(${cn})`}else ty=k;break}
+    case'Lookup':case'LookupMulti':{const tl=spTarget(f.list,all);if(tl&&names.has(tl)){ty=`lookup(${names.get(tl)})`;st.rels++}else{ty='int';set.push('note: '+sq(tl?`Lookup to the “${tl.title}” list, which wasn’t imported`:'Lookup to another list'))}if(f.type==='LookupMulti'||f.multi)set.push('multi');break}
+    case'User':case'UserMulti':ty='person';if(f.type==='UserMulti'||f.multi)set.push('multi');break;
+    case'URL':ty='url';break;case'Calculated':ty='formula';if(f.formula)set.push('formula: '+sq(f.formula));break;
+    case'Guid':ty='guid';break;case'Thumbnail':case'Image':ty='image';break;case'TaxonomyFieldType':case'TaxonomyFieldTypeMulti':ty='metadata';break;
+    case'Location':case'Geolocation':ty='text(255)';set.push('note: '+sq('Location column'));break;
+    default:ty='text(255)';set.push('note: '+sq(`SharePoint ${f.type||'unknown'} column`))}
+   if(f.required)set.push('required');if(f.desc&&!set.some(x=>x.startsWith('note')))set.push('note: '+sq(f.desc));
+   tabs+=`  ${nm} ${dq(f.title)} ${ty}${set.length?` [${set.join(', ')}]`:''}\n`}
+  tabs+='}\n\n'}
+ return{dsl:`// SharePoint lists${site?' from '+site:''}\n\n`+chs+tabs,stats:st}}
+const SP_REST='/_api/web/lists?$filter=Hidden%20eq%20false&$expand=Fields';
+function spSiteUrl(v){v=String(v||'').trim().replace(/[?#].*$/,'').replace(/\/(Lists|Shared%20Documents|Shared Documents|SitePages|_layouts)\/.*$/i,'').replace(/\/+$/,'');return /^https:\/\/[^/]+\.sharepoint\.(com|us|de|cn)(\/.*)?$/i.test(v)?v:''}
+function spImportModal(){closeMenus();let site0='';try{site0=localStorage.getItem('dvdiagram.spsite')||''}catch(e){}
+ const md=modal('Import SharePoint lists',`<p style="margin:0">Draw a site’s lists, their columns and the lookups between them. Nothing is sent anywhere: you copy the list details from SharePoint while signed in, and they’re read here in your browser.</p>
+ <label>Site address<input id="sps" placeholder="https://contoso.sharepoint.com/sites/projects" value="${esc(site0)}" spellcheck="false" autocomplete="off"></label>
+ <ol class="hint" style="margin:0;padding-left:18px;display:grid;gap:4px"><li><a id="spl" target="_blank" rel="noopener">Open this site’s list details ↗</a> <span id="spu"></span></li><li>Save the page that opens (Ctrl+S) and choose the file below, or select all of it (Ctrl+A), copy and paste it here.</li><li>A PnP site template (.xml) or the JSON from the same address works too.</li></ol>
+ <textarea id="spt" spellcheck="false" placeholder="Paste the list details here" style="height:180px"></textarea>
+ <div style="display:flex;gap:8px;align-items:center"><button class="btn sm" id="spf" type="button">Choose file…</button><span class="hint" id="spn" style="margin:0"></span><input type="file" id="spfi" accept=".xml,.json,.txt,.atom,text/xml,application/json" hidden></div><p class="err" id="spe"></p>`,
+ [{label:'Cancel'},{label:'Next',pri:true,fn:m=>{const site=spSiteUrl($('#sps',m).value);let r;try{r=spRead($('#spt',m).value)}catch(e){$('#spe',m).textContent=e.message;return false}
+  try{if(site)localStorage.setItem('dvdiagram.spsite',site)}catch(e){}spPickModal(r,site)}}],true);
+ const upd=()=>{const s=spSiteUrl($('#sps',md).value);const a=$('#spl',md);if(s){a.href=s+SP_REST;a.removeAttribute('aria-disabled');$('#spu',md).textContent=''}else{a.removeAttribute('href');a.setAttribute('aria-disabled','true');$('#spu',md).textContent=$('#sps',md).value.trim()?'(enter a https://…sharepoint.com site address)':'(enter the site address first)'}};
+ $('#sps',md).addEventListener('input',upd);upd();
+ $('#spf',md).onclick=()=>$('#spfi',md).click();
+ $('#spfi',md).addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('#spt',md).value=await f.text();$('#spn',md).textContent=f.name;$('#spe',md).textContent=''});
+ return md}
+function spPickModal(r,site){const ls=r.lists.filter(l=>!l.hidden);
+ if(r.fieldsOnly){const md=modal('Name this list',`<p style="margin:0">That holds the columns of one list. What’s the list called?</p><label>List name<input id="spln" value="List"></label>`,[{label:'Cancel'},{label:'Next',pri:true,fn:m=>{ls[0].title=$('#spln',m).value.trim()||'List';spFinish(ls,ls,site)}}]);setTimeout(()=>{const i=$('#spln',md);i.select()},40);return}
+ const missing=ls.every(l=>l.noFields);
+ const rows=ls.map((l,i)=>`<label><input type="checkbox" data-i="${i}"${l.template===100&&!l.noFields?' checked':''}> ${esc(l.title)}<code>${l.template===100?'list':l.template===101?'library':'type '+l.template} · ${l.fields.filter(spKeep).length} columns</code></label>`).join('');
+ const md=modal('Choose lists',`${missing?'<p class="iwarn" style="margin:0">These lists came without their columns. Use the link in the previous step, which adds them.</p>':''}<p style="margin:0">${ls.length} list${ls.length===1?'':'s'} and libraries found. Lists are ticked. Lookups between the ones you pick become relationships.</p>
+ <div class="gbtns"><button class="btn sm" type="button" data-pk="all">All</button><button class="btn sm" type="button" data-pk="lists">Lists only</button><button class="btn sm" type="button" data-pk="none">None</button></div><div class="vlist">${rows}</div><p class="err" id="spe2"></p>`,
+ [{label:'Back',left:true,fn:()=>{spImportModal()}},{label:'Cancel'},{label:'Import',pri:true,fn:m=>{const sel=$$('.vlist input:checked',m).map(x=>ls[+x.dataset.i]);if(!sel.length){$('#spe2',m).textContent='Pick at least one list';return false}spFinish(sel,r.lists,site)}}],true);
+ $$('[data-pk]',md).forEach(b=>b.onclick=()=>$$('.vlist input',md).forEach(x=>{const l=ls[+x.dataset.i];x.checked=b.dataset.pk==='all'||(b.dataset.pk==='lists'&&l.template===100)}))}
+function spFinish(sel,all,site){const host=site?site.replace(/^https:\/\/[^/]+/,'').split('/').filter(Boolean).pop():'';const name=host?decodeURIComponent(host)+' lists':'SharePoint lists';
+ const ta=takenNames(),tn=new Set();const add=spToDsl(sel,all,site,ta).dsl;const r=spToDsl(sel,all,site,tn);const s=r.stats;
+ const sum=`${s.lists} list${s.lists===1?'':'s'}, ${s.cols} column${s.cols===1?'':'s'} and ${s.rels} lookup${s.rels===1?'':'s'}. Open them as a new diagram, or add them to “${proj().name}” to see them beside its tables.`;
+ const md=placeDsl(r.dsl,name,sum);$$('footer .btn',md).find(b=>b.textContent==='Add to this diagram').onclick=()=>{md.close();const ln=appendBlock(add.trim());touch();render();requestAnimationFrame(fit);toast('Added to '+proj().name);gotoLineKeep(ln)}}
+
+/* SQL: read CREATE TABLE scripts (SQL Server, PostgreSQL, MySQL, SQLite) into diagram code */
+function sqlTokens(src){const t=[];let i=0;const n=src.length;t.cm=new Map();
+ while(i<n){const c=src[i];
+  if(/\s/.test(c)){i++;continue}
+  if(c==='-'&&src[i+1]==='-'){const a=i+2;while(i<n&&src[i]!=='\n')i++;const txt=src.slice(a,i).trim();if(txt)t.cm.set(t.length-1,(t.cm.has(t.length-1)?t.cm.get(t.length-1)+'\n':'')+txt);continue}
+  if(c==='#'&&(i===0||src[i-1]==='\n')){while(i<n&&src[i]!=='\n')i++;continue}
+  if(c==='/'&&src[i+1]==='*'){const e=src.indexOf('*/',i+2);i=e<0?n:e+2;continue}
+  if(c==="'"||(c==='N'&&src[i+1]==="'")||(c==='E'&&src[i+1]==="'")){let j=src[i]==="'"?i+1:i+2,v='';while(j<n){if(src[j]==="'"){if(src[j+1]==="'"){v+="'";j+=2;continue}break}if(src[j]==='\\'&&src[j+1]==="'"){v+="'";j+=2;continue}v+=src[j++]}t.push({k:'s',v});i=j+1;continue}
+  if(c==='['){const e=src.indexOf(']',i);t.push({k:'i',v:src.slice(i+1,e<0?n:e)});i=e<0?n:e+1;continue}
+  if(c==='"'||c==='`'){let j=i+1;while(j<n&&src[j]!==c)j++;t.push({k:'i',v:src.slice(i+1,j)});i=j+1;continue}
+  if(/[\w@$#]/.test(c)){let j=i;while(j<n&&/[\w@$#]/.test(src[j]))j++;const w=src.slice(i,j);t.push({k:/^-?\d/.test(w)?'n':'w',v:w,u:w.toUpperCase()});i=j;continue}
+  t.push({k:'p',v:c});i++}
+ return t}
+function sqlToDsl(src,taken){taken=taken||new Set();const T=sqlTokens(src);const ours=/written by Dataverse Diagram/.test(src.slice(0,400));const tables=[],byKey=new Map(),fks=[],warn=[],enums=new Map(),tcom=new Map(),ccom=new Map();
+ const isW=(t,...w)=>t&&t.k==='w'&&w.includes(t.u);
+ const name=i=>{const parts=[];let j=i;while(T[j]&&(T[j].k==='i'||T[j].k==='w')){parts.push(T[j].v);if(T[j+1]&&T[j+1].v==='.'&&T[j+1].k==='p')j+=2;else{j++;break}}return{parts,next:j,last:parts[parts.length-1]||''}};
+ const skipParen=i=>{let d=0;for(let j=i;j<T.length;j++){if(T[j].k==='p'&&T[j].v==='(')d++;else if(T[j].k==='p'&&T[j].v===')'){d--;if(!d)return j+1}}return T.length};
+ const stmtEnd=i=>{let d=0;for(let j=i;j<T.length;j++){const x=T[j];if(x.k==='p'&&x.v==='(')d++;else if(x.k==='p'&&x.v===')')d--;else if(d<=0&&((x.k==='p'&&x.v===';')||isW(x,'GO')))return j}return T.length};
+ const idList=(i)=>{const out=[];let j=i+1;while(j<T.length&&!(T[j].k==='p'&&T[j].v===')')){if(T[j].k==='i'||T[j].k==='w'){if(!isW(T[j],'ASC','DESC'))out.push(T[j].v)}j++}return{ids:out,next:j+1}};
+ const splitItems=(a,b)=>{const items=[];let d=0,s=a;for(let j=a;j<b;j++){const x=T[j];if(x.k==='p'&&x.v==='(')d++;else if(x.k==='p'&&x.v===')')d--;else if(d===0&&x.k==='p'&&x.v===','){items.push([s,j]);s=j+1}}if(s<b)items.push([s,b]);return items};
+ const readFk=(j,tbl,cols)=>{// j at REFERENCES
+  const r=name(j+1);let k=r.next;let rc=[];if(T[k]&&T[k].v==='('){const l=idList(k);rc=l.ids;k=l.next}let del='';
+  while(k<T.length&&isW(T[k],'ON')){const ev=T[k+1]&&T[k+1].u;let a=T[k+2]&&T[k+2].u,adv=3;if(a==='SET'||a==='NO'){a+=' '+(T[k+3]?T[k+3].u:'');adv=4}if(ev==='DELETE')del=a;k+=adv}
+  fks.push({tbl,cols,ref:r.last,rcols:rc,del});return k};
+ let i=0;
+ while(i<T.length){const x=T[i];
+  if(isW(x,'CREATE')){let j=i+1;while(T[j]&&isW(T[j],'OR','REPLACE','TEMP','TEMPORARY','GLOBAL','LOCAL','UNLOGGED','VIRTUAL'))j++;
+   if(isW(T[j],'TABLE')){j++;if(isW(T[j],'IF')){j+=isW(T[j+1],'NOT')?3:2}const nm=name(j);j=nm.next;
+    if(!(T[j]&&T[j].v==='(')){i=stmtEnd(i)+1;continue}
+    const close=skipParen(j)-1;const t={name:nm.last,schema:nm.parts.length>1?nm.parts[nm.parts.length-2]:'',cols:[],pk:[],disp:''};
+    if(ours){const cm=String(T.cm.get(i-1)||'').split('\n').pop();const hm=/^Many-to-many:/.test(cm)?null:/^Choice: /.test(cm)?[0,cm.slice(8)]:cm.match(/^([^:()]+?)(?: \([^)]*\))?(?:: (.*))?$/);if(hm){t.disp=String(hm[1]).trim();if(hm[2]&&!tcom.has(nm.last.toLowerCase()))tcom.set(nm.last.toLowerCase(),hm[2])}}
+    if(byKey.has(t.name.toLowerCase())){warn.push(`${t.name} is created twice; the first one is used`);i=stmtEnd(i)+1;continue}
+    tables.push(t);byKey.set(t.name.toLowerCase(),t);
+    for(const [a,b] of splitItems(j+1,close)){const h=T[a];if(!h)continue;
+     if(isW(h,'CONSTRAINT','PRIMARY','FOREIGN','UNIQUE','CHECK','INDEX','KEY','EXCLUDE','FULLTEXT','SPATIAL','PERIOD')){let k=a;if(isW(T[k],'CONSTRAINT'))k+=2;
+      if(isW(T[k],'PRIMARY')){let q=k;while(q<b&&!(T[q].k==='p'&&T[q].v==='('))q++;if(q<b)t.pk.push(...idList(q).ids)}
+      else if(isW(T[k],'FOREIGN')){let q=k;while(q<b&&!(T[q].k==='p'&&T[q].v==='('))q++;const l=idList(q);let r=l.next;while(r<b&&!isW(T[r],'REFERENCES'))r++;if(r<b)readFk(r,t.name,l.ids)}
+      continue}
+     if(h.k!=='i'&&h.k!=='w')continue;
+     const c={name:h.v,type:'',args:[],notnull:false,pk:false,ident:false,note:'',enumv:null,computed:'',disp:''};let k=a+1;
+     {const cm=(T[b]&&T[b].v===','&&T.cm.get(b))||T.cm.get(b-1)||'';if(cm){if(ours){const m=cm.match(/^(.{1,80}?)(?:\.\s+(.*))?$/);c.disp=m?m[1]:'';c.note=m&&m[2]?m[2]:''}else c.note=cm}}
+     if(isW(T[k],'AS')&&T[k+1]&&T[k+1].v==='('){c.type='computed';c.computed='computed';t.cols.push(c);continue}
+     const tw=[];while(k<b&&T[k].k==='w'&&!isW(T[k],'NOT','NULL','PRIMARY','REFERENCES','DEFAULT','IDENTITY','CONSTRAINT','UNIQUE','CHECK','COLLATE','COMMENT','AUTO_INCREMENT','AUTOINCREMENT','GENERATED','ON','CHARACTER','UNSIGNED','SIGNED','ZEROFILL','ROWGUIDCOL','SPARSE','FILESTREAM','MASKED','ENCRYPTED','AS','KEY')){tw.push(T[k].u);k++}
+     if(!tw.length&&T[k]&&T[k].k==='i'){tw.push(T[k].v.toUpperCase());k++}
+     if(T[k]&&T[k].k==='p'&&T[k].v==='.'){k++;if(T[k]){tw.push(T[k].v.toUpperCase());k++}}
+     c.type=tw.join(' ').replace(/^(\w+)\.(\w+)$/,'$2');
+     if(T[k]&&T[k].v==='('){const e=skipParen(k);for(let q=k+1;q<e-1;q++)if(T[q].k!=='p')c.args.push(T[q].v);if(c.type==='ENUM'||c.type==='SET')c.enumv=c.args.slice();k=e}
+     while(k<b&&T[k].k==='w'&&!isW(T[k],'NOT','NULL','PRIMARY','REFERENCES','DEFAULT','IDENTITY','CONSTRAINT','UNIQUE','CHECK','COLLATE','COMMENT','AUTO_INCREMENT','AUTOINCREMENT','GENERATED'))k++;
+     if(T[k]&&T[k].k==='p'&&T[k].v==='['){while(k<b&&T[k].v!==']')k++;k++}
+     for(;k<b;k++){const y=T[k];
+      if(isW(y,'NOT')&&isW(T[k+1],'NULL')){c.notnull=true;k++}
+      else if(isW(y,'PRIMARY')){c.pk=true;c.notnull=true}
+      else if(isW(y,'IDENTITY','AUTO_INCREMENT','AUTOINCREMENT','SERIAL'))c.ident=true;
+      else if(isW(y,'GENERATED')){if(T.slice(k,k+5).some(z=>isW(z,'IDENTITY')))c.ident=true;else c.computed='generated'}
+      else if(isW(y,'REFERENCES')){readFk(k,t.name,[c.name]);k=k-1;while(k+1<b&&!isW(T[k+1],'NOT','NULL','DEFAULT','UNIQUE','CHECK','COMMENT','CONSTRAINT','PRIMARY'))k++}
+      else if(isW(y,'COMMENT')&&T[k+1]&&T[k+1].k==='s'){c.note=T[k+1].v;k++}
+      else if(y.k==='p'&&y.v==='(')k=skipParen(k)-1}
+     if(/SERIAL/.test(c.type))c.ident=true;
+     t.cols.push(c)}
+    i=stmtEnd(close)+1;continue}
+   if(isW(T[j],'TYPE')){const nm=name(j+1);let k=nm.next;if(isW(T[k],'AS')&&isW(T[k+1],'ENUM')&&T[k+2]&&T[k+2].v==='('){const e=skipParen(k+2);const v=[];for(let q=k+3;q<e-1;q++)if(T[q].k==='s')v.push(T[q].v);enums.set(nm.last.toLowerCase(),{name:nm.last,v})}}
+   i=stmtEnd(i)+1;continue}
+  if(isW(x,'ALTER')&&isW(T[i+1],'TABLE')){let j=i+2;if(isW(T[j],'ONLY'))j++;if(isW(T[j],'IF')&&isW(T[j+1],'EXISTS'))j+=2;const nm=name(j);const e=stmtEnd(i);let k=nm.next;
+   while(k<e){if(isW(T[k],'FOREIGN')){let q=k;while(q<e&&!(T[q].k==='p'&&T[q].v==='('))q++;const l=idList(q);let r=l.next;while(r<e&&!isW(T[r],'REFERENCES'))r++;if(r<e)k=readFk(r,nm.last,l.ids);else k=r}
+    else if(isW(T[k],'PRIMARY')&&isW(T[k+1],'KEY')){let q=k;while(q<e&&!(T[q].k==='p'&&T[q].v==='('))q++;const t=byKey.get(nm.last.toLowerCase());if(t&&q<e)t.pk.push(...idList(q).ids);k=q+1}else k++}
+   i=e+1;continue}
+  if(isW(x,'COMMENT')&&isW(T[i+1],'ON')){const kind=T[i+2]&&T[i+2].u;const nm=name(i+3);const e=stmtEnd(i);const s=T.slice(nm.next,e).find(z=>z.k==='s');if(s){if(kind==='TABLE')tcom.set(nm.last.toLowerCase(),s.v);else if(kind==='COLUMN'&&nm.parts.length>1)ccom.set((nm.parts[nm.parts.length-2]+'.'+nm.last).toLowerCase(),s.v)}i=e+1;continue}
+  if(x.k==='w'&&/^(EXEC|EXECUTE)$/.test(x.u)&&T[i+1]&&/sp_addextendedproperty$/i.test(T[i+1].v)){const e=stmtEnd(i);const ss=T.slice(i,e).filter(z=>z.k==='s').map(z=>z.v);if(/^MS_Description$/i.test(ss[0]||'')){const desc=ss[1]||'';const lv=[];for(let q=2;q+1<ss.length;q+=2)lv.push([ss[q].toUpperCase(),ss[q+1]]);const tb=lv.find(z=>z[0]==='TABLE'),cl=lv.find(z=>z[0]==='COLUMN');if(tb&&cl)ccom.set((tb[1]+'.'+cl[1]).toLowerCase(),desc);else if(tb)tcom.set(tb[1].toLowerCase(),desc)}i=e+1;continue}
+  i=stmtEnd(i)+1}
+ if(!tables.length)throw new Error('No CREATE TABLE statements found');
+ // names
+ const tn=new Map();for(const t of tables)tn.set(t.name.toLowerCase(),uniqName(safeId(t.name,'table'),taken));
+ const fkBy=new Map();let nrel=0;
+ for(const f of fks){if(f.cols.length!==1){warn.push(`${f.tbl}: the foreign key on (${f.cols.join(', ')}) has ${f.cols.length} columns, so it isn’t drawn`);continue}
+  const target=tn.get(f.ref.toLowerCase());if(!target){warn.push(`${f.tbl}.${f.cols[0]} points at ${f.ref}, which isn’t in the script`);continue}
+  fkBy.set((f.tbl+'.'+f.cols[0]).toLowerCase(),{target,del:f.del})}
+ const chs=[];const typeOf=(t,c)=>{const ty=c.type,a=c.args;const n=+a[0];
+  if(c.computed)return['formula',c.computed==='generated'?'Generated column':'Computed column'];
+  if(c.enumv&&c.enumv.length){const cn=uniqName(safeId(t.name+'_'+c.name),taken);chs.push(`Choice ${cn} ${dq(c.name)} [local] {\n${c.enumv.map((o,i)=>'  '+dq(o)+' = '+(i+1)).join('\n')}\n}`);return[(ty==='SET'?'choices':'choice')+'('+cn+')']}
+  const en=enums.get(ty.toLowerCase());if(en){const cn=uniqName(safeId(en.name),taken);if(!chs.some(x=>x.startsWith(`Choice ${cn} `)))chs.push(`Choice ${cn} ${dq(en.name)} {\n${en.v.map((o,i)=>'  '+dq(o)+' = '+(i+1)).join('\n')}\n}`);return[`choice(${cn})`]}
+  if(/^(N?VARCHAR|N?CHAR|CHARACTER VARYING|CHARACTER|VARCHAR2|NVARCHAR2|NATIONAL CHARACTER VARYING|NATIONAL CHAR|STRING|CITEXT|VARYING CHARACTER)$/.test(ty)){if(/max/i.test(a[0]||'')||n>4000)return['multiline'];return[`text(${n||(/CHAR$/.test(ty)?1:255)})`]}
+  if(/^(TEXT|NTEXT|TINYTEXT|MEDIUMTEXT|LONGTEXT|CLOB|NCLOB|XML|JSON|JSONB|LONG)$/.test(ty))return['multiline'];
+  if(/^(INT|INTEGER|BIGINT|SMALLINT|TINYINT|MEDIUMINT|INT2|INT4|INT8|SERIAL|BIGSERIAL|SMALLSERIAL|SERIAL4|SERIAL8)( UNSIGNED)?$/.test(ty))return['int'];
+  if(/^(DECIMAL|NUMERIC|DEC|NUMBER|FIXED)$/.test(ty))return[(ty==='NUMBER'&&a.length&&(!a[1]||a[1]==='0'))?'int':a.length===2?`decimal(${a[0]},${a[1]})`:'decimal'];
+  if(/^(MONEY|SMALLMONEY)$/.test(ty))return['currency'];
+  if(/^(FLOAT|REAL|DOUBLE|DOUBLE PRECISION|FLOAT4|FLOAT8|BINARY_FLOAT|BINARY_DOUBLE)$/.test(ty))return['float'];
+  if(/^(BIT|BOOL|BOOLEAN)$/.test(ty))return['yesno'];
+  if(ty==='DATE')return['dateonly'];
+  if(/^(DATETIME|DATETIME2|SMALLDATETIME|DATETIMEOFFSET|TIMESTAMP|TIMESTAMPTZ|TIMESTAMP WITH TIME ZONE|TIMESTAMP WITHOUT TIME ZONE|TIME|TIMETZ|TIME WITH TIME ZONE|TIME WITHOUT TIME ZONE|INTERVAL)$/.test(ty))return['datetime'];
+  if(/^(UNIQUEIDENTIFIER|UUID)$/.test(ty))return['guid'];
+  if(/^(BINARY|VARBINARY|IMAGE|BLOB|TINYBLOB|MEDIUMBLOB|LONGBLOB|BYTEA|RAW|LONG RAW|BFILE)$/.test(ty))return['file'];
+  if(ty==='ROWVERSION')return['text(8)','Row version'];
+  return['text(255)',ty?`SQL type ${ty.toLowerCase()}`:''];};
+ let body='';let ncol=0;
+ for(const t of tables){const key=t.name.toLowerCase();const set=['sql'];if(t.schema)set.push('schema: '+sq(t.schema));const tc=tcom.get(key);if(tc)set.push('note: '+sq(tc));
+  body+=`Table ${tn.get(key)} ${dq(t.disp||t.name)} [${set.join(', ')}] {\n`;const pks=new Set(t.pk.map(x=>x.toLowerCase()));
+  for(const c of t.cols){ncol++;const fk=fkBy.get((t.name+'.'+c.name).toLowerCase());let [ty,nt]=typeOf(t,c);const s=[];
+   if(fk){ty=`lookup(${fk.target})`;nrel++;if(fk.del){const b={CASCADE:'parental','SET NULL':'referential','SET DEFAULT':'referential','NO ACTION':'restrict',RESTRICT:'restrict'}[fk.del];if(b)s.push('behaviour: '+b)}}
+   if(c.pk||pks.has(c.name.toLowerCase()))s.push('pk');else if(c.notnull)s.push('required');
+   if(c.ident)s.push('identity');
+   const note=ccom.get((t.name+'.'+c.name).toLowerCase())||c.note||nt||'';if(note)s.push('note: '+sq(note));
+   body+=`  ${safeId(c.name,'col')} ${dq(c.disp||c.name)} ${ty}${s.length?` [${s.join(', ')}]`:''}\n`}
+  body+='}\n\n'}
+ const dsl=(chs.length?chs.join('\n\n')+'\n\n':'')+body+(warn.length?warn.map(w=>'// Left out: '+w).join('\n')+'\n':'');
+ return{dsl,stats:{tables:tables.length,cols:ncol,rels:nrel},warn}}
+function sqlImport(text,name){let r;try{r=sqlToDsl(text,new Set())}catch(e){toast(e.message||'Couldn’t read that SQL');return false}
+ const add=sqlToDsl(text,takenNames());const s=r.stats;
+ placeDsl(r.dsl,name,`${s.tables} table${s.tables===1?'':'s'}, ${s.cols} column${s.cols===1?'':'s'} and ${s.rels} foreign key${s.rels===1?'':'s'}${r.warn.length?`. ${r.warn.length} item${r.warn.length===1?'':'s'} left out: see the end of the code`:''}. Open as a new diagram, or add to “${proj().name}”?`);
+ const md=$$('.mb').pop();$$('footer .btn',md).find(b=>b.textContent==='Add to this diagram').onclick=()=>{md.close();const ln=appendBlock(add.dsl.trim());touch();render();requestAnimationFrame(fit);toast('Added to '+proj().name);gotoLineKeep(ln)};return true}
+function sqlPasteModal(){closeMenus();const md=modal('Paste SQL',`<p class="hint" style="margin:0">Paste CREATE TABLE statements from SQL Server, Azure SQL, PostgreSQL, MySQL or SQLite. Foreign keys become relationships. Nothing leaves your browser.</p><label>Name<input id="sqn" value="SQL diagram"></label><textarea id="sqt" spellcheck="false" placeholder="CREATE TABLE dbo.Project (&#10;  ProjectId int IDENTITY PRIMARY KEY,&#10;  Name nvarchar(200) NOT NULL&#10;);"></textarea>`,
+ [{label:'Cancel'},{label:'Next',pri:true,fn:m=>{const t=$('#sqt',m).value;if(!t.trim())return false;return sqlImport(t,$('#sqn',m).value.trim()||'SQL diagram')?undefined:false}}],true);setTimeout(()=>$('#sqt',md).focus(),50)}
+
+/* SQL: write the diagram as a CREATE TABLE script */
+function toSQL(o){o=o||{};const BB=o.system&&!S().system?build(M,{...S(),system:true},resolveRefs(M)):B;const ms=o.dialect!=='pg';const q=n=>ms?'['+String(n).replace(/]/g,']]')+']':'"'+String(n).replace(/"/g,'""')+'"';
+ const tq=t=>{const sc=t.set&&t.set.schema&&t.set.schema!==true?String(t.set.schema):'';return (sc?q(sc)+'.':'')+q(t.name)};
+ const L=[];const tables=[...BB.tables.values()].filter(t=>!t.ghost);const fks=[];const cmt=[];
+ const chUsed=new Map();
+ const typeSql=(c,forRef)=>{const a=c.arg;const n=parseInt(a,10);switch(c.type){
+  case'text':return ms?`nvarchar(${n||100})`:`varchar(${n||100})`;case'email':return ms?'nvarchar(100)':'varchar(100)';case'phone':return ms?'nvarchar(50)':'varchar(50)';case'url':return ms?'nvarchar(200)':'varchar(200)';
+  case'multiline':case'richtext':return ms?(n&&n<=4000?`nvarchar(${n})`:'nvarchar(max)'):'text';
+  case'int':case'duration':case'language':case'timezone':return ms?'int':'integer';
+  case'decimal':return /^\d+\s*,\s*\d+$/.test(a||'')?`decimal(${a.replace(/\s/g,'')})`:'decimal(23,10)';case'float':return ms?'float':'double precision';case'currency':return ms?'money':'numeric(19,4)';
+  case'choice':case'state':case'status':return ms?'int':'integer';case'choices':return ms?'nvarchar(4000)':'varchar(4000)';
+  case'yesno':return ms?'bit':'boolean';case'dateonly':return'date';case'datetime':return ms?'datetime2':'timestamptz';
+  case'guid':return ms?'uniqueidentifier':'uuid';case'file':case'image':return ms?'varbinary(max)':'bytea';
+  case'person':case'metadata':return ms?'nvarchar(255)':'varchar(255)';case'autonumber':return ms?'nvarchar(100)':'varchar(100)';
+  case'formula':case'rollup':return ms?'nvarchar(4000)':'varchar(4000)';
+  case'lookup':case'customer':case'owner':{const tg=c.targets||[];const tt=tg.length===1&&BB.tables.get(tg[0]);const pk=tt&&(tt.cols.find(x=>x.pk)||tt.cols[0]);if(pk&&pk!==c&&pk.type!=='lookup')return typeSql(pk,true);return ms?'uniqueidentifier':'uuid'}
+  default:return ms?'nvarchar(255)':'varchar(255)'}};
+ const ident=(t,c)=>c.pk&&(c.set&&(c.set.identity||c.set.autoincrement)||(t.src==='sp'&&c.key==='id'));
+ L.push(`-- ${proj().name}`,`-- ${ms?'SQL Server / Azure SQL':'PostgreSQL'} script written by Dataverse Diagram on ${new Date().toISOString().slice(0,10)}`,'');
+ // choice tables
+ if(o.choices){for(const t of tables)for(const c of t.cols){if((c.type==='choice'||c.type==='choices')&&c.arg){const ch=BB.choices.get(c.arg.toLowerCase())||(BB.extChoices&&BB.extChoices.get(c.arg.toLowerCase()));if(ch&&ch.opts&&ch.opts.length)chUsed.set(ch.key||c.arg.toLowerCase(),ch)}}
+  for(const ch of chUsed.values()){const nm=q(ch.name);L.push(`-- Choice: ${ch.display||ch.name}`,`CREATE TABLE ${nm} (`,`  ${q('value')} ${ms?'int':'integer'} NOT NULL,`,`  ${q('label')} ${ms?'nvarchar(200)':'varchar(200)'} NOT NULL,`,`  CONSTRAINT ${q('PK_'+ch.name)} PRIMARY KEY (${q('value')})`,');');
+   L.push(`INSERT INTO ${nm} (${q('value')}, ${q('label')}) VALUES`,ch.opts.map((op,i)=>`  (${op.value}, ${ms?'N':''}'${String(op.label).replace(/'/g,"''")}')${i<ch.opts.length-1?',':';'}`).join('\n'),'')}}
+ for(const t of tables){const cols=t.cols.filter(c=>o.system||!c.sys);if(!cols.length)continue;
+  L.push(`-- ${t.display}${t.src?` (${SRCL[t.src]} ${t.src==='sp'?'list':'table'})`:t.std?' (standard table)':''}${t.note?': '+t.note.replace(/\n/g,' '):''}`);
+  L.push(`CREATE TABLE ${tq(t)} (`);const lines=[];
+  for(const c of cols){let s=`  ${q(c.name)} ${typeSql(c)}`;
+   if(ident(t,c))s+=ms?' IDENTITY(1,1)':' GENERATED BY DEFAULT AS IDENTITY';
+   if(c.pk||c.required)s+=' NOT NULL';
+   if(c.pk&&c.type==='guid'&&!t.src)s+=ms?' DEFAULT NEWID()':' DEFAULT gen_random_uuid()';
+   const bits=[];if(c.display&&c.display!==c.name)bits.push(c.display);if(c.type==='person')bits.push('person (sign-in name)');if(c.type==='choices')bits.push('comma-separated choice values');if(c.type==='formula'&&c.set&&c.set.formula)bits.push('formula: '+c.set.formula);const tgs=c.targets&&c.targets.length?c.targets:c.type==='owner'?['systemuser','team']:c.type==='customer'?['account','contact']:[];if(tgs.length>1)bits.push('points at '+tgs.join(' or '));if(c.note)bits.push(c.note);
+   lines.push([s,bits.join('. ').replace(/\s*\n\s*/g,' ')]);
+   if(c.type==='choice'&&c.arg&&chUsed.has(c.arg.toLowerCase()))fks.push({t,c:c.name,ref:q(chUsed.get(c.arg.toLowerCase()).name),rc:q('value'),nm:`FK_${t.name}_${c.name}`})}
+  const pk=cols.filter(c=>c.pk);if(pk.length)lines.push([`  CONSTRAINT ${q('PK_'+t.name)} PRIMARY KEY (${pk.map(c=>q(c.name)).join(', ')})`,'']);
+  lines.forEach(([s,cm],i)=>L.push(s+(i<lines.length-1?',':'')+(cm?'  -- '+cm:'')));L.push(');','')}
+ // many-to-many intersect tables
+ for(const r of BB.rels){if(r.kind!=='N:N')continue;const a=BB.tables.get(r.many),b=BB.tables.get(r.one);if(!a||!b)continue;const pa=a.cols.find(c=>c.pk)||a.cols[0],pb=b.cols.find(c=>c.pk)||b.cols[0];if(!pa||!pb)continue;
+  const ca=r.many===r.one?pa.name+'1':pa.name,cb=r.many===r.one?pb.name+'2':pb.name;const it=r.intersect||`${r.many}_${r.one}`;
+  L.push(`-- Many-to-many: ${a.display} and ${b.display}`,`CREATE TABLE ${q(it)} (`,`  ${q(ca)} ${typeSql(pa,true)} NOT NULL,`,`  ${q(cb)} ${typeSql(pb,true)} NOT NULL,`,`  CONSTRAINT ${q('PK_'+it)} PRIMARY KEY (${q(ca)}, ${q(cb)})`,');','');
+  fks.push({tn:q(it),c:ca,ref:tq(a),rc:q(pa.name),nm:`FK_${it}_${ca}`},{tn:q(it),c:cb,ref:tq(b),rc:q(pb.name),nm:`FK_${it}_${cb}`})}
+ for(const r of BB.rels){if(r.kind!=='N:1')continue;const m=BB.tables.get(r.many),one=BB.tables.get(r.one);if(!m||!one||one.ghost)continue;const c=m.cols.find(x=>x.key===r.mcol);if(!c||(!o.system&&c.sys))continue;
+  if((c.targets||[]).length>1)continue;const pk=one.cols.find(x=>x.pk)||one.cols[0];if(!pk||pk===c)continue;
+  let del='';if(o.rules){if(r.beh==='parental')del=' ON DELETE CASCADE';else if(r.beh==='referential')del=' ON DELETE SET NULL'}
+  fks.push({t:m,c:c.name,ref:tq(one),rc:q(pk.name),nm:r.name?`FK_${r.name}`:m.src||one.src||!BB.P?`FK_${m.name}_${c.name}`:`FK_${r.schema}`,del})}
+ if(fks.length){L.push('-- Relationships');const seen=new Set();for(const f of fks){let nm=f.nm.slice(0,120);while(seen.has(nm))nm+='_';seen.add(nm);L.push(`ALTER TABLE ${f.tn||tq(f.t)} ADD CONSTRAINT ${q(nm)} FOREIGN KEY (${q(f.c)}) REFERENCES ${f.ref} (${f.rc})${f.del||''};`)}}
+ return L.join('\n')+'\n'}
+function sqlExportModal(){closeMenus();let dia='ms';try{dia=localStorage.getItem('dvdiagram.sqldia')||'ms'}catch(e){}
+ const md=modal('SQL script',`<p style="margin:0">Writes a CREATE TABLE for every table, list and choice in the diagram, with the relationships as foreign keys.</p>
+ <label>Database<select id="sqd"><option value="ms"${dia==='ms'?' selected':''}>SQL Server, Azure SQL or Fabric</option><option value="pg"${dia==='pg'?' selected':''}>PostgreSQL</option></select></label>
+ <label class="chk"><input type="checkbox" id="sqc" checked> Choice tables with their options</label>
+ <label class="chk"><input type="checkbox" id="sqs"${S().system?' checked':''}> System columns (created on, owner…)</label>
+ <label class="chk"><input type="checkbox" id="sqr"> Delete rules from each relationship’s behaviour</label>
+ <p class="hint" style="margin:0">SQL Server refuses cascading deletes that reach a table by two paths, so delete rules are off unless you need them.</p>`,
+ [{label:'Copy',left:true,fn:m=>{copyText(toSQL(opt(m)));return false}},{label:'Cancel'},{label:'Download .sql',pri:true,fn:m=>{deliver(fname('sql'),toSQL(opt(m)))}}]);
+ const opt=m=>{const d=$('#sqd',m).value;try{localStorage.setItem('dvdiagram.sqldia',d)}catch(e){}return{dialect:d,choices:$('#sqc',m).checked,system:$('#sqs',m).checked,rules:$('#sqr',m).checked}};return md}
+
 /* ---------- file handling: find, open, rename, duplicate, download and delete diagrams ---------- */
 let fmSort='recent',fmQ='',fmSel=new Set();
 function diagStats(p){const d=String(p.dsl||'');const tables=(d.match(/^\s*table\s+/gim)||[]).length;const pre=(d.match(/^\s*prefix\s*:\s*([a-z0-9]+)/im)||[])[1]||'';return{tables,pre}}
@@ -1705,6 +1999,7 @@ const ACT={
  pastecode:()=>{closeMenus();const md=modal('Paste code or DBML',`<p class="hint" style="margin:0">Paste Dataverse Diagram code or dbdiagram.io DBML. It opens as a new diagram.</p><label>Name<input id="pcn" value="Pasted diagram"></label><textarea id="pct" spellcheck="false" placeholder="Table rdp_project &quot;Project&quot; { … }"></textarea>`,[{label:'Cancel'},{label:'Create diagram',pri:true,fn:m=>{const t=$('#pct',m).value;if(!t.trim())return false;const p=newProject($('#pcn',m).value.trim()||'Pasted diagram',t);store.projects[p.id]=p;openProject(p.id);touch();toast('Diagram created')}}],true);setTimeout(()=>$('#pct',md).focus(),50)},
  codepanel:()=>setCode(document.body.classList.contains('nocode')),
  importsol:()=>{closeMenus();$('#file').click()},
+ spimport:()=>spImportModal(),sqlpaste:()=>sqlPasteModal(),
  psample:()=>{closeMenus();const p=sampleProject();p.sample=false;store.projects[p.id]=p;openProject(p.id);touch()},
  pdup:()=>{closeMenus();const c=JSON.parse(JSON.stringify(proj()));c.id='p'+uid();delete c.training;c.name=c.name+' copy';store.projects[c.id]=c;openProject(c.id);touch()},
  pren:()=>{closeMenus();renameModal()},psettings:()=>{closeMenus();projectSettingsModal()},pdel:()=>{closeMenus();deleteModal()},prefs:()=>{closeMenus();refsModal()},
@@ -1758,6 +2053,16 @@ function showHelp(){modal('Diagram code',`<div class="help">
 <p><b>Types:</b> text(len), multiline, email, phone, url, richtext, int, decimal, float, currency, duration, choice(x), choices(x), yesno, dateonly, datetime, lookup(table), lookup(a|b), customer, owner, file, image, autonumber, formula, rollup, guid.</p>
 <p><b>Column settings:</b> primary, required, recommended, pk, audit, secured, note: '…', behaviour: parental | referential | restrict | custom, relationship: schema_name, format: 'PRJ-{SEQNUM:5}' (autonumber), formula: '…' (Power Fx).</p>
 <p><b>Table settings:</b> ownership: user | org, color, note, plural: 'Projects'.</p>
+<h4>SharePoint lists and SQL tables</h4><pre>Table Projects "Projects" [sharepoint, site: 'https://contoso.sharepoint.com/sites/pm'] {
+  Title "Project name" text(255) [required]
+  Lead "Project lead" person
+  ClientId "Client" lookup(account)
+}
+Table Invoice "Invoice" [sql, schema: 'dbo'] {
+  InvoiceId "InvoiceId" int [pk, identity]
+  ProjectId "Project" lookup(Projects)
+}</pre>
+<p><code>sharepoint</code> marks a list: it gets the ID and Title columns, and Created, Modified, Created By and Modified By as system columns. <code>sql</code> marks a database table: only the columns you write are shown, and <code>pk</code> marks the key (more than one for a composite key). Both skip the Dataverse naming checks, and lookups work between all three kinds. Extra types: person, metadata. Import ▾ reads a site’s lists or a CREATE TABLE script, and Export ▾ ▸ SQL script writes one.</p>
 <h4>Relationships</h4><p>A lookup column draws a one-to-many line on its own. <code>lookup(account|contact|rdp_project)</code> makes a multi-table (polymorphic) lookup with one line per target, and <code>customer</code> is the built-in account-or-contact lookup. Each target has its own behaviour: add a Ref for a single target to override it. Use Ref for extra ones and for many-to-many:</p><pre>Ref: rdp_task.rdp_ownerid > systemuser [behaviour: referential]
 Ref rdp_project_resource: rdp_project &lt;&gt; rdp_resource [intersect: rdp_project_resource]</pre>
 <h4>Choices</h4><pre>Choice rdp_ragstatus "RAG Status" {
