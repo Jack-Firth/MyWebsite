@@ -146,6 +146,7 @@ A modifier goes in front of the marker and sets the type of the line coming into
 | A step | `-> Escalate [HOC, color: red]`, or `{"color": "red"}` in its JSON |
 | A lane | `HOC: "HOC" [color: orange]` in the `lanes` block |
 | The process frame | `color: "teal"` in the Process block |
+| A note | `*> Check this [color: yellow]`. Notes take Dataverse Diagram's sticky-note colours: yellow, blue, green, pink, purple or grey (the default). |
 
 Colours are the same names as Dataverse Diagram (blue, navy, teal, green, lime, gold, orange, red, pink, purple, grey, brown, black) or a hex code such as `#0f6cbd`. Steps get a light tint of the colour with a border in the full colour. Lanes without a colour cycle through a default set. An unknown colour is a warning.
 
