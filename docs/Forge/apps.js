@@ -23,7 +23,9 @@ const FORMTYPE={main:'Main form',quick:'Quick view form',quickCreate:'Quick crea
 const APPTYPE={mda:'Model-driven app',canvas:'Canvas app',page:'Custom page',lib:'Component library',gen:'Generative page'};
 
 /* ---------------- solution-level parts ---------------- */
-async function readSolution(z,readZip){
+/* prog(text, fraction or null) reports progress; it may be left out */
+const tick=()=>new Promise(r=>setTimeout(r,0));
+async function readSolution(z,readZip,prog){prog=prog||(()=>{});prog('Reading the solution',null);await tick();
  const M={sol:{name:'',uname:'',ver:'',prefix:''},tables:{},roles:{},webres:{},flows:{},rules:[],formulas:{},connrefs:[],apps:[]};
  const sx=z.find('solution.xml');if(sx){const d=xmlDoc(await z.text(sx));const m=d&&d.getElementsByTagName('SolutionManifest')[0];
   if(m){M.sol.uname=txt(m,'UniqueName');M.sol.name=lname(m)||M.sol.uname;M.sol.ver=txt(m,'Version');const p=kid(m,'Publisher');if(p)M.sol.prefix=lc(txt(p,'CustomizationPrefix'))}}
@@ -40,7 +42,7 @@ async function readSolution(z,readZip){
   for(const c of tags(root,'connectionreference'))M.connrefs.push({name:attr(c,'connectionreferencelogicalname'),api:lc(txt(c,'connectorid')).split('/').pop()});
   const sitemaps={};for(const S of tags(root,'AppModuleSiteMap'))sitemaps[lc(txt(S,'SiteMapUniqueName'))]=S;
   for(const A of tags(root,'AppModule'))M.apps.push(readModelApp(A,sitemaps,M));
-  for(const C of tags(root,'CanvasApp')){try{const app=await readCanvasApp(C,z,readZip,M);if(app)M.apps.push(app)}catch(e){console.warn('Canvas app',e)}}}
+  for(const C of tags(root,'CanvasApp')){try{const app=await readCanvasApp(C,z,readZip,M,prog);if(app)M.apps.push(app)}catch(e){console.warn('Canvas app',e)}}}
  for(const n of z.names){const m=/^formulas\/(.+)-formuladefinitions\.yaml$/i.exec(n);if(m){const t=lc(m[1]);M.formulas[t]=readFormulaYaml(await z.text(n))}}
  const gp={};for(const n of z.names){const m=/^uxagentprojects\/([^/]+)\/(.+)$/i.exec(n);if(m)(gp[lc(m[1])]=gp[lc(m[1])]||[]).push(n)}
  for(const [id,files] of Object.entries(gp)){try{const app=await readGenPage(id,files,z,M);if(app)M.apps.push(app)}catch(e){console.warn('Generative page',e)}}
@@ -48,7 +50,7 @@ async function readSolution(z,readZip){
  for(const a of M.apps)if(a.type==='mda')for(const n of a.nodes)if(n.kind==='sub'){
   if(n.props.genpage){const g=M.apps.find(x=>x.type==='gen'&&x.id===n.props.genpage);if(g){n.link=g.key;g.usedBy=(g.usedBy||[]).concat(a.key)}}
   if(n.props.page){const g=M.apps.find(x=>x.type==='page'&&lc(x.id)===lc(n.props.page));if(g){n.link=g.key;g.usedBy=(g.usedBy||[]).concat(a.key)}}}
- for(const a of M.apps)check(a,M);
+ prog('Checking the apps',null);await tick();for(const a of M.apps)check(a,M);
  M.apps.sort((a,b)=>['mda','canvas','page','gen','lib'].indexOf(a.type)-['mda','canvas','page','gen','lib'].indexOf(b.type)||a.name.localeCompare(b.name));
  return M}
 
@@ -131,7 +133,7 @@ function argsAt(s,i){let d=0;for(let j=i;j<s.length;j++){const c=s[j];if(c==='('
 function splitTop(s){const out=[];let d=0,cur='';for(const c of s){if(c==='('||c==='{'||c==='[')d++;else if(c===')'||c==='}'||c===']')d--;if(c===','&&!d){out.push(cur);cur=''}else cur+=c}out.push(cur);return out.map(x=>x.trim())}
 const idRx=n=>new RegExp(`(^|[^\\w'.])('${n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/'/g,"''")}'|${/^[A-Za-z_]\w*$/.test(n)?n:'\\u0000'})(?![\\w'])`);
 
-async function readCanvasApp(C,z,readZip,M){const name=txt(C,'Name'),display=txt(C,'DisplayName')||name;const ty=+txt(C,'CanvasAppType');
+async function readCanvasApp(C,z,readZip,M,prog){prog=prog||(()=>{});const name=txt(C,'Name'),display=txt(C,'DisplayName')||name;const ty=+txt(C,'CanvasAppType');
  const type=ty===2?'page':ty===1?'lib':'canvas';
  const app={key:type+':'+lc(name),id:lc(name),type,name:display,desc:txt(C,'Description'),nodes:[],edges:[],findings:[],meta:{version:txt(C,'AppVersion'),status:txt(C,'Status')}};
  const N=(n)=>{n.props=n.props||{};n.code=n.code||[];n.uses=n.uses||[];app.nodes.push(n);return n};
@@ -139,7 +141,7 @@ async function readCanvasApp(C,z,readZip,M){const name=txt(C,'Name'),display=txt
  const conns=J(txt(C,'ConnectionReferences'))||{};app.meta.connections=Object.values(conns).map(c=>({api:lc(c.id||c.apiId||'').split('/').pop(),name:c.displayName||c.connectionReferenceLogicalName||''}));
  N({id:'app',kind:'app',name:display,props:{Type:APPTYPE[type],Name:name,'Last saved':app.meta.version}});
  if(!f){app.findings.push({level:'warn',rule:'no-msapp',node:'app',msg:'The app file (.msapp) isn’t in the export, so its screens can’t be read.',fix:'Export the solution again from Power Apps.'});return app}
- const mz=await readZip(await z.bytes(f));
+ prog(`Unpacking ${display}`,0);await tick();const mz=await readZip(await z.bytes(f));
  const props=J(await mz.text(mz.find('Properties.json')))||{};const header=J(await mz.text(mz.find('Header.json')))||{};
  app.meta.flags=props.AppPreviewFlagsMap||{};app.meta.saved=header.LastSavedDateTimeUTC||'';app.meta.docVersion=header.DocVersion||'';
  // data sources
@@ -150,7 +152,8 @@ async function readCanvasApp(C,z,readZip,M){const name=txt(C,'Name'),display=txt
   if(d.table&&M.tables[d.table])for(const [c,v] of Object.entries(M.tables[d.table].cols))if(!d.cols[c])d.cols[c]=v.d;
   d.flow=/flow/i.test(x.Type)||!!(x.FlowNameId||x.WorkflowEntityId);d.flowId=guid(x.WorkflowEntityId||'');ds.push(d)}
  // controls
- const tops=[];for(const n of mz.names){if(!/^controls\/\d+\.json$/i.test(n))continue;const j=J(await mz.text(n));if(j&&j.TopParent)tops.push(j.TopParent)}
+ const tops=[];const cf=mz.names.filter(n=>/^controls\/\d+\.json$/i.test(n));let ci=0;for(const n of cf){ci++;prog(`Reading ${display}: screen ${ci} of ${cf.length}`,ci/(cf.length+2));await tick();const j=J(await mz.text(n));if(j&&j.TopParent)tops.push(j.TopParent)}
+ prog(`Checking ${display}`,(cf.length+1)/(cf.length+2));await tick();
  tops.sort((a,b)=>(a.Index||0)-(b.Index||0));
  const yaml={};for(const n of mz.names){const m=/^src\/(.+)\.pa\.yaml$/i.exec(n);if(m&&!/^_/.test(m[1]))yaml[m[1]]=await mz.text(n)}
  const ctrl=[];const walk=(c,screen,parent,depth)=>{const rules={};for(const r of c.Rules||[])if(r.InvariantScript!=null&&r.InvariantScript!=='')rules[r.Property]=String(r.InvariantScript);
