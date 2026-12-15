@@ -104,14 +104,14 @@ const KL={trigger:'Trigger',read:'Read',write:'Write',delete:'Delete',ref:'Uses'
 let tt=0;function toast(m,ms){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,ms||3200)}
 const when=ts=>ts?new Date(ts).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
 const nm=k=>String(k).replace(/_/g,' ');
-Suite.switcher('hub');
+Suite.switcher('hub');Suite.links('hub');
 
 function renderSols(){const ss=Suite.list();const el=$('#sols');
  if(!ss.length){el.innerHTML='<div class="empty">No solutions yet</div>';return}
  el.innerHTML=ss.map(s=>{const nt=Object.keys(s.tables||{}).length,nf=s.flows.length,nu=s.flows.reduce((a,f)=>a+f.uses.filter(u=>u.kind!=='ref').length,0);
   return`<div class="sol"><b>${esc(s.name)}</b><div class="meta">${s.uname?`<code>${esc(s.uname)}</code> · `:''}${s.ver?'v'+esc(s.ver)+' · ':''}imported ${esc(when(s.when))}</div>
   <div class="chips"><span class="chip">${nt} table${nt===1?'':'s'}</span><span class="chip">${(s.rels||[]).length} relationship${(s.rels||[]).length===1?'':'s'}</span><span class="chip">${nf} cloud flow${nf===1?'':'s'}</span><span class="chip">${nu} Dataverse step${nu===1?'':'s'}</span></div>
-  <div class="acts">${nt?`<a class="btn sm pri" href="${esc(Suite.url('dd',{suite:s.key,open:1}))}">Tables in Dataverse Diagram</a>`:''}${nf?`<a class="btn sm pri" href="${esc(Suite.url('pc',{suite:s.key,open:1}))}">Flows in Process Canvas</a>`:''}<button class="btn sm" data-bk="${esc(s.key)}">Back up</button><button class="btn sm danger" data-rm="${esc(s.key)}">Remove</button></div></div>`}).join('')}
+  <div class="acts">${nt?`<a class="btn sm pri" data-nopeek href="${esc(Suite.url('dd',{suite:s.key,open:1}))}">Tables in Dataverse Diagram</a>`:''}${nf?`<a class="btn sm pri" data-nopeek href="${esc(Suite.url('pc',{suite:s.key,open:1}))}">Flows in Process Canvas</a>`:''}<button class="btn sm" data-bk="${esc(s.key)}">Back up</button><button class="btn sm danger" data-rm="${esc(s.key)}">Remove</button></div></div>`}).join('')}
 
 async function importFiles(files){for(const f of files){if(/\.json$/i.test(f.name)){await doRestore(f);continue}if(!/\.zip$/i.test(f.name)){toast(f.name+' isn’t a .zip or a backup file');continue}
  try{toast('Reading '+f.name+'…',20000);const s=await Suite.indexZip(await f.arrayBuffer(),f.name);toast(`Added ${s.name}: ${Object.keys(s.tables).length} tables, ${s.flows.length} cloud flows`)}catch(e){toast(e.message||'Couldn’t read '+f.name,6000)}}

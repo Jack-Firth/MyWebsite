@@ -151,7 +151,7 @@ function params(){const p=new URLSearchParams(location.search);const o={};for(co
 function clearParams(){try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}
 
 /* ---------- app switcher in each header ---------- */
-function switcher(cur){if(document.getElementById('suite-sw'))return;const st=document.createElement('style');
+function switcher(cur){if(EMBED||document.getElementById('suite-sw'))return;const st=document.createElement('style');
  st.textContent=`.suite-sw{position:relative}.suite-sw>button{height:34px;width:34px;padding:0;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer;display:inline-grid;place-items:center;color:var(--ink)}
 .suite-sw>button:hover{background:var(--soft)}.suite-m{position:fixed;z-index:80;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.16);padding:6px;min-width:260px}
 .suite-m a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:6px;color:var(--ink);text-decoration:none}.suite-m a:hover{background:var(--soft)}.suite-m a.cur{background:var(--accent-soft)}
@@ -166,6 +166,38 @@ function switcher(cur){if(document.getElementById('suite-sw'))return;const st=do
   m.innerHTML=Object.entries(APPS).map(([k,a])=>`<a role="menuitem" href="${esc(url(k))}" class="${k===cur?'cur':''}"><i style="background:${ic[k][0]}">${ic[k][1]}</i><span><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></span></a>`).join('')+`<hr><p>${n?`${n} solution${n===1?'':'s'} shared between the apps on this device`:'Import a solution in any app to share it with the others'}</p>`;
   document.body.appendChild(m);const r=btn.getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px'});
  document.addEventListener('click',e=>{if(m&&!m.contains(e.target))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
+
+/* ---------- peeking at the other app in a pop-up ---------- */
+const EMBED=window.parent!==window&&new URLSearchParams(location.search).has('peek');
+let here=null,handler=null,pk=null;
+function appOf(href){let u;try{u=new URL(href,location.href)}catch(e){return null}if(u.origin!==location.origin)return null;
+ for(const k of Object.keys(APPS)){const b=new URL(ROOT+APPS[k].path,location.href);if(u.pathname===b.pathname||u.pathname===b.pathname+'index.html')return k}return null}
+function peekStyle(){if(document.getElementById('suite-pk-css'))return;const st=document.createElement('style');st.id='suite-pk-css';
+ st.textContent=`.suite-pk{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.38);display:grid;place-items:center;padding:3vh 3vw}
+.suite-pk>div{width:100%;height:100%;max-width:1500px;background:var(--panel);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 16px 48px rgba(0,0,0,.3)}
+.suite-pk header{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-bottom:1px solid var(--line);font:600 13.5px var(--ui);color:var(--ink)}
+.suite-pk header i{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font:700 10px var(--ui);font-style:normal;color:#fff}
+.suite-pk header span{flex:1;font-weight:400;color:var(--muted)}
+.suite-pk header button{height:30px;padding:0 10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer;font:13px var(--ui)}
+.suite-pk header button:hover{background:var(--soft)}.suite-pk header button.x{width:30px;padding:0;font-size:18px;line-height:1}
+.suite-pk iframe{flex:1;border:0;width:100%;background:var(--bg)}
+@media (max-width:700px){.suite-pk{padding:0}.suite-pk>div{border-radius:0}.suite-pk header span{display:none}}`;document.head.appendChild(st)}
+function closePeek(){if(pk){pk.el.remove();pk=null;document.removeEventListener('keydown',pkKey,true)}}
+function pkKey(e){if(e.key==='Escape'&&pk){e.stopPropagation();e.preventDefault();closePeek()}}
+function peek(app,params){if(EMBED){parent.postMessage({suite:'link',app,params},location.origin);return}
+ peekStyle();const src=url(app,{...params,peek:1}),full=url(app,params);const ic={hub:['#323130','SU'],dd:['#0f6cbd','DD'],pc:['#ca5010','PC']}[app];
+ if(pk&&pk.app===app){pk.full=full;pk.el.querySelector('iframe').src=src;return}closePeek();
+ const el=document.createElement('div');el.className='suite-pk';el.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${esc(APPS[app].name)}"><header><i style="background:${ic[0]}">${ic[1]}</i>${esc(APPS[app].name)}<span>Changes here save as usual</span><button type="button" data-k="tab">Open in new tab</button><button type="button" class="x" data-k="x" aria-label="Close" title="Close (Esc)">×</button></header><iframe title="${esc(APPS[app].name)}"></iframe></div>`;
+ el.addEventListener('click',e=>{if(e.target===el)return closePeek();const b=e.target.closest('button[data-k]');if(!b)return;if(b.dataset.k==='tab')window.open(pk.full,'_blank');closePeek()});
+ document.body.appendChild(el);el.querySelector('iframe').src=src;pk={app,el,full};document.addEventListener('keydown',pkKey,true);el.querySelector('button.x').focus()}
+/* go: open a link to an app. The app you're in handles it in place; another app opens in a pop-up. */
+function go(app,params){if(EMBED){parent.postMessage({suite:'link',app,params},location.origin);return}
+ if(app===here&&handler){closePeek();handler(params);return}if(app===here||app==='hub'){location.href=url(app,params);return}peek(app,params)}
+function links(cur,fn){here=cur;handler=fn||null;
+ document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest&&e.target.closest('a[href]');if(!a||a.hasAttribute('data-nopeek')||a.target)return;
+  const app=appOf(a.href);if(!app||app==='hub')return;const u=new URL(a.href,location.href);if(!u.search)return;const p={};for(const [k,v] of u.searchParams)p[k]=v;e.preventDefault();go(app,p)});
+ if(EMBED){document.documentElement.classList.add('suite-embedded');addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('.mb,.dlgb,#dlg:not([hidden]),dialog[open]'))parent.postMessage({suite:'close'},location.origin)})}
+ else addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!e.data.suite)return;if(e.data.suite==='close')closePeek();else if(e.data.suite==='link')go(e.data.app,e.data.params||{})})}
 
 /* ---------- change events (other tabs too) ---------- */
 const subs=new Set();function emit(){for(const f of subs)try{f()}catch(e){}}
@@ -212,6 +244,6 @@ async function restore(j){if(!j||j.kind!=='forge-suite-backup')throw new Error('
  for(const [k,d] of Object.entries(j.flowDefs||{})){try{await pcIDB('readwrite',st=>st.put(d,k))}catch(e){}}
  emit();return out}
 
-window.Suite={backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
+window.Suite={peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
  _test:{scanFlow,resolver,idents,exprRefs,normCol}};
 })();
