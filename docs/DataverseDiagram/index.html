@@ -394,7 +394,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="file" accept=".json,.txt,.dbml,.ppml,.zip,.xml,.sql,text/plain,application/json,application/zip,text/xml" hidden>
 
-<script src="../Forge/suite.js?v=2026121509"></script>
+<script src="../Forge/suite.js?v=2026121610"></script>
 <script src="../Forge/editor.js?v=2026121510"></script>
 <script>
 {
@@ -1037,7 +1037,7 @@ function mapTo(e){if(!MM)return;const r=$('#mmc').getBoundingClientRect();const 
   const inside=wx>=vr.x&&wx<=vr.x+vr.w&&wy>=vr.y&&wy<=vr.y+vr.h;mmDrag={grab:inside,gx:wx-vr.x,gy:wy-vr.y};if(!inside)mapTo(e)});
  c.addEventListener('pointermove',e=>{if(mmDrag)mapTo(e)});
  const end=()=>{if(mmDrag){mmDrag=null;drawMap()}};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
- c.addEventListener('wheel',e=>{e.preventDefault();zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},Math.exp(-e.deltaY*(e.deltaMode?.05:.004)))},{passive:false});
+ c.addEventListener('wheel',e=>{e.preventDefault();zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},Suite.wheelZoom(e,c))},{passive:false});
  new ResizeObserver(()=>drawMap()).observe($('#stage'))}
 let raf=0;const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
 
@@ -1092,9 +1092,9 @@ function setSwipeVis(on){$('#stage').classList.toggle('noswipe',!on);const c=$('
 setSwipeVis((()=>{try{return localStorage.getItem('dvdiagram.swipevis')!=='0'}catch(e){return true}})());
 $('#swipevis').addEventListener('change',e=>setSwipeVis(e.target.checked));
 svg.addEventListener('wheel',e=>{e.preventDefault();hideTip();const p=pt(e);const u=e.deltaMode===1?16:e.deltaMode===2?svg.clientHeight:1;const dx=e.deltaX*u,dy=e.deltaY*u;
- if(e.ctrlKey||e.metaKey){zoomAt(p,Math.exp(-dy*(e.deltaMode?.0025:.01)));return}
- if(swipe==='zoom'&&!e.shiftKey){const notch=e.deltaMode!==0||(Math.abs(e.deltaY)>=50&&Number.isInteger(e.deltaY)&&!e.deltaX);
-  if(dy)zoomAt(p,notch?(dy<0?1.12:1/1.12):Math.exp(-dy*.004));if(dx){cam.x-=dx;applyCam()}return}
+ if(e.ctrlKey||e.metaKey){zoomAt(p,Suite.wheelZoom(e,svg));return}
+ if(swipe==='zoom'&&!e.shiftKey){
+  if(dy)zoomAt(p,Suite.wheelZoom(e,svg));if(dx){cam.x-=dx;applyCam()}return}
  if(e.shiftKey&&!dx)cam.x-=dy;else{cam.x-=dx;cam.y-=dy}applyCam()},{passive:false});
 // Safari trackpad pinch
 let gs=null;svg.addEventListener('gesturestart',e=>{e.preventDefault();gs={k:cam.k,p:pt(e)}});

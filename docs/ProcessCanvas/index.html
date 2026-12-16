@@ -420,7 +420,7 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
 <div class="dlg" id="dlg" hidden></div>
 <input type="file" id="file" multiple accept=".zip,.json,.bpnl,.txt,.bpmn,.xml,.vsdx,.drawio,.svg,.html,.htm,.pdf,.png,.jpg,.jpeg,.webp,application/zip,application/json,application/pdf,image/*,text/plain" hidden>
 <input type="file" id="bfile" accept=".json,application/json" hidden>
-<script src="../Forge/suite.js?v=2026121509"></script>
+<script src="../Forge/suite.js?v=2026121610"></script>
 <script src="../Forge/editor.js?v=2026121510"></script>
 <script>
 'use strict';
@@ -696,8 +696,8 @@ function onDbl(e){if(e.target.closest('.rail,.zoom,.ctx,[contenteditable=true]')
  const w=toW(e.clientX,e.clientY);addItem(mk('sticky',w.x,w.y))}
 let swipe='zoom';try{swipe=localStorage.getItem('pcanvas.swipe')||'zoom'}catch(e){}
 function onWheel(e){e.preventDefault();const side=Math.abs(e.deltaX)>Math.abs(e.deltaY);
- if(e.ctrlKey||e.metaKey){zoomAt(cam.k*Math.exp(-e.deltaY*(e.deltaMode?0.05:0.012)),e.clientX,e.clientY);return}
- if(swipe==='zoom'&&!e.shiftKey&&!side){zoomAt(cam.k*Math.exp(-e.deltaY*(e.deltaMode?0.06:0.0022)),e.clientX,e.clientY);return}
+ if(e.ctrlKey||e.metaKey){zoomAt(cam.k*Suite.wheelZoom(e,e.currentTarget),e.clientX,e.clientY);return}
+ if(swipe==='zoom'&&!e.shiftKey&&!side){zoomAt(cam.k*Suite.wheelZoom(e,e.currentTarget),e.clientX,e.clientY);return}
  const f=e.deltaMode?30:1;cam.x-=(e.shiftKey&&!side?e.deltaY:e.deltaX)*f;cam.y-=(e.shiftKey&&!side?0:e.deltaY)*f;applyCam();saveCam()}
 
 /* ---------- selection ops ---------- */
