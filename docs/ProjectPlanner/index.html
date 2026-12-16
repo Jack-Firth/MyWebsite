@@ -181,6 +181,8 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 .bar.on{outline:2px solid var(--ink);outline-offset:2px}
 .bar.crit{box-shadow:0 0 0 2px var(--err)}
 .bar.blk::after{content:"!";position:absolute;left:-9px;top:50%;transform:translateY(-50%);width:16px;height:16px;border-radius:50%;background:var(--err);color:#fff;font:700 11px/16px var(--ui);text-align:center}
+.bar .nw{position:absolute;top:-1.5px;bottom:-1.5px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 14%,var(--panel)) 0 3px,var(--panel) 3px 6px);border-top:1.5px dashed color-mix(in srgb,var(--c) 55%,transparent);border-bottom:1.5px dashed color-mix(in srgb,var(--c) 55%,transparent);pointer-events:none}
+.bar span{position:relative}
 .bar .rz{position:absolute;right:-3px;top:0;bottom:0;width:10px;cursor:ew-resize}
 .bar.blocker{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--err) 18%,var(--panel)) 0 6px,color-mix(in srgb,var(--err) 8%,var(--panel)) 6px 12px);border:1.5px dashed var(--err);color:var(--err);font-weight:600}
 .bar.blocker.done{border-style:solid;opacity:.55}
@@ -1017,6 +1019,8 @@ function timeline(){const [a,b]=RANGE=range(),dw=ZOOM[zoom],W=(b-a+1)*dw,crit=sh
  HS.forEach((n,d)=>{if(d<a||d>b)return;bg+=`<div class="hol" style="left:${X(d)}px;width:${Math.max(dw,3)}px" title="${esc(n)}">${zoom==='day'?`<i>${esc(n)}</i>`:''}</div>`});
  if(TODAY>=a&&TODAY<=b)bg+=`<div class="today" style="left:${X(TODAY)+dw/2}px"></div>`;bg+='</div>';
  const pos=new Map(),rows=[];let body='';const BX=x=>X(x.s)+(x.sf||0)*dw,BW=x=>Math.max(4,(x.e-x.s+(x.ef??1)-(x.sf||0))*dw);
+ const offHTML=x=>{if(zoom==='month'||(x.kind!=='task'&&x.kind!=='gap'))return'';let h='',run=null;const o=x.owner||null,bx=BX(x);
+  for(let d=x.s+1;d<=x.e;d++){const off=d<x.e&&!isWork(d,o);if(off&&run==null)run=d;if(!off&&run!=null){h+=`<i class="nw" style="left:${X(run)-bx-1.5}px;width:${(d-run)*dw}px" title="Not a working day"></i>`;run=null}}return h};
  M.streams.forEach(s=>{const solo=s.items.length===1&&s.items[0].solo;rows.push({t:'lane',s,solo});if(!solo&&s.open!==false)s.items.forEach(x=>rows.push({t:'item',x}))});
  rows.push({t:'teamh'});M.people.filter(p=>!p.ext).forEach(p=>rows.push({t:'person',p}));
  const barHTML=(x,c)=>{const w=x.kind==='ms'?18:BW(x),nar=x.kind!=='ms'&&w<x.name.length*6.6+16,bl=blockedBy(x).length;
@@ -1028,7 +1032,7 @@ function timeline(){const [a,b]=RANGE=range(),dw=ZOOM[zoom],W=(b-a+1)*dw,crit=sh
   const after=Math.max(X(x.e)+dw,x.we>x.e?X(x.we)+dw:0)+(x.kind==='ms'?150:nar?x.name.length*6.6+16:6);
   if(sl)extra+=`<div class="slip ${sl>0?'late':'early'}" style="left:${after}px" title="Against the baseline">${sl>0?'+':''}${sl}d</div>`;
   const tip=`${x.name} · ${fmt(x.s)}${x.kind==='ms'?'':' to '+fmt(x.e)}${x.kind==='task'||x.kind==='gap'?' · '+dur(x.days)+' of work':''}`;
-  return `<div class="${cls}" data-id="${esc(x.id)}" style="--c:${c};left:${x.kind==='ms'?X(x.s)+dw/2-9:BX(x)}px;width:${w}px" title="${esc(tip)}">${x.status==='doing'?`<i class="pg" style="width:${x.prog}%"></i>`:''}<span>${esc(x.name)}</span>${x.kind!=='ms'&&x.kind!=='gap'?'<i class="rz" data-rz="1"></i>':''}${rk?`<i class="rk" title="${esc(x.raid.map(r=>(r.type==='R'?'Risk: ':'Issue: ')+r.text).join('\n'))}">${rk}</i>`:''}</div>${extra}`
+  return `<div class="${cls}" data-id="${esc(x.id)}" style="--c:${c};left:${x.kind==='ms'?X(x.s)+dw/2-9:BX(x)}px;width:${w}px" title="${esc(tip)}">${x.status==='doing'?`<i class="pg" style="width:${x.prog}%"></i>`:''}${offHTML(x)}<span>${esc(x.name)}</span>${x.kind!=='ms'&&x.kind!=='gap'?'<i class="rz" data-rz="1"></i>':''}${rk?`<i class="rk" title="${esc(x.raid.map(r=>(r.type==='R'?'Risk: ':'Issue: ')+r.text).join('\n'))}">${rk}</i>`:''}</div>${extra}`
    +(x.kind==='ms'?`<div class="mslb" style="left:${X(x.s)+dw/2+14}px">${esc(x.name)} · ${fmt(x.s)}${x.crit?` · ${x.crit.filter(critMet).length}/${x.crit.length}`:''}</div>`:nar?`<div class="mslb out" style="left:${BX(x)+w+8}px">${esc(x.name)}</div>`:'')};
  rows.forEach((r,i)=>{const y=HH+i*RH;
   if(r.t==='lane'){const s=r.s,c=PCOL[M.streams.indexOf(s)%PCOL.length],open=s.open!==false;s.c=c;
@@ -1075,6 +1079,7 @@ function timelineSVG(){if(!M||!M.streams.length)return null;const [a,b]=range(),
   const bar=(x,c)=>{pos.set(x.id,{y:cy,s:x.kind==='ms'?X(x.s):BX(x),e:x.kind==='ms'?X(x.s)+dw:BX(x)+BW(x),ms:x.kind==='ms'});if(x.kind==='ms'){const mx=X(x.s)+dw/2;return`<rect x="${mx-7}" y="${cy-7}" width="14" height="14" rx="2" fill="${c}" transform="rotate(45 ${mx} ${cy})"/>`+tx(`${x.name} · ${fmt(x.s)}`,mx+14,cy+4,{w:600})}
    const bx=BX(x),w=BW(x),bl=x.kind==='blocker',gap=x.kind==='gap',done=x.status==='done',col=bl?red:c;let h=`<rect x="${bx}" y="${y+6}" width="${w}" height="${RH2-12}" rx="4" fill="${col}" fill-opacity="${gap?.06:done?.4:.2}" stroke="${col}" stroke-width="1.4"${bl||gap?' stroke-dasharray="4 3"':''}/>`;
    if(x.status==='doing')h+=`<rect x="${bx}" y="${y+6}" width="${w*x.prog/100}" height="${RH2-12}" rx="4" fill="${col}" fill-opacity=".45"/>`;
+   if(zoom!=='month'&&(x.kind==='task'||gap)){let run=null;for(let d=x.s+1;d<=x.e;d++){const off=d<x.e&&!isWork(d,x.owner||null);if(off&&run==null)run=d;if(!off&&run!=null){const rx=X(run),rw=(d-run)*dw;h+=`<rect x="${rx}" y="${y+5}" width="${rw}" height="${RH2-10}" fill="#ffffff"/><line x1="${rx}" y1="${y+6}" x2="${rx+rw}" y2="${y+6}" stroke="${col}" stroke-opacity=".55" stroke-dasharray="3 2"/><line x1="${rx}" y1="${y+RH2-6}" x2="${rx+rw}" y2="${y+RH2-6}" stroke="${col}" stroke-opacity=".55" stroke-dasharray="3 2"/>`;run=null}}}
    const lab=(done?'✓ ':'')+x.name,fits=w>=lab.length*6.6+12;h+=fits?tx(lab,bx+6,cy+4,{c:bl?red:gap?mut:ink,w:bl?600:500,i:gap}):tx(cut(lab,170),bx+w+6,cy+4,{c:mut});return h};
   if(r.t==='lane'){const st=r.s;o+=`<rect x="12" y="${cy-5}" width="10" height="10" rx="2" fill="${st.c}"/>`+tx(cut(st.name,LWX-60),30,cy+4,{w:600});
    if(r.solo)o+=bar(st.items[0],st.c);else if(st.open===false&&st.s!=null)o+=`<rect x="${X(st.s)}" y="${cy-4}" width="${(st.e-st.s+1)*dw}" height="8" rx="2" fill="${st.c}" fill-opacity=".85"/>`}
