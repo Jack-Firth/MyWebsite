@@ -38,7 +38,7 @@ G> Approve?
 Process <id> {
 	name: "<display name>"
 	color: "<colour>"          // optional: tints the process frame
-	group: "<group name>"      // optional: groups processes in lists and Arrange
+	group: "<group name>"      // optional: draws a group frame around processes that share it
 	tags: "<tag>, <tag>"       // optional: filter the board by tag
 	links: "<id>, <id>"        // optional: related processes, drawn as dashed lines
 	<key>: "<value>"           // any other metadata: owner, status, version…
@@ -51,7 +51,7 @@ Process <id> {
 | Item | Rule |
 |---|---|
 | `<id>` | Letters, digits and `_`. Other processes link to this one with it (see `P>`). |
-| `group` | Puts the process in a group. The process list and Explorer show processes by group, and **Arrange** gives each group its own rows. |
+| `group` | Puts the process in a group. The canvas draws one frame around every process in the same group (drag its title bar to move them all, drag a process in or out to change its group). The process list and Explorer show processes by group, and **Arrange** gives each group its own rows. |
 | `tags` | Comma-separated tags, shown on the frame. Click a tag in Explorer or the details pane to show only the processes that carry it. |
 | `links` | Comma-separated IDs (or names) of related processes. A dashed teal line joins the frames, and both details panes list the link. A link to a process that isn't on the board is a warning. A `P>` step whose title or `"process"` names another process links to it too. |
 | `name` | Title of the pool. Defaults to `<id>`. |

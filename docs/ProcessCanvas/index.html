@@ -164,6 +164,11 @@ code,.mono{font-family:var(--mono)}
 .it.frame .ft{position:absolute;left:0;bottom:100%;margin-bottom:6px;font-weight:600;font-size:15px;white-space:nowrap;color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:0 2px;outline:none}
 .it.frame .ft[contenteditable=true]{user-select:text;cursor:text;overflow:visible;background:var(--panel);outline:1px solid var(--accent)}
 .it.frame.sc{border-style:dashed;border-radius:10px}.it.frame.sc .ft{font-size:12px;font-weight:500;color:var(--muted)}
+.it.frame.gf{pointer-events:none;border:1.5px solid color-mix(in srgb,var(--fs) 75%,transparent);background:light-dark(color-mix(in srgb,var(--ff) 22%,transparent),color-mix(in srgb,var(--fs) 7%,transparent));border-radius:14px}
+.it.frame.gf .gh{position:absolute;left:0;top:0;right:0;height:46px;display:flex;align-items:center;gap:10px;padding:0 18px;pointer-events:auto;cursor:move;border-radius:12px 12px 0 0;background:light-dark(color-mix(in srgb,var(--ff) 55%,transparent),color-mix(in srgb,var(--fs) 16%,transparent));border-bottom:1px solid color-mix(in srgb,var(--fs) 35%,transparent)}
+.it.frame.gf .gh .ft{position:static;margin:0;font-size:20px;color:light-dark(color-mix(in srgb,var(--fs) 75%,#201f1e),color-mix(in srgb,var(--fs) 65%,#fff));flex:0 1 auto}
+.it.frame.gf .gh .gc{font-size:14px;color:var(--muted);white-space:nowrap}
+.it.frame.gf.drop-in{border-width:2.5px;border-style:dashed;border-color:var(--fs)}
 .it.frame.lane{border-radius:0}.it.frame.lane .ft{bottom:auto;top:0;left:0;margin:0;width:44px;height:100%;max-width:none;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);background:light-dark(color-mix(in srgb,var(--ff) 85%,transparent),color-mix(in srgb,var(--fs) 30%,var(--panel)));border-left:1px solid color-mix(in srgb,var(--fs) 55%,transparent);font-size:14px;color:var(--ink)}
 .it.step{background:var(--tb);border:1px solid var(--tb-line);border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.07);display:flex;align-items:center;gap:10px;padding:0 12px 0 10px;overflow:hidden}
 .it.step::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
@@ -528,7 +533,7 @@ function itemHTML(it){const st=`transform:translate(${it.x}px,${it.y}px);width:$
   case'sticky':return`<div class="it sticky${tx?'':' empty'}" data-id="${it.id}" style="${st};background:${cf(it.c||'yellow')}"><div class="tx" style="${fsz};--k:#201f1e"><div class="te" data-ph="Type something">${esc(tx)}</div></div></div>`;
   case'shape':{const c=it.c||'white';return`<div class="it shape ${it.k||'rect'}${it.lb?' lb'+it.lb:''}${tx?'':' empty'}" data-id="${it.id}" style="${st}"${it.f?` title="${esc(it.f.map(x=>x[0]+': '+x[1]).join('\n'))}"`:''}><svg width="${it.w}" height="${it.h}" viewBox="0 0 ${it.w} ${it.h}">${shapeEls(it.k,it.w,it.h,cf(c),cs(c))}${deco(it,cs(c))}</svg><div class="tx" style="${fsz};--k:${ck(c)}${it.b?';font-weight:600':''}"><div class="te" data-ph="">${esc(tx)}</div></div>${it.wn?`<span class="wn" title="${it.wn} review warning${it.wn>1?'s':''}">${it.wn}</span>`:''}${it.fl?`<span class="flb" title="Automated by: ${esc(it.fl.join(', '))}">⚡${it.fl.length>1?it.fl.length:''}</span>`:''}</div>`}
   case'text':return`<div class="it text${tx?'':' empty'}" data-id="${it.id}" style="${st}"><div class="tx" style="${fsz}${it.b?';font-weight:600':''}"><div class="te" data-ph="Text">${esc(tx)}</div></div></div>`;
-  case'frame':{const c=it.c||'white';return`<div class="it frame${it.lane?' lane':''}${it.sc?' sc':''}" data-id="${it.id}" style="${st};--ff:${cf(c)};--fs:${cs(c)}">${it.text||it.lane?`<div class="ft" style="${it.sc?'':''}">${esc(tx)}</div>`:''}${it.pool&&(it.tags||it.grp)?`<div class="ftg">${it.grp?`<span class="gp">${esc(it.grp)}</span>`:''}${(it.tags||[]).map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}</div>`}
+  case'frame':{const c=it.c||'white';if(it.gf)return`<div class="it frame gf" data-id="${it.id}" style="${st};--ff:${cf(c)};--fs:${cs(c)}"><div class="gh" title="Drag to move the group. Double-click to rename it."><div class="ft">${esc(tx)}</div><span class="gc">${it.n} process${it.n===1?'':'es'}</span></div></div>`;return`<div class="it frame${it.lane?' lane':''}${it.sc?' sc':''}" data-id="${it.id}" style="${st};--ff:${cf(c)};--fs:${cs(c)}">${it.text||it.lane?`<div class="ft" style="${it.sc?'':''}">${esc(tx)}</div>`:''}${it.pool&&it.tags?`<div class="ftg">${(it.tags||[]).map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}</div>`}
   case'step':{const m=it.m||{};return`<div class="it step${m.kind==='trigger'?' trig':''}${m.kind==='table'?' tbl':''}" data-id="${it.id}" style="${st};--c:${m.c||'#605e5c'}"><span class="bd">${esc(m.ab||'')}</span><span class="tt"><b>${esc(m.ti||'')}</b><i>${esc(m.sb||'')}</i></span>${m.wn?`<span class="wn" title="${m.wn} review note${m.wn>1?'s':''}">${m.wn}</span>`:''}</div>`}}
  return''}
 function lineSVG(L){const pts=ends(L);if(!pts||pts.length<2)return'';const col=L.c?cs(L.c):'var(--edge)',d=pathD(pts);
@@ -538,7 +543,7 @@ function lineSVG(L){const pts=ends(L);if(!pts||pts.length<2)return'';const col=L
  if(L.lbl){const p=labelAt(pts,L.lp),w=tw(L.lbl,12)+12;s+=`<g style="cursor:pointer"><rect x="${p.x-w/2}" y="${p.y-10}" width="${w}" height="20" rx="10" fill="var(--canvas)" stroke="${L.c?col:'var(--line)'}"/><text x="${p.x}" y="${p.y+4}" text-anchor="middle" class="lbl" fill="${L.c?col:'var(--muted)'}">${esc(L.lbl)}</text></g>`}
  return s+'</g>'}
 function reindex(){IX=new Map(B.items.map(i=>[i.id,i]))}
-function render(){reindex();const fr=[],nd=[],ln=[];
+function render(){syncGroups();reindex();const fr=[],nd=[],ln=[];
  for(const it of B.items){if(it.t==='line')ln.push(it);else(it.t==='frame'?fr:nd).push(itemHTML(it))}
  $('#frames').innerHTML=fr.join('');$('#nodes').innerHTML=nd.join('');$('#lines').innerHTML=ln.map(lineSVG).join('')+linkSVG();
  for(const id of [...sel])if(!IX.has(id))sel.delete(id);
@@ -553,7 +558,7 @@ function drawOverlay(){const o=[];const items=[...sel].map(byId).filter(Boolean)
  for(const it of items){if(it.t==='line'){const p=ends(it);if(!p)continue;o.push(`<div class="h le" data-h="a" style="left:${p[0].x}px;top:${p[0].y}px" title="Drag to another side or step"></div><div class="h le" data-h="b" style="left:${p[p.length-1].x}px;top:${p[p.length-1].y}px" title="Drag to another side or step"></div>`);if(p.hp&&items.length===1)o.push(`<div class="h lm" data-h="mid" style="left:${p.hp.x}px;top:${p.hp.y}px;cursor:${p.ax==='y'?'row-resize':'col-resize'}" title="Drag to reroute"></div>`);continue}
   o.push(`<div class="selb" style="left:${it.x-3/cam.k}px;top:${it.y-3/cam.k}px;width:${it.w+6/cam.k}px;height:${it.h+6/cam.k}px"></div>`)}
  if(items.length===1&&items[0].t!=='line'&&!editing){const it=items[0];
-  if(!it.g)for(const [h,x,y] of [['nw',it.x,it.y],['ne',it.x+it.w,it.y],['sw',it.x,it.y+it.h],['se',it.x+it.w,it.y+it.h]])o.push(`<div class="h rs-${h}" data-h="rs-${h}" style="left:${x}px;top:${y}px"></div>`);
+  if(!it.g&&!it.gf)for(const [h,x,y] of [['nw',it.x,it.y],['ne',it.x+it.w,it.y],['sw',it.x,it.y+it.h],['se',it.x+it.w,it.y+it.h]])o.push(`<div class="h rs-${h}" data-h="rs-${h}" style="left:${x}px;top:${y}px"></div>`);
   if(it.t!=='frame'&&it.lb!=='a'||it.t==='shape'&&it.lb==='a'){const g=(it.lb?30:22)/cam.k;for(const [s,x,y] of [['t',it.x+it.w/2,it.y-g],['b',it.x+it.w/2,it.y+it.h+g],['l',it.x-g,it.y+it.h/2],['r',it.x+it.w+g,it.y+it.h/2]])o.push(`<div class="h pl" data-h="pl-${s}" style="left:${x}px;top:${y}px" title="Click to add a connected copy, drag to connect"></div>`)}}
  if(items.length>1){const b=bbox(items.filter(i=>i.t!=='line'));if(b)o.push(`<div class="selb" style="left:${b.x-6/cam.k}px;top:${b.y-6/cam.k}px;width:${b.w+12/cam.k}px;height:${b.h+12/cam.k}px;border-style:dashed"></div>`)}
  if(drag&&drag.marq){const m=drag.marq;o.push(`<div class="marq" style="left:${m.x}px;top:${m.y}px;width:${m.w}px;height:${m.h}px"></div>`)}
@@ -561,8 +566,8 @@ function drawOverlay(){const o=[];const items=[...sel].map(byId).filter(Boolean)
  $('#ov').innerHTML=o.join('');ctxBar()}
 
 /* ---------- undo + changes ---------- */
-const snapStr=()=>JSON.stringify({i:B.items,procs:B.procs||[]});
-function restore(s){const j=JSON.parse(s);if(Array.isArray(j)){B.items=j;return}B.items=j.i;if(j.procs){B.procs=j.procs;const pr=curProc();const ta=$('#src');if(ta){ta.value=pr?pr.code||'':''}}}
+const snapStr=()=>JSON.stringify({i:B.items,procs:B.procs||[],gc:B.gcol||{}});
+function restore(s){const j=JSON.parse(s);if(Array.isArray(j)){B.items=j;return}B.items=j.i;if(j.gc)B.gcol=j.gc;if(j.procs){B.procs=j.procs;const pr=curProc();const ta=$('#src');if(ta){ta.value=pr?pr.code||'':''}}}
 function snap(){undoS.push(snapStr());if(undoS.length>80)undoS.shift();redoS=[]}
 function undo(){if(!undoS.length)return;redoS.push(snapStr());restore(undoS.pop());sel.clear();regen();render();touch()}
 function redo(){if(!redoS.length)return;undoS.push(snapStr());restore(redoS.pop());sel.clear();regen();render();touch()}
@@ -598,7 +603,7 @@ function setTool(t){tool=t;$$('.rail [data-tool]').forEach(b=>b.classList.toggle
 function startEdit(id){const it=byId(id);if(it&&it.g){if(it.pool){codeGoto(1,it.gp);return}if(it.ln)codeGoto(it.ln,it.gp);else toast('This comes from the process code');return}if(!it||it.t==='step'||it.t==='line')return;const el=elOf(id);if(!el)return;const tx=el.querySelector(it.t==='frame'?'.ft':'.te');if(!tx)return;
  editing=id;el.classList.remove('empty');drawOverlay();try{tx.contentEditable='plaintext-only'}catch(e){}if(tx.contentEditable!=='plaintext-only')tx.contentEditable='true';tx.focus();const r=document.createRange();r.selectNodeContents(tx);const s=getSelection();s.removeAllRanges();s.addRange(r);
  const done=()=>{tx.removeEventListener('blur',done);tx.removeAttribute('contenteditable');editing=null;const v=tx.innerText.replace(/\n$/,'');
-  const cur=byId(id);if(cur&&v!==(cur.text||'')){snap();cur.text=v;if(cur.t==='text'||cur.t==='sticky'||cur.t==='shape'){const sh=tx.scrollHeight+(cur.t==='sticky'?32:cur.t==='shape'?20:8);if(sh>cur.h&&cur.t!=='shape')cur.h=Math.ceil(sh)}changed()}else render()};
+  const cur=byId(id);if(cur&&cur.gf){renameGroup(cur.gf,v);return}if(cur&&v!==(cur.text||'')){snap();cur.text=v;if(cur.t==='text'||cur.t==='sticky'||cur.t==='shape'){const sh=tx.scrollHeight+(cur.t==='sticky'?32:cur.t==='shape'?20:8);if(sh>cur.h&&cur.t!=='shape')cur.h=Math.ceil(sh)}changed()}else render()};
  tx.addEventListener('blur',done);
  tx.addEventListener('keydown',e=>{if(e.key==='Escape'||(e.key==='Enter'&&(e.ctrlKey||e.metaKey||it.t==='frame'))){e.preventDefault();tx.blur()}e.stopPropagation()})}
 function editLabel(L){const pts=ends(L);if(!pts)return;const p=labelAt(pts,L.lp),r=cvR();
@@ -614,7 +619,7 @@ function hitItem(e){const el=e.target.closest('.it');if(el)return byId(el.datase
 function itemAtPoint(cx,cy,skip){const els=document.elementsFromPoint(cx,cy);for(const el of els){const i=el.closest&&el.closest('.it');if(i&&i.dataset.id!==skip&&byId(i.dataset.id)&&byId(i.dataset.id).t!=='frame')return byId(i.dataset.id)}
  const w=toW(cx,cy);const fr=B.items.filter(i=>i.t==='frame'&&i.id!==skip&&w.x>=i.x&&w.y>=i.y&&w.x<=i.x+i.w&&w.y<=i.y+i.h);return null}
 function moveSet(ids){const set=new Set(ids),frames=[...set].map(byId).filter(i=>i&&i.t==='frame');
- for(let n=0;n<frames.length;n++){const f=frames[n];for(const it of B.items){if(it.t==='line'||set.has(it.id))continue;if(inside(it,f)){set.add(it.id);if(it.t==='frame')frames.push(it)}}}
+ for(let n=0;n<frames.length;n++){const f=frames[n];for(const it of B.items){if(it.t==='line'||set.has(it.id))continue;if(f.gf?(it.gp?inGroup(it.gp,f.gf):!it.g&&!it.gf&&inside(it,f)):inside(it,f)){set.add(it.id);if(it.t==='frame')frames.push(it)}}}
  for(const it of B.items)if(it.t==='line'&&!set.has(it.id)){const pa=!it.a.id,pb=!it.b.id;if((pa||set.has(it.a.id))&&(pb||set.has(it.b.id))&&(pa||pb)&&(set.has(it.a.id)||set.has(it.b.id)))set.add(it.id)}
  return[...set].map(byId).filter(Boolean)}
 function onDown(e){const cv=$('#cv');if(editing&&!e.target.closest('[contenteditable=true]')){document.activeElement.blur()}
@@ -649,7 +654,7 @@ function onMove(e){if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:
  const w=toW(e.clientX,e.clientY);
  if(drag.move){const dx=w.x-drag.sx,dy=w.y-drag.sy;if(!drag.moved&&Math.hypot(e.clientX-drag.cx,e.clientY-drag.cy)<3)return;if(!drag.moved){snap();drag.moved=true}
   for(const m of drag.items){if(m.it.t==='line'){if(m.a&&!m.a.id){m.it.a.x=m.a.x+dx;m.it.a.y=m.a.y+dy}if(m.b&&!m.b.id){m.it.b.x=m.b.x+dx;m.it.b.y=m.b.y+dy}continue}
-   m.it.x=Math.round(m.x+dx);m.it.y=Math.round(m.y+dy);moveEl(m.it)}drawLines();drawOverlay();return}
+   m.it.x=Math.round(m.x+dx);m.it.y=Math.round(m.y+dy);moveEl(m.it)}dropHint(drag);drawLines();drawOverlay();return}
  if(drag.rs){const {o,it}=drag;let dx=w.x-drag.sx,dy=w.y-drag.sy,x=o.x,y=o.y,W=o.w,H=o.h;const s=drag.rs;
   if(s.includes('e'))W=o.w+dx;if(s.includes('s'))H=o.h+dy;if(s.includes('w')){W=o.w-dx;x=o.x+dx}if(s.includes('n')){H=o.h-dy;y=o.y+dy}
   if(e.shiftKey||it.t==='sticky'){const r=o.w/o.h;if(W/H>r)H=W/r;else W=H*r;if(s.includes('w'))x=o.x+o.w-W;if(s.includes('n'))y=o.y+o.h-H}
@@ -671,7 +676,7 @@ function onUp(e){ptrs.delete(e.pointerId);const cv=$('#cv');cv.classList.remove(
  if(d.pinch){if(ptrs.size<2){drag=null;saveCam()}return}drag=null;
  if(d.pan){saveCam();if(d.maybeCtx){const hit=hitItem(e);if(hit){if(!sel.has(hit.id)){sel=new Set([hit.id]);drawOverlay();renderSide()}}}if(d.tap){const hit=hitItem(e);sel=hit?new Set([hit.id]):new Set();drawOverlay();renderSide()}return}
  const w=toW(e.clientX,e.clientY);
- if(d.move){if(d.moved){if(!genMoved(d))changed()}else if(sel.size>1&&!e.shiftKey){const hit=hitItem(e);if(hit){sel=new Set([hit.id]);drawOverlay();renderSide()}}return}
+ if(d.move){if(d.moved){const gch=groupDrop(d);if(!genMoved(d))changed();applyGroupDrop(gch)}else if(sel.size>1&&!e.shiftKey){const hit=hitItem(e);if(hit){sel=new Set([hit.id]);drawOverlay();renderSide()}}return}
  if(d.rs){if(d.it.t==='shape'||d.it.t==='frame'){}changed();return}
  if(d.lend||d.mid){lineMoved(d.L);return}
  if(d.link){if(!d.moved){if(d.from&&d.side){quickAdd(d.from,d.side)}else if(!d.from){}drawOverlay();return}
@@ -679,6 +684,7 @@ function onUp(e){ptrs.delete(e.pointerId);const cv=$('#cv');cv.classList.remove(
   if(!to&&d.from&&d.side&&d.from.t!=='step'){to=cloneFor(d.from,w.x,w.y,true);B.items.push(to)}
   L.b=to?{id:to.id}:{x:w.x,y:w.y};B.items.push(L);reindex();sel=new Set([to&&d.side?to.id:L.id]);if(tool==='line')setTool('select');changed();if(to&&d.side&&to.t!=='step'&&!to.text)startEdit(to.id);return}
  if(d.create){const t=d.create;let it;const b=d.box;
+  if(t==='frame'&&b&&b.w>20&&b.h>16){const ins=procs().filter(p=>{const f=poolOf(p.id);return f&&inside(f,b)});if(ins.length){setTool('select');groupProcs(ins);return}}
   if(t==='shape')it=mk('shape',0,0,{k:shapeKind});else it=mk(t,0,0);
   if(b&&b.w>20&&b.h>16){Object.assign(it,{x:Math.round(b.x),y:Math.round(b.y),w:Math.round(b.w),h:Math.round(b.h)});addItem(it,{centre:false})}else{it.x=d.sx;it.y=d.sy;addItem(it)}
   setTool('select');return}
@@ -702,8 +708,8 @@ function onWheel(e){e.preventDefault();const side=Math.abs(e.deltaX)>Math.abs(e.
 
 /* ---------- selection ops ---------- */
 function selItems(){return[...sel].map(byId).filter(Boolean)}
-function delSel(){if(!sel.size)return;const pools=[...sel].map(byId).filter(i=>i&&i.pool);if(pools.length){const free=[...sel].filter(id=>byId(id)&&!byId(id).g);removeProcesses(pools.map(p=>p.gp),free);return}const gen=[...sel].filter(id=>byId(id)&&byId(id).g);if(gen.length){gen.forEach(id=>sel.delete(id));toast('Shapes from the process code are removed in the code');if(!sel.size){drawOverlay();return}}snap();const ids=new Set(sel);B.items=B.items.filter(i=>!ids.has(i.id)&&!(i.t==='line'&&(ids.has(i.a.id)||ids.has(i.b.id))));sel.clear();changed()}
-function copySel(){const its=moveSet([...sel]);if(!its.length)return;const ids=new Set(its.map(i=>i.id));
+function delSel(){if(!sel.size)return;const pools=[...sel].map(byId).filter(i=>i&&i.pool);if(pools.length){const free=[...sel].filter(id=>byId(id)&&!byId(id).g);removeProcesses(pools.map(p=>p.gp),free);return}const gfs=[...sel].map(byId).filter(i=>i&&i.gf);if(gfs.length){ungroup(gfs.map(f=>f.gf));return}const gen=[...sel].filter(id=>byId(id)&&byId(id).g);if(gen.length){gen.forEach(id=>sel.delete(id));toast('Shapes from the process code are removed in the code');if(!sel.size){drawOverlay();return}}snap();const ids=new Set(sel);B.items=B.items.filter(i=>!ids.has(i.id)&&!(i.t==='line'&&(ids.has(i.a.id)||ids.has(i.b.id))));sel.clear();changed()}
+function copySel(){const its=moveSet([...sel].filter(id=>!(byId(id)||{}).gf)).filter(i=>!i.gf);if(!its.length)return;const ids=new Set(its.map(i=>i.id));
  const lines=B.items.filter(i=>i.t==='line'&&!ids.has(i.id)&&ids.has(i.a.id)&&ids.has(i.b.id));clip=JSON.stringify([...its,...lines]);
  try{navigator.clipboard&&navigator.clipboard.writeText('pcanvas:'+clip).catch(()=>{})}catch(e){}}
 function pasteItems(json,at){let arr;try{arr=JSON.parse(json)}catch(e){return}if(!Array.isArray(arr)||!arr.length)return;snap();const map={};for(const it of arr)map[it.id]=uid();
@@ -730,8 +736,9 @@ function ctxBar(){const c=$('#ctx'),its=selItems();if(!its.length||editing||drag
  if(lines.length&&!non.length){const L=lines[0];
   h+=`<button data-cx="st" class="${L.st!=='straight'?'on':''}" title="Elbow">${IC.elbow}</button><button data-cx="st2" class="${L.st==='straight'?'on':''}" title="Straight">${IC.straight}</button><span class="sep"></span>`;
   h+=`<button data-cx="ah" title="Arrows">${ARR[L.ah||'end']}</button><button data-cx="dash" class="${L.dash?'on':''}" title="Dashed">${IC.dash}</button><button data-cx="col" title="Colour"><span class="sw" style="background:${L.c?cs(L.c):'var(--edge)'}"></span></button><button data-cx="lbl" title="Label (double-click the line)">${IC.lbl}</button><button data-cx="rr" title="Reset route">Reset</button>`}
- else if(non.length&&non.every(i=>i.g)){h=`<button data-cx="info" title="Show details">${IC.info} Details</button><button data-cx="code" title="Show its line in the BPNL code">Show in code</button>`+`<button data-cx="focus" title="Show only this process">Focus</button>`+(non.length===1&&non[0].pool?`<span class="sep"></span><button data-cx="del" title="Delete this process">${IC.del}</button>`:'');
-  const pls=non.filter(i=>i.pool);if(pls.length>1)h=`<span class="cxn">${pls.length} processes</span><button data-cx="arr" title="Lay these processes out in a grid">Arrange</button><span class="sep"></span><button data-cx="del" title="Delete these processes">${IC.del} Delete</button>`;c.innerHTML=h;c.hidden=false;placeCtx();return}
+ else if(non.length===1&&non[0].gf){const g=non[0];h=`<button data-cx="gcol" title="Colour"><span class="sw" style="background:${cf(g.c)};border-color:${cs(g.c)}"></span></button><button data-cx="gren" title="Rename (double-click the title)">Rename</button><button data-cx="gtidy" title="Lay its processes out in rows">Tidy</button><button data-cx="gsel" title="Select the processes in this group">Select processes</button><span class="sep"></span><button data-cx="del" title="Ungroup (Del). The processes stay.">Ungroup</button>`;c.innerHTML=h;c.hidden=false;placeCtx();return}
+ else if(non.length&&non.every(i=>i.g)){h=`<button data-cx="info" title="Show details">${IC.info} Details</button><button data-cx="code" title="Show its line in the BPNL code">Show in code</button>`+`<button data-cx="focus" title="Show only this process">Focus</button>`+(non.length===1&&non[0].pool?`<button data-cx="grp" title="Put this process in a new group frame (Ctrl+G)">Group</button><span class="sep"></span><button data-cx="del" title="Delete this process">${IC.del}</button>`:'');
+  const pls=non.filter(i=>i.pool);if(pls.length>1)h=`<span class="cxn">${pls.length} processes</span><button data-cx="arr" title="Lay these processes out in a grid">Arrange</button><button data-cx="grp" title="Put these processes in a new group frame (Ctrl+G)">Group</button><button data-cx="tag" title="Add a tag to these processes">Tag</button><span class="sep"></span><button data-cx="del" title="Delete these processes">${IC.del} Delete</button>`;c.innerHTML=h;c.hidden=false;placeCtx();return}
  else if(non.length){const kinds=new Set(non.map(i=>i.t));const one=non[0];
   if(!kinds.has('step')||kinds.size>1){const cc=one.c||(one.t==='sticky'?'yellow':'white');if(!(kinds.size===1&&kinds.has('text')))h+=`<button data-cx="col" title="Colour"><span class="sw" style="background:${cf(cc)};border-color:${cs(cc)}"></span></button>`}
   if(kinds.size===1&&kinds.has('shape'))h+=`<button data-cx="shape" title="Shape">${shapeIcon(one.k||'rect')}</button>`;
@@ -753,7 +760,9 @@ function ctxClick(e){const b=e.target.closest('button');if(!b)return;const k=b.d
   case'st':setOnSel(i=>{if(i.t==='line')i.st='elbow'});break;case'st2':setOnSel(i=>{if(i.t==='line')i.st='straight'});break;
   case'ah':setOnSel(i=>{if(i.t==='line')i.ah=({end:'both',both:'none',none:'end'})[i.ah||'end']});break;
   case'dash':setOnSel(i=>{if(i.t==='line')i.dash=!i.dash});break;case'lbl':editLabel(L);break;
-  case'b':setOnSel(i=>{i.b=!i.b});break;case'focus':if(L&&L.gp)focusMode(L.gp);break;case'code':if(L&&L.pool){focusProcess(L.gp,{zoom:false});codeGoto(1,L.gp)}else if(L&&L.ln)codeGoto(L.ln,L.gp);break;case'rr':resetLines(its.filter(i=>i.t==='line'));break;case'info':showSide('details');break;
+  case'b':setOnSel(i=>{i.b=!i.b});break;
+  case'grp':groupSelected();break;case'tag':showSide('details');setTimeout(()=>{const t=$('#pane .tgin');if(t)t.focus()},0);break;case'gren':if(L&&L.gf)startEdit(L.id);break;case'gtidy':if(L&&L.gf){snap();packGroup(L.gf);render();renderViews();touch();selectGroup(L.gf)}break;case'gsel':if(L&&L.gf){sel=new Set(groupMembers(L.gf).map(p=>poolOf(p.id)).filter(Boolean).map(f=>f.id));drawOverlay();renderSide()}break;
+  case'gcol':{const cur=L.c;showPop(b,`<div class="sws">${COLS.map(c=>`<button data-v="${c}" title="${c}" class="${cur===c?'on':''}" style="background:${cf(c)}"></button>`).join('')}</div>`,v=>{hidePop();snap();(B.gcol||(B.gcol={}))[L.gf]=v;changed()});break}case'focus':if(L&&L.gp)focusMode(L.gp);break;case'code':if(L&&L.pool){focusProcess(L.gp,{zoom:false});codeGoto(1,L.gp)}else if(L&&L.ln)codeGoto(L.ln,L.gp);break;case'rr':resetLines(its.filter(i=>i.t==='line'));break;case'info':showSide('details');break;
   case'fs':showPop(b,`<div class="row">${['s','m','l','x'].map(v=>`<button data-v="${v}" class="${(L.fs||'m')===v?'on':''}">${({s:'S',m:'M',l:'L',x:'XL'})[v]}</button>`).join('')}</div>`,v=>{hidePop();setOnSel(i=>{if(i.t!=='step'&&i.t!=='frame'&&i.t!=='line')i.fs=v})});break;
   case'shape':showPop(b,`<div class="shp">${SHAPES.map(([v,n])=>`<button data-v="${v}" class="${L.k===v?'on':''}">${shapeIcon(v)}${n}</button>`).join('')}</div>`,v=>{hidePop();setOnSel(i=>{if(i.t==='shape')i.k=v})});break;
   case'col':{const cur=L.c||'';const lineOnly=its.every(i=>i.t==='line');
@@ -765,6 +774,7 @@ function onKey(e){if(globalKey(e))return;const t=e.target;if(t.isContentEditable
  if(e.key===' '&&!spaceDown){spaceDown=true;$('#cv').classList.add('pan');e.preventDefault();return}
  if(c&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();return}if(c&&k==='y'){e.preventDefault();redo();return}
  if(c&&k==='a'){e.preventDefault();sel=new Set(B.items.map(i=>i.id));drawOverlay();renderSide();return}
+ if(c&&k==='g'){e.preventDefault();if(e.shiftKey){const gs=[...new Set(selItems().map(i=>i.gf||(i.pool&&procGroup(procById(i.gp)))).filter(Boolean))];if(gs.length)ungroup(gs)}else groupSelected();return}
  if(c&&k==='c'){copySel();return}if(c&&k==='x'){copySel();delSel();return}if(c&&k==='d'){e.preventDefault();dupSel();return}
  if(c)return;
  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();delSel();return}
@@ -1305,8 +1315,9 @@ function expandBlock(t){const m=/^Process\s+([A-Za-z0-9_]+)\s*\{(.*)$/.exec(t);i
  return out}
 function procBlock(ls){for(let i=0;i<ls.length;i++){let t=stripLine(ls[i])[0].trim();if(/^Process\s+[A-Za-z0-9_]+\s*\{.+/.test(t)){const ex=expandBlock(t);if(ex){ls.splice(i,1,...ex);t=ls[i].trim()}}if(/^Process\s+[A-Za-z0-9_]+\s*\{$/.test(t)){let d=1;for(let j=i+1;j<ls.length;j++){const u=stripLine(ls[j])[0].trim();if(/\{$/.test(u))d++;if(u==='}'&&!--d)return{start:i,end:j}}return{start:i,end:ls.length-1}}if(t&&MK.test(t))break}return null}
 function ensureBlock(ls,pr){let b=procBlock(ls);if(!b){ls.unshift(`Process ${slugId(procTitle(pr))||'process'} {`,'}','');b={start:0,end:1}}return b}
-function setProcMeta(pr,key,val,atEnd){editCode(pr,ls=>{const b=ensureBlock(ls,pr);let d=0,at=-1,ins=b.start+1;for(let i=b.start+1;i<b.end;i++){const t=stripLine(ls[i])[0].trim();if(/\{$/.test(t)){d++;continue}if(!d&&t&&!/^\/\//.test(t))ins=i+1;if(t==='}'){d--;continue}if(!d&&new RegExp('^"?'+key+'"?\\s*:','i').test(t)){at=i;break}}
- if(val==null||val===''){if(at>=0)ls.splice(at,1)}else{const line=`\t${key}: ${JSON.stringify(val)}`;if(at>=0)ls[at]=line;else ls.splice(atEnd?ins:b.start+1,0,line)}})}
+function setProcMeta(pr,key,val,atEnd){editCode(pr,ls=>metaEdit(ls,pr,key,val,atEnd))}
+function metaEdit(ls,pr,key,val,atEnd){{const b=ensureBlock(ls,pr);let d=0,at=-1,ins=b.start+1;for(let i=b.start+1;i<b.end;i++){const t=stripLine(ls[i])[0].trim();if(/\{$/.test(t)){d++;continue}if(!d&&t&&!/^\/\//.test(t))ins=i+1;if(t==='}'){d--;continue}if(!d&&new RegExp('^"?'+key+'"?\\s*:','i').test(t)){at=i;break}}
+ if(val==null||val===''){if(at>=0)ls.splice(at,1)}else{const line=`\t${key}: ${JSON.stringify(val)}`;if(at>=0)ls[at]=line;else ls.splice(atEnd?ins:b.start+1,0,line)}}}
 function setLaneDef(pr,laneName,{name,color,code}){const c0=PC[pr.id];if(!code&&c0&&!c0.P.lanes.some(x=>x.name===laneName))return;editCode(pr,ls=>{const c=PC[pr.id],d=c&&c.P.lanes.find(x=>x.name===laneName);const b=ensureBlock(ls,pr);let l0=-1,le=-1;
  for(let i=b.start+1;i<b.end;i++){if(/^lanes\s*\{$/i.test(stripLine(ls[i])[0].trim())){l0=i;for(let j=i+1;j<=b.end;j++)if(stripLine(ls[j])[0].trim()==='}'){le=j;break}break}}
  if(l0<0){ls.splice(b.end,0,'\tlanes {','\t}');l0=b.end;le=b.end+1}
@@ -1458,9 +1469,64 @@ function focusMode(pid){B.view=pid;sel.clear();focusProcess(pid);applyDim();rend
 /* lay processes out in rows, keeping the board roughly screen-shaped */
 function arrangeProcs(only){const gk=p=>procGroup(p)||'\uffff';const ps=(only||procs()).slice().sort((a,b)=>gk(a).localeCompare(gk(b))||(a.src?1:0)-(b.src?1:0)||procTitle(a).localeCompare(procTitle(b)));const byG=ps.some(p=>procGroup(p));let pg=null;if(!ps.length)return;snap();
  const sz=ps.map(p=>{const f=poolOf(p.id);return{p,w:f?f.w:500,h:f?f.h+30:200}});const area=sz.reduce((s,x)=>s+(x.w+PGAP)*(x.h+PGAP),0);const W=Math.max(...sz.map(x=>x.w),Math.sqrt(area*1.7));
- const set=new Set(ps.map(p=>p.id));const b=bbox(B.items.filter(i=>i.t!=='line'&&!set.has(i.gp)));let x0=b?Math.round(b.x):0,y=b?Math.round(b.y+b.h+PGAP*2):0,x=x0,rowH=0;
+ const set=new Set(ps.map(p=>p.id));const b=bbox(B.items.filter(i=>i.t!=='line'&&!i.gf&&!set.has(i.gp)));let x0=b?Math.round(b.x):0,y=b?Math.round(b.y+b.h+PGAP*2):0,x=x0,rowH=0;
  for(const s of sz){const g=gk(s.p);if(x>x0&&(x+s.w>x0+W||(byG&&pg!==null&&g!==pg))){x=x0;y+=rowH+PGAP*(byG&&g!==pg?1.6:1);rowH=0}pg=g;s.p.origin={x,y:y+30};x+=s.w+PGAP;rowH=Math.max(rowH,s.h)}
  for(const s of sz)regen(s.p.id,{noRender:true,noPush:true});render();renderViews();touch();fit()}
+/* ---------- group frames: every process with the same group (the Process block's group key) is drawn inside one frame ---------- */
+const GPAD={x:30,t:66,b:30};
+const inGroup=(gp,g)=>{const p=procById(gp);return!!p&&procGroup(p)===g};
+const groupMembers=g=>procs().filter(p=>procGroup(p)===g);
+const gframeOf=g=>B.items.find(i=>i.gf===g);
+function syncGroups(){if(!B)return;const by=new Map();for(const p of procs()){const g=procGroup(p);if(!g)continue;const f=poolOf(p.id);if(!f)continue;if(!by.has(g))by.set(g,[]);by.get(g).push(f)}
+ const gc=B.gcol||{},out=[];for(const [g,fs] of by){const b=bbox(fs);out.push({id:'grp_'+hashKey(g.toLowerCase()),t:'frame',gf:g,n:fs.length,x:Math.round(b.x-GPAD.x),y:Math.round(b.y-GPAD.t),w:Math.round(b.w+GPAD.x*2),h:Math.round(b.h+GPAD.t+GPAD.b),c:gc[g]||'grey',text:g})}
+ B.items=[...out,...B.items.filter(i=>!i.gf)]}
+/* set the group of several processes in their code, as one undo step */
+function setGroups(list,{undo=true,quiet=false}={}){list=list.filter(([p,g])=>p&&procGroup(p)!==(g||''));if(!list.length)return 0;if(undo)snap();
+ for(const [pr,g] of list){const ls=(pr.code||'').split('\n');metaEdit(ls,pr,'group',g||null,true);pr.code=ls.join('\n');if(pr.id===curPid){const ta=$('#src');if(ta)ta.value=pr.code}regen(pr.id,{noRender:true,noPush:true})}
+ if(!quiet){render();renderViews();touch()}return list.length}
+/* the processes behind the selection: selected frames, or the process of any selected step */
+const selProcs=()=>[...new Set(selItems().filter(i=>i.gp).map(i=>procById(i.gp)).filter(Boolean))];
+function groupSelected(){const ps=selProcs();if(!ps.length){toast('Select one or more process frames to group them');return}groupProcs(ps)}
+/* edit one key in several processes' code as one undo step: fn(pr) returns the new value, or undefined to leave it */
+function metaMany(ps,key,fn){const ch=ps.map(p=>[p,fn(p)]).filter(([,v])=>v!==undefined);if(!ch.length)return 0;snap();
+ for(const [pr,v] of ch){const ls=(pr.code||'').split('\n');metaEdit(ls,pr,key,v,true);pr.code=ls.join('\n');if(pr.id===curPid){const ta=$('#src');if(ta)ta.value=pr.code}regen(pr.id,{noRender:true,noPush:true})}
+ render();renderViews();touch();return ch.length}
+function tagMany(ps,t,add){t=String(t||'').replace(/[,;]/g,' ').replace(/\s+/g,' ').trim();if(!t)return;const lo=t.toLowerCase();
+ const n=metaMany(ps,'tags',p=>{const ts=procTags(p),has=ts.some(x=>x.toLowerCase()===lo);if(add===has)return undefined;const nx=add?[...ts,t]:ts.filter(x=>x.toLowerCase()!==lo);return nx.length?nx.join(', '):null});
+ toast(add?`Tagged ${n} process${n===1?'':'es'} “${t}”`:`Removed “${t}” from ${n} process${n===1?'':'es'}`)}
+function multiOrg(ps){const ids=ps.map(p=>p.id).join(','),gs=[...new Set(ps.map(procGroup))],same=gs.length===1?gs[0]:'',tc=new Map();for(const p of ps)for(const t of procTags(p))tc.set(t,(tc.get(t)||0)+1);
+ return`<h3>Group and tags</h3><div class="ed2"><label>Group<input type="text" list="pgl" data-edit="mgroup" data-ps="${ids}" value="${esc(same)}" placeholder="${gs.length>1?'Several groups':'No group'}" autocomplete="off"></label></div><datalist id="pgl">${allGroups().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+ <div class="chips"><button class="btn sm" data-act="mgnew" data-ps="${ids}">New group frame</button>${gs.some(Boolean)?`<button class="btn sm" data-act="mgclr" data-ps="${ids}">Take out of groups</button>`:''}</div>
+ <div class="ptags">${[...tc].sort((a,b)=>a[0].localeCompare(b[0])).map(([t,n])=>`<span class="ptg"><button class="lnk" data-act="tagf" data-v="${esc(t)}" title="${n} of ${ps.length} selected have this tag">${esc(t)}${n<ps.length?` <small>${n}/${ps.length}</small>`:''}</button>${n<ps.length?`<button class="x" data-act="mtagadd" data-ps="${ids}" data-v="${esc(t)}" title="Add to all ${ps.length}" aria-label="Add ${esc(t)} to all">+</button>`:''}<button class="x" data-act="mtagrm" data-ps="${ids}" data-v="${esc(t)}" aria-label="Remove the tag ${esc(t)} from all" title="Remove from all">✕</button></span>`).join('')}<input class="tgin" type="text" list="ptl" data-edit="mtag" data-ps="${ids}" placeholder="Tag all ${ps.length}" aria-label="Add a tag to every selected process" autocomplete="off"></div><datalist id="ptl">${allTags().map(t=>`<option value="${esc(t)}">`).join('')}</datalist>`}
+const psOf=el=>String(el.dataset.ps||'').split(',').map(procById).filter(Boolean);
+function newGroupName(){const have=new Set(allGroups().map(x=>x.toLowerCase()));let n=1;while(have.has('group '+n))n++;return'Group '+n}
+function selectGroup(g,edit){render();const f=gframeOf(g);if(!f)return;sel=new Set([f.id]);drawOverlay();renderSide();if(edit)setTimeout(()=>startEdit(f.id),0)}
+function groupProcs(ps,name){ps=[...new Set(ps)].filter(Boolean);if(!ps.length)return;name=name||newGroupName();snap();setGroups(ps.map(p=>[p,name]),{undo:false,quiet:true});render();
+ if(othersUnder(name).length){packGroup(name);render()}renderViews();touch();selectGroup(name,true);toast(`Grouped ${ps.length} process${ps.length===1?'':'es'}. Type a name for the group.`)}
+function ungroup(names){const ps=procs().filter(p=>names.includes(procGroup(p)));sel.clear();const n=setGroups(ps.map(p=>[p,'']));if(B.gcol)for(const g of names)delete B.gcol[g];renderSide();
+ toast(names.length===1?`Ungrouped “${names[0]}”. Its ${n} process${n===1?' stays':'es stay'} on the board.`:`Removed ${names.length} groups. The processes stay on the board.`)}
+function renameGroup(old,nv){nv=String(nv||'').replace(/\s+/g,' ').trim();if(!nv||nv===old){render();return}const gc=B.gcol||(B.gcol={});if(gc[old]&&!gc[nv])gc[nv]=gc[old];delete gc[old];
+ setGroups(groupMembers(old).map(p=>[p,nv]));selectGroup(nv)}
+/* lay one group's processes out in rows where the group already is, then move other processes out of its frame */
+function packGroup(g){const sz=groupMembers(g).map(p=>({p,f:poolOf(p.id)})).filter(x=>x.f);if(!sz.length)return;sz.sort((a,b)=>a.f.y-b.f.y||a.f.x-b.f.x);
+ const x0=Math.min(...sz.map(s=>s.f.x)),y0=Math.min(...sz.map(s=>s.f.y)),area=sz.reduce((t,s)=>t+(s.f.w+PGAP)*(s.f.h+PGAP),0),W=Math.max(...sz.map(s=>s.f.w),Math.sqrt(area*1.7));let x=x0,y=y0,rowH=0;
+ for(const s of sz){if(x>x0&&x+s.f.w>x0+W){x=x0;y+=rowH+PGAP;rowH=0}s.p.origin={x:Math.round(x),y:Math.round(y)};x+=s.f.w+PGAP;rowH=Math.max(rowH,s.f.h)}
+ for(const s of sz)regen(s.p.id,{noRender:true,noPush:true});syncGroups();reindex();clearGroup(g)}
+/* move processes that aren't in the group out from under its frame; true if any moved */
+function othersUnder(g){syncGroups();reindex();const F=gframeOf(g);if(!F)return[];return procs().filter(q=>{if(procGroup(q)===g)return false;const b=poolOf(q.id);return b&&b.x<F.x+F.w&&b.x+b.w>F.x&&b.y<F.y+F.h&&b.y+b.h>F.y})}
+function clearGroup(g){let moved=false;
+ for(const q of othersUnder(g)){const F=gframeOf(g),b=poolOf(q.id);if(!b||!(b.x<F.x+F.w&&b.x+b.w>F.x&&b.y<F.y+F.h&&b.y+b.h>F.y))continue;
+  const dy=F.y+F.h+PGAP-b.y;q.origin={x:q.origin.x,y:q.origin.y+dy};for(const it of B.items)if(it.gp===q.id&&it.t!=='line')it.y+=dy;pushBelow(q);moved=true}return moved}
+/* where a dragged process frame lands: its own group's frame keeps it, another group's frame takes it in, empty canvas takes it out */
+function dropGroup(pool){const cx=pool.x+pool.w/2,cy=pool.y+pool.h/2,pr=procById(pool.gp);if(!pr)return null;const old=procGroup(pr);
+ const hits=B.items.filter(i=>i.gf&&cx>=i.x&&cx<=i.x+i.w&&cy>=i.y&&cy<=i.y+i.h);if(old&&hits.some(i=>i.gf===old))return null;const t=hits.sort((a,b)=>a.w*a.h-b.w*b.h)[0];const g=t?t.gf:'';return g===old?null:{pr,g,t}}
+function dropHint(d){const t=new Set();if(!d.items.some(m=>m.it.gf))for(const m of d.items)if(m.it.pool){const r=dropGroup(m.it);if(r&&r.t)t.add(r.t.id)}for(const el of $$('#frames .gf'))el.classList.toggle('drop-in',t.has(el.dataset.id))}
+function groupDrop(d){if(d.items.some(m=>m.it.gf))return[];return d.items.filter(m=>m.it.pool).map(m=>dropGroup(m.it)).filter(Boolean)}
+function applyGroupDrop(ch){if(!ch.length)return;setGroups(ch.map(c=>[c.pr,c.g]),{undo:false});const c=ch[0],n=ch.length;
+ for(const g of new Set(ch.map(x=>x.g).filter(Boolean))){const fs=groupMembers(g).map(p=>poolOf(p.id)).filter(Boolean);if(fs.some((a,i)=>fs.some((b,j)=>j>i&&a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y))){packGroup(g);render();renderViews();touch()}}
+ toast(c.g?`Moved ${n>1?n+' processes':'“'+procTitle(c.pr)+'”'} into “${c.g}”`:`Took ${n>1?n+' processes':'“'+procTitle(c.pr)+'”'} out of its group`)}
+function groupPanel(it){const ps=groupMembers(it.gf).sort((a,b)=>procTitle(a).localeCompare(procTitle(b)));
+ return`<h2>${esc(it.gf)}</h2><p class="sub">Group · ${ps.length} process${ps.length===1?'':'es'}</p><ul class="psel">${ps.map(p=>`<li><button class="lnk" data-act="pview" data-v="${p.id}">${esc(procTitle(p))}</button></li>`).join('')}</ul><div class="chips"><button class="btn sm" data-act="gtidy" data-v="${esc(it.gf)}">Tidy</button><button class="btn sm" data-act="gselp" data-v="${esc(it.gf)}">Select its processes</button><button class="btn sm" data-act="gun" data-v="${esc(it.gf)}">Ungroup</button></div><p class="hint">Drag a process frame into the group to add it, or out onto the canvas to take it out. Drag the group’s title bar to move everything in it, and double-click the title to rename it. The group is saved as <code>group: "${esc(it.gf)}"</code> in each process’s BPNL.</p>`}
 /* ---------- left pane tabs ---------- */
 let ctab='code';
 function codeTab(t){ctab=t;$$('#code .ltabs [data-ltab]').forEach(b=>b.classList.toggle('on',b.dataset.ltab===t));$$('#code .lpane').forEach(p=>p.hidden=p.dataset.p!==t);if(t==='exp')renderExplorer();if(t==='checks')renderChecks();if(t==='find'){if(FIND.q!==$('#fq').value.trim())findRun($('#fq').value);else{findCount();applyDim()}setTimeout(()=>$('#fq').focus())}else if(typeof FIND!=='undefined'&&FIND.q)applyDim()}
@@ -2371,6 +2437,7 @@ function help(){const d=$('#dlg');d.className='dlg wide';d.innerHTML=`<div role=
  <span>Double-click</span><span>Empty canvas adds a sticky; an item edits its text; a line edits its label</span>
  <span>Blue + handles</span><span>Click to add a connected copy, drag to another item to connect</span>
  <span><kbd>Ctrl</kbd>+<kbd>C</kbd> <kbd>V</kbd> <kbd>D</kbd></span><span>Copy, paste, duplicate. Pasting plain text adds a sticky.</span>
+ <span><kbd>Ctrl</kbd>+<kbd>G</kbd></span><span>Put the selected processes in a group frame (<kbd>Shift</kbd> to ungroup). Drawing a frame around processes groups them too; drag a process in or out of a group’s frame to add or remove it.</span>
  <span><kbd>Ctrl</kbd>+<kbd>Z</kbd> <kbd>Y</kbd></span><span>Undo, redo</span><span><kbd>Shift</kbd>+drag</span><span>Add to the selection with a box</span>
  <span>Arrows</span><span>Nudge (with <kbd>Shift</kbd> for bigger steps)</span><span><kbd>0</kbd> <kbd>Shift</kbd>+<kbd>2</kbd></span><span>Fit board, zoom to selection</span>
  <span>Scroll</span><span>Pan with a trackpad, zoom with a mouse wheel or <kbd>Ctrl</kbd>+scroll</span></div>
@@ -2461,9 +2528,9 @@ function detailsPane(){const its=selItems();
  if(panelRule&&!its.length){const s=findSol(panelRule.s),r=s&&(s.rules||[]).find(x=>x.id===panelRule.id);if(r)return rulePanel(s,r);panelRule=null}
  if(panelFlow){const f=findFlow(panelFlow.s,panelFlow.f);if(f&&!its.length)return flowPanel(findSol(panelFlow.s),f);panelFlow=null}
  if(!its.length){const ps=procs();return`<h2>${esc(B.name)}</h2><p class="sub">${ps.length} process${ps.length===1?'':'es'}${B.sols.length?` · ${B.sols.reduce((s,x)=>s+x.flows.length,0)} flows imported`:''}</p><h3>Details</h3><p class="hint">Select a process frame to edit its BPNL on the left, or a step to see its details, Power Automate settings and review notes.</p><h3>Get started</h3><div class="chips"><button class="btn sm" data-act="train">Learn BPNL</button><button class="btn sm pri" data-act="pnew">New process</button><button class="btn sm" data-act="import">Import solution</button><button class="btn sm" data-act="sample">Sample flow</button></div><h3>Keyboard</h3><p class="hint">Alt+N new process · Ctrl+P go to anything · Ctrl+F search every process · Esc back to the canvas · Enter on a selected step jumps to its line.</p>`}
- const selP=its.filter(i=>i.pool);if(selP.length>1){const others=its.length-selP.length;return`<h2>${selP.length} processes selected</h2>${others?`<p class="sub">and ${others} other item${others===1?'':'s'}</p>`:''}<ul class="psel">${selP.map(i=>`<li><button class="lnk" data-act="pview" data-v="${i.gp}">${esc(procTitle(procById(i.gp)))}</button></li>`).join('')}</ul><div class="chips"><button class="btn sm" data-act="selarr">Arrange in a grid</button><button class="btn sm" data-act="selexp">Export their BPNL</button><button class="btn sm danger" data-act="seldel">Delete ${selP.length} processes…</button></div><p class="hint">Drag a box over frames to select several processes. Shift-drag adds to the selection. Delete or Backspace removes them.</p>`}
+ const selP=its.filter(i=>i.pool);if(selP.length>1){const others=its.length-selP.length;return`<h2>${selP.length} processes selected</h2>${others?`<p class="sub">and ${others} other item${others===1?'':'s'}</p>`:''}<ul class="psel">${selP.map(i=>`<li><button class="lnk" data-act="pview" data-v="${i.gp}">${esc(procTitle(procById(i.gp)))}</button></li>`).join('')}</ul>${multiOrg(selP.map(i=>procById(i.gp)).filter(Boolean))}<h3>Actions</h3><div class="chips"><button class="btn sm" data-act="selarr">Arrange in a grid</button><button class="btn sm" data-act="selexp">Export their BPNL</button><button class="btn sm danger" data-act="seldel">Delete ${selP.length} processes…</button></div><p class="hint">Drag a box over frames to select several processes. Shift-drag adds to the selection. Delete or Backspace removes them.</p>`}
  if(its.length>1)return`<h2>${its.length} items selected</h2><p class="hint">Drag to move them together, or use the toolbar above the selection.</p>`;
- const it=its[0];if(it.g)return genPanel(it);if(it.t==='step')return stepPanel(it);
+ const it=its[0];if(it.gf)return groupPanel(it);if(it.g)return genPanel(it);if(it.t==='step')return stepPanel(it);
  if(it.t==='frame'&&it.m&&it.m.flow){const f=findFlow(it.m.sol,it.m.flow);if(f)return flowPanel(findSol(it.m.sol),f);if(it.m.s)return flowPanel({key:'',name:'Pasted steps',flows:[]},{id:it.m.flow,name:it.text,on:true,s:it.m.s})}
  if(it.t==='frame'&&it.m&&it.m.ov){const s=findSol(it.m.ov);if(s)return solCard(s,true)}
  const names={sticky:'Sticky note',shape:'Shape',text:'Text',frame:it.lane?'Swimlane':'Frame',line:'Connector'};
@@ -2579,8 +2646,9 @@ function exportSVG(){let items=selItems();if(items.length){items=moveSet(items.m
  const b=bbox(items);if(!b)return null;const pad=40,W=Math.ceil(b.w+pad*2),H=Math.ceil(b.h+pad*2),ox=Math.floor(b.x-pad),oy=Math.floor(b.y-pad);
  const o=[`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${ox} ${oy} ${W} ${H}" font-family="IBM Plex Sans, Segoe UI, Arial, sans-serif"><rect x="${ox}" y="${oy}" width="${W}" height="${H}" fill="#faf9f8"/>`];
  const C=c=>{if(isHex(c))return{f:hexMix(c,.16),s:c,k:'#201f1e'};const k=COL[c]||COL.white;return k.x?{f:k.x[0],s:k.x[1],k:k.x[2]}:{f:k.f,s:k.s,k:'#201f1e'}};
- for(const it of items.filter(i=>i.t==='frame')){const c=C(it.c);o.push(`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${it.lane?0:it.sc?10:6}" fill="${c.f}" fill-opacity="${it.c==='white'||!it.c?.7:.38}" stroke="${c.s}" stroke-opacity=".6"${it.sc?' stroke-dasharray="5 4"':''}/>`);
+ for(const it of items.filter(i=>i.t==='frame')){const c=C(it.c);o.push(`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${it.gf?14:it.lane?0:it.sc?10:6}" fill="${c.f}" fill-opacity="${it.c==='white'||!it.c?.7:.38}" stroke="${c.s}" stroke-opacity=".6"${it.sc?' stroke-dasharray="5 4"':''}/>`);
   if(it.lane){o.push(`<rect x="${it.x}" y="${it.y}" width="44" height="${it.h}" fill="${c.f}" fill-opacity=".85"/><text transform="translate(${it.x+27} ${it.y+it.h/2}) rotate(-90)" text-anchor="middle" font-size="14" font-weight="600" fill="#201f1e">${esc(it.text||'')}</text>`)}
+  else if(it.gf)o.push(svgText([ell(it.text,it.w-36,17,600)],it.x+18,it.y+29,17,'start','#201f1e',600,0));
   else if(it.text)o.push(svgText([ell(it.text,it.w,15,600)],it.x+2,it.y-10,15,'start','#201f1e',600,0))}
  for(const L of items.filter(i=>i.t==='line')){const pts=ends(L);if(!pts||pts.length<2)continue;const col=L.c?cs(L.c):'#8a8886';o.push(`<path d="${pathD(pts)}" fill="none" stroke="${col}" stroke-width="${L.w||1.6}"${L.dash?` stroke-dasharray="${L.dash==='dot'?'1.5 4':'6 5'}"`:''} stroke-linejoin="round" stroke-linecap="round"/>`);if(L.sc)o.push(`<circle cx="${pts[0].x}" cy="${pts[0].y}" r="4" fill="#faf9f8" stroke="${col}" stroke-width="1.4"/>`);
   const ah=L.ah||'end';if(ah!=='none')o.push(`<polygon points="${arrow(pts[pts.length-2],pts[pts.length-1])}" fill="${col}"/>`);if(ah==='both')o.push(`<polygon points="${arrow(pts[1],pts[0])}" fill="${col}"/>`);
@@ -2625,7 +2693,9 @@ async function act(a,el){const v=el&&el.dataset.v,s=el&&el.dataset.s,f=el&&el.da
   case'carr':{const pr=curProc();if(!pr)break;snap();pr.gpos={};pr.gedge={};regen(pr.id);touch();break}
   case'pnew':newProcess();break;case'train':enterTraining();break;case'trexit':exitTraining();break;case'trnext':trLesson(TR.i+1);break;case'trprev':trLesson(TR.i-1);break;case'trreset':trReset();break;case'trans':trAnswer();break;
   case'seldel':delSel();break;case'selarr':{const ps=selItems().filter(i=>i.pool).map(i=>procById(i.gp)).filter(Boolean);arrangeProcs(ps);fit(ps.map(p=>poolOf(p.id)).filter(Boolean));break}case'selexp':zipBpnl(selItems().filter(i=>i.pool).map(i=>procById(i.gp)).filter(Boolean),B.name+' selection');break;case'procmenu':procMenu(el);break;case'find':findOpen();break;case'fnext':findGo(1);break;case'fprev':findGo(-1);break;case'fgo':findGo(0,+v);break;case'pfocus':closeMenus();focusMode(v);break;case'arrange':arrangeProcs();break;case'snip':snippet(v);break;case'addlane':addLane();break;case'pastebpnl':pasteDlg();break;
-  case'ecol':{const pr=procById(el.dataset.p),c=el.dataset.c||null,k=el.dataset.k;if(!pr)break;if(k==='proc')setProcMeta(pr,'color',c);else if(k==='lane')setLaneDef(pr,el.dataset.l,{color:c});else{const ln=+el.dataset.ln;setStepColor(pr,ln,c);reselect(pr,ln)}break}case'ncol':{const c=el.dataset.c;if(el.dataset.id){const it=byId(el.dataset.id);if(it){snap();it.c=c;changed();renderSide()}break}const pr=procById(el.dataset.p),ln=+el.dataset.ln;if(pr&&ln){setStepColor(pr,ln,c==='grey'?null:c);reselect(pr,ln)}break}case'pdel':removeProcess(v);break;case'ptagrm':{const pr=procById(el.dataset.p);if(pr)rmProcTag(pr,v);break}case'plinkrm':{const pr=procById(el.dataset.p);if(pr)rmProcLink(pr,v);break}case'tagf':setTagFilter(v);break;case'tagclr':setTagFilter(null);break;case'pview':setView(v);break;case'ltab':codeTab(v);break;
+  case'ecol':{const pr=procById(el.dataset.p),c=el.dataset.c||null,k=el.dataset.k;if(!pr)break;if(k==='proc')setProcMeta(pr,'color',c);else if(k==='lane')setLaneDef(pr,el.dataset.l,{color:c});else{const ln=+el.dataset.ln;setStepColor(pr,ln,c);reselect(pr,ln)}break}case'ncol':{const c=el.dataset.c;if(el.dataset.id){const it=byId(el.dataset.id);if(it){snap();it.c=c;changed();renderSide()}break}const pr=procById(el.dataset.p),ln=+el.dataset.ln;if(pr&&ln){setStepColor(pr,ln,c==='grey'?null:c);reselect(pr,ln)}break}case'pdel':removeProcess(v);break;case'mtagrm':tagMany(psOf(el),v,false);break;case'mtagadd':tagMany(psOf(el),v,true);break;case'mgnew':groupProcs(psOf(el));break;case'mgclr':{const ps=psOf(el);const n=setGroups(ps.map(p=>[p,'']));renderSide();toast(`Took ${n} process${n===1?'':'es'} out of their groups`);break}
+  case'gtidy':snap();packGroup(v);render();renderViews();touch();selectGroup(v);break;case'gselp':sel=new Set(groupMembers(v).map(p=>poolOf(p.id)).filter(Boolean).map(f=>f.id));drawOverlay();renderSide();break;case'gun':ungroup([v]);break;
+  case'ptagrm':{const pr=procById(el.dataset.p);if(pr)rmProcTag(pr,v);break}case'plinkrm':{const pr=procById(el.dataset.p);if(pr)rmProcLink(pr,v);break}case'tagf':setTagFilter(v);break;case'tagclr':setTagFilter(null);break;case'pview':setView(v);break;case'ltab':codeTab(v);break;
   case'xproc':focusProcess(v);break;case'xstep':selectStep(el.dataset.p,v);{const it=byId(v);if(it&&it.ln)codeGoto(it.ln,el.dataset.p)}break;case'ckgo':ckGo(el);break;
   case'mmap':setMap(!mapOn);break;case'swipe':swipe=v;try{localStorage.setItem('pcanvas.swipe',v)}catch(_){}$$('.swipe [data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));break;
   case'csample':closeDlg();addProcess(CODE_SAMPLE);break;case'help':help();break;case'undo':undo();break;case'redo':redo();break;
@@ -2677,7 +2747,8 @@ function wire(){const cv=$('#cv');
  addEventListener('resize',()=>placeCtx());
  document.addEventListener('change',e=>{const el=e.target;
   if(el.dataset.set){setDisp(el.dataset.set,el.type==='checkbox'?el.checked:el.value);return}
-  const k=el.dataset.edit;if(!k)return;if(k==='stagelink'){const [pid,ln]=String(el.value).split('|'),p2=procById(pid);if(p2&&ln){linkFlow(p2,+ln,el.dataset.v,true);toast(`Linked to “${procTitle(p2)}”`)}return}const pr=procById(el.dataset.p);if(!pr)return;const v=el.value.trim();
+  const k=el.dataset.edit;if(!k)return;if(k==='stagelink'){const [pid,ln]=String(el.value).split('|'),p2=procById(pid);if(p2&&ln){linkFlow(p2,+ln,el.dataset.v,true);toast(`Linked to “${procTitle(p2)}”`)}return}if(k==='mgroup'||k==='mtag'){const ps=psOf(el),v=el.value.replace(/\s+/g,' ').trim();if(!ps.length)return;if(k==='mtag'){el.value='';tagMany(ps,v,true);return}if(!v){setGroups(ps.map(p=>[p,'']));renderSide();return}const n=setGroups(ps.map(p=>[p,v]));if(othersUnder(v).length){packGroup(v);render()}selectGroup(v);toast(`Moved ${n} process${n===1?'':'es'} into “${v}”`);return}
+  const pr=procById(el.dataset.p);if(!pr)return;const v=el.value.trim();
   if(k==='pgroup'){setProcMeta(pr,'group',v.replace(/\s+/g,' ')||null,true);return}if(k==='ptag'){el.value='';addProcTag(pr,v);return}if(k==='plink'){const to=procById(el.value);if(to){addProcLink(pr,to);toast(`Linked to “${procTitle(to)}”`)}return}
   if(k==='pname'&&v)setProcMeta(pr,'name',v);else if(k==='lname'&&v)setLaneDef(pr,el.dataset.l,{name:v});
   else if(k==='stitle'&&v){const ln=+el.dataset.ln;const old=selItems()[0];setStepTitle(pr,ln,v);reselect(pr,ln,old)}
