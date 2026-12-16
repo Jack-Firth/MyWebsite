@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Requirements</title>
+<meta name="claude:search" content="Requirements, a Forge app for gathering and tracking requirements for a Power Platform build. You write them in RQML, a small markup with epics, requirements, user stories, non-functional requirements, acceptance criteria, MoSCoW priority, status, open questions, assumptions and decisions. It shows them as a list, a status board, a traceability matrix to Process Canvas processes, Dataverse Diagram tables and Project Planner tasks, and a questions log.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1.5' y='2' width='9' height='5.5' rx='2' fill='%230f6cbd'/%3E%3Crect x='1.5' y='9.25' width='9' height='5.5' rx='2' fill='%230f6cbd'/%3E%3Crect x='1.5' y='16.5' width='9' height='5.5' rx='2' fill='%23038387'/%3E%3Cpath d='M10.5 4.75H14v14.5h-3.5M10.5 12h6.5' fill='none' stroke='%238764b8' stroke-width='1.8'/%3E%3Cpath d='M20 8.6l3.4 3.4-3.4 3.4-3.4-3.4z' fill='%23ca5010'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a Forge sibling: calm, dense and exact. Requirements gathers what the build has to do and keeps it traced:
+you write RQML on the left (epics, requirements, acceptance criteria, priority, status, questions), and the list,
+board, trace matrix or questions log draws on the right.
+LAYOUT: the suite's top bar; left pane Code / Checks / Sources; dotted canvas with the current view; right pane Details / Summary.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f2f1,#141414);--panel:light-dark(#fff,#1f1f1f);--ink:light-dark(#201f1e,#ececec);--muted:light-dark(#605e5c,#a19f9d);
+--line:light-dark(#e1dfdd,#343434);--soft:light-dark(#f3f2f1,#2a2a2a);--accent:light-dark(#0f6cbd,#479ef5);--accent-soft:light-dark(#ebf3fc,#13283d);
+--canvas:light-dark(#faf9f8,#171717);--dot:light-dark(#d6d4d2,#2c2c2c);
+--err:light-dark(#c50f1f,#ff6b78);--warn:light-dark(#bc4b09,#f7a35c);--ok:light-dark(#107c10,#6ccb5f);
+--wkend:light-dark(rgba(0,0,0,.035),rgba(255,255,255,.035));--hol:light-dark(rgba(135,100,184,.13),rgba(135,100,184,.22));
+--pp:#8764b8;--pc:#ca5010;--dd:#0f6cbd;--aa:#038387;--rq:#498205;
+--ui:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,Arial,sans-serif;--mono:"JetBrains Mono","Cascadia Code",Consolas,ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--ui);overflow:hidden;display:grid;grid-template-rows:52px minmax(0,1fr);height:100dvh}
+button,input,select,textarea{font:inherit;color:inherit}
+code{font-family:var(--mono);font-size:12.5px}
+.btn{height:34px;padding:0 12px;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.btn:hover{background:var(--soft)}.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.btn.pri:hover{filter:brightness(1.08)}
+.btn.sm{height:28px;padding:0 9px;font-size:13px}.btn.ico{width:34px;padding:0;justify-content:center}
+.btn[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (pointer:coarse){.btn{min-height:44px}}
+.top{display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;position:relative;z-index:20}
+.top>*{flex:none}.sp{flex:1 1 0!important}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap;margin-right:4px}
+.stt{font-size:12px;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:6px}
+.stt::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--muted)}.stt.bad::before{background:var(--err)}
+.chipw{height:30px;border:1px solid var(--line);border-radius:999px;padding:0 10px 0 6px;display:inline-flex;align-items:center;gap:6px;background:var(--panel);cursor:pointer;font-size:13px;font-weight:500}
+.acct{gap:8px}.acct .av{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:600}.acct.in{padding:0 10px 0 6px}.stt.ok::before{background:#107c10}html.suite-embedded .acct{display:none}.menu button.cur{background:var(--accent-soft)}.menu button>span{overflow:hidden;text-overflow:ellipsis}.btn.danger{background:#c50f1f;border-color:#c50f1f;color:#fff}
+.chipw:hover{background:var(--soft)}.pbtn{gap:7px;font-weight:500}.pbtn .dot{width:12px;height:12px;border-radius:3px;background:var(--pp)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;height:34px}
+.seg button{border:0;background:var(--panel);padding:0 10px;cursor:pointer;font-size:13px;color:var(--muted)}.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}.seg[hidden]{display:none}
+@media (max-width:760px){.stt,.hide-sm{display:none}}
+.menu{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.16);padding:6px;min-width:230px;max-height:80vh;overflow:auto}
+.menu[hidden]{display:none}
+.menu button,.menu a{display:flex;width:100%;align-items:center;gap:10px;border:0;background:none;padding:8px 10px;border-radius:5px;cursor:pointer;text-align:left;white-space:nowrap;color:var(--ink);text-decoration:none}
+.menu button:hover,.menu a:hover{background:var(--soft)}.menu a.cur{background:var(--accent-soft)}
+.menu .sep{height:1px;background:var(--line);margin:6px 4px}
+.menu .hd{font-size:12px;color:var(--muted);padding:6px 10px 2px}
+.menu small{margin-left:auto;color:var(--muted);font:12px var(--mono)}
+.menu b{display:block;font-weight:600;font-size:13.5px}.menu .ds{display:block;color:var(--muted);font-size:12px}
+.main{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;min-height:0}
+.psplit,.side>.psplit,.code>.psplit{position:absolute;display:block;top:0;bottom:0;width:7px;cursor:col-resize;z-index:20;touch-action:none}.psplit.l{right:-4px}.psplit.r{left:-4px}
+.psplit:hover,.psplit.drag,.lbgrip:hover,.lbgrip.drag{background:color-mix(in srgb,var(--accent) 35%,transparent)}
+.lbgrip{position:absolute;top:0;bottom:0;right:-3px;width:6px;cursor:col-resize;z-index:8;touch-action:none}
+body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-events:none}
+@media (max-width:900px){.side>.psplit,.code>.psplit{display:none}}
+.main>.code{grid-column:1}.main>.cvw{grid-column:2}.main>.side{grid-column:3}
+.code{width:var(--cw,400px);display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--panel);border-right:1px solid var(--line);min-height:0;position:relative;z-index:12}
+.code[hidden]{display:none}
+.main>.code{grid-column:1}.main>.cvw{grid-column:2}.main>.side{grid-column:3}
+.cnt{font-size:11px;background:var(--warn);color:#fff;border-radius:9px;padding:0 6px;line-height:17px}.cnt.e{background:var(--err)}.cnt[hidden]{display:none}
+.lpane{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}.lpane[hidden]{display:none}
+.lpane.scroll:not([hidden]){display:block;overflow:auto;padding:6px 6px 40px}
+.cfoot .lk{border:0;background:none;padding:0;color:var(--accent);font:inherit;cursor:pointer}.cfoot .lk:hover{text-decoration:underline}
+.chd{display:flex;align-items:center;gap:6px;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line)}.chd b{font-weight:600;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed{overflow:auto;font:13px/20px var(--mono);tab-size:4;-moz-tab-size:4;min-height:0}
+.ew{display:flex;min-height:100%;width:max-content;min-width:100%}
+.gut{padding:10px 8px 40px 10px;color:var(--muted);text-align:right;user-select:none;white-space:pre;opacity:.6;flex:none;min-width:34px;background:var(--panel);position:sticky;left:0;z-index:1}
+.cell{position:relative;flex:1}
+#hl,#src{margin:0;padding:10px 16px 40px 6px;font:inherit;letter-spacing:0;tab-size:inherit;-moz-tab-size:inherit;white-space:pre;border:0;overflow-wrap:normal}
+#hl{color:var(--ink);pointer-events:none;min-height:100%}
+#src{position:absolute;inset:0;width:100%;height:100%;resize:none;overflow:hidden;background:transparent;color:transparent;caret-color:var(--ink);outline:none}
+#src::selection{background:color-mix(in srgb,var(--accent) 28%,transparent);color:transparent}
+.kt{color:var(--accent);font-weight:500}.kg{color:light-dark(#ca5010,#f7a35c);font-weight:600}.kb{color:var(--err);font-weight:600}.kd{color:light-dark(#8764b8,#c4a7f2)}.ks{color:var(--ok)}
+.kf{color:light-dark(#038387,#55c8cb);font-weight:600}.kr{color:light-dark(#986f0b,#e5c45c)}.kl{color:var(--muted)}.kc{color:var(--muted);font-style:italic}.kq{color:light-dark(#a4262c,#f1a3a8)}
+.ln-on{background:color-mix(in srgb,var(--accent) 10%,transparent);display:inline-block;min-width:100%}
+.ce{background:color-mix(in srgb,var(--err) 14%,transparent);border-radius:2px}.cw{background:color-mix(in srgb,var(--warn) 14%,transparent);border-radius:2px}
+.cfoot{display:flex;gap:12px;align-items:center;padding:5px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden}.cfoot span:last-child{margin-left:auto}
+.src{border:1px solid var(--line);border-radius:8px;margin:8px 4px;overflow:hidden}
+.src>header{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--soft);font-weight:600;font-size:13px}
+.src>header small{margin-left:auto;font-weight:400;color:var(--muted)}
+.sr{display:flex;align-items:center;gap:8px;padding:6px 10px;border-top:1px solid var(--line);font-size:13px}.sr.dr{cursor:pointer}.sr.dr:hover{background:var(--soft)}.sr.dr:hover>span:first-child{color:var(--accent);text-decoration:underline}.src header .lnk.hl{border:0;background:none;padding:0;font:inherit;font-weight:600;color:inherit;cursor:pointer}.src header .lnk.hl:hover{color:var(--accent);text-decoration:underline}.chip.lnk{cursor:pointer;font:inherit;font-size:12px;color:inherit}.chip.lnk:hover{background:var(--accent-soft);color:var(--accent)}.menu .mhint{margin:2px 10px 6px;color:var(--muted);font-size:12px;max-width:300px;white-space:normal}.menu button svg{flex:none}
+.sr span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sr span.tag{flex:none}.sr small{color:var(--muted);font-size:12px;white-space:nowrap}
+.tag{font-size:11px;padding:1px 6px;border-radius:4px;background:var(--soft);color:var(--muted);white-space:nowrap}.tag.wp{background:color-mix(in srgb,var(--warn) 15%,var(--panel));color:var(--warn)}.tag.in{background:color-mix(in srgb,var(--ok) 15%,var(--panel));color:var(--ok)}
+.lhint{color:var(--muted);font-size:12.5px;padding:6px 8px;margin:0}
+.qo{position:fixed;inset:0;z-index:96;display:flex;justify-content:center;align-items:flex-start;padding-top:72px;background:rgba(0,0,0,.12)}
+.qob{width:min(600px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 16px 40px rgba(0,0,0,.25);overflow:hidden}
+.qob input{width:100%;box-sizing:border-box;height:42px;border:0;border-bottom:1px solid var(--line);padding:0 14px;font:14px var(--ui);background:var(--panel);color:var(--ink);outline:none}
+.qol{max-height:min(420px,60vh);overflow:auto;padding:4px}.qol p{margin:10px;color:var(--muted);font-size:13px}
+.qol button{display:flex;gap:12px;width:100%;align-items:baseline;border:0;background:none;padding:6px 10px;border-radius:6px;cursor:pointer;text-align:left;font:13.5px var(--ui);color:var(--ink)}
+.qol button.on{background:var(--accent-soft)}.qol span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qol small{margin-left:auto;color:var(--muted);white-space:nowrap;font-size:12px}
+.keys kbd{font:12px var(--mono);background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.pop{position:fixed;z-index:90;width:320px;max-width:calc(100vw - 16px);background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.2);padding:12px 14px;font-size:13px}.pop[hidden]{display:none}
+.pop h3{margin:0 0 10px;font-size:14px;display:flex;align-items:center;gap:8px}.pop h3 small{margin-left:auto;font-weight:400;color:var(--muted);font-size:12px}
+.pop label{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:8px;margin:0 0 8px;color:var(--muted)}
+.pop input,.pop select{height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--panel);color:var(--ink);font:inherit;min-width:0;width:100%}
+.pop input:focus,.pop select:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+.pop .kseg{display:flex;margin:0 0 10px}.pop .kseg button{flex:1;height:30px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font:inherit;color:var(--muted)}.pop .kseg button+button{border-left:0}.pop .kseg button:first-child{border-radius:6px 0 0 6px}.pop .kseg button:last-child{border-radius:0 6px 6px 0}.pop .kseg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.pop .acts{display:flex;gap:8px;margin-top:12px}.pop .acts .sp{flex:1}.pop .hint{color:var(--muted);font-size:12px;margin:2px 0 0}
+.btn.del{color:var(--err)}
+.cvw{position:relative;display:grid;min-height:0;min-width:0}.cvw>#cv{min-height:0}
+.segr{display:flex;gap:2px;padding:2px 4px}.menu .segr button{flex:1;justify-content:center;padding:6px 10px;font-size:13px;width:auto}.menu .segr button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+#cv{position:relative;overflow:auto;background-color:var(--canvas);background-image:radial-gradient(circle,var(--dot) 1.1px,transparent 1.3px);background-size:22px 22px;background-attachment:local;overscroll-behavior:contain}
+.av{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font:700 9px var(--ui);font-style:normal;flex:none}
+.bar{position:absolute;top:7px;height:calc(var(--rh) - 14px);border-radius:5px;background:color-mix(in srgb,var(--c) 22%,var(--panel));border:1.5px solid var(--c);color:var(--ink);font-size:12px;font-weight:500;display:flex;align-items:center;padding:0 7px;white-space:nowrap;cursor:grab;z-index:2;touch-action:none;user-select:none}
+.bar span{overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.bar.done{background:color-mix(in srgb,var(--c) 45%,var(--panel));opacity:.7}
+.bar.done span::before{content:"✓ "}
+.bar .pg{position:absolute;left:0;top:0;bottom:0;background:var(--c);opacity:.45;border-radius:3px 0 0 3px;pointer-events:none}
+.bar.on{outline:2px solid var(--ink);outline-offset:2px}
+.bar.crit{box-shadow:0 0 0 2px var(--err)}
+.bar.blk::after{content:"!";position:absolute;left:-9px;top:50%;transform:translateY(-50%);width:16px;height:16px;border-radius:50%;background:var(--err);color:#fff;font:700 11px/16px var(--ui);text-align:center}
+.bar .rz{position:absolute;right:-3px;top:0;bottom:0;width:10px;cursor:ew-resize}
+.bar.blocker{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--err) 18%,var(--panel)) 0 6px,color-mix(in srgb,var(--err) 8%,var(--panel)) 6px 12px);border:1.5px dashed var(--err);color:var(--err);font-weight:600}
+.bar.blocker.done{border-style:solid;opacity:.55}
+.bar.gap{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 10%,transparent) 0 5px,transparent 5px 10px);border:1.5px dashed color-mix(in srgb,var(--c) 70%,transparent);color:var(--muted);cursor:pointer;font-style:italic}
+.bar.ms{width:18px!important;height:18px;top:calc(var(--rh)/2 - 9px);padding:0;background:var(--c);transform:rotate(45deg);border-radius:3px;border:0}
+.bar.ms span{display:none}.bar.nar span{display:none}
+.bar.ms.met{background:var(--ok)}.bar.ms.part{background:var(--warn)}
+.sheet{padding:22px 22px 60px;min-width:min-content}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.06);padding:16px 18px;margin-bottom:14px;width:max-content;max-width:none}
+.card h1{font-size:20px;margin:0 0 2px}.card .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.rd{border-collapse:collapse;font-size:13px;width:100%}.rd td .chip{white-space:normal}.card.wide{width:auto;max-width:1100px}.rd th{font-size:12px;color:var(--muted);text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+.rd td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}.rd tr[data-ln]{cursor:pointer}.rd tr[data-ln]:hover td{background:var(--accent-soft)}.rd tr.cl td{opacity:.55}
+.rd h2{font-size:14px;margin:18px 0 4px}.lvl{font:600 11px var(--ui);padding:1px 7px;border-radius:4px;text-transform:capitalize}.lvl.high{background:var(--err);color:#fff}.lvl.medium{background:color-mix(in srgb,var(--warn) 20%,var(--panel));color:var(--warn)}.lvl.low{background:var(--soft);color:var(--muted)}
+.ckl{display:grid;gap:4px;margin-top:4px}.ckl button{display:flex;gap:8px;align-items:center;border:0;background:none;text-align:left;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:13px}.ckl button:hover{background:var(--soft)}
+.ckl i{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--line);display:grid;place-items:center;font:700 11px var(--ui);font-style:normal;flex:none}.ckl .y i{background:var(--ok);border-color:var(--ok);color:#fff}
+.stx{background:var(--canvas);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font:12.5px/1.55 var(--mono);white-space:pre-wrap;max-height:56vh;overflow:auto;margin:0}
+.rag{display:inline-block;padding:2px 10px;border-radius:999px;color:#fff;font-weight:700;font-size:12px}.rag.Green{background:var(--ok)}.rag.Amber{background:var(--warn)}.rag.Red{background:var(--err)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:12px}.legend span{display:flex;gap:6px;align-items:center}
+.side{position:relative;width:var(--sw,340px);border-left:1px solid var(--line);background:var(--panel);display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
+.side[hidden]{display:none}
+.pane{overflow:auto;padding:14px 16px 40px}.pane[hidden]{display:none}
+.pane h2{font-size:16px;margin:4px 0 4px;line-height:1.3}
+.pane h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:18px 0 6px;font-weight:600;display:flex;align-items:center;gap:8px}
+.hint{color:var(--muted);font-size:13px;margin:0}
+.kind{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;display:flex;gap:6px;align-items:center}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;font-size:13px;margin-top:12px}.kv dt{color:var(--muted)}.kv dd{margin:0;overflow-wrap:anywhere}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--soft);white-space:nowrap;border:0;display:inline-flex;gap:6px;align-items:center;cursor:default}
+.chip.bad{background:color-mix(in srgb,var(--err) 14%,var(--panel));color:var(--err)}
+.chip.src-pc{background:color-mix(in srgb,var(--pc) 14%,var(--panel));color:light-dark(#8a3405,#f7b27e)}.chip.src-dd{background:color-mix(in srgb,var(--dd) 14%,var(--panel));color:light-dark(#0c4f8a,#9cccf5)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.facts div{background:var(--soft);border-radius:8px;padding:7px 9px}.facts b{display:block;font-size:15px}.facts span{color:var(--muted);font-size:11.5px}
+.warnbox{background:#fde7e9;color:#8a1c25;border-radius:8px;padding:8px 10px;font-size:13px;margin-top:12px}
+@media (prefers-color-scheme:dark){.warnbox{background:#4a1a1e;color:#ffb3b9}}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.dlgb{position:fixed;inset:0;background:rgba(0,0,0,.35);display:grid;place-items:center;z-index:95;padding:16px}
+.dlg{background:var(--panel);border-radius:10px;max-width:980px;width:100%;padding:18px 20px;box-shadow:0 12px 40px rgba(0,0,0,.25);max-height:90vh;overflow:auto}
+.dlg.narrow{max-width:640px}
+.dlg h2{margin:0 0 6px;font-size:17px;display:flex;gap:8px;align-items:center}.dlg p{margin:0 0 10px;font-size:13.5px}
+.dlg .acts{justify-content:flex-end;align-items:center;margin-top:16px}.dlg .acts .grow{flex:1;color:var(--muted);font-size:13px}
+.prev{background:var(--canvas);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:12px/18px var(--mono);white-space:pre;overflow:auto;max-height:52vh;margin:0;tab-size:4}
+.dlg h4{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:12px 0 6px;font-weight:600}
+.syn,.keys{display:grid;grid-template-columns:minmax(0,52%) minmax(0,1fr);gap:0 20px;font-size:13px;margin:4px 0 6px}.syn>*,.keys>*{padding:7px 0;border-top:1px solid var(--line);line-height:1.45}.syn>:nth-child(-n+2),.keys>:nth-child(-n+2){border-top:0}.syn code{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:9px 14px;border-radius:8px;font-size:13.5px;z-index:99;max-width:90vw}
+@media (max-width:900px){.code{position:absolute;left:0;top:0;bottom:0;width:min(100%,380px);z-index:25;box-shadow:8px 0 24px rgba(0,0,0,.15)}
+ .side{position:absolute;right:0;top:0;bottom:0;width:min(100%,360px);z-index:25;box-shadow:-8px 0 24px rgba(0,0,0,.15)}
+ .imp{grid-template-columns:1fr}.syn,.keys{grid-template-columns:1fr}.syn>:nth-child(even),.keys>:nth-child(even){border-top:0;padding-top:0}.syn>:nth-child(2){padding-top:0}}
+.ltabs,.tabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line)}
+.ltabs button,.tabs button{border:0;background:none;padding:7px 10px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);font-weight:500;display:flex;gap:6px;align-items:center}
+.ltabs button.on,.tabs button.on{color:var(--ink);border-color:var(--accent)}.tabs .x{margin-left:auto;color:var(--muted)}
+.ck{border:0;background:none;text-align:left;padding:6px 8px;border-radius:5px;cursor:pointer;display:flex;gap:8px;width:100%;font-size:13px;color:var(--ink)}.ck:hover{background:var(--soft)}
+.ck b{font:500 12px var(--mono);white-space:nowrap}.ck.error b{color:var(--err)}.ck.warn b{color:var(--warn)}.ck.info b{color:var(--accent)}
+.ck .fix{margin-left:auto;flex:none;border:1px solid var(--line);border-radius:5px;padding:1px 7px;font-size:12px;color:var(--accent);background:var(--panel)}
+.okc{color:var(--ok);padding:8px}
+.pbtn .dot{background:var(--rq)}
+/* the views share one sheet on the dotted canvas */
+.sheet{padding:18px 22px 70px;min-width:min-content}
+.fbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px;position:sticky;left:22px;max-width:calc(100vw - 60px)}
+.fbar input[type=search]{height:32px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--panel);color:var(--ink);width:240px}
+.fbar select{height:32px;border:1px solid var(--line);border-radius:6px;padding:0 6px;background:var(--panel);color:var(--ink)}
+.fbar .n{color:var(--muted);font-size:12.5px;margin-left:4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.06);padding:14px 16px;margin-bottom:14px;width:auto;max-width:none}
+.card h1{font-size:19px;margin:0 0 2px}.card .sub{color:var(--muted);font-size:13px;margin:0 0 10px}
+.card>h2{font-size:14px;margin:0 0 8px;display:flex;align-items:center;gap:8px}.card>h2 small{font-weight:400;color:var(--muted);font-size:12.5px}
+.card>h2 .btn{margin-left:auto}
+/* list */
+.rt{border-collapse:collapse;font-size:13px;width:100%;min-width:760px}
+.rt th{font-size:12px;color:var(--muted);text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--panel)}
+.rt td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.rt tr.it{cursor:pointer}.rt tr.it:hover td{background:color-mix(in srgb,var(--accent-soft) 60%,transparent)}.rt tr.on td{background:var(--accent-soft)}
+.rt tr.off td{opacity:.55}.rt tr.off td .tt{text-decoration:line-through}
+.rt td.id{font:500 12px var(--mono);white-space:nowrap;color:var(--muted);width:1%}
+.rt td .tt{font-weight:500}.rt td .nt{color:var(--muted);font-size:12px;margin-top:2px}
+.rt tr.ep td{background:var(--soft);font-weight:600;cursor:pointer}.rt tr.ep td small{font-weight:400;color:var(--muted);margin-left:8px}
+.rt tr.ep .ladd{opacity:.7}
+.kd2{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;font:700 10.5px var(--mono);color:#fff;flex:none;vertical-align:-5px;margin-right:6px}
+.kd2.R{background:var(--accent)}.kd2.U{background:var(--rq)}.kd2.N{background:var(--pp)}.kd2.Q{background:var(--pc)}.kd2.A{background:#8a8886}.kd2.D{background:var(--aa)}
+.pri{display:inline-block;font:600 11px var(--ui);padding:1px 7px;border-radius:4px;white-space:nowrap}
+.pri.must{background:var(--err);color:#fff}.pri.should{background:color-mix(in srgb,var(--warn) 20%,var(--panel));color:var(--warn)}
+.pri.could{background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--accent)}.pri.wont{background:var(--soft);color:var(--muted)}.pri.none{background:none;color:var(--muted);border:1px dashed var(--line)}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap}.st::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c,var(--muted))}
+.acb{display:inline-flex;gap:2px;vertical-align:middle}.acb i{width:7px;height:12px;border-radius:2px;background:var(--line)}.acb i.p{background:var(--ok)}.acb i.f{background:var(--err)}
+.acn{font:12px var(--mono);color:var(--muted);margin-left:5px}
+.trs{display:flex;gap:4px;flex-wrap:wrap}.trs .tq{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:1px 6px 1px 3px;border-radius:5px;background:var(--soft);white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis;border:0;color:inherit;cursor:pointer}
+.trs .tq:hover{background:var(--accent-soft);color:var(--accent)}.trs .tq.miss{background:color-mix(in srgb,var(--warn) 14%,var(--panel));color:var(--warn)}
+.ppl{display:flex;gap:2px}
+.av{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font:700 9px var(--ui);font-style:normal;flex:none}
+/* board */
+.bd{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,260px);gap:12px;align-items:start}
+.col{background:color-mix(in srgb,var(--soft) 80%,transparent);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:120px}
+.col>header{display:flex;align-items:center;gap:6px;padding:2px 4px 8px;font-weight:600;font-size:13px}.col>header small{margin-left:auto;color:var(--muted);font:12px var(--mono)}
+.col.drop{outline:2px dashed var(--accent);outline-offset:-2px;background:var(--accent-soft)}
+.col.side2{opacity:.8}
+.kc2{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px;cursor:grab;font-size:13px;box-shadow:0 1px 3px rgba(0,0,0,.05);border-left:3px solid var(--kc,var(--line))}
+.kc2:hover{border-color:var(--accent)}.kc2.on{outline:2px solid var(--accent)}.kc2.dragging{opacity:.4}
+.kc2 .h{display:flex;gap:6px;align-items:center;font:500 11.5px var(--mono);color:var(--muted);margin-bottom:3px}.kc2 .h .pri{margin-left:auto}
+.kc2 .f{display:flex;gap:6px;align-items:center;margin-top:6px;color:var(--muted);font-size:11.5px}.kc2 .f .ppl{margin-left:auto}
+/* trace matrix */
+.tm{border-collapse:separate;border-spacing:0;font-size:12.5px}
+.tm th,.tm td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:center;white-space:nowrap}
+.tm thead th{vertical-align:bottom;font-weight:500;font-size:12px;background:var(--panel)}
+.tm thead th.rot{height:150px;width:30px;padding:0 0 6px}.tm thead th.rot>div{writing-mode:vertical-rl;transform:rotate(180deg);max-height:150px;overflow:hidden;text-overflow:ellipsis;margin:0 auto;cursor:pointer}
+.tm thead th.rot>div:hover{color:var(--accent);text-decoration:underline}
+.tm thead tr.grp th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);border-bottom:0;text-align:left;padding:4px 6px;border-left:1px solid var(--line)}
+.tm th:first-child,.tm td:first-child{position:sticky;left:0;background:var(--panel);text-align:left;min-width:300px;max-width:380px;overflow:hidden;text-overflow:ellipsis;z-index:1}
+.tm td.g0,.tm th.g0{border-left:1px solid var(--line)}
+.tm tr.it td:first-child{cursor:pointer}.tm tr.it:hover td{background:var(--accent-soft)}
+.tm td.y{color:var(--rq);font-size:14px}.tm td.y::after{content:"●"}
+.tm td.gap,.tm th.gap{background:color-mix(in srgb,var(--warn) 10%,var(--panel))}.tm tr.none td:first-child{box-shadow:inset 3px 0 0 var(--warn)}
+.tm tfoot td{font:600 12px var(--mono);color:var(--muted);border-bottom:0}.tm tfoot td.z{color:var(--warn)}
+.cov{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:14px;max-width:900px}
+.cov div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 12px}.cov b{display:block;font-size:18px}.cov span{color:var(--muted);font-size:12px}
+.cov div.w b{color:var(--warn)}
+/* questions */
+.ql{border-collapse:collapse;width:100%;font-size:13px}.ql td{padding:7px 8px;border-top:1px solid var(--line);vertical-align:top}.ql tr{cursor:pointer}.ql tr:hover td{background:var(--accent-soft)}
+.ql td.id{font:500 12px var(--mono);color:var(--muted);white-space:nowrap;width:1%}.ql .ans{color:var(--muted);font-size:12.5px;margin-top:2px}.ql tr.cl td{opacity:.6}
+/* details */
+.segs{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}.segs button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer;color:var(--muted);display:inline-flex;gap:5px;align-items:center}
+.segs button:hover{border-color:var(--accent)}.segs button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.acl{display:grid;gap:2px;margin-top:4px}.acl button{display:flex;gap:8px;align-items:flex-start;border:0;background:none;text-align:left;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--ink)}.acl button:hover{background:var(--soft)}
+.acl i{width:18px;height:18px;border-radius:4px;border:1.5px solid var(--line);display:grid;place-items:center;font:700 11px var(--ui);font-style:normal;flex:none;margin-top:1px}
+.acl .p i{background:var(--ok);border-color:var(--ok);color:#fff}.acl .f i{background:var(--err);border-color:var(--err);color:#fff}
+.tl2{display:grid;gap:4px;margin-top:4px}.tl2 .tr2{display:flex;gap:8px;align-items:center;padding:5px 8px;border:1px solid var(--line);border-radius:7px;font-size:13px}
+.tl2 .tr2 span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tl2 .tr2 small{color:var(--muted);font-size:11.5px}
+.tl2 .tr2 button{border:0;background:none;cursor:pointer;color:var(--muted);padding:0 4px;font-size:14px}.tl2 .tr2 button:hover{color:var(--accent)}.tl2 .tr2.miss{border-color:var(--warn)}
+.tl2 .tr2 .lnk{flex:1;text-align:left;font:inherit;color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0}.tl2 .tr2 .lnk:hover{color:var(--accent);text-decoration:underline}
+.bars{display:grid;gap:6px;margin-top:6px}.bars .br{display:grid;grid-template-columns:86px 1fr 34px;gap:8px;align-items:center;font-size:12.5px}
+.bars .br>div{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;display:flex}.bars .br>div i{height:100%}.bars .br b{font:600 12px var(--mono);text-align:right}
+.mosc{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:6px 0 4px;background:var(--soft)}.mosc i{height:100%}
+.sr .add{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:5px;padding:0 7px;height:22px;cursor:pointer;font-size:12px;color:var(--accent)}.sr .add:hover{background:var(--accent-soft)}
+.sr .cntq{font:11px var(--mono);color:var(--muted)}.sr.gap .cntq{color:var(--warn)}
+.empty{padding:40px 30px;max-width:560px;color:var(--muted)}.empty h2{color:var(--ink);font-size:17px;margin:0 0 6px}
+.pop textarea{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--panel);color:var(--ink);font:inherit;min-height:56px;resize:vertical;width:100%}
+.pop label.full{grid-template-columns:1fr}
+.imp2 .src{margin:0 0 10px}.imp2 label.sr{cursor:pointer}.imp2 .sr.off span{color:var(--muted);text-decoration:line-through}
+.pastebox{width:100%;min-height:200px;border:1px solid var(--line);border-radius:8px;padding:10px;font:12.5px/1.5 var(--mono);background:var(--canvas);color:var(--ink);resize:vertical}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="btn ico" data-menu="m-sw" title="Switch app" aria-label="Switch app"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="currentColor"><rect x="1" y="1" width="4" height="4" rx="1"/><rect x="6" y="1" width="4" height="4" rx="1"/><rect x="11" y="1" width="4" height="4" rx="1"/><rect x="1" y="6" width="4" height="4" rx="1"/><rect x="6" y="6" width="4" height="4" rx="1"/><rect x="11" y="6" width="4" height="4" rx="1"/><rect x="1" y="11" width="4" height="4" rx="1"/><rect x="6" y="11" width="4" height="4" rx="1"/><rect x="11" y="11" width="4" height="4" rx="1"/></g></svg></button>
+  <div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" id="logo"></svg><span class="hide-sm">Requirements</span></div>
+  <button class="btn ico" id="leftb" aria-pressed="true" title="Code, checks and sources" aria-label="Show or hide the code pane"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 3v14" stroke="currentColor" stroke-width="1.5"/></svg></button>
+  <button class="btn pbtn" data-menu="m-proj" title="Requirement sets" aria-haspopup="true"><span class="dot"></span><span id="pname">Requirements</span> ▾</button>
+  <span class="stt" id="stt" title="Requirement sets are kept in this browser. Sign in to keep them in your account too">On this device</span>
+  <div class="sp"></div>
+  <button class="btn pri" data-act="add" title="Add a requirement (N)">+ Requirement</button>
+  <button class="btn" data-menu="m-disp" aria-haspopup="true">Display ▾</button>
+  <button class="btn" data-menu="m-imp" aria-haspopup="true">Import ▾</button>
+  <button class="btn" data-menu="m-exp" aria-haspopup="true">Export ▾</button>
+  <button class="btn ico" id="sideb" aria-pressed="true" title="Details and summary" aria-label="Show or hide the right panel"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12.5 3v14" stroke="currentColor" stroke-width="1.5"/></svg></button>
+  <button class="btn ico" id="helpb" aria-label="Help">?</button>
+  <button class="btn acct" id="acct" data-act="acct" hidden></button>
+</header>
+<div class="menu" id="m-sw" hidden></div>
+<div class="menu" id="m-acct" hidden></div>
+<div class="menu" id="m-proj" hidden>
+  <div id="msets"></div>
+  <div class="hd">New set</div>
+  <button data-act="blank"><span><b>Blank set</b><span class="ds">Just the Requirements and People blocks</span></span></button>
+  <button data-act="sample"><span><b>Sample set</b><span class="ds">Outage Request, with every feature in use</span></span></button>
+  <div class="sep"></div>
+  <div id="mforge"></div>
+</div>
+<div class="menu" id="m-disp" hidden>
+  <div class="hd">View</div>
+  <div class="segr" role="group" aria-label="View"><button data-v="list" class="on">List</button><button data-v="board">Board</button><button data-v="trace">Trace</button><button data-v="qs">Questions</button></div>
+  <div class="hd">Group the list by</div>
+  <div class="segr" role="group" aria-label="Group by" id="grpseg"><button data-gb="epic" class="on">Epic</button><button data-gb="status">Status</button><button data-gb="pri">Priority</button></div>
+  <div class="sep"></div>
+  <button data-act="showoff" id="showoffb">Hide rejected and parked</button>
+  <button data-act="showac" id="showacb">Show acceptance criteria in the list</button>
+</div>
+<div class="menu" id="m-imp" hidden>
+  <button data-act="fromforge"><span><b>From the Forge project…</b><span class="ds">Draft requirements from process steps and tables</span></span></button>
+  <button data-act="paste"><span><b>Paste a list…</b><span class="ds">Workshop notes, bullets or lines from a document</span></span></button>
+  <div class="sep"></div>
+  <button data-act="imxl"><span><b>Excel or CSV…</b><span class="ds">.xlsx or .csv in the Requirements layout, or an Azure DevOps or Jira export</span></span></button>
+  <button data-act="imtpl"><span><b>Download the Excel template</b><span class="ds">Requirements, People and Read me sheets</span></span></button>
+  <button data-act="imrq"><span><b>RQML file…</b><span class="ds">.rqml or .txt</span></span></button>
+  <div class="sep"></div>
+  <div style="padding:4px 12px 6px;font-size:12px;color:var(--muted)">Or drop a file anywhere on the page</div>
+</div>
+<div class="menu" id="m-exp" hidden>
+  <button data-act="mdspec">Copy as a requirements document<small>Markdown</small></button>
+  <button data-act="mdspecd">Download the requirements document (.md)</button>
+  <div class="sep"></div>
+  <button data-act="xlsx">Download as Excel (.xlsx)</button>
+  <button data-act="csv">Download as CSV</button>
+  <button data-act="tracecsv">Download the trace matrix (.csv)</button>
+  <div class="sep"></div>
+  <button data-act="crq">Copy RQML</button>
+  <button data-act="drq">Download RQML (.txt)</button>
+  <div class="sep"></div><div class="hd">For other tools (not tested against them yet)</div>
+  <button data-act="ado">Azure DevOps work items (.csv)</button>
+  <button data-act="jira">Jira issues (.csv)</button>
+</div>
+<div class="main">
+  <aside class="code" id="left" aria-label="RQML">
+    <div class="psplit l" id="lsplit" role="separator" aria-orientation="vertical" aria-label="Resize the code pane" title="Drag to resize. Double-click to reset."></div>
+    <nav class="ltabs" role="tablist"><button data-lt="code" class="on">Code</button><button data-lt="checks">Checks <span class="cnt" id="ckn" hidden></span></button><button data-lt="src">Sources</button></nav>
+    <div class="lpane" data-p="code">
+      <div class="ed" id="ed"><div class="ew"><div class="gut" id="gut">1</div><div class="cell"><pre id="hl" aria-hidden="true"></pre><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="RQML code"></textarea></div></div></div>
+      <div class="cfoot"><span id="cpos">Ln 1</span><span>Ctrl+Space suggests · <button class="lk" data-act="syntax">Syntax</button></span></div>
+    </div>
+    <div class="lpane scroll" data-p="checks" hidden><div id="cklist"></div></div>
+    <div class="lpane scroll" data-p="src" hidden><div id="sources"></div></div>
+  </aside>
+  <div class="cvw"><section id="cv" aria-label="Requirements"><div id="g"></div></section></div>
+  <aside class="side" id="side" aria-label="Details and summary">
+    <div class="psplit r" id="rsplit" role="separator" aria-orientation="vertical" aria-label="Resize the details pane" title="Drag to resize. Double-click to reset."></div>
+    <div class="tabs" role="tablist"><button data-rt="det" class="on">Details</button><button data-rt="sum">Summary</button><button class="x" id="sidex" aria-label="Close panel">✕</button></div>
+    <div class="pane" data-p="det" id="det"></div>
+    <div class="pane" data-p="sum" id="sum" hidden></div>
+  </aside>
+</div>
+<div class="toast" id="toast" hidden></div>
+<div class="pop" id="pop" hidden role="dialog" aria-label="Edit a requirement"></div>
+<script src="../Forge/suite.js?v=2026121614"></script>
+<script src="../Forge/editor.js?v=2026121613"></script>
+<script>
+{
+'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tt=0;function toast(m,ms){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,ms||3600)}
+const LIVE=!!(window.Suite&&Suite.workItems);
+const RQLOGO='<rect x="1.5" y="2" width="9" height="5.5" rx="2" fill="#0f6cbd"/><rect x="1.5" y="9.25" width="9" height="5.5" rx="2" fill="#0f6cbd"/><rect x="1.5" y="16.5" width="9" height="5.5" rx="2" fill="#038387"/><path d="M10.5 4.75H14v14.5h-3.5M10.5 12h6.5" fill="none" stroke="#8764b8" stroke-width="1.8"/><path d="M20 8.6l3.4 3.4-3.4 3.4-3.4-3.4z" fill="#ca5010"/>';
+const LOGO={rq:RQLOGO,hub:'<rect x="2" y="2" width="9" height="9" rx="2" fill="#0f6cbd"/><rect x="13" y="2" width="9" height="9" rx="2" fill="#ca5010"/><rect x="2" y="13" width="9" height="9" rx="2" fill="#038387"/><rect x="13" y="13" width="9" height="9" rx="2" fill="#8764b8"/>',
+ dd:'<rect x="1.5" y="2.5" width="9" height="8" rx="2" fill="#0f6cbd"/><rect x="13.5" y="13.5" width="9" height="8" rx="2" fill="#038387"/><path d="M10.5 6.5h4a2 2 0 0 1 2 2v5" fill="none" stroke="#8764b8" stroke-width="1.8"/>',
+ pc:'<rect x="2" y="2" width="8" height="6" rx="2" fill="#0f6cbd"/><path d="M17 9.5l4.5 4.5-4.5 4.5-4.5-4.5z" fill="#ca5010"/><rect x="2" y="16" width="8" height="6" rx="2" fill="#038387"/><path d="M6 8v8M10 19h3.5M10 5h7v4" fill="none" stroke="#8764b8" stroke-width="1.6"/>',
+ aa:'<rect x="2.5" y="1.5" width="9" height="21" rx="2.2" fill="#038387"/><rect x="15" y="2.5" width="7.5" height="6" rx="2" fill="#0f6cbd"/><rect x="15" y="15.5" width="7.5" height="6" rx="2" fill="#0f6cbd"/><path d="M11.5 5.5h3.5M11.5 18.5h3.5" fill="none" stroke="#8764b8" stroke-width="1.8"/>',
+ pp:'<rect x="1.5" y="2" width="10" height="5.5" rx="2" fill="#0f6cbd"/><rect x="7" y="9.25" width="10.5" height="5.5" rx="2" fill="#038387"/><path d="M11.5 4.75H14v4.5M17.5 12h2.5v4" fill="none" stroke="#8764b8" stroke-width="1.8"/><path d="M20 16.2l3.3 3.4-3.3 3.4-3.3-3.4z" fill="#ca5010"/>'};
+const logo=(k,s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true" style="flex:none">${LOGO[k]||''}</svg>`;
+$('#logo').innerHTML=RQLOGO;
+$('#m-sw').innerHTML=[['hub','Forge','Projects and solutions'],['dd','Dataverse Diagram','Tables, columns and relationships'],['pc','Process Canvas','Processes and cloud flows'],['aa','App Atlas','Apps, screens and review'],['pp','Project Planner','Timeline, RACI and RAID for the build'],['rq','Requirements','Gather, agree and trace requirements']]
+ .map(([k,n,d])=>`<a href="#" class="${k==='rq'?'cur':''}" data-act="sw">${logo(k,26)}<span><b>${n}</b><span class="ds">${d}</span></span></a>`).join('');
+const lcs=s=>String(s??'').toLowerCase().replace(/\s+/g,' ').trim();
+const pl=(n,w,p)=>`${n} ${n===1?w:(p||w+'s')}`;
+const TODAY=new Date().toISOString().slice(0,10);
+
+/* ---------- RQML vocabulary ---------- */
+const MK={R:'R>',U:'U>',N:'N>',Q:'?>',A:'A>',D:'D>'};
+const MKR={'R>':'R','U>':'U','N>':'N','?>':'Q','A>':'A','D>':'D'};
+const KN={R:'Requirement',U:'User story',N:'Non-functional',Q:'Question',A:'Assumption',D:'Decision'};
+const REQK=new Set(['R','U','N']);
+const PRI=['must','should','could','wont'],PRIL={must:'Must',should:'Should',could:'Could',wont:'Won’t',none:'No priority'};
+const PRIC={must:'#c50f1f',should:'#bc4b09',could:'#0f6cbd',wont:'#8a8886',none:'#c8c6c4'};
+const ST={R:['draft','review','agreed','building','built','tested','rejected','parked'],Q:['open','answered','closed'],A:['open','confirmed','wrong'],D:['proposed','agreed','reversed']};
+ST.U=ST.R;ST.N=ST.R;
+const DEFST={R:'draft',U:'draft',N:'draft',Q:'open',A:'open',D:'agreed'};
+const STL={draft:'Draft',review:'In review',agreed:'Agreed',building:'In build',built:'Built',tested:'Tested',rejected:'Rejected',parked:'Parked',open:'Open',answered:'Answered',closed:'Closed',confirmed:'Confirmed',wrong:'Proved wrong',proposed:'Proposed',reversed:'Reversed'};
+const STC={draft:'#8a8886',review:'#ca5010',agreed:'#0f6cbd',building:'#8764b8',built:'#038387',tested:'#107c10',rejected:'#c50f1f',parked:'#a19f9d',open:'#ca5010',answered:'#107c10',closed:'#8a8886',confirmed:'#107c10',wrong:'#c50f1f',proposed:'#ca5010',reversed:'#8a8886'};
+const OFF=new Set(['rejected','parked']);
+const ALLST=new Set(Object.values(ST).flat());
+const TRA={pc:'Process Canvas',dd:'Dataverse Diagram',pp:'Project Planner',aa:'App Atlas'};
+const TRW={pc:'process',dd:'table',pp:'plan task',aa:'app'};
+
+/* strip a // comment that isn't inside quotes */
+function stripC(l){let q=false;for(let i=0;i<l.length;i++){const c=l[i];if(c==='\\'&&q){i++;continue}if(c==='"')q=!q;else if(!q&&c==='/'&&l[i+1]==='/'&&(i===0||/\s/.test(l[i-1])))return l.slice(0,i)}return l}
+const unq=v=>String(v??'').trim().replace(/^"(.*)"$/,'$1');
+const quoteIf=s=>/[\s"]/.test(s)?`"${String(s).replace(/"/g,'”')}"`:s;
+const ID_RE=/^([A-Za-z][A-Za-z0-9]*-\d+[a-z]?)(?=\s|$)/;
+/* the tail of an item line, read from the end: settings in any order after the title */
+const TAILS=[
+ [/\s(\{\s*"[\s\S]*\})\s*$/,(x,m)=>{try{x.json=JSON.parse(m[1])}catch(e){x.bad.push('The {JSON} at the end of this line isn’t valid JSON')}x.jsonRaw=m[1]}],
+ [/\s(pc|dd|pp|aa):"([^"]*)"\s*$/,(x,m)=>{x.tr.unshift({a:m[1],ref:m[2].trim()})}],
+ [/\s(pc|dd|pp|aa):([^\s"]+)\s*$/,(x,m)=>{x.tr.unshift({a:m[1],ref:m[2].trim()})}],
+ [/\s\[([^\]]*)\]\s*$/,(x,m)=>{for(const p of m[1].split(',')){const s=p.trim();if(!s)continue;const kv=/^(owner|by)\s*:\s*(.+)$/i.exec(s);if(kv){if(kv[1].toLowerCase()==='owner')x.owner=kv[2].trim();else x.by.push(kv[2].trim())}else x.by.push(s)}}],
+ [/\s(from|needs)((?:\s+@[\w.-]+)+)\s*$/,(x,m)=>{const ids=m[2].trim().split(/\s+/).map(s=>s.slice(1));(m[1]==='from'?x.from:x.needs).unshift(...ids)}],
+ [/\s#([\w-]+)\s*$/,(x,m)=>{x.tags.unshift(m[1])}],
+ [/\s(\d{4}-\d{2}-\d{2})\s*$/,(x,m)=>{if(x.date)return false;x.date=m[1]}],
+ [/\s(must|should|could|wont|won’t|won't)\s*$/i,(x,m)=>{if(!REQK.has(x.kind)||x.pri)return false;x.pri=m[1].toLowerCase().replace(/won.t/,'wont')}],
+ [/\s([a-z]+)\s*$/i,(x,m)=>{const w=m[1].toLowerCase();if(x.st||!ST[x.kind].includes(w))return false;x.st=w}]];
+function readTail(x,rest){let s=' '+rest;for(let guard=0;guard<40;guard++){let hit=false;
+  for(const [re,fn] of TAILS){const m=re.exec(s);if(!m)continue;if(fn(x,m)===false)continue;s=s.slice(0,m.index);hit=true;break}if(!hit)break}
+ return s.trim()}
+function readItem(kind,body,ln){const x={kind,id:'',title:'',pri:'',st:'',by:[],owner:'',from:[],needs:[],tr:[],tags:[],date:'',json:null,jsonRaw:'',ln,ac:[],notes:[],answer:'',bad:[]};
+ let b=body.trim();const im=ID_RE.exec(b);if(im){x.id=im[1];b=b.slice(im[1].length).trim()}
+ const q=/^"((?:[^"\\]|\\.)*)"(.*)$/.exec(b);
+ if(q){x.title=q[1];x.quoted=true;const t=readTail(x,q[2]);if(t)x.bad.push(`“${t}” after the quoted title wasn’t understood`)}else x.title=readTail(x,b);
+ if(!x.title)x.bad.push('This line has no text yet');return x}
+
+/* ---------- parse ---------- */
+function parse(src){const L=src.replace(/\r/g,'').split('\n');
+ const m={name:'Requirements',forge:'',prefix:'REQ',owner:'',plan:'',version:'',head:-1,people:[],srcs:[],epics:[],items:[],errs:[],byId:new Map(),blocks:{}};
+ const err=(ln,l,msg,fix)=>m.errs.push({ln,l,m:msg,fix});
+ let blk=null,epic=null,last=null,depth=0;
+ for(let ln=0;ln<L.length;ln++){const raw=L[ln],s=stripC(raw).trim();if(!s)continue;
+  if(s==='}'){if(blk){if(blk==='epic'&&epic)epic.end=ln;m.blocks[blk]=m.blocks[blk]||{};if(blk!=='epic')m.blocks[blk].end=ln;blk=null;epic=null;last=null}else err(ln,'error','This } doesn’t close anything');continue}
+  let k;
+  if(!blk&&(k=/^Requirements\s*(?:"([^"]*)")?\s*\{$/.exec(s))){blk='head';m.head=ln;m.blocks.head={ln};if(k[1])m.name=k[1];continue}
+  if(!blk&&/^People\s*\{$/.test(s)){blk='people';m.blocks.people={ln};continue}
+  if(!blk&&/^Sources\s*\{$/.test(s)){blk='sources';m.blocks.sources={ln};continue}
+  if(!blk&&(k=/^Epic\s+(?:#([\w-]+)\s+)?"([^"]*)"\s*(?:\[([^\]]*)\])?\s*\{$/.exec(s))){blk='epic';epic={name:k[2],key:k[1]||'',owner:(k[3]||'').trim(),ln,end:-1,items:[]};m.epics.push(epic);last=null;continue}
+  if(!blk&&/^(Requirements|People|Sources|Epic)\b/.test(s)){err(ln,'error',/^Epic/.test(s)?'Write an epic as Epic "Name" {':'Open the block with {');continue}
+  if(blk==='head'){const kv=/^(\w+)\s*:\s*(.*)$/.exec(s);if(!kv){err(ln,'error','Settings here look like key: value');continue}const key=kv[1].toLowerCase(),v=unq(kv[2]);
+   if(key==='forge')m.forge=v;else if(key==='prefix')m.prefix=v.replace(/[^A-Za-z0-9]/g,'')||'REQ';else if(key==='owner')m.owner=v;else if(key==='plan')m.plan=v;else if(key==='version')m.version=v;else if(key==='name')m.name=v;else err(ln,'warn',`“${kv[1]}” isn’t a setting. Use forge, prefix, owner, plan or version`);continue}
+  if(blk==='people'){const p=/^([A-Za-z][\w-]*)\s*:\s*"([^"]*)"\s*(?:\[([^\]]*)\])?$/.exec(s);if(!p){err(ln,'error','Write a person as CODE: "Name" [Role]');continue}
+   if(m.people.some(x=>x.code===p[1]))err(ln,'error',`${p[1]} is already in People`);m.people.push({code:p[1],name:p[2],role:(p[3]||'').trim(),ln});continue}
+  if(blk==='sources'){const p=/^#([\w-]+)\s+"([^"]*)"(.*)$/.exec(s);if(!p){err(ln,'error','Write a source as #id "Name" 2026-11-20 [people]');continue}
+   const x={id:p[1],name:p[2],date:'',by:[],json:null,ln};let r=p[3];const j=/\s*(\{[\s\S]*\})\s*$/.exec(r);if(j){try{x.json=JSON.parse(j[1])}catch(e){err(ln,'warn','The {JSON} isn’t valid')}r=r.slice(0,j.index)}
+   const pp=/\[([^\]]*)\]/.exec(r);if(pp){x.by=pp[1].split(',').map(t=>t.trim()).filter(Boolean);r=r.replace(pp[0],'')}const d=/\d{4}-\d{2}-\d{2}/.exec(r);if(d)x.date=d[0];
+   if(m.srcs.some(o=>o.id===x.id))err(ln,'error',`#${x.id} is already a source`);m.srcs.push(x);continue}
+  /* item lines, inside an epic or on their own */
+  const mk=/^(R>|U>|N>|\?>|A>|D>)(?=\s|$)(.*)$/.exec(s);
+  if(mk){const x=readItem(MKR[mk[1]],mk[2],ln);x.epic=epic;for(const b of x.bad)err(ln,'warn',b);delete x.bad;m.items.push(x);if(epic)epic.items.push(x);last=x;continue}
+  const ac=/^AC>(?=\s|$)\s*(.*)$/.exec(s);
+  if(ac){if(!last){err(ln,'error','Acceptance criteria go under a requirement');continue}let t=ac[1].trim(),res='';const r=/\s(pass|fail)\s*$/i.exec(' '+t);if(r){res=r[1].toLowerCase();t=(' '+t).slice(0,r.index).trim()}
+   if(!REQK.has(last.kind))err(ln,'warn',`Acceptance criteria belong to requirements, not ${KN[last.kind].toLowerCase()}s`);last.ac.push({text:t,res,ln});continue}
+  const nt=/^(note|answer)\s*:\s*(.*)$/i.exec(s);
+  if(nt){if(!last){err(ln,'error',`${nt[1]}: goes under the item it belongs to`);continue}if(nt[1].toLowerCase()==='answer'){last.answer=(last.answer?last.answer+' ':'')+unq(nt[2]);last.ansLn=ln}else last.notes.push({text:unq(nt[2]),ln});continue}
+  if(blk==='head'||blk==='people'||blk==='sources')continue;
+  err(ln,'error',/^->/.test(s)?'Requirements start with R>, user stories with U>, non-functional with N>':'Not understood. Lines start with R>, U>, N>, ?>, A>, D>, AC> or note:')}
+ if(blk)err(L.length-1,'error',`The ${blk==='epic'&&epic?`“${epic.name}” epic`:blk==='head'?'Requirements block':blk==='people'?'People block':'Sources block'} is never closed with }`);
+ /* ids, links and checks */
+ let anon=0;for(const x of m.items){x.key=x.id||('~'+x.ln);if(!x.id)anon++;x.st=x.st||DEFST[x.kind];x.off=OFF.has(x.st)||x.st==='reversed'||x.st==='wrong'||x.st==='closed';
+  if(x.id){if(m.byId.has(x.id))err(x.ln,'error',`${x.id} is used twice. IDs must be unique`);else m.byId.set(x.id,x)}else m.byId.set(x.key,x)}
+ if(anon)m.errs.push({ln:m.items.find(x=>!x.id).ln,l:'info',m:`${pl(anon,'item has','items have')} no ID yet`,fix:'number'});
+ const pcodes=new Set(m.people.map(p=>p.code)),sids=new Set(m.srcs.map(s=>s.id));
+ const ex=new Set();
+ for(const x of m.items){x.neededBy=[];
+  for(const c of [...x.by,x.owner].filter(Boolean))if(!pcodes.has(c)&&!ex.has(x.ln+c)){ex.add(x.ln+c);err(x.ln,'warn',`${c} isn’t in People`,'person:'+c)}
+  for(const s of x.from)if(!sids.has(s))err(x.ln,'warn',`@${s} isn’t a source. Add it to the Sources block`,'source:'+s);
+  for(const n of x.needs)if(!m.byId.has(n))err(x.ln,'error',`@${n} isn’t an item in this set`)}
+ for(const x of m.items)for(const n of x.needs){const y=m.byId.get(n);if(y){y.neededBy.push(x.key);if(y.off&&!x.off)err(x.ln,'warn',`Needs ${n}, which is ${STL[y.st].toLowerCase()}`)}}
+ for(const x of m.items){if(!REQK.has(x.kind)||x.off)continue;const rank=ST.R.indexOf(x.st);
+  if(rank>=2&&!x.ac.length)err(x.ln,'warn',`${x.id||'This requirement'} is ${STL[x.st].toLowerCase()} but has no acceptance criteria`);
+  if(rank>=1&&!x.pri)err(x.ln,'info',`${x.id||'This requirement'} has no priority (must, should, could or wont)`);
+  if(x.st==='tested'&&x.ac.some(a=>a.res!=='pass'))err(x.ln,'warn',`${x.id||'This requirement'} is marked tested, but not every acceptance criterion has passed`);
+  if(x.ac.some(a=>a.res==='fail')&&x.st!=='building')err(x.ln,'info',`${x.id||'This requirement'} has a failed acceptance criterion`)}
+ const titles=new Map();for(const x of m.items){if(!REQK.has(x.kind))continue;const t=lcs(x.title);if(titles.has(t))err(x.ln,'warn',`Same text as ${titles.get(t)}`);else titles.set(t,x.id||'line '+(x.ln+1))}
+ const act=m.items.filter(x=>REQK.has(x.kind)&&!x.off&&x.pri&&x.pri!=='wont');const must=act.filter(x=>x.pri==='must').length;
+ if(act.length>=6&&must/act.length>.6)m.errs.push({ln:act.find(x=>x.pri==='must').ln,l:'info',m:`${Math.round(must/act.length*100)}% of the prioritised requirements are Must. MoSCoW works best with Musts nearer 60% or less`});
+ m.reqs=m.items.filter(x=>REQK.has(x.kind));return m}
+
+/* ---------- the Forge project this set traces to ----------
+   `forge: "<project>"` in the Requirements block names a project in Forge. Its boards (Process Canvas),
+   diagrams (Dataverse Diagram), plans (Project Planner) and solutions (apps for App Atlas) are what
+   pc:, dd:, pp: and aa: point at. Outside the suite a built-in Outage Request example stands in. */
+/* boards' work products (as-is maps, workshop notes) aren't things to build, so the trace matrix leaves them out unless traced */
+const WP_RE=/work\s*product|as[\s-]?is|workshop|notes?\b|ideas?\b|discovery/i;
+const BPK={'-':'task','\\':'start','/':'end',G:'decision',P:'subprocess'};
+function bpnlProc(code){code=String(code||'').replace(/\r/g,'').replace(/\/\*[\s\S]*?\*\//g,m=>m.replace(/[^\n]/g,' '));
+ const L=code.split('\n');let i=0,id=null;const meta={};
+ for(;i<L.length;i++){const m=/^\s*Process\s+([\w-]+)\s*\{/.exec(L[i]);if(m){id=m[1];break}}
+ if(id!=null){let d=1;for(i++;i<L.length&&d>0;i++){const s=L[i].trim();if(/\{\s*$/.test(s))d++;if(/^\}/.test(s)){d--;continue}
+   const kv=/^([A-Za-z]\w*)\s*:\s*(.*)$/.exec(s);if(kv&&d===1)meta[kv[1].toLowerCase()]=kv[2].replace(/^"|"$/g,'').trim()}}else i=0;
+ const steps=[];
+ for(;i<L.length;i++){const s=L[i].replace(/(^|\s)\/\/.*$/,'');const m=/^\s*([_=])?([-\/\\gGpP]?)>(?=\s|$)\s*(.*)$/.exec(s);if(!m||m[1]==='_')continue;
+  const k=BPK[m[2].toUpperCase()]||BPK[m[2]];if(!k)continue;let t=m[3].replace(/\{.*\}\s*$/,'').replace(/\[[^\]]*\]/g,'').replace(/(^|\s)[#@][\w-]+/g,' ').replace(/\|([^|]*)\|/g,'$1').replace(/\s+/g,' ').trim();
+  const ty=/"type"\s*:\s*"([^"]*)"/.exec(m[3]);if(t)steps.push({text:t,kind:k,type:ty?ty[1].toLowerCase():''})}
+ const tags=String(meta.tags||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean);
+ return{name:meta.name||id||'Process',steps,group:meta.group||'',tags,wp:WP_RE.test(tags.join(' ')+' '+(meta.group||''))}}
+function dslTables(dsl){const out=[],L=String(dsl||'').replace(/\r/g,'').split('\n');
+ for(let i=0;i<L.length;i++){const m=/^\s*Table\s+([\w.]+)\s*(?:"([^"]*)")?[^{]*\{\s*$/.exec(L[i]);if(!m)continue;const cols=[];let d=1,j=i+1;
+  for(;j<L.length&&d>0;j++){const s=L[j].replace(/\/\/.*$/,'').trim();if(!s)continue;if(s[0]==='}'){d--;continue}if(/\{\s*$/.test(s)){d++;continue}const c=/^([A-Za-z_][\w.]*)\s/.exec(s);if(d===1&&c&&!/^note\s*:/i.test(s))cols.push(c[1].toLowerCase())}
+  out.push({id:m[1].toLowerCase(),name:m[2]||m[1],cols});i=j-1}return out}
+function ppmlTasks(src){const out=[];let stream='';for(const l of String(src||'').split('\n')){const s=stripC(l).trim();
+ const st=/^Stream\s+(?:#([\w-]+)\s+)?"([^"]*)"/.exec(s);if(st){stream=st[2];out.push({id:st[1]||'',name:st[2],stream:'',kind:'stream'});continue}
+ const t=/^(->|M>)\s*(?:#([\w-]+)\s+)?(.*)$/.exec(s);if(!t)continue;let n=t[3].replace(/\{.*\}\s*$/,'').replace(/\[[^\]]*\]/g,'').replace(/~\s*[\d.]+\s*[dwh]\b.*$/,'').replace(/\s\d+(\.\d+)?%.*$/,'').replace(/\s(after|with)\s+@.*$/,'').replace(/\s(done|doing.*)$/,'').trim();
+ if(n)out.push({id:t[2]||'',name:n,stream,kind:t[1]==='M>'?'milestone':'task'})}return out}
+const DEMO={name:'Outage Request',demo:true,boards:[{id:'demo-b1',name:'Outage Request To Be',procs:[
+  {name:'Initiation',steps:[{text:'Agree scope with the asset owner',kind:'task',type:'manual'},{text:'Raise the outage request',kind:'task',type:'user'},{text:'Inside the planning window?',kind:'decision'},{text:'Add section 1 details',kind:'task',type:'user'},{text:'Send for gate 1',kind:'task',type:'service'},{text:'Attach supporting documents',kind:'task',type:'user'},{text:'Notify the outage planning team',kind:'task',type:'service'}]},
+  {name:'Gate 1 approval',steps:[{text:'Review the request',kind:'task',type:'review'},{text:'Approve?',kind:'decision'},{text:'Notify the initiator',kind:'task',type:'service'}]},
+  {name:'Section 2 assessment',steps:[{text:'Pull asset data from SAP',kind:'task',type:'integration'},{text:'Environmental review',kind:'task',type:'review'},{text:'Safety review',kind:'task',type:'review'},{text:'Network impact review',kind:'task',type:'review'}]},
+  {name:'HOC approval',steps:[{text:'Head of control review',kind:'task',type:'review'},{text:'Book the outage in the calendar',kind:'task',type:'service'},{text:'Approve the outage?',kind:'decision'}]},
+  {name:'Outage start and end',steps:[{text:'Confirm the outage has started',kind:'task',type:'user'},{text:'Confirm the outage has ended',kind:'task',type:'user'},{text:'Update SAP work orders',kind:'task',type:'integration'}]}]},
+  {id:'demo-b2',name:'Hydro workshop notes',procs:[{name:'Bulk upload of planned work',steps:[{text:'Upload the planned work spreadsheet',kind:'task',type:'user'},{text:'Validate against SAP',kind:'task',type:'integration'},{text:'Planner checks the import',kind:'task',type:'review'}]}]}],
+ diagrams:[{id:'demo-d1',name:'Outage data model',tables:[{id:'rdp_outagerequest',name:'Outage request',cols:['rdp_name','rdp_description','rdp_status','rdp_start','rdp_end']},{id:'rdp_outagesection',name:'Outage section',cols:['rdp_name','rdp_section']},{id:'rdp_approval',name:'Approval',cols:['rdp_name','rdp_outcome','rdp_approver']},{id:'rdp_location',name:'Location',cols:['rdp_name']},{id:'rdp_erams',name:'ERAMS assessment',cols:['rdp_name','rdp_risk']},{id:'rdp_stakeholder',name:'Stakeholder',cols:['rdp_name','rdp_email']}]}],
+ plans:[{id:'demo-p1',name:'Outage Request',tasks:[{id:'data',name:'Data model',stream:'',kind:'stream'},{id:'tables',name:'Outage request and sections',stream:'Data model',kind:'task'},{id:'init',name:'Initiation and Section 1 forms',stream:'Build the app',kind:'task'},{id:'g1',name:'Gate 1 approval flow',stream:'Build the app',kind:'task'},{id:'s2',name:'Section 2 assessment',stream:'Build the app',kind:'task'},{id:'hoc',name:'HOC approval',stream:'Build the app',kind:'task'},{id:'sync',name:'Outage start, end and calendar sync',stream:'Build the app',kind:'task'}]}],
+ apps:[{name:'Outage Request',type:'mda',sol:'demo'},{name:'Outage planner',type:'canvas',sol:'demo'}]};
+let SRC=DEMO,FC={};
+function liveSrc(name){if(!name)return{none:true,name:'',boards:[],diagrams:[],plans:[],apps:[]};
+ const W=Suite.works().find(w=>w.id===name)||Suite.works().find(w=>lcs(w.name)===lcs(name));
+ if(!W)return{missing:true,name,boards:[],diagrams:[],plans:[],apps:[]};const I=Suite.workItems(W.id);
+ const plans=(Suite.plansFor?Suite.plansFor(W.id):[]).map(p=>({id:p.id,name:p.name||'Plan',tasks:ppmlTasks(p.src)}));
+ const apps=[];for(const s of I.sols)for(const a of s.apps||[])apps.push({name:a.name,type:a.type,sol:s.key,key:a.key});
+ return{work:W,name:W.name,boards:I.boards.map(b=>({id:b.id,name:b.name,procs:(b.procs||[]).map(p=>bpnlProc(p.code))})),
+  diagrams:I.diagrams.map(d=>({id:d.id,name:d.name,tables:dslTables(d.dsl)})),plans,apps,sols:I.sols}}
+function useForge(name){if(!LIVE){SRC=name&&lcs(name)!==lcs(DEMO.name)?{missing:true,name,boards:[],diagrams:[],plans:[],apps:[]}:name?DEMO:{none:true,name:'',boards:[],diagrams:[],plans:[],apps:[]};return}
+ const k=name||'';SRC=FC[k]||(FC[k]=liveSrc(name));if(SRC.missing&&lcs(name)===lcs(DEMO.name))SRC=DEMO}
+function forgeStale(){if(!LIVE)return;FC={};clearTimeout(forgeStale.t);forgeStale.t=setTimeout(()=>reparse(true),150)}
+const allProcs=()=>SRC.boards.flatMap(b=>b.procs.map(p=>({b,p})));
+const allTables=()=>SRC.diagrams.flatMap(d=>d.tables.map(t=>({d,t})));
+const allTasks=()=>SRC.plans.flatMap(p=>p.tasks.map(t=>({p,t})));
+/* what a trace points at, or null when it isn't in the project */
+function resolve(t){const r=t.ref;
+ if(t.a==='pc'){const [pn,...rest]=r.split('/');const sn=rest.join('/').trim();const f=allProcs().find(x=>lcs(x.p.name)===lcs(pn));if(!f)return null;
+  if(sn){const st=f.p.steps.find(s=>lcs(s.text)===lcs(sn));return st?{...f,step:st,label:`${f.p.name} › ${st.text}`}:null}return{...f,label:f.p.name}}
+ if(t.a==='dd'){const [tn,cn]=lcs(r).split('.');const f=allTables().find(x=>x.t.id===tn||lcs(x.t.name)===tn);if(!f)return null;if(cn&&!f.t.cols.includes(cn)&&!f.t.cols.includes(tn.split('_')[0]+'_'+cn))return null;return{...f,col:cn||'',label:f.t.name+(cn?'.'+cn:'')}}
+ if(t.a==='pp'){const id=r.replace(/^#/,'');const f=allTasks().find(x=>r.startsWith('#')?x.t.id===id:lcs(x.t.name)===lcs(r)||x.t.id===id);return f?{...f,label:f.t.name}:null}
+ if(t.a==='aa'){const f=SRC.apps.find(a=>lcs(a.name)===lcs(r));return f?{app:f,label:f.name}:null}return null}
+const trKey=t=>t.a+':'+lcs(t.ref);
+function trLabel(t){const r=resolve(t);return r?r.label:t.ref}
+/* open what a trace points at, in a peek of the other app */
+function drill(t){const r=resolve(t);const W=SRC.work;
+ if(!LIVE){toast(`Inside the Forge suite this opens the ${TRW[t.a]} in ${TRA[t.a]}. Open Requirements from Forge to try it`);return}
+ if(SRC.demo){toast(`This set uses the built-in Outage Request example. In Project Planner, the plan menu’s “Add the Outage Request example” makes the real Forge project, and then this opens the ${TRW[t.a]} in ${TRA[t.a]}`,7000);return}
+ if(!r){toast(`“${t.ref}” isn’t in the Forge project${SRC.name?` “${SRC.name}”`:''}`);return}const wk=W?{work:W.id}:{};
+ if(t.a==='pc')Suite.go('pc',{...wk,board:r.b.id,proc:r.p.name});
+ else if(t.a==='dd')Suite.go('dd',{...wk,project:r.d.id,table:r.t.id,col:r.col||''});
+ else if(t.a==='pp')Suite.go('pp',{plan:r.p.id,task:r.t.id||r.t.name});
+ else if(t.a==='aa')Suite.go('aa',{suite:r.app.sol,app:r.app.key||''})}
+function openWhole(kind,id){if(!LIVE||SRC.demo&&kind!=='hub'){toast('Inside the Forge suite this opens it in the other app');return}const wk=SRC.work?{work:SRC.work.id}:{};
+ if(kind==='board')Suite.go('pc',{...wk,board:id});else if(kind==='diagram')Suite.go('dd',{...wk,project:id});else if(kind==='plan')Suite.go('pp',{plan:id});else if(kind==='hub')Suite.go('hub',SRC.work?{work:SRC.work.id}:{})}
+
+/* ---------- sample and blank sets ---------- */
+const SAMPLE=`// Requirements: write them here, see them on the right.
+// R> requirement, U> user story, N> non-functional, ?> question, A> assumption, D> decision.
+// After the text: priority (must, should, could, wont), status, [who raised it, owner: who owns it],
+// from @source, needs @ID, and traces to the Forge project: pc:"Process", dd:table, pp:#task, aa:"App".
+// Press Syntax for the full list. Changing status on the board or in Details edits this code.
+
+Requirements "Outage Request" {
+	forge: "Outage Request"
+	prefix: OR
+	owner: JF
+}
+
+People {
+	JF: "Jack" [Solution architect]
+	PT: "Outage planning team" [Business]
+	EN: "Environmental team" [Business]
+	HOC: "Head of operations" [Approver]
+	IT: "IT service desk" [IT]
+}
+
+Sources {
+	#ws1 "Hydro workshop: emergent work" 2026-11-20 [PT, JF]
+	#ws2 "Hydro workshop: bulk upload" 2026-11-27 [PT]
+	#tobe "Outage Request To Be" 2026-12-01 [JF]
+}
+
+Epic "Raise a request" {
+	R> OR-001 Planners raise an outage request from one form instead of email and a spreadsheet [PT, owner: JF] must building from @ws1 pc:"Initiation" dd:rdp_outagerequest pp:#init
+		AC> Every mandatory Section 1 field is checked before the request can be submitted pass
+		AC> A submitted request gets a reference number pass
+		AC> The planner sees the request in My requests straight away
+		note: Replaces the outage request email and the shared spreadsheet
+	U> OR-002 As a planner I want to pick assets and isolation points from a list so that I don't type equipment numbers [PT] must agreed from @ws1 pc:"Initiation/Raise the outage request" dd:rdp_location
+		AC> Assets come from SAP and can be searched by name or number
+		AC> More than one isolation point can be picked
+	R> OR-003 "Bulk upload of planned outages from the annual plan" [PT] should review from @ws2 needs @OR-001 pc:"Bulk upload of planned work"
+	R> OR-004 The outage planning team is told when a request is submitted should agreed [PT] pc:"Initiation/Notify the outage planning team"
+		AC> An email and a Teams message go to the team's shared mailbox and channel
+	?> Q-1 Can a planner withdraw a request after Gate 1? [PT] open from @ws1
+}
+
+Epic "Approve and assess" {
+	R> OR-010 Gate 1 approval routes to the right approver for the site [HOC, owner: JF] must agreed from @tobe pc:"Gate 1 approval" dd:rdp_approval pp:#g1
+		AC> The approver for the request's site gets the approval
+		AC> Approve, reject or send back, with a comment
+	R> OR-011 Section 2 pulls asset data from SAP [IT] must draft pc:"Section 2 assessment/Pull asset data from SAP" needs @Q-2
+	R> OR-012 The environmental team reviews every Section 2 [EN] should agreed pc:"Section 2 assessment/Environmental review"
+		AC> The review is a required step before HOC approval
+	R> OR-013 "HOC approves or rejects from Teams" [HOC] could review pc:"HOC approval" pp:#hoc
+	?> Q-2 Is the SAP interface an API or a nightly file? [IT] open
+	A> A-1 Every approver has a Power Apps licence [IT] open
+	D> D-1 Requests are kept in Dataverse, not SharePoint 2026-12-01 [JF]
+}
+
+Epic "Run the outage" {
+	R> OR-020 Record the actual start and end of an outage [PT] should draft pc:"Outage start and end" dd:rdp_outagerequest
+	R> OR-021 The outage calendar updates when dates change [PT] could draft pc:"HOC approval/Book the outage in the calendar" pp:#sync
+	R> OR-022 Print a paper permit wont rejected [PT]
+		note: Agreed at the workshop that permits stay in the permit system
+}
+
+Epic "Quality" {
+	N> OR-030 Forms open in under 3 seconds on site Wi-Fi [IT] should agreed #performance
+		AC> Measured on the site network with 50 open requests
+	N> OR-031 Only planners and approvers can see requests [IT] must agreed #security dd:rdp_outagerequest
+		AC> Read access is limited by security role and business unit
+}
+`;
+const BLANK=name=>`Requirements "${name||'New requirements'}" {
+	prefix: REQ
+}
+
+People {
+}
+
+Epic "First epic" {
+	// R> REQ-001 What it has to do  must
+}
+`;
+
+/* ---------- sets on this device: localStorage requirements.v1 = {sets:{id:{id,name,src,work,created,updated}},cur,deleted:{id:when}} ---------- */
+const LSK='requirements.v1';
+const store={sets:{},cur:null,deleted:{}};
+const nid=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function loadStore(){try{const j=JSON.parse(localStorage.getItem(LSK)||'null');if(j&&j.sets){store.sets=j.sets;store.cur=j.cur;store.deleted=j.deleted||{}}}catch(e){}
+ if(!Object.keys(store.sets).length){const p=newSetObj(SAMPLE);store.sets[p.id]=p;store.cur=p.id;persist()}
+ if(!store.sets[store.cur])store.cur=recentSets()[0].id}
+function persist(){try{localStorage.setItem(LSK,JSON.stringify(store));return true}catch(e){return false}}
+function newSetObj(src){const now=Date.now(),m=/^\s*Requirements\s+"([^"]*)"/m.exec(src||'');return{id:nid(),name:m?m[1]:'Requirements',src:src||'',work:null,created:now,updated:now}}
+const cur=()=>store.sets[store.cur];
+const recentSets=()=>Object.values(store.sets).sort((a,b)=>(b.updated||0)-(a.updated||0));
+function saveSet(){const p=cur();if(!p)return true;const w=SRC&&SRC.work?SRC.work.id:null;
+ if(p.src===ed.value&&p.name===M.name&&p.work===w)return true;p.src=ed.value;p.name=M.name;p.work=w;p.updated=Date.now();const ok=persist();queueCloud(p.id);return ok}
+function openSet(id){if(!store.sets[id])return;store.cur=id;persist();sel=null;ed.value=cur().src;ed.scrollTop=0;curLn=-1;reparse()}
+function createSet(src){const p=newSetObj(src);store.sets[p.id]=p;openSet(p.id);return p}
+function when(t){if(!t)return'';const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString([], {day:'numeric',month:'short'})}
+function setsMenu(){const ps=recentSets(),c=cur();
+ $('#msets').innerHTML=`<div class="hd">Requirement sets${ps.length>1?` · ${ps.length}`:''}</div>`+ps.slice(0,12).map(p=>`<button data-set="${esc(p.id)}" class="${p===c?'cur':''}"><span>${esc(p.name||'Requirements')}</span><small>${p===c?'open':when(p.updated)}</small></button>`).join('')
+  +`<button data-act="rename"><span>Rename this set…</span></button><button data-act="delset"><span>Delete this set…</span></button><div class="sep"></div>`;
+ const W=SRC.work;let h=`<div class="hd">Forge project</div>`;
+ if(M.forge){h+=`<button data-act="hub"><span><b>${esc(M.forge)}</b><span class="ds">${SRC.missing?'Not on this device':SRC.demo?'Built-in example (open from Forge for your own)':'Open the project in Forge'}</span></span></button>`;
+  for(const b of SRC.boards)h+=`<button data-open="board|${esc(b.id)}">${logo('pc',18)}<span>${esc(b.name)}</span><small>board</small></button>`;
+  for(const d of SRC.diagrams)h+=`<button data-open="diagram|${esc(d.id)}">${logo('dd',18)}<span>${esc(d.name)}</span><small>diagram</small></button>`;
+  for(const p of SRC.plans)h+=`<button data-open="plan|${esc(p.id)}">${logo('pp',18)}<span>${esc(p.name)}</span><small>plan</small></button>`}
+ h+=`<button data-act="pickforge"><span>${M.forge?'Change the Forge project…':'Trace to a Forge project…'}</span></button>`;$('#mforge').innerHTML=h;void W}
+function askDlg(o){return new Promise(res=>{const b=document.createElement('div');b.className='dlgb';
+ b.innerHTML=`<div class="dlg narrow" role="dialog" aria-modal="true" aria-label="${esc(o.title)}"><h2>${esc(o.title)}</h2>${o.text?`<p class="hint">${esc(o.text)}</p>`:''}${o.noInput?'':o.options?`<select class="inp" style="width:100%;height:34px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--panel);color:var(--ink)">${o.options.map(v=>`<option${v===o.value?' selected':''}>${esc(v)}</option>`).join('')}</select>`:`<input class="inp" style="width:100%;height:34px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--panel);color:var(--ink);font:14px var(--ui)" value="${esc(o.value||'')}">`}<div class="acts"><button class="btn" data-x>Cancel</button><button class="btn pri${o.danger?' danger':''}" data-ok>${esc(o.ok||'OK')}</button></div></div>`;
+ document.body.appendChild(b);const i=b.querySelector('.inp');const done=v=>{b.remove();res(v)};
+ b.querySelector('[data-x]').onclick=()=>done(null);b.querySelector('[data-ok]').onclick=()=>done(i?i.value.trim():true);b.addEventListener('mousedown',e=>{if(e.target===b)done(null)});
+ b.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();done(null)}else if(e.key==='Enter'&&i){e.preventDefault();done(i.value.trim())}});setTimeout(()=>(i||b.querySelector('[data-ok]')).focus(),0);if(i&&i.select)i.select()})}
+async function renameSet(){const v=await askDlg({title:'Rename this set',value:M.name,ok:'Rename'});if(!v)return;const q=v.replace(/"/g,'”');
+ const L=ed.value.split('\n'),i=L.findIndex(l=>/^\s*Requirements\b/.test(stripC(l)));
+ if(i>=0)L[i]=/"[^"]*"/.test(L[i])?L[i].replace(/"[^"]*"/,`"${q}"`):L[i].replace(/^(\s*Requirements)\b/,`$1 "${q}"`);else L.unshift(`Requirements "${q}" {`,'}','');replaceAll(L.join('\n'))}
+async function deleteSet(){const p=cur();const ok=await askDlg({title:`Delete “${M.name}”?`,text:'The set is removed from this device'+(cloud?' and from your account':'')+'. This can’t be undone. Export ▸ Download RQML first if you might want it back.',ok:'Delete',danger:true,noInput:true});if(ok==null)return;
+ delete store.sets[p.id];store.deleted[p.id]=Date.now();dirty.delete(p.id);if(cloud)cloud.remove(p.id).catch(()=>{});
+ if(!Object.keys(store.sets).length){const n=newSetObj(BLANK());store.sets[n.id]=n}store.cur=recentSets()[0].id;persist();openSet(store.cur);toast('Deleted the set')}
+async function pickForge(){if(!LIVE){toast('Open Requirements from Forge to trace to your own projects. This copy uses the built-in Outage Request example');return}
+ const ws=Suite.works();if(!ws.length){toast('There are no Forge projects on this device yet. Make one in Forge first');return}
+ const v=await askDlg({title:'Trace to a Forge project',text:'pc:, dd:, pp: and aa: point at the boards, diagrams, plans and solutions in this project.',options:ws.map(w=>w.name),value:M.forge||ws[0].name,ok:'Use this project'});if(!v)return;setHead('forge',`"${v.replace(/"/g,'”')}"`)}
+/* writes key: value into the Requirements block */
+function setHead(key,val){const L=ed.value.split('\n');let h=L.findIndex(l=>/^\s*Requirements\b.*\{\s*$/.test(stripC(l)));
+ if(h<0){L.unshift(`Requirements "${M.name}" {`,'}','');h=0}let e=h+1;while(e<L.length&&stripC(L[e]).trim()!=='}')e++;
+ const i=L.slice(h+1,e).findIndex(l=>new RegExp('^\\s*'+key+'\\s*:','i').test(l));if(i>=0)L[h+1+i]=`\t${key}: ${val}`;else L.splice(h+1,0,`\t${key}: ${val}`);replaceAll(L.join('\n'))}
+
+/* ---------- Google sign-in: Firebase project Forge-Works Apps, one record per set at requirements/{uid}/sets/{id} ---------- */
+const HOSTED=/jackfirth\.com$/i.test(location.hostname)||location.protocol==='file:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const FBC={apiKey:"AIzaSyCsHZnrOivgeV9M40Eo7NbmIcznp46Kf0M",authDomain:"forge-works-apps-43b3a.firebaseapp.com",projectId:"forge-works-apps-43b3a",storageBucket:"forge-works-apps-43b3a.firebasestorage.app",messagingSenderId:"862104559405",appId:"1:862104559405:web:b81fbf57a25999346b7da4"};
+const G_={auth:null,fs:null,user:null,F:null};let cloud=null,cloudErr=false,cloudT=0;const dirty=new Set();
+const GSVG='<svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+function acctUI(){const b=$('#acct');if(!b)return;b.hidden=!G_.F||(window.Suite&&Suite.embedded);const u=G_.user;b.classList.toggle('in',!!u);
+ b.innerHTML=u?`<span class="av">${esc((u.displayName||u.email||'?').trim()[0].toUpperCase())}</span><span class="an">${esc((u.displayName||u.email||'Account').split(' ')[0])}</span>`:`${GSVG}<span class="an">Sign in</span>`;
+ if(u){b.dataset.menu='m-acct';delete b.dataset.act}else{delete b.dataset.menu;b.dataset.act='acct'}
+ b.title=u?`Signed in as ${u.email||u.displayName}`:'Sign in with Google to keep your requirement sets in your account';b.setAttribute('aria-label',b.title);statusUI()}
+function statusUI(bad){const st=$('#stt');if(!st)return;
+ st.textContent=bad?'Not saved (storage full or blocked)':G_.user?(cloudErr?'Couldn’t sync':'Synced'):'On this device';
+ st.classList.toggle('bad',!!bad||!!(G_.user&&cloudErr));st.classList.toggle('ok',!bad&&!!G_.user&&!cloudErr)}
+function initCloud(){if(!HOSTED)return;const s=document.createElement('script');s.src='../DataverseDiagram/fb.js';s.async=true;
+ s.onload=()=>{const F=window.FBX;if(!F)return;try{const app=F.initializeApp(FBC,'requirements');G_.auth=F.getAuth(app);G_.fs=F.getFirestore(app);G_.F=F}catch(e){return}acctUI();
+  F.getRedirectResult(G_.auth).catch(()=>{});
+  F.onAuthStateChanged(G_.auth,async u=>{G_.user=u;acctUI();if(!u){cloud=null;statusUI();return}
+   const col=F.collection(G_.fs,'requirements',u.uid,'sets');
+   cloud={save:async id=>{const p=store.sets[id];if(!p)return;await F.setDoc(F.doc(col,id),{v:1,id,name:p.name||'',work:p.work||null,updated:p.updated||Date.now(),created:p.created||null,src:p.src||''})},
+    remove:async id=>{await F.deleteDoc(F.doc(col,id))},
+    pull:async()=>{const snap=await F.getDocs(col);let n=0,curChanged=false;const gone=[];
+     snap.forEach(d=>{const x=d.data();if(!x||!x.id)return;const del=store.deleted[x.id];if(del&&del>=(x.updated||0)){gone.push(x.id);return}
+      const l=store.sets[x.id];if(!l||(l.updated||0)<(x.updated||0)){store.sets[x.id]={id:x.id,name:x.name,src:x.src||'',work:x.work||null,created:x.created||x.updated,updated:x.updated||Date.now()};n++;if(x.id===store.cur)curChanged=true}});
+     for(const id of gone)cloud.remove(id).catch(()=>{});
+     const remote=new Set();snap.forEach(d=>remote.add(d.id));for(const p of Object.values(store.sets))if(!remote.has(p.id))dirty.add(p.id);
+     persist();if(curChanged){ed.value=cur().src;reparse()}if(n)toast(`${pl(n,'requirement set')} from your account`)}};
+   try{$('#stt').textContent='Syncing…';await cloud.pull();cloudErr=false;await flush()}catch(e){cloudErr=true;const c=e&&e.code||'';if(/permission/.test(c))toast('Signed in, but the database refused access. Check the Firestore rule for requirements.',6000)}finally{statusUI()}})};
+ s.onerror=()=>{const b=$('#acct');if(b)b.hidden=true};document.head.appendChild(s);
+ addEventListener('pagehide',()=>{if(cloud&&dirty.size)flush()})}
+function queueCloud(id){if(!id)return;dirty.add(id);clearTimeout(cloudT);if(cloud)cloudT=setTimeout(flush,1500)}
+async function flush(){if(!cloud)return;for(const id of [...dirty]){if(!store.sets[id]){dirty.delete(id);continue}try{await cloud.save(id);dirty.delete(id);cloudErr=false}catch(e){cloudErr=true}}statusUI()}
+async function googleSignIn(){const F=G_.F;if(!F)return;const prov=new F.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
+ try{await F.signInWithPopup(G_.auth,prov)}catch(e){const c=e&&e.code||'';if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment')F.signInWithRedirect(G_.auth,prov);else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request')toast('Sign-in didn’t work: '+c.replace('auth/','').replace(/-/g,' '))}}
+function acctMenu(){const m=$('#m-acct'),u=G_.user;m.innerHTML=u?`<div class="hd" style="font-weight:600;color:var(--ink)">${esc(u.displayName||u.email)}</div><div class="hd" style="padding-top:0">${esc(u.email||'')}</div><div class="sep"></div><button data-act="sync">Sync now</button><button data-act="signout">Sign out</button>`:''}
+
+/* ---------- code pane ---------- */
+const ed=$('#src');
+let M=null,sel=null,view='list',groupBy='epic',hideOff=false,showAC=false,curLn=-1,filt={q:'',k:'',p:'',s:''};
+const who=c=>M.people.find(p=>p.code===c);
+const ini=n=>String(n||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const AVC=['#0f6cbd','#038387','#8764b8','#ca5010','#498205','#c239b3','#986f0b','#4f6bed'];
+const avc=c=>AVC[[...String(c)].reduce((n,ch)=>n+ch.charCodeAt(0),0)%AVC.length];
+const av=c=>{const p=who(c);return `<i class="av" style="background:${avc(c)}" title="${esc(p?`${p.name}${p.role?' · '+p.role:''}`:c)}">${esc(c.slice(0,3))}</i>`};
+const TOK=/(\/\/.*$)|((?:pc|dd|pp|aa):(?:"[^"]*"|[^\s"]+))|("(?:[^"\\]|\\.)*")|(\{.*\}\s*$)|\b(Requirements|People|Sources|Epic)\b|^(\s*)(R>|U>|N>|\?>|A>|D>|AC>)|\b([A-Z][A-Za-z0-9]*-\d+[a-z]?)\b|(#[\w-]+)|(@[\w.-]+)|(\d{4}-\d{2}-\d{2})|(\[[^\]]*\])|\b(must|should|could|wont)\b(?=\s|$)|\b(draft|review|agreed|building|built|tested|rejected|parked|open|answered|closed|confirmed|wrong|proposed|reversed|pass|fail)\s*(?=$|\s(?:from|needs|pc:|dd:|pp:|aa:|#|\d{4}-|\{|\[|must|should|could|wont))|\b(from|needs)(?=\s+@)|^(\s*)(\w+)(?=\s*:)/g;
+function hiLine(l){let out='',i=0,r;TOK.lastIndex=0;
+ while((r=TOK.exec(l))){if(r[0]===''){TOK.lastIndex++;continue}out+=esc(l.slice(i,r.index));let h;
+  if(r[1])h=`<span class="kc">${esc(r[1])}</span>`;else if(r[2])h=`<span class="kf">${esc(r[2])}</span>`;else if(r[3])h=`<span class="kq">${esc(r[3])}</span>`;else if(r[4])h=`<span class="kl">${esc(r[4])}</span>`;
+  else if(r[5])h=`<span class="kt">${r[5]}</span>`;else if(r[7])h=esc(r[6])+`<span class="${r[7]==='?>'?'kg':r[7]==='AC>'?'ks':r[7]==='A>'||r[7]==='D>'?'kl':'kt'}">${esc(r[7])}</span>`;
+  else if(r[8])h=`<span class="kd">${esc(r[8])}</span>`;else if(r[9]||r[10])h=`<span class="kd">${esc(r[0])}</span>`;else if(r[11])h=`<span class="ks">${esc(r[11])}</span>`;
+  else if(r[12])h=`<span class="kr">${esc(r[12])}</span>`;else if(r[13])h=`<span class="kb">${esc(r[13])}</span>`;else if(r[14])h=`<span class="kg">${esc(r[14])}</span>`;else if(r[15])h=`<span class="kt">${r[15]}</span>`;
+  else if(r[17])h=esc(r[16])+`<span class="kl">${esc(r[17])}</span>`;else h=esc(r[0]);
+  out+=h;i=r.index+r[0].length}return out+esc(l.slice(i))}
+function paint(){const L=ed.value.split('\n'),bad=new Map();(M?M.errs:[]).forEach(e=>{if(e.l==='info')return;if(!bad.has(e.ln)||e.l==='error')bad.set(e.ln,e.l)});
+ $('#hl').innerHTML=L.map((l,i)=>{let h=hiLine(l)||' ';const b=bad.get(i);if(b)h=`<span class="${b==='error'?'ce':'cw'}">${h}</span>`;if(i===curLn)h=`<span class="ln-on">${h}</span>`;return h}).join('\n')+'\n';
+ $('#gut').textContent=L.map((_,i)=>i+1).join('\n')}
+let pt=0,M_SRC=null;
+function reparse(keepScroll){M_SRC=ed.value;try{M=parse(ed.value)}catch(e){console.error(e);M=parse('');M.errs.push({ln:0,l:'error',m:'Requirements hit a problem reading this: '+e.message})}
+ useForge(M.forge);if(M.forge&&SRC.missing)M.errs.push({ln:M.head,l:'warn',m:`There’s no Forge project called “${M.forge}” on this device`});
+ if(M.forge&&!SRC.missing)for(const x of M.items)for(const t of x.tr)if(!resolve(t))M.errs.push({ln:x.ln,l:'warn',m:`${t.a}:${t.ref} isn’t in the Forge project`,fix:'trace:'+t.a});
+ else if(!M.forge&&M.items.some(x=>x.tr.length))M.errs.push({ln:M.head<0?0:M.head,l:'info',m:'Add forge: "<project>" to the Requirements block so traces open the other apps',fix:'forge'});
+ M.errs.sort((a,b)=>a.ln-b.ln);
+ let ok=true;try{ok=saveSet()}catch(e){ok=false}statusUI(!ok);
+ $('#pname').textContent=M.name||'Requirements';document.title=(M.name?M.name+' · ':'')+'Requirements';
+ if(sel&&!M.byId.has(sel))sel=null;paint();render();void keepScroll}
+ed.addEventListener('input',()=>{paint();clearTimeout(pt);pt=setTimeout(reparse,250)});
+function caretLine(){return ed.value.slice(0,ed.selectionStart).split('\n').length-1}
+function itemAtLine(ln){if(!M)return null;return M.items.find(x=>x.ln===ln||x.ac.some(a=>a.ln===ln)||x.notes.some(n=>n.ln===ln)||x.ansLn===ln)||null}
+function onCaret(){const ln=caretLine();$('#cpos').textContent='Ln '+(ln+1);if(ln===curLn)return;curLn=ln;paint();const x=itemAtLine(ln);if(x&&x.key!==sel){sel=x.key;render();scrollToSel()}}
+['click','keyup'].forEach(ev=>ed.addEventListener(ev,onCaret));
+function goLine(ln,focus){const L=ed.value.split('\n');let p=0;for(let i=0;i<ln&&i<L.length;i++)p+=L[i].length+1;
+ if(focus){showLeft(true);setLT('code');ed.focus({preventScroll:true});ed.setSelectionRange(p,p+(L[ln]||'').length)}curLn=ln;paint();const e=$('#ed');const y=ln*20;if(y<e.scrollTop+20||y>e.scrollTop+e.clientHeight-60)e.scrollTop=y-e.clientHeight/3;$('#cpos').textContent='Ln '+(ln+1)}
+/* edits from the views go through the textarea, so Ctrl+Z undoes them */
+function spliceLines(a,del,ins){const L=ed.value.split('\n');let p=0;for(let i=0;i<a&&i<L.length;i++)p+=L[i].length+1;
+ const oldLen=L.slice(a,a+del).join('\n').length+(del&&a+del<L.length?1:0);const txt=ins.length?ins.join('\n')+(del&&a+del<L.length||!del&&a<L.length?'\n':''):'';
+ const sy=$('#ed').scrollTop;ed.focus({preventScroll:true});ed.setSelectionRange(Math.min(p,ed.value.length),Math.min(p+oldLen,ed.value.length));
+ if(!document.execCommand('insertText',false,txt))ed.setRangeText(txt);ed.blur();$('#ed').scrollTop=sy;reparse()}
+function editLine(ln,fn){const L=ed.value.split('\n');if(ln<0||ln>=L.length)return;const old=L[ln],nw=fn(old);if(nw===old)return;spliceLines(ln,1,[nw])}
+function replaceAll(t){ed.focus({preventScroll:true});ed.select();if(!document.execCommand('insertText',false,t))ed.value=t;ed.blur();sel=null;reparse();$('#ed').scrollTop=0}
+/* an item line written back the canonical way: marker ID text [people] priority status date from needs traces #tags {json} */
+const RESERVED=new RegExp(`\\s(must|should|could|wont|${[...ALLST].join('|')}|\\d{4}-\\d{2}-\\d{2}|#[\\w-]+|\\[[^\\]]*\\]|(?:pc|dd|pp|aa):\\S+|\\{.*)\\s*$`,'i');
+function fmtItem(x,indent){const t=String(x.title||'').trim();const q=x.quoted||RESERVED.test(' '+t)||/\s(from|needs)\s+@/.test(' '+t)||/^"/.test(t);
+ const ppl=[...x.by,...(x.owner?['owner: '+x.owner]:[])];
+ return (indent??'\t')+MK[x.kind]+' '+(x.id?x.id+' ':'')+(q?`"${t.replace(/"/g,'”')}"`:t)+(ppl.length?` [${ppl.join(', ')}]`:'')+(x.pri?' '+x.pri:'')+(x.st&&x.st!==DEFST[x.kind]?' '+x.st:'')+(x.date?' '+x.date:'')
+  +(x.from.length?' from '+x.from.map(s=>'@'+s).join(' '):'')+(x.needs.length?' needs '+x.needs.map(s=>'@'+s).join(' '):'')
+  +x.tr.map(r=>' '+r.a+':'+(r.a==='pc'||r.a==='aa'||/[\s"]/.test(r.ref)||!r.ref?`"${r.ref}"`:r.ref)).join('')+x.tags.map(g=>' #'+g).join('')+(x.jsonRaw?' '+x.jsonRaw:'')}
+function rewrite(x,fn){editLine(x.ln,l=>{const ind=/^\s*/.exec(l)[0],c=stripC(l),cm=l.slice(c.length);const y=readItem(x.kind,c.trim().replace(/^\S+/,''),x.ln);if(fn(y)===false)return l;return fmtItem(y,ind)+(cm?' '+cm.trim():'')})}
+const setPri=(x,p)=>rewrite(x,y=>{y.pri=y.pri===p?'':p});
+const setSt=(x,s)=>rewrite(x,y=>{y.st=s});
+function cycleAC(x,i){const a=x.ac[i];if(!a)return;const nx=a.res===''?'pass':a.res==='pass'?'fail':'';editLine(a.ln,l=>{const c=stripC(l),cm=l.slice(c.length);return c.replace(/\s+(pass|fail)\s*$/i,'').replace(/\s+$/,'')+(nx?' '+nx:'')+cm})}
+function addTrace(x,t){if(x.tr.some(r=>trKey(r)===trKey(t))){toast(`${x.id||'It'} already traces to ${t.ref}`);return}rewrite(x,y=>{y.tr.push(t)});toast(`${x.id||'The requirement'} now traces to ${trLabel(t)}`)}
+function dropTrace(x,i){rewrite(x,y=>{y.tr.splice(i,1)})}
+/* where new lines for an epic go: before its closing } */
+function epicEnd(ep){if(!ep)return ed.value.split('\n').length;return ep.end>=0?ep.end:ed.value.split('\n').length}
+function insertItem(kind,epicName,fields){const L=ed.value.split('\n');let ep=M.epics.find(e=>lcs(e.name)===lcs(epicName||''));const x={kind,id:fields.id||nextId(kind),title:fields.title||'',quoted:false,pri:fields.pri||'',st:fields.st||'',by:fields.by||[],owner:fields.owner||'',from:fields.from||[],needs:[],tr:fields.tr||[],tags:[],date:fields.date||'',jsonRaw:''};
+ const lines=[fmtItem(x,ep||epicName?'\t':'')];for(const a of fields.ac||[])lines.push((ep||epicName?'\t\t':'\t')+'AC> '+a);if(fields.note)lines.push((ep||epicName?'\t\t':'\t')+'note: '+fields.note);
+ if(!ep&&epicName){spliceLines(L.length,0,['',`Epic "${epicName.replace(/"/g,'”')}" {`,...lines,'}']);}
+ else spliceLines(epicEnd(ep),0,lines);sel=x.id;render();scrollToSel();return x.id}
+function nextId(kind){const fam=REQK.has(kind)?M.prefix:kind;let max=0,w=REQK.has(kind)?3:1;const re=new RegExp('^'+fam+'-(\\d+)','i');
+ for(const x of M.items){const m=re.exec(x.id||'');if(m){max=Math.max(max,+m[1]);w=Math.max(w,m[1].length)}}
+ if(REQK.has(kind)&&kind!=='R'){} return fam+'-'+String(max+1).padStart(w,'0')}
+function numberAll(){const L=ed.value.split('\n');const taken=new Set(M.items.map(x=>x.id).filter(Boolean));const cnt={};
+ const next=k=>{const fam=REQK.has(k)?M.prefix:k;let n=cnt[fam]||0,id;const w=REQK.has(k)?3:1;do{n++;id=fam+'-'+String(n).padStart(w,'0')}while(taken.has(id));cnt[fam]=n;taken.add(id);return id};
+ let n=0;for(const x of M.items){if(x.id)continue;L[x.ln]=L[x.ln].replace(/^(\s*\S+)\s*/,(m,a)=>a+' '+next(x.kind)+' ');n++}replaceAll(L.join('\n'));toast(`Numbered ${pl(n,'item')}`)}
+
+/* ---------- autocomplete ---------- */
+const SNIP={top:[['Epic','A group of requirements','Epic "$0" {\n\tR> \n}'],['People','Codes for stakeholders and the team','People {\n\t$0\n}'],['Sources','Workshops, documents and interviews','Sources {\n\t#$0 "" '+TODAY+' []\n}'],['Requirements','Name, Forge project and ID prefix','Requirements "$0" {\n\tforge: ""\n\tprefix: REQ\n}'],['R>','Requirement','R> $NEXT $0'],['U>','User story','U> $NEXT As a $0 I want  so that '],['N>','Non-functional requirement','N> $NEXT $0'],['?>','Open question','?> $Q $0'],['A>','Assumption','A> $A $0'],['D>','Decision','D> $D $0 '+TODAY]],
+ epic:[['R>','Requirement','R> $NEXT $0'],['U>','User story: As a… I want… so that…','U> $NEXT As a $0 I want  so that '],['N>','Non-functional: performance, security, accessibility…','N> $NEXT $0'],['AC>','Acceptance criterion for the line above','\tAC> $0'],['note:','A note on the line above','\tnote: $0'],['?>','Open question','?> $Q $0'],['answer:','The answer to the question above','\tanswer: $0'],['A>','Assumption','A> $A $0'],['D>','Decision','D> $D $0 '+TODAY]],
+ requirements:[['forge:','The Forge project to trace to','forge: "$0"'],['prefix:','Requirement IDs start with this','prefix: $0'],['owner:','Who owns the set','owner: $0'],['version:','A version or baseline name','version: "$0"']],
+ people:[['CODE: "Name" [Role]','A stakeholder or team member','$0: "" []']],
+ sources:[['#id "Name" date [people]','A workshop, interview or document','#$0 "" '+TODAY+' []']],
+ tail:[['must','MoSCoW priority','must'],['should','MoSCoW priority','should'],['could','MoSCoW priority','could'],['wont','Won’t have this time','wont'],
+  ...ST.R.map(s=>[s,'Status: '+STL[s],s]),['from @','The source it came from','from @$0'],['needs @','Depends on another item','needs @$0'],['pc:"…"','Trace to a process (or Process/Step)','pc:"$0"'],['dd:','Trace to a table (or table.column)','dd:$0'],['pp:#','Trace to a plan task','pp:#$0'],['aa:"…"','Trace to an app','aa:"$0"'],['[owner: ]','Who owns it','[owner: $0]'],['#tag','A tag','#$0']]};
+function blockAt(lines,ln){const st=[];for(let i=0;i<ln;i++){const t=stripC(lines[i]).trim();if(!t)continue;if(/\{$/.test(t)){const k=/^(\w+)/.exec(t);st.push(k?k[1].toLowerCase():'?')}else if(t==='}')st.pop()}return st[st.length-1]||'top'}
+function sugCtx(force){const v=ed.value,p=ed.selectionStart;if(ed.selectionEnd!==p)return null;const ls=v.lastIndexOf('\n',p-1)+1,before=v.slice(ls,p),L=v.split('\n'),ln=v.slice(0,p).split('\n').length-1;
+ if(stripC(before)!==before)return null;const blk=blockAt(L,ln);let m;
+ if(m=/\b(pc|dd|pp|aa):"([^"]*)$/.exec(before))return{kind:'trace',a:m[1],q:m[2],from:p-m[2].length,to:p,quoted:true};
+ if(/"[^"]*$/.test(before.replace(/"[^"]*"/g,'')))return null;
+ if(m=/\b(pc|dd|pp|aa):(#?[\w.-]*)$/.exec(before))return{kind:'trace',a:m[1],q:m[2].replace(/^#/,''),from:p-m[2].length,to:p};
+ if(m=/(?:^|\s)@([\w.-]*)$/.exec(before))return{kind:'ref',q:m[1],from:p-m[1].length,to:p,src:/\bfrom(\s+@[\w.-]+)*\s+@[\w.-]*$/.test(before)};
+ if((m=/\[([^\]]*)$/.exec(before))&&blk!=='people'){const w=/([\w]*)$/.exec(m[1])[1];return{kind:'person',q:w,from:p-w.length,to:p}}
+ if(m=/^(\s*)(\S*)$/.exec(before)){const w=m[2];if(!force&&!w)return null;const set=SNIP[blk]?blk:'top';if(!force&&(set==='people'||set==='sources'))return null;return{kind:'snip',set,q:w,from:ls+m[1].length,to:p}}
+ if(/^\s*(R>|U>|N>)\s+\S/.test(before)&&(force||/\s\S{2,}$/.test(before))){const w=/(\S*)$/.exec(before)[1];if(!force&&!SNIP.tail.some(([l])=>l.startsWith(w.toLowerCase())))return null;return{kind:'snip',set:'tail',q:w,from:p-w.length,to:p}}
+ return null}
+function sugItems(force){const x=sugCtx(force);if(!x)return null;if(M_SRC!==ed.value){clearTimeout(pt);reparse()}const q=x.q.toLowerCase();let items=[];
+ if(x.kind==='ref'){const ln=caretLine();const refs=[...(x.src?[]:M.items.filter(y=>y.id&&y.ln!==ln).map(y=>({id:y.id,h:KN[y.kind].toLowerCase()+' · '+y.title}))),...M.srcs.map(s=>({id:s.id,h:'source · '+s.name}))];
+  if(x.src)refs.sort(()=>0);refs.forEach(r=>{if(q&&!(r.id.toLowerCase().includes(q)||r.h.toLowerCase().includes(q)))return;items.push({label:'@'+r.id,hint:r.h,ins:r.id,pre:r.id.toLowerCase().startsWith(q)})})}
+ else if(x.kind==='person')M.people.forEach(p=>{if(q&&!(p.code.toLowerCase().startsWith(q)||p.name.toLowerCase().includes(q)))return;items.push({label:p.code,hint:p.name+(p.role?' · '+p.role:''),ins:p.code,pre:p.code.toLowerCase().startsWith(q)})});
+ else if(x.kind==='trace'){const add=(v,h)=>{const lv=v.toLowerCase();if(q&&!lv.includes(q)&&!h.toLowerCase().includes(q))return;const need=!x.quoted&&/[\s"]/.test(v);items.push({label:v,hint:h,ins:need?`"${v}"`:v,close:x.quoted?'"':'',pre:lv.startsWith(q)})};
+  if(x.a==='pc')for(const {b,p} of allProcs()){add(p.name,'process · '+b.name);if(q&&q.includes('/')||force)for(const s of p.steps)if(s.kind==='task')add(p.name+'/'+s.text,'step')}
+  if(x.a==='dd')for(const {d,t} of allTables())add(t.id,t.name+' · '+d.name);
+  if(x.a==='pp')for(const {p,t} of allTasks())if(t.id){items.push({label:'#'+t.id,hint:t.name+' · '+p.name,ins:t.id,pre:t.id.startsWith(q)});}else add(t.name,'task · '+p.name);
+  if(x.a==='aa')for(const a of SRC.apps)add(a.name,'app');
+  if(!items.length&&!SRC.boards.length&&!SRC.diagrams.length)items.push({label:M.forge?'Nothing in this Forge project yet':'Add forge: "<project>" first',hint:'',ins:''})}
+ else SNIP[x.set].forEach(([l,h,t])=>{if(q&&!l.toLowerCase().startsWith(q))return;items.push({label:l,hint:h,snip:t.replace('$NEXT',nextId('R')).replace('$Q',nextId('Q')).replace('$A',nextId('A')).replace('$D',nextId('D')),pre:true})});
+ items.sort((a,b)=>b.pre-a.pre);return{from:x.from,to:x.to,items:items.slice(0,16)}}
+function refAt(pos){const v=ed.value;let a=pos,b=pos;while(a>0&&/[\w.-]/.test(v[a-1]))a--;while(b<v.length&&/[\w.-]/.test(v[b]))b++;const w=v.slice(a,b);if(v[a-1]==='@')return w;if(v[pos]==='@'){let e=pos+1;while(e<v.length&&/[\w.-]/.test(v[e]))e++;return v.slice(pos+1,e)}return null}
+function goToDef(pos){const r=refAt(pos);if(!r)return false;const x=M.byId.get(r);const s=M.srcs.find(o=>o.id===r);if(!x&&!s){toast(`Nothing is called @${r}`);return true}
+ goLine((x||s).ln,true);if(x){sel=x.key;render();scrollToSel()}return true}
+const EDX=ForgeEditor.attach(ed,{indent:'\t',strip:stripC,suggest:c=>sugItems(c.force),def:goToDef,onEscape:()=>ed.blur(),lineHeight:()=>20,
+ alignAt:/^(?:\[|\{|@|from\s|needs\s|(?:pc|dd|pp|aa):|#|must\b|should\b|could\b|wont\b|\d{4}-)/});
+
+/* ---------- views ---------- */
+const priChip=p=>`<span class="pri ${p||'none'}">${PRIL[p||'none']}</span>`;
+const stChip=s=>`<span class="st" style="--c:${STC[s]||'#8a8886'}">${STL[s]||s}</span>`;
+const kindB=k=>`<span class="kd2 ${k}" title="${KN[k]}">${k==='Q'?'?':k}</span>`;
+const acBar=x=>x.ac.length?`<span class="acb" title="${x.ac.filter(a=>a.res==='pass').length} of ${x.ac.length} acceptance criteria passed">${x.ac.map(a=>`<i class="${a.res==='pass'?'p':a.res==='fail'?'f':''}"></i>`).join('')}</span><span class="acn">${x.ac.filter(a=>a.res==='pass').length}/${x.ac.length}</span>`:'<span class="acn">—</span>';
+const trChips=x=>`<span class="trs">${x.tr.map((t,i)=>{const r=M.forge?resolve(t):null;return `<button class="tq${M.forge&&!r?' miss':''}" data-tr="${esc(x.key)}|${i}" title="${esc(`${TRA[t.a]}: ${t.ref}${M.forge&&!r?' (not in the Forge project)':''}`)}">${logo(t.a,14)}${esc(r?r.label:t.ref)}</button>`}).join('')}</span>`;
+function shown(x){if(hideOff&&x.off)return false;if(filt.k&&(filt.k==='req'?!REQK.has(x.kind):x.kind!==filt.k))return false;if(filt.p&&(x.pri||'none')!==filt.p)return false;if(filt.s&&x.st!==filt.s)return false;
+ if(filt.q){const q=filt.q.toLowerCase();const hay=[x.id,x.title,...x.ac.map(a=>a.text),...x.notes.map(n=>n.text),x.answer,...x.tags,...x.by,x.owner,...x.tr.map(t=>t.ref),x.epic?x.epic.name:''].join(' ').toLowerCase();if(!hay.includes(q))return false}return true}
+function fbar(withKind){const n=M.items.filter(shown).length;
+ return `<div class="fbar"><input type="search" id="fq" placeholder="Filter: text, ID, person, tag…" value="${esc(filt.q)}" aria-label="Filter">
+ ${withKind?`<select id="fk" aria-label="Kind"><option value="">Everything</option><option value="req"${filt.k==='req'?' selected':''}>Requirements and stories</option>${Object.entries(KN).map(([k,v])=>`<option value="${k}"${filt.k===k?' selected':''}>${v}s</option>`).join('')}</select>`:''}
+ <select id="fp" aria-label="Priority"><option value="">Any priority</option>${[...PRI,'none'].map(p=>`<option value="${p}"${filt.p===p?' selected':''}>${PRIL[p]}</option>`).join('')}</select>
+ <select id="fs" aria-label="Status"><option value="">Any status</option>${[...new Set([...ST.R,...ST.Q,...ST.A,...ST.D])].map(s=>`<option value="${s}"${filt.s===s?' selected':''}>${STL[s]}</option>`).join('')}</select>
+ <span class="n">${n===M.items.length?pl(n,'item'):`${n} of ${M.items.length} items`}</span></div>`}
+function render(){if(!M)return;if(view==='board')board();else if(view==='trace')trace();else if(view==='qs')questions();else list();details();summary();checks();sources()}
+function emptyState(){return `<div class="empty"><h2>Nothing here yet</h2><p>Write a requirement in the code pane, like <code>R> ${esc(nextId('R'))} Planners can raise a request must</code>, press <b>+ Requirement</b>, or use Import ▾ to draft them from the Forge project or paste a list from workshop notes.</p></div>`}
+function list(){const g=$('#g');if(!M.items.length){g.innerHTML=emptyState();return}
+ let groups;const xs=M.items.filter(shown);
+ if(groupBy==='status'){const order=[...ST.R,...ST.Q.filter(s=>!ST.R.includes(s)),...ST.A.filter(s=>!ST.R.includes(s)&&!ST.Q.includes(s)),...ST.D.filter(s=>!ST.R.includes(s))];groups=[...new Set(order)].map(s=>({name:STL[s],items:xs.filter(x=>x.st===s),c:STC[s]})).filter(g=>g.items.length)}
+ else if(groupBy==='pri')groups=[...PRI,'none'].map(p=>({name:PRIL[p],items:xs.filter(x=>REQK.has(x.kind)&&(x.pri||'none')===p),c:PRIC[p]})).filter(g=>g.items.length).concat(xs.some(x=>!REQK.has(x.kind))?[{name:'Questions, assumptions and decisions',items:xs.filter(x=>!REQK.has(x.kind))}]:[]);
+ else{groups=M.epics.map(e=>({name:e.name,ep:e,items:e.items.filter(shown)}));const loose=xs.filter(x=>!x.epic);if(loose.length)groups.unshift({name:'Not in an epic',items:loose})}
+ let h=`<div class="sheet">${fbar(true)}<div class="card" style="padding:6px 8px 10px"><table class="rt"><thead><tr><th>ID</th><th>Requirement</th><th>Priority</th><th>Status</th><th>Acceptance</th><th>Traces to</th><th>Raised by</th></tr></thead><tbody>`;
+ for(const G of groups){if(!G.items.length&&(filt.q||filt.k||filt.p||filt.s))continue;const reqs=G.items.filter(x=>REQK.has(x.kind));
+  h+=`<tr class="ep"${G.ep?` data-ln="${G.ep.ln}"`:''}><td colspan="7">${G.c?`<span class="st" style="--c:${G.c}"></span> `:''}${esc(G.name)}<small>${pl(G.items.length,'item')}${reqs.length?` · ${reqs.filter(x=>x.pri==='must').length} must`:''}</small>${G.ep?`<button class="ladd" data-addto="${esc(G.ep.name)}" title="Add a requirement to this epic" style="float:right;opacity:.8">+</button>`:''}</td></tr>`;
+  for(const x of G.items){h+=`<tr class="it${x.key===sel?' on':''}${x.off?' off':''}" data-k="${esc(x.key)}"><td class="id">${esc(x.id||'—')}</td><td>${kindB(x.kind)}<span class="tt">${esc(x.title)}</span>${x.needs.length?`<div class="nt">Needs ${x.needs.map(esc).join(', ')}</div>`:''}${x.answer?`<div class="nt">Answer: ${esc(x.answer)}</div>`:''}${showAC&&x.ac.length?`<div class="nt">${x.ac.map(a=>`${a.res==='pass'?'✓':a.res==='fail'?'✗':'○'} ${esc(a.text)}`).join('<br>')}</div>`:''}</td>
+   <td>${REQK.has(x.kind)?priChip(x.pri):''}</td><td>${stChip(x.st)}</td><td>${REQK.has(x.kind)?acBar(x):''}</td><td>${trChips(x)}</td><td><span class="ppl">${x.by.map(av).join('')}</span></td></tr>`}}
+ h+='</tbody></table></div></div>';g.innerHTML=h;bindFilters()}
+function bindFilters(){const q=$('#fq');if(!q)return;q.oninput=()=>{filt.q=q.value;clearTimeout(bindFilters.t);bindFilters.t=setTimeout(()=>{const p=q.selectionStart;render();const n=$('#fq');if(n){n.focus();n.setSelectionRange(p,p)}},200)};
+ for(const [id,k] of [['#fk','k'],['#fp','p'],['#fs','s']]){const s=$(id);if(s)s.onchange=()=>{filt[k]=s.value;render()}}}
+const BCOLS=['draft','review','agreed','building','built','tested'];
+function board(){const g=$('#g');const xs=M.items.filter(x=>REQK.has(x.kind)&&shown(x));if(!M.reqs.length){g.innerHTML=emptyState();return}
+ const card=x=>`<div class="kc2${x.key===sel?' on':''}" draggable="true" data-k="${esc(x.key)}" style="--kc:${PRIC[x.pri||'none']}"><div class="h">${kindB(x.kind)}${esc(x.id||'—')}${priChip(x.pri)}</div><div>${esc(x.title)}</div><div class="f">${acBar(x)}${x.tr.length?`<span title="${esc(x.tr.map(trLabel).join('\n'))}">${logo(x.tr[0].a,13)} ${x.tr.length}</span>`:''}<span class="ppl">${(x.owner?[x.owner]:x.by).slice(0,3).map(av).join('')}</span></div></div>`;
+ let h=`<div class="sheet">${fbar(false)}<div class="bd">`;
+ for(const s of BCOLS){const cs=xs.filter(x=>x.st===s);h+=`<div class="col" data-st="${s}"><header>${stChip(s)}<small>${cs.length}</small></header>${cs.map(card).join('')}</div>`}
+ if(!hideOff){const cs=xs.filter(x=>OFF.has(x.st));h+=`<div class="col side2" data-st="parked"><header>${stChip('parked')} and ${stChip('rejected')}<small>${cs.length}</small></header>${cs.map(card).join('')}</div>`}
+ g.innerHTML=h+'</div><p class="hint" style="margin-top:10px">Drag a card to another column to change its status. The code changes to match.</p></div>';bindFilters();
+ $$('#g .kc2').forEach(c=>{c.ondragstart=e=>{e.dataTransfer.setData('text/plain',c.dataset.k);e.dataTransfer.effectAllowed='move';c.classList.add('dragging')};c.ondragend=()=>c.classList.remove('dragging')});
+ $$('#g .col').forEach(col=>{col.ondragover=e=>{e.preventDefault();col.classList.add('drop')};col.ondragleave=()=>col.classList.remove('drop');
+  col.ondrop=e=>{e.preventDefault();col.classList.remove('drop');const x=M.byId.get(e.dataTransfer.getData('text/plain'));if(!x)return;const s=col.dataset.st;if(x.st===s||s==='parked'&&OFF.has(x.st))return;sel=x.key;setSt(x,s);toast(`${x.id||'Requirement'} is now ${STL[s].toLowerCase()}`)}})}
+/* trace matrix: requirements down the side, everything in the Forge project across the top */
+function traceCols(){const cols=[];const seen=new Set();const add=(a,ref,label,grp,extra)=>{const k=a+':'+lcs(ref);if(seen.has(k))return;seen.add(k);cols.push({a,ref,label,grp,...extra})};
+ for(const {b,p} of allProcs())if(!p.wp||M.reqs.some(x=>x.tr.some(t=>t.a==='pc'&&lcs(t.ref.split('/')[0])===lcs(p.name))))add('pc',p.name,p.name,'Processes',{b});
+ for(const {d,t} of allTables())add('dd',t.id,t.name,'Tables',{d});
+ for(const {p,t} of allTasks())if(t.kind!=='stream')add('pp',t.id?'#'+t.id:t.name,t.name,'Plan tasks',{p});
+ for(const a of SRC.apps)add('aa',a.name,a.name,'Apps');
+ /* traces that point at something not in the project still get a column */
+ for(const x of M.reqs)for(const t of x.tr){const r=resolve(t);if(!r)add(t.a,t.ref,t.ref,'Not in the project',{miss:true})}return cols}
+function hits(x,c){return x.tr.some(t=>{if(t.a!==c.a)return false;if(c.miss)return lcs(t.ref)===lcs(c.ref);const r=resolve(t);if(!r)return false;
+ if(c.a==='pc')return lcs(r.p.name)===lcs(c.ref);if(c.a==='dd')return r.t.id===c.ref;if(c.a==='pp')return(r.t.id?'#'+r.t.id:r.t.name)===c.ref;if(c.a==='aa')return lcs(r.label)===lcs(c.ref);return false})}
+function trace(){const g=$('#g');const xs=M.reqs.filter(shown);const cols=traceCols();
+ if(!M.reqs.length){g.innerHTML=emptyState();return}
+ const act=M.reqs.filter(x=>!x.off),noTr=act.filter(x=>!x.tr.length),colN=cols.map(c=>act.filter(x=>hits(x,c)).length);
+ const gaps=cols.filter((c,i)=>!c.miss&&!colN[i]);const procs=cols.filter(c=>c.a==='pc'),procsCov=procs.filter(c=>colN[cols.indexOf(c)]).length;const tabs=cols.filter(c=>c.a==='dd'),tabsCov=tabs.filter(c=>colN[cols.indexOf(c)]).length;
+ let h=`<div class="sheet">${fbar(false)}<div class="cov"><div${noTr.length?' class="w"':''}><b>${act.length-noTr.length}/${act.length}</b><span>requirements trace to something</span></div>${procs.length?`<div${procsCov<procs.length?' class="w"':''}><b>${procsCov}/${procs.length}</b><span>processes have a requirement</span></div>`:''}${tabs.length?`<div${tabsCov<tabs.length?' class="w"':''}><b>${tabsCov}/${tabs.length}</b><span>tables have a requirement</span></div>`:''}<div><b>${M.forge?esc(SRC.name||M.forge):'—'}</b><span>${M.forge?(SRC.missing?'Forge project not on this device':SRC.demo?'built-in example project':'Forge project'):'No Forge project. Add forge: to the Requirements block'}</span></div></div>`;
+ if(!cols.length){g.innerHTML=h+`<div class="card"><p class="hint">Nothing to trace to yet. ${M.forge?'This Forge project has no boards, diagrams or plans.':'Add <code>forge: "Project name"</code> to the Requirements block, then trace with <code>pc:"Process"</code>, <code>dd:table</code>, <code>pp:#task</code> or <code>aa:"App"</code>.'}</p></div></div>`;bindFilters();return}
+ const grps=[];for(const c of cols){const l=grps[grps.length-1];if(l&&l.n===c.grp)l.c++;else grps.push({n:c.grp,c:1})}
+ h+=`<div class="card" style="width:max-content;padding:8px 10px"><table class="tm"><thead><tr class="grp"><th></th>${grps.map(x=>`<th colspan="${x.c}">${esc(x.n)}</th>`).join('')}</tr><tr><th style="vertical-align:bottom">Requirement</th>${cols.map((c,i)=>`<th class="rot${i===0||cols[i-1].grp!==c.grp?' g0':''}${!c.miss&&!colN[i]?' gap':''}" title="${esc(`${TRA[c.a]}: ${c.label}${!colN[i]?' (no requirement traces here)':''}`)}"><div data-col="${i}">${esc(c.label)}</div></th>`).join('')}</tr></thead><tbody>`;
+ for(const x of xs){h+=`<tr class="it${x.tr.length||x.off?'':' none'}${x.key===sel?' on':''}" data-k="${esc(x.key)}"><td title="${esc(x.title)}">${kindB(x.kind)}<b style="font:500 12px var(--mono)">${esc(x.id||'—')}</b> ${esc(x.title)}</td>${cols.map((c,i)=>`<td class="${hits(x,c)?'y':''}${i===0||cols[i-1].grp!==c.grp?' g0':''}${!c.miss&&!colN[i]?' gap':''}"></td>`).join('')}</tr>`}
+ h+=`</tbody><tfoot><tr><td>Requirements per column</td>${colN.map((n,i)=>`<td class="${n?'':'z'}${i===0||cols[i-1].grp!==cols[i].grp?' g0':''}">${n}</td>`).join('')}</tr></tfoot></table></div>`;
+ if(gaps.length)h+=`<p class="hint" style="max-width:760px">Shaded columns have no requirement: ${gaps.slice(0,8).map(c=>esc(c.label)).join(', ')}${gaps.length>8?` and ${gaps.length-8} more`:''}. Rows with an orange edge trace to nothing. Select a requirement, then use Sources ▸ + to trace it.</p>`;
+ g.innerHTML=h+'</div>';bindFilters();
+ $$('#g [data-col]').forEach(d=>d.onclick=()=>{const c=cols[+d.dataset.col];drill({a:c.a,ref:c.ref})})}
+function questions(){const g=$('#g');const sec=(k,title,sub)=>{const xs=M.items.filter(x=>x.kind===k&&shown(x));
+  return `<div class="card" style="max-width:980px"><h2>${kindB(k)}${title}<small>${sub(xs)}</small><button class="btn sm" data-addk="${k}">+ ${KN[k]}</button></h2>${xs.length?`<table class="ql">${xs.map(x=>`<tr class="${x.off?'cl':''}${x.key===sel?' on':''}" data-k="${esc(x.key)}"><td class="id">${esc(x.id||'—')}</td><td>${esc(x.title)}${x.answer?`<div class="ans">${esc(x.answer)}</div>`:''}${x.neededBy.length?`<div class="ans">Blocks ${x.neededBy.map(k2=>esc(M.byId.get(k2).id||'')).join(', ')}</div>`:''}</td><td><span class="ppl">${x.by.map(av).join('')}</span></td><td>${x.date?`<span class="acn">${x.date}</span>`:''}</td><td>${stChip(x.st)}</td></tr>`).join('')}</table>`:'<p class="hint">None yet.</p>'}</div>`};
+ g.innerHTML=`<div class="sheet">${fbar(false)}`+sec('Q','Open questions',xs=>`${xs.filter(x=>x.st==='open').length} open of ${xs.length}`)+sec('A','Assumptions',xs=>`${xs.filter(x=>x.st==='open').length} not confirmed yet`)+sec('D','Decisions',xs=>pl(xs.length,'decision'))+'</div>';bindFilters()}
+function scrollToSel(){requestAnimationFrame(()=>{const e=sel&&document.querySelector(`#g [data-k="${CSS.escape(sel)}"]`);if(e)e.scrollIntoView({block:'nearest',inline:'nearest'})})}
+
+/* ---------- right pane ---------- */
+function details(){const d=$('#det');const x=sel&&M.byId.get(sel);
+ if(!x){d.innerHTML=`<p class="kind">${logo('rq',16)} Requirements</p><h2>${esc(M.name)}</h2><p class="hint">Select a requirement to see it here: its priority, status, acceptance criteria and what it traces to. Change them here or in the code.</p>
+  <div class="acts"><button class="btn sm pri" data-act="add">+ Requirement</button><button class="btn sm" data-act="syntax">RQML syntax</button></div>`;return}
+ const isR=REQK.has(x.kind);const src=x.from.map(s=>M.srcs.find(o=>o.id===s)).filter(Boolean);
+ let h=`<p class="kind">${kindB(x.kind)}${KN[x.kind]}${x.epic?` · ${esc(x.epic.name)}`:''}</p><h2>${x.id?`<span style="font:500 14px var(--mono);color:var(--muted)">${esc(x.id)}</span> `:''}${esc(x.title)}</h2>`;
+ if(isR)h+=`<h3>Priority</h3><div class="segs" data-seg="pri">${PRI.map(p=>`<button data-sv="${p}" class="${x.pri===p?'on':''}">${PRIL[p]}</button>`).join('')}</div>`;
+ h+=`<h3>Status</h3><div class="segs" data-seg="st">${ST[x.kind].map(s=>`<button data-sv="${s}" class="${x.st===s?'on':''}"><span class="st" style="--c:${STC[s]}"></span>${STL[s]}</button>`).join('')}</div>`;
+ if(isR){h+=`<h3>Acceptance criteria <span style="font-weight:400;text-transform:none;letter-spacing:0">${x.ac.length?`· ${x.ac.filter(a=>a.res==='pass').length} of ${x.ac.length} passed`:''}</span></h3>`;
+  h+=x.ac.length?`<div class="acl">${x.ac.map((a,i)=>`<button data-ac="${i}" class="${a.res==='pass'?'p':a.res==='fail'?'f':''}" title="Click: not tested → passed → failed"><i>${a.res==='pass'?'✓':a.res==='fail'?'✗':''}</i><span>${esc(a.text)}</span></button>`).join('')}</div>`:'<p class="hint">None yet. How will you know it’s done?</p>';
+  h+=`<div class="acts" style="margin-top:6px"><button class="btn sm" data-act="addac">+ Acceptance criterion</button></div>`}
+ if(x.kind==='Q')h+=`<h3>Answer</h3>${x.answer?`<p style="margin:0">${esc(x.answer)}</p>`:'<p class="hint">Not answered yet.</p>'}<div class="acts" style="margin-top:6px"><button class="btn sm" data-act="answer">${x.answer?'Change the answer':'Answer it'}…</button></div>`;
+ h+=`<h3>Traces to</h3>`;
+ h+=x.tr.length?`<div class="tl2">${x.tr.map((t,i)=>{const r=M.forge?resolve(t):null;return `<div class="tr2${M.forge&&!r?' miss':''}">${logo(t.a,16)}<button class="lnk" data-tr="${esc(x.key)}|${i}" style="border:0;background:none;cursor:pointer" title="Open in ${TRA[t.a]}">${esc(r?r.label:t.ref)}</button><small>${M.forge&&!r?'not in the project':TRW[t.a]}</small><button data-untr="${i}" title="Remove this trace" aria-label="Remove this trace">×</button></div>`}).join('')}</div>`:'<p class="hint">Nothing yet. Pick a process, table or plan task in Sources and press +.</p>';
+ h+=`<div class="acts" style="margin-top:6px"><button class="btn sm" data-act="srcs">Trace to…</button></div>`;
+ const kv=[];if(x.by.length)kv.push(['Raised by',x.by.map(c=>{const p=who(c);return `${av(c)} ${esc(p?p.name:c)}`}).join('<br>')]);if(x.owner){const p=who(x.owner);kv.push(['Owner',`${av(x.owner)} ${esc(p?p.name:x.owner)}`])}
+ if(src.length)kv.push(['Source',src.map(s=>`${esc(s.name)}${s.date?` <small style="color:var(--muted)">${s.date}</small>`:''}`).join('<br>')]);if(x.date)kv.push(['Date',x.date]);
+ if(x.needs.length)kv.push(['Needs',x.needs.map(n=>{const y=M.byId.get(n);return `<a href="#" data-go="${esc(n)}">${esc(n)}</a>${y?` ${stChip(y.st)}`:''}`}).join('<br>')]);
+ if(x.neededBy.length)kv.push(['Needed by',x.neededBy.map(n=>{const y=M.byId.get(n);return `<a href="#" data-go="${esc(n)}">${esc(y.id||y.title)}</a>`}).join(', ')]);
+ if(x.tags.length)kv.push(['Tags',x.tags.map(t=>`<span class="chip">#${esc(t)}</span>`).join(' ')]);
+ if(x.notes.length)kv.push(['Notes',x.notes.map(n=>esc(n.text)).join('<br>')]);
+ if(kv.length)h+=`<dl class="kv">${kv.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+ h+=`<div class="acts"><button class="btn sm pri" data-act="edit">Edit</button><button class="btn sm" data-act="code">Code</button><span class="sp" style="flex:1"></span><button class="btn sm del" data-act="delitem">Delete</button></div>`;
+ d.innerHTML=h}
+function summary(){const s=$('#sum');const R=M.reqs,act=R.filter(x=>!x.off);
+ const bar=(lab,n,tot,c)=>`<div class="br"><span>${lab}</span><div><i style="width:${tot?n/tot*100:0}%;background:${c}"></i></div><b>${n}</b></div>`;
+ const mos=[...PRI,'none'].map(p=>[p,act.filter(x=>(x.pri||'none')===p).length]);const acs=act.flatMap(x=>x.ac),qo=M.items.filter(x=>x.kind==='Q'&&x.st==='open'),ao=M.items.filter(x=>x.kind==='A'&&x.st==='open');
+ s.innerHTML=`<p class="kind">${logo('rq',16)} Summary</p><h2>${esc(M.name)}</h2>${M.version?`<p class="hint">Version ${esc(M.version)}</p>`:''}
+ <div class="facts"><div><b>${act.length}</b><span>requirements</span></div><div><b>${act.filter(x=>['agreed','building','built','tested'].includes(x.st)).length}</b><span>agreed or later</span></div><div><b>${qo.length}</b><span>open questions</span></div></div>
+ <h3>MoSCoW</h3><div class="mosc">${mos.map(([p,n])=>n?`<i style="width:${n/act.length*100}%;background:${PRIC[p]}" title="${PRIL[p]}: ${n}"></i>`:'').join('')}</div><div class="bars">${mos.map(([p,n])=>bar(PRIL[p],n,act.length,PRIC[p])).join('')}</div>
+ <h3>Status</h3><div class="bars">${ST.R.map(st=>bar(STL[st],R.filter(x=>x.st===st).length,R.length,STC[st])).join('')}</div>
+ <h3>Acceptance criteria</h3><div class="bars">${bar('Passed',acs.filter(a=>a.res==='pass').length,acs.length,'var(--ok)')}${bar('Failed',acs.filter(a=>a.res==='fail').length,acs.length,'var(--err)')}${bar('Not tested',acs.filter(a=>!a.res).length,acs.length,'#a19f9d')}</div>
+ <p class="hint" style="margin-top:6px">${act.filter(x=>!x.ac.length).length} active requirement${act.filter(x=>!x.ac.length).length===1?' has':'s have'} no acceptance criteria.</p>
+ <h3>Traceability</h3><div class="bars">${['pc','dd','pp','aa'].map(a=>bar(TRA[a].split(' ')[1]==='Canvas'?'Processes':a==='dd'?'Tables':a==='pp'?'Plan tasks':'Apps',act.filter(x=>x.tr.some(t=>t.a===a)).length,act.length,a==='pc'?'var(--pc)':a==='dd'?'var(--dd)':a==='pp'?'var(--pp)':'var(--aa)')).join('')}</div>
+ ${qo.length||ao.length?`<h3>Still to settle</h3>${[...qo,...ao].slice(0,8).map(x=>`<div class="cr" data-k="${esc(x.key)}" style="display:flex;gap:8px;padding:5px 6px;cursor:pointer;border-radius:6px">${kindB(x.kind)}<span style="flex:1">${esc(x.title)}</span></div>`).join('')}`:''}
+ ${M.people.length?`<h3>By who raised them</h3><div class="bars">${M.people.map(p=>[p,act.filter(x=>x.by.includes(p.code)).length]).filter(([,n])=>n).sort((a,b)=>b[1]-a[1]).map(([p,n])=>bar(esc(p.code),n,act.length,avc(p.code))).join('')}</div>`:''}`}
+function checks(){const E=M.errs;const n=E.filter(e=>e.l!=='info').length,er=E.some(e=>e.l==='error');const c=$('#ckn');c.hidden=!n;c.textContent=n;c.classList.toggle('e',er);
+ const FIX={number:'Number them',forge:'Pick a project'};
+ $('#cklist').innerHTML=E.length?E.map((e,i)=>`<button class="ck ${e.l}" data-ck="${i}"><b>${e.ln+1}</b><span>${esc(e.m)}</span>${e.fix&&(FIX[e.fix]||/^(person|source):/.test(e.fix))?`<span class="fix" data-fix="${i}">${FIX[e.fix]||'Add it'}</span>`:''}</button>`).join(''):'<div class="okc">✓ No problems</div>'}
+function sources(){const el=$('#sources');const x=sel&&M.byId.get(sel);const tgt=x&&REQK.has(x.kind)?x:null;
+ const cnt=t=>M.reqs.filter(r=>!r.off&&r.tr.some(q=>{if(q.a!==t.a)return false;const r2=resolve(q);if(!r2)return false;return t.a==='pc'?lcs(r2.p.name)===lcs(t.ref)&&(!t.step||r2.step&&lcs(r2.step.text)===lcs(t.step)):t.a==='dd'?r2.t.id===t.ref:t.a==='pp'?(r2.t.id||r2.t.name)===t.ref:lcs(r2.label)===lcs(t.ref)})).length;
+ const row=(t,label,sub,logoK,ind)=>{const n=cnt(t);return `<div class="sr${n?'':' gap'}"${ind?' style="padding-left:26px"':''}>${ind?'':logo(logoK,14)}<span title="${esc(label)}">${esc(label)}</span><small class="cntq" title="Requirements that trace here">${n||'none'}</small>${tgt?`<button class="add" data-add="${esc(JSON.stringify({a:t.a,ref:t.w}))}" title="Trace ${esc(tgt.id||'the selected requirement')} to this">+</button>`:''}</div>`};
+ let h=`<p class="lhint">${M.forge?`Forge project <b>${esc(SRC.name||M.forge)}</b>${SRC.demo?' (built-in example)':''}. The number is how many requirements trace to each.`:'Add <code>forge: "Project name"</code> to the Requirements block to trace to a Forge project.'}${tgt?` Press + to trace <b>${esc(tgt.id||tgt.title)}</b> to it.`:' Select a requirement to trace it with +.'}</p>`;
+ if(M.forge&&SRC.missing)h+=`<p class="lhint">There’s no project called “${esc(M.forge)}” on this device. <button class="btn sm" data-act="pickforge">Pick one…</button></p>`;
+ for(const b of SRC.boards){h+=`<div class="src"><header>${logo('pc',18)}<button class="lnk hl" data-open="board|${esc(b.id)}">${esc(b.name)}</button><small>${pl(b.procs.length,'process','processes')}</small></header>`;
+  for(const p of b.procs){h+=row({a:'pc',ref:p.name,w:p.name},p.name,'','pc',false).replace('<small class="cntq"',p.wp?'<span class="tag wp">Work product</span><small class="cntq"':'<small class="cntq"');for(const s of p.steps.filter(s=>s.kind==='task'))h+=row({a:'pc',ref:p.name,step:s.text,w:p.name+'/'+s.text},s.text,'','pc',true)}h+='</div>'}
+ for(const d of SRC.diagrams)h+=`<div class="src"><header>${logo('dd',18)}<button class="lnk hl" data-open="diagram|${esc(d.id)}">${esc(d.name)}</button><small>${pl(d.tables.length,'table')}</small></header>${d.tables.map(t=>row({a:'dd',ref:t.id,w:t.id},t.name,'','dd',false)).join('')}</div>`;
+ for(const p of SRC.plans)h+=`<div class="src"><header>${logo('pp',18)}<button class="lnk hl" data-open="plan|${esc(p.id)}">${esc(p.name)}</button><small>${pl(p.tasks.filter(t=>t.kind!=='stream').length,'task')}</small></header>${p.tasks.filter(t=>t.kind!=='stream').map(t=>row({a:'pp',ref:t.id||t.name,w:t.id?'#'+t.id:t.name},t.name,'','pp',false)).join('')}</div>`;
+ if(SRC.apps.length)h+=`<div class="src"><header>${logo('aa',18)} Apps<small>${pl(SRC.apps.length,'app')}</small></header>${SRC.apps.map(a=>row({a:'aa',ref:a.name,w:a.name},a.name,'','aa',false)).join('')}</div>`;
+ if(M.srcs.length)h+=`<div class="src"><header>${logo('rq',18)} Where requirements came from<small>${pl(M.srcs.length,'source')}</small></header>${M.srcs.map(s=>`<div class="sr dr" data-ln="${s.ln}"><span>${esc(s.name)}</span><small>${s.date||''} · ${M.items.filter(x=>x.from.includes(s.id)).length}</small></div>`).join('')}</div>`;
+ el.innerHTML=h}
+
+/* ---------- add and edit ---------- */
+const POP=$('#pop');function popClose(){POP.hidden=true;POP.innerHTML=''}
+function popAt(){POP.hidden=false;const w=Math.min(380,innerWidth-16);POP.style.width=w+'px';POP.style.left=Math.max(8,(innerWidth-w)/2)+'px';POP.style.top='80px'}
+function editDlg(x,o={}){const isNew=!x;const kind=x?x.kind:o.kind||'R';let k=kind;
+ const epics=M.epics.map(e=>e.name);const epic0=x?(x.epic?x.epic.name:''):o.epic!=null?o.epic:(sel&&M.byId.get(sel)&&M.byId.get(sel).epic?M.byId.get(sel).epic.name:epics[epics.length-1]||'');
+ const draw=()=>{const isR=REQK.has(k);POP.innerHTML=`<form><h3>${isNew?'New':'Edit'} ${KN[k].toLowerCase()}<small>${isNew?esc(nextId(k)):esc(x.id||'')}</small></h3>
+  ${isNew?`<div class="kseg">${Object.keys(KN).map(c=>`<button type="button" data-k="${c}" class="${c===k?'on':''}" title="${KN[c]}">${c==='Q'?'?':c}</button>`).join('')}</div>`:''}
+  <label class="full"><textarea name="t" placeholder="${k==='U'?'As a … I want … so that …':k==='Q'?'What do we need to find out?':'What must it do?'}">${esc(x?x.title:'')}</textarea></label>
+  <label>Epic<input name="e" list="eplist" value="${esc(epic0)}" placeholder="None"><datalist id="eplist">${epics.map(e=>`<option value="${esc(e)}">`).join('')}</datalist></label>
+  ${isR?`<label>Priority<select name="p"><option value="">Not yet</option>${PRI.map(p=>`<option value="${p}"${(x?x.pri:'')===p?' selected':''}>${PRIL[p]}</option>`).join('')}</select></label>`:''}
+  <label>Status<select name="s">${ST[k].map(s=>`<option value="${s}"${(x?x.st:DEFST[k])===s?' selected':''}>${STL[s]}</option>`).join('')}</select></label>
+  <label>Raised by<input name="b" value="${esc(x?x.by.join(', '):'')}" placeholder="${esc(M.people.slice(0,3).map(p=>p.code).join(', ')||'Codes from People')}"></label>
+  ${isR?`<label>Owner<input name="o" value="${esc(x?x.owner:'')}" placeholder="A code from People"></label>`:''}
+  ${M.srcs.length?`<label>Source<select name="f"><option value="">None</option>${M.srcs.map(s=>`<option value="${esc(s.id)}"${x&&x.from.includes(s.id)?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`:''}
+  ${isR&&isNew?`<label class="full"><textarea name="ac" placeholder="Acceptance criteria, one per line (optional)"></textarea></label>`:''}
+  <div class="acts">${!isNew?'<button type="button" class="btn del" data-pdel>Delete</button><button type="button" class="btn" data-pcode>Code</button>':''}<span class="sp"></span><button type="button" class="btn" data-pclose>Cancel</button><button class="btn pri">${isNew?'Add':'Save'}</button></div></form>`;
+  popAt();const ta=POP.querySelector('textarea[name=t]');setTimeout(()=>{ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)},0);
+  ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();POP.querySelector('form').requestSubmit()}});
+  POP.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{k=b.dataset.k;const t=ta.value;draw();POP.querySelector('textarea[name=t]').value=t});
+  POP.querySelector('[data-pclose]').onclick=popClose;const pd=POP.querySelector('[data-pdel]');if(pd)pd.onclick=()=>{popClose();delItem(x)};const pc=POP.querySelector('[data-pcode]');if(pc)pc.onclick=()=>{popClose();goLine(x.ln,true)};
+  POP.querySelector('form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),g=n=>String(f.get(n)||'').trim();const t=g('t').replace(/\s*\n\s*/g,' ');if(!t){ta.focus();return}
+   const by=g('b').split(/[,\s]+/).filter(Boolean),fr=g('f'),ep=g('e');
+   if(isNew){const ac=g('ac').split('\n').map(s=>s.trim()).filter(Boolean);popClose();const id=insertItem(k,ep,{title:t,pri:g('p'),st:g('s')===DEFST[k]?'':g('s'),by,owner:g('o'),from:fr?[fr]:[],ac});toast(`Added ${id}`);return}
+   popClose();const moving=(x.epic?x.epic.name:'')!==ep;
+   rewrite(x,y=>{y.title=t;y.quoted=false;if(REQK.has(k)){y.pri=g('p');y.owner=g('o')}y.st=g('s');y.by=by;y.from=fr?[fr,...y.from.filter(s=>s!==fr&&!M.srcs.some(o=>o.id===s))]:y.from.filter(s=>!M.srcs.some(o=>o.id===s))});
+   if(moving)moveToEpic(M.byId.get(x.key)||x,ep)}};
+ draw()}
+/* the item's own lines: its line plus the AC>, note: and answer: lines under it */
+function itemSpan(x){const L=ed.value.split('\n');let e=x.ln+1;while(e<L.length&&/^\s*(AC>|note\s*:|answer\s*:)/i.test(stripC(L[e])))e++;return[x.ln,e]}
+function moveToEpic(x,ep){const [a,b]=itemSpan(x);const L=ed.value.split('\n');const lines=L.slice(a,b).map(l=>l.replace(/^\s*/,m=>/^\s*(R>|U>|N>|\?>|A>|D>)/.test(l)?(ep?'\t':''):(ep?'\t\t':'\t')));
+ L.splice(a,b-a);let t=L.join('\n');const m2=parse(t);const E=m2.epics.find(e=>lcs(e.name)===lcs(ep));const L2=t.split('\n');
+ if(E)L2.splice(E.end>=0?E.end:L2.length,0,...lines);else if(ep)L2.push('',`Epic "${ep.replace(/"/g,'”')}" {`,...lines,'}');else L2.push('',...lines);replaceAll(L2.join('\n'));sel=x.key;render();toast(`Moved to ${ep||'no epic'}`)}
+async function delItem(x){const ok=await askDlg({title:`Delete ${x.id||'this item'}?`,text:`“${x.title}” and its acceptance criteria and notes come out of the code. Ctrl+Z in the code pane brings it back.`+(x.neededBy.length?` ${x.neededBy.length} other item${x.neededBy.length===1?' needs':'s need'} it.`:''),ok:'Delete',danger:true,noInput:true});if(ok==null)return;
+ const [a,b]=itemSpan(x);sel=null;spliceLines(a,b-a,[]);toast('Deleted. Ctrl+Z in the code brings it back')}
+async function addAC(x){const v=await askDlg({title:`Acceptance criterion for ${x.id||'this requirement'}`,text:'Something you could test: given…, when…, then…, or a plain sentence.',ok:'Add'});if(!v)return;const [,b]=itemSpan(x);const ind=/^\s*/.exec(ed.value.split('\n')[x.ln])[0]+'\t';spliceLines(b,0,[ind+'AC> '+v.replace(/\s*\n\s*/g,' ')])}
+async function answerQ(x){const v=await askDlg({title:`Answer ${x.id||'this question'}`,value:x.answer,ok:'Save'});if(v==null)return;const ind=/^\s*/.exec(ed.value.split('\n')[x.ln])[0]+'\t';
+ if(x.ansLn!=null)editLine(x.ansLn,()=>ind+'answer: '+v);else{const [,b]=itemSpan(x);spliceLines(b,0,[ind+'answer: '+v])}
+ const y=M.byId.get(x.key);if(y&&v&&y.st==='open')setSt(y,'answered')}
+/* quick fixes from Checks */
+async function quickFix(e){if(e.fix==='number')return numberAll();if(e.fix==='forge')return pickForge();
+ let m;if(m=/^person:(.+)$/.exec(e.fix)){const v=await askDlg({title:`Who is ${m[1]}?`,text:'Their name. Add a role in [ ] in the code later if it helps.',ok:'Add to People'});if(!v)return;addBlockLine('People',`\t${m[1]}: "${v.replace(/"/g,'”')}" []`)}
+ else if(m=/^source:(.+)$/.exec(e.fix)){const v=await askDlg({title:`What is @${m[1]}?`,text:'The workshop, interview or document the requirement came from.',ok:'Add to Sources'});if(!v)return;addBlockLine('Sources',`\t#${m[1]} "${v.replace(/"/g,'”')}" ${TODAY}`)}}
+function addBlockLine(name,line){const L=ed.value.split('\n');let h=L.findIndex(l=>new RegExp('^\\s*'+name+'\\s*\\{\\s*$').test(stripC(l)));
+ if(h<0){let at=0;const r=L.findIndex(l=>/^\s*Requirements\b/.test(l));if(r>=0){at=r;while(at<L.length&&stripC(L[at]).trim()!=='}')at++;at++}spliceLines(at,0,['',name+' {',line,'}']);return}
+ let e=h+1;while(e<L.length&&stripC(L[e]).trim()!=='}')e++;spliceLines(e,0,[line])}
+
+/* ---------- panes, menus and clicks ---------- */
+function setLT(t){$$('.ltabs button').forEach(b=>b.classList.toggle('on',b.dataset.lt===t));$$('.lpane').forEach(p=>p.hidden=p.dataset.p!==t)}
+function setRT(t){$$('.tabs [data-rt]').forEach(b=>b.classList.toggle('on',b.dataset.rt===t));$$('.side .pane').forEach(p=>p.hidden=p.dataset.p!==t)}
+function showLeft(v){$('#left').hidden=!v;$('#leftb').setAttribute('aria-pressed',v)}
+function showSide(v){$('#side').hidden=!v;$('#sideb').setAttribute('aria-pressed',v)}
+function setView(v){view=v;$$('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));try{localStorage.setItem('requirements.view',v)}catch(e){}render();scrollToSel()}
+function select(k,fromCode){sel=k;if(k&&innerWidth>900){showSide(true);setRT('det')}render();const x=k&&M.byId.get(k);if(x&&!fromCode)goLine(x.ln,false);scrollToSel()}
+let openM=null;function closeM(){if(openM){openM.hidden=true;openM=null}}
+function placeM(m,btn){const r=btn.getBoundingClientRect();m.style.top=(r.bottom+4)+'px';const w=m.offsetWidth;m.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px'}
+document.addEventListener('click',e=>{const mb=e.target.closest('[data-menu]');if(mb){e.stopPropagation();const m=$('#'+mb.dataset.menu),was=openM===m;closeM();if(was)return;if(mb.dataset.menu==='m-proj')setsMenu();if(mb.dataset.menu==='m-acct')acctMenu();
+  $('#showoffb').textContent=hideOff?'Show rejected and parked':'Hide rejected and parked';$('#showacb').textContent=showAC?'Hide acceptance criteria in the list':'Show acceptance criteria in the list';m.hidden=false;placeM(m,mb);openM=m;return}
+ if(openM&&!e.target.closest('.menu'))closeM();
+ if(!POP.hidden&&!e.target.closest('#pop')&&!e.target.closest('[data-act=add],[data-addto],[data-addk],[data-act=edit]'))popClose();
+ const t=e.target;let b;
+ if(b=t.closest('#det [data-seg] button')){const x=M.byId.get(sel);if(!x)return;const v=b.dataset.sv;if(b.parentNode.dataset.seg==='pri')setPri(x,v);else setSt(x,v);return}
+ if(b=t.closest('[data-v]')){setView(b.dataset.v);return}
+ if(b=t.closest('[data-gb]')){groupBy=b.dataset.gb;$$('[data-gb]').forEach(x=>x.classList.toggle('on',x===b));if(view!=='list')setView('list');else render();return}
+ if(b=t.closest('[data-set]')){closeM();openSet(b.dataset.set);return}
+ if(b=t.closest('[data-open]')){closeM();const [k,id]=b.dataset.open.split('|');openWhole(k,id);return}
+ if(b=t.closest('[data-tr]')){e.stopPropagation();const [k,i]=b.dataset.tr.split('|');const x=M.byId.get(k);if(x&&x.tr[+i])drill(x.tr[+i]);return}
+ if(b=t.closest('[data-untr]')){const x=M.byId.get(sel);if(x)dropTrace(x,+b.dataset.untr);return}
+ if(b=t.closest('[data-add]')){const x=M.byId.get(sel);if(x)addTrace(x,JSON.parse(b.dataset.add));return}
+ if(b=t.closest('[data-fix]')){e.stopPropagation();quickFix(M.errs[+b.dataset.fix]);return}
+ if(b=t.closest('[data-ck]')){const er=M.errs[+b.dataset.ck];if(er){setLT('code');goLine(er.ln,true)}return}
+ if(b=t.closest('[data-addto]')){e.stopPropagation();editDlg(null,{epic:b.dataset.addto});return}
+ if(b=t.closest('[data-addk]')){editDlg(null,{kind:b.dataset.addk,epic:''});return}
+  if(b=t.closest('#det [data-ac]')){const x=M.byId.get(sel);if(x)cycleAC(x,+b.dataset.ac);return}
+ if(b=t.closest('[data-go]')){e.preventDefault();const x=M.byId.get(b.dataset.go);if(x)select(x.key);return}
+ if(b=t.closest('#sources [data-ln],#g tr.ep[data-ln]')){if(t.closest('button'))return;goLine(+b.dataset.ln,true);return}
+ if(b=t.closest('#g [data-k],#sum [data-k]')){if(t.closest('button,a,select,input'))return;if(e.detail>1)return;select(b.dataset.k);return}
+ if(b=t.closest('[data-act]'))act(b.dataset.act,b,e)});
+document.addEventListener('dblclick',e=>{const r=e.target.closest('#g tr.it[data-k],#g .kc2');if(r){const x=M.byId.get(r.dataset.k);if(x)editDlg(x)}});
+async function act(a,b,e){closeM();const x=sel&&M.byId.get(sel);
+ switch(a){
+ case'sw':e.preventDefault();toast('Open Requirements from Forge to switch between the apps');break;
+ case'add':editDlg(null,{});break;case'edit':if(x)editDlg(x);break;case'code':if(x)goLine(x.ln,true);break;case'delitem':if(x)delItem(x);break;
+ case'addac':if(x)addAC(x);break;case'answer':if(x)answerQ(x);break;
+ case'srcs':showLeft(true);setLT('src');break;case'syntax':syntaxDlg();break;
+ case'blank':{const v=await askDlg({title:'New requirement set',value:'New requirements',ok:'Create'});if(v){createSet(BLANK(v.replace(/"/g,'”')));toast('A new set. Your others are in this menu')}break}
+ case'sample':createSet(SAMPLE);toast('A new set from the sample. Your others are in this menu');break;
+ case'rename':renameSet();break;case'delset':deleteSet();break;case'pickforge':pickForge();break;case'hub':openWhole('hub');break;
+ case'showoff':hideOff=!hideOff;render();break;case'showac':showAC=!showAC;if(view!=='list')setView('list');else render();break;
+ case'fromforge':fromForgeDlg();break;case'paste':pasteDlg();break;case'imxl':pickFile('.xlsx,.csv,.txt,.rqml');break;case'imrq':pickFile('.rqml,.txt');break;case'imtpl':download('Requirements template.xlsx',templateXlsx(),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');break;
+ case'mdspec':copy(specMd(),'Copied. Paste it into Word, Teams, a wiki or an email');break;case'mdspecd':download(`${M.name} requirements.md`,specMd(),'text/markdown');break;
+ case'xlsx':download(`${M.name} requirements.xlsx`,exportXlsx(),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');break;
+ case'csv':download(`${M.name} requirements.csv`,csvOf(rowsOf()),'text/csv');break;case'tracecsv':download(`${M.name} trace matrix.csv`,csvOf(traceRows()),'text/csv');break;
+ case'crq':copy(ed.value,'RQML copied');break;case'drq':download(`${M.name}.rqml.txt`,ed.value,'text/plain');break;
+ case'ado':download(`${M.name} Azure DevOps.csv`,csvOf(adoRows()),'text/csv');break;case'jira':download(`${M.name} Jira.csv`,csvOf(jiraRows()),'text/csv');break;
+ case'acct':googleSignIn();break;case'signout':if(G_.F&&G_.auth)G_.F.signOut(G_.auth);break;case'sync':if(cloud){$('#stt').textContent='Syncing…';cloud.pull().then(flush).catch(()=>{cloudErr=true}).finally(()=>statusUI())}break}}
+$$('.ltabs button').forEach(b=>b.onclick=()=>setLT(b.dataset.lt));$$('.tabs [data-rt]').forEach(b=>b.onclick=()=>setRT(b.dataset.rt));
+$('#leftb').onclick=()=>showLeft($('#left').hidden);$('#sideb').onclick=()=>showSide($('#side').hidden);$('#sidex').onclick=()=>showSide(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!POP.hidden){popClose();return}if(openM){closeM();return}}
+ const typing=e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]');if(typing||document.querySelector('.dlgb'))return;
+ if(e.key==='n'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();editDlg(null,{});return}
+ if((e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='j'||e.key==='k')&&M){const ks=[...$$('#g [data-k]')].map(n=>n.dataset.k);if(!ks.length)return;e.preventDefault();const i=ks.indexOf(sel),d=e.key==='ArrowDown'||e.key==='j'?1:-1;select(ks[Math.max(0,Math.min(ks.length-1,i<0?0:i+d))]);return}
+ if(e.key==='Enter'&&sel){const x=M.byId.get(sel);if(x){e.preventDefault();editDlg(x)}return}
+ if(sel&&/^[1-4]$/.test(e.key)){const x=M.byId.get(sel);if(x&&REQK.has(x.kind))setPri(x,PRI[+e.key-1]);return}
+ if(e.key==='Delete'&&sel){const x=M.byId.get(sel);if(x)delItem(x)}});
+
+/* ---------- import ---------- */
+function dlg(html,narrow){document.querySelector('.dlgb')?.remove();const b=document.createElement('div');b.className='dlgb';b.innerHTML=`<div class="dlg${narrow?' narrow':''}" role="dialog" aria-modal="true">${html}</div>`;document.body.appendChild(b);
+ b.addEventListener('mousedown',e=>{if(e.target===b)b.remove()});b.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();b.remove()}});b.querySelectorAll('[data-x]').forEach(x=>x.onclick=()=>b.remove());return b}
+/* adds lines to the end of the code, inside an epic when one is named (made if it isn't there) */
+function appendItems(groups){const L=ed.value.split('\n');let t=L.join('\n').replace(/\s+$/,'')+'\n';let m=parse(t);let n=0;
+ for(const G of groups){if(!G.lines.length)continue;n+=G.lines.filter(l=>/^\s*(R>|U>|N>|\?>|A>|D>)/.test(l)).length;const E=G.epic&&m.epics.find(e=>lcs(e.name)===lcs(G.epic));const L2=t.split('\n');
+  if(E)L2.splice(E.end>=0?E.end:L2.length,0,...G.lines.map(l=>'\t'+l));else if(G.epic)L2.push('',`Epic "${G.epic.replace(/"/g,'”')}" {`,...G.lines.map(l=>'\t'+l),'}');else L2.push('',...G.lines);
+  t=L2.join('\n');m=parse(t)}replaceAll(t.replace(/\n{3,}/g,'\n\n'));return n}
+function idMaker(){const taken=new Set(M.items.map(x=>x.id).filter(Boolean));const cnt={};return k=>{const fam=REQK.has(k)?M.prefix:k;let n=cnt[fam]||0,id;const w=REQK.has(k)?3:1;do{n++;id=fam+'-'+String(n).padStart(w,'0')}while(taken.has(id));cnt[fam]=n;taken.add(id);return id}}
+const qt=s=>{const t=String(s).replace(/\s+/g,' ').trim();return RESERVED.test(' '+t)||/\s(from|needs)\s+@/.test(' '+t)?`"${t.replace(/"/g,'”')}"`:t};
+function fromForgeDlg(){if(!M.forge){toast('Add forge: "<project>" to the Requirements block first, or pick one from the set menu');pickForge();return}
+ if(SRC.missing){toast(`There’s no Forge project called “${M.forge}” on this device`);return}
+ const traced=new Set(M.items.flatMap(x=>x.tr.map(trKey)));const steps=[];
+ for(const {b,p} of allProcs())for(const s of p.steps){if(s.kind!=='task'&&s.kind!=='decision')continue;const ref=p.name+'/'+s.text;steps.push({b,p,s,ref,on:s.kind==='task'&&!traced.has('pc:'+lcs(ref))&&!/^(manual)$/.test(s.type),done:traced.has('pc:'+lcs(ref))})}
+ const tabs=allTables().map(({d,t})=>({d,t,on:false,done:traced.has('dd:'+t.id)}));
+ if(!steps.length&&!tabs.length){toast('This Forge project has no process steps or tables to draft from');return}
+ const b=dlg(`<h2>${logo('rq',20)} Draft requirements from “${esc(SRC.name)}”</h2><p class="hint">One draft requirement for each step you tick, traced back to its process, in an epic named after the process. Rewrite them in the business’s words afterwards. Nobody is filled in as raising them.</p>
+ <div class="imp2" style="max-height:52vh;overflow:auto">${SRC.boards.map(bd=>`<div class="src"><header>${logo('pc',18)} ${esc(bd.name)}<small>Process Canvas</small></header>${steps.filter(x=>x.b===bd).map((x,i)=>`<label class="sr"><input type="checkbox" data-s="${steps.indexOf(x)}"${x.on?' checked':''}><span>${esc(x.p.name)} › ${esc(x.s.text)}</span>${x.done?'<span class="tag in">Traced</span>':''}<small>${x.s.kind==='decision'?'decision':x.s.type||'step'}</small></label>`).join('')}</div>`).join('')}
+ ${SRC.diagrams.map(dg=>`<div class="src"><header>${logo('dd',18)} ${esc(dg.name)}<small>Dataverse Diagram · one “keep a record of” requirement per table</small></header>${tabs.filter(x=>x.d===dg).map(x=>`<label class="sr"><input type="checkbox" data-t="${tabs.indexOf(x)}"><span>${esc(x.t.name)}</span>${x.done?'<span class="tag in">Traced</span>':''}<small><code>${esc(x.t.id)}</code></small></label>`).join('')}</div>`).join('')}</div>
+ <div class="acts"><span class="grow" id="fsum"></span><button class="btn" data-x>Cancel</button><button class="btn pri" data-go>Add drafts</button></div>`);
+ const upd=()=>{const n=b.querySelectorAll('input:checked').length;b.querySelector('#fsum').textContent=pl(n,'draft requirement')};b.addEventListener('change',upd);upd();
+ b.querySelector('[data-go]').onclick=()=>{const nid2=idMaker();const groups=new Map();
+  b.querySelectorAll('input[data-s]:checked').forEach(i=>{const x=steps[+i.dataset.s];const ep=x.p.name;if(!groups.has(ep))groups.set(ep,[]);const t=x.s.kind==='decision'?`Decide: ${x.s.text.replace(/\?$/,'')}`:x.s.text;groups.get(ep).push(`R> ${nid2('R')} ${qt(t)} pc:"${x.ref.replace(/"/g,'”')}"`)});
+  b.querySelectorAll('input[data-t]:checked').forEach(i=>{const x=tabs[+i.dataset.t];if(!groups.has('Data'))groups.set('Data',[]);groups.get('Data').push(`R> ${nid2('R')} ${qt('Keep a record of '+x.t.name.toLowerCase())} dd:${x.t.id}`)});
+  b.remove();const n=appendItems([...groups].map(([epic,lines])=>({epic,lines})));toast(`Added ${pl(n,'draft requirement')}. They’re all Draft with no priority yet`)}}
+/* a list pasted from workshop notes, minutes or a document */
+function pasteModel(text,epic0){const groups=[];let G={epic:epic0||'',lines:[]};groups.push(G);const nid2=idMaker();let last=null;
+ for(let raw of String(text).replace(/\r/g,'').split('\n')){const ind=/^\s*/.exec(raw)[0].replace(/\t/g,'    ').length;let s=raw.trim();if(!s)continue;
+  const head=/^(#{1,4}\s+)(.+)$/.exec(s)||(/^[^.?!]{2,60}:$/.test(s)&&!/^[-*•]/.test(s)?[s,'',s.slice(0,-1)]:null);
+  if(head){G={epic:head[2].trim(),lines:[]};groups.push(G);last=null;continue}
+  s=s.replace(/^(?:[-*•‣◦·]|\d+[.)]|[a-z][.)]|\[[ x]\])\s+/i,'');if(!s)continue;
+  if(ind>=2&&last&&REQK.has(last)&&!/^(as an? |we need|must|should|could)/i.test(s)){const a=s.replace(/\s+/g,' ');G.lines.push('\tAC> '+a.charAt(0).toUpperCase()+a.slice(1));continue}
+  let pri='';const pm=/^(?:\(|\[)?(must|should|could|won'?t|M|S|C|W)(?:\)|\]|:|\s-|\s–)\s*(.+)$/i.exec(s);if(pm&&(pm[1].length>1||/[)\]:]/.test(s.slice(1,2)))){pri={m:'must',s:'should',c:'could',w:'wont'}[pm[1][0].toLowerCase()];s=pm[2]}
+  const tp=/^(?:\(|\[)?(must|should|could|won'?t)(?:\)|\])\s*$/i.exec(s);if(tp)continue;
+  let k='R';if(/\?\s*$/.test(s)||/^(Q|question)\s*[:.-]/i.test(s)){k='Q';s=s.replace(/^(Q|question)\s*[:.-]\s*/i,'')}else if(/^as an? /i.test(s))k='U';else if(/^(assume|assumption)\b[:\s-]*/i.test(s)){k='A';s=s.replace(/^(assume|assumption)\b[:\s-]*/i,'')}else if(/^(decision|decided|agreed)\b[:\s-]*/i.test(s)){k='D';s=s.replace(/^(decision|decided|agreed)\b[:\s-]*/i,'')}
+  else if(/\b(performance|secure|security|accessib|availability|response time|seconds|backup|audit|gdpr|wcag)\b/i.test(s))k='N';
+  G.lines.push(`${MK[k]} ${nid2(k)} ${qt(s.charAt(0).toUpperCase()+s.slice(1))}${pri&&REQK.has(k)?' '+pri:''}`);last=k}
+ return groups.filter(g=>g.lines.length)}
+function pasteDlg(){const b=dlg(`<h2>${logo('rq',20)} Paste a list</h2><p class="hint">Workshop notes, minutes or a list from a document. Each line or bullet becomes a requirement. Lines ending in ? become questions, “As a…” lines user stories, “Assume…” assumptions and “Decided…” decisions. Must, Should, Could or Won’t at the start sets the priority. Headings (or lines ending in :) start an epic, and indented bullets under a requirement become its acceptance criteria.</p>
+ <div class="imp" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><textarea class="pastebox" id="pbx" placeholder="Raise a request:\n- Must: planners raise an outage request from one form\n  - every mandatory field is checked\n- Should: copy last year's outage\n- Who approves Gate 1 in Scotland?"></textarea><pre class="prev" id="pprev" style="min-height:200px;margin:0"></pre></div>
+ <div class="opt" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:13px"><label>Epic for lines before any heading <input id="pep" style="height:28px;border:1px solid var(--line);border-radius:5px;padding:0 6px;background:var(--panel);color:var(--ink)" value="Imported ${TODAY}"></label>
+ <label>Came from <input id="psrc" style="height:28px;border:1px solid var(--line);border-radius:5px;padding:0 6px;background:var(--panel);color:var(--ink)" placeholder="e.g. Hydro workshop (optional)"></label></div>
+ <div class="acts"><span class="grow" id="psum"></span><button class="btn" data-x>Cancel</button><button class="btn pri" data-go>Add them</button></div>`);
+ const tx=b.querySelector('#pbx'),ep=b.querySelector('#pep'),sr=b.querySelector('#psrc');const gen=()=>{const gs=pasteModel(tx.value,ep.value.trim());const sid=sr.value.trim()?sr.value.trim().toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,12)||'src':'';
+  if(sid)for(const g of gs)g.lines=g.lines.map(l=>/^(R>|U>|N>|\?>)/.test(l)?l+' from @'+sid:l);return{gs,sid}};
+ const upd=()=>{const {gs}=gen();b.querySelector('#pprev').textContent=gs.map(g=>(g.epic?`Epic "${g.epic}" {\n`:'')+g.lines.map(l=>(g.epic?'\t':'')+l).join('\n')+(g.epic?'\n}':'')).join('\n\n');b.querySelector('#psum').textContent=pl(gs.reduce((n,g)=>n+g.lines.filter(l=>!/^\tAC>/.test(l)).length,0),'item')};
+ [tx,ep,sr].forEach(i=>i.addEventListener('input',upd));upd();setTimeout(()=>tx.focus(),0);
+ b.querySelector('[data-go]').onclick=()=>{const {gs,sid}=gen();if(!gs.length){toast('Nothing to add yet');return}b.remove();if(sid&&!M.srcs.some(s=>s.id===sid))addBlockLine('Sources',`\t#${sid} "${sr.value.trim().replace(/"/g,'”')}" ${TODAY}`);const n=appendItems(gs);toast(`Added ${pl(n,'item')}`)}}
+/* spreadsheets: the Requirements layout, or an Azure DevOps or Jira export */
+function parseCSV(t){t=t.replace(/^﻿/,'');const rows=[];let row=[],f='',q=false;const l0=t.split('\n')[0];const sep=(l0.match(/;/g)||[]).length>(l0.match(/,/g)||[]).length?';':l0.includes('\t')&&!l0.includes(',')?'\t':',';
+ for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===sep){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()))rows.push(row);row=[]}else f+=c}
+ row.push(f);if(row.some(x=>x.trim()))rows.push(row);return rows}
+async function readZip(buf){const u=new Uint8Array(buf),dv=new DataView(buf),out=new Map();let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('Not a zip file');
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const td=new TextDecoder();
+ for(let i=0;i<n;i++){const m=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true),name=td.decode(u.subarray(p+46,p+46+nl));
+  const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=u.subarray(ds,ds+cs);
+  out.set(name,m===0?raw:m===8?new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()):null);p+=46+nl+xl+cl}return out}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return d=>{let c=0xFFFFFFFF;for(let i=0;i<d.length;i++)c=t[(c^d[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}})();
+function writeZip(files){const te=new TextEncoder(),parts=[],cd=[];let off=0;
+ files.forEach(([name,txt])=>{const nb=te.encode(name),d=te.encode(txt),c=CRC(d),h=new DataView(new ArrayBuffer(30));
+  [[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[8,0,2],[10,0,2],[12,0x21,2],[14,c,4],[18,d.length,4],[22,d.length,4],[26,nb.length,2],[28,0,2]].forEach(([o,v,s])=>s===4?h.setUint32(o,v,true):h.setUint16(o,v,true));
+  parts.push(new Uint8Array(h.buffer),nb,d);const ch=new DataView(new ArrayBuffer(46));
+  [[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x0800,2],[10,0,2],[12,0,2],[14,0x21,2],[16,c,4],[20,d.length,4],[24,d.length,4],[28,nb.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,off,4]].forEach(([o,v,s])=>s===4?ch.setUint32(o,v,true):ch.setUint16(o,v,true));
+  cd.push(new Uint8Array(ch.buffer),nb);off+=30+nb.length+d.length});
+ const cdl=cd.reduce((n,a)=>n+a.length,0),en=new DataView(new ArrayBuffer(22));[[0,0x06054b50,4],[8,files.length,2],[10,files.length,2],[12,cdl,4],[16,off,4]].forEach(([o,v,s])=>s===4?en.setUint32(o,v,true):en.setUint16(o,v,true));
+ return new Blob([...parts,...cd,new Uint8Array(en.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+async function readXlsx(buf){const z=await readZip(buf),td=new TextDecoder(),txt=n=>z.get(n)?td.decode(z.get(n)):'',X=s=>new DOMParser().parseFromString(s,'application/xml');
+ const ss=[...X(txt('xl/sharedStrings.xml')).getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join(''));
+ const wb=X(txt('xl/workbook.xml')),rel=X(txt('xl/_rels/workbook.xml.rels')),rid=new Map([...rel.getElementsByTagName('Relationship')].map(r=>[r.getAttribute('Id'),r.getAttribute('Target')]));
+ const sheets=[];for(const sh of wb.getElementsByTagName('sheet')){let tg=rid.get(sh.getAttribute('r:id')||sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id'))||'';tg=tg.replace(/^\/?xl\//,'');const doc=X(txt('xl/'+tg));const rows=[];
+  for(const r of doc.getElementsByTagName('row')){const row=[];for(const c of r.getElementsByTagName('c')){const ref=c.getAttribute('r')||'',col=[...ref.replace(/\d+/g,'')].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0)-1,t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];
+    let val=t==='s'?ss[+(v&&v.textContent)]:t==='inlineStr'?[...c.getElementsByTagName('t')].map(x=>x.textContent).join(''):v?v.textContent:'';row[col<0?row.length:col]=val??''}
+   for(let i=0;i<row.length;i++)if(row[i]==null)row[i]='';if(row.some(x=>String(x).trim()))rows.push(row)}
+  sheets.push({name:sh.getAttribute('name'),rows})}return sheets}
+function xlsxSheet(rows,widths){const cn=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s},x=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r,i)=>`<row r="${i+1}">${r.map((v,j)=>v===''||v==null?'':`<c r="${cn(j)}${i+1}" t="inlineStr" s="${i===0?1:2}"><is><t xml:space="preserve">${x(v)}</t></is></c>`).join('')}</row>`).join('')}</sheetData></worksheet>`}
+function xlsxBook(sheets){const names=sheets.map(s=>s[0]);return writeZip([
+  ['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${names.map((n,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+  ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+  ['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n,i)=>`<sheet name="${n}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+  ['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${names.map((n,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${names.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+  ['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF498205"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+  ...sheets.map((s,i)=>[`xl/worksheets/sheet${i+1}.xml`,xlsxSheet(s[1],s[2])])])}
+const COLS=['ID','Type','Epic','Requirement','Priority','Status','Raised by','Owner','Source','Needs','Acceptance criteria','Traces','Tags','Notes'];
+function templateXlsx(){return xlsxBook([['Requirements',[COLS,['OR-001','Requirement','Raise a request','Planners raise an outage request from one form','Must','Agreed','PT','JF','Hydro workshop','','Every mandatory field is checked\nThe request gets a reference number','pc:"Initiation"\ndd:rdp_outagerequest','',''],['OR-002','User story','Raise a request','As a planner I want to copy last year’s outage so that I don’t retype it','Should','Draft','PT','','','OR-001','','','',''],['Q-1','Question','Raise a request','Can a planner withdraw a request after Gate 1?','','Open','PT','','','','','','','']],[10,14,18,60,10,11,12,10,18,10,50,30,12,30]],
+  ['People',[['Code','Name','Role'],['JF','Jack','Solution architect'],['PT','Outage planning team','Business']],[8,28,24]],
+  ['Read me',[['Requirements import template'],[''],['Requirements: one row per requirement, user story, question, assumption or decision.'],['Type: Requirement, User story, Non-functional, Question, Assumption or Decision.'],['Priority: Must, Should, Could or Won’t. Status: Draft, In review, Agreed, In build, Built, Tested, Rejected or Parked.'],['Acceptance criteria and Traces: one per line in the cell. Traces look like pc:"Process", dd:table, pp:#task or aa:"App".'],['Leave ID empty to have one made. Azure DevOps and Jira CSV exports also import.'],[''],['Import it with Import ▾ Excel or CSV in Requirements.']],[110]]])}
+const H=(hdr,...names)=>{for(const n of names){const i=hdr.indexOf(n);if(i>=0)return i}for(const n of names){const i=hdr.findIndex(h=>h.startsWith(n));if(i>=0)return i}return -1};
+function rowsModel(rows){const hdr=rows[0].map(h=>String(h).toLowerCase().trim());const g=(r,i)=>i>=0?String(r[i]??'').trim():'';
+ const c={id:H(hdr,'id','issue key','key'),ty:H(hdr,'type','work item type','issue type','kind'),ep:H(hdr,'epic','epic name','epic link','area path','feature','parent'),t:H(hdr,'requirement','title','summary','name','description'),pr:H(hdr,'priority','moscow'),st:H(hdr,'status','state'),by:H(hdr,'raised by','reporter','created by','stakeholder'),ow:H(hdr,'owner','assigned to','assignee'),src:H(hdr,'source'),nd:H(hdr,'needs','depends on'),ac:H(hdr,'acceptance criteria','acceptance'),tr:H(hdr,'traces','trace'),tg:H(hdr,'tags','labels'),nt:H(hdr,'notes','note','comments')};
+ if(c.t<0)throw new Error('No Requirement, Title or Summary column');
+ const KT=v=>{v=v.toLowerCase();return /question/.test(v)?'Q':/assum/.test(v)?'A':/decision/.test(v)?'D':/story/.test(v)?'U':/non|nfr|quality/.test(v)?'N':'R'};
+ const PR=v=>{v=v.toLowerCase();return /^(must|1|highest|critical|m)\b/.test(v)?'must':/^(should|2|high|s)\b/.test(v)?'should':/^(could|3|medium|c)\b/.test(v)?'could':/^(won|4|low|lowest|w)/.test(v)?'wont':''};
+ const SM=(v,k)=>{v=v.toLowerCase().trim();if(!v)return'';const all=ST[k];const hit=all.find(s=>s===v||STL[s].toLowerCase()===v);if(hit)return hit;if(k==='Q')return /answer|resolv|done|closed/.test(v)?'answered':'open';if(k==='A')return /confirm/.test(v)?'confirmed':'open';if(k==='D')return'';
+  return /new|to do|backlog|proposed/.test(v)?'draft':/review/.test(v)?'review':/approv|ready|committed/.test(v)?'agreed':/active|progress|doing/.test(v)?'building':/resolv/.test(v)?'built':/done|closed|complete/.test(v)?'tested':/remov|reject|won/.test(v)?'rejected':''};
+ const groups=new Map(),ppl=new Set();const nid2=idMaker();const used=new Set(M.items.map(x=>x.id));
+ for(const r of rows.slice(1)){const t=g(r,c.t);if(!t)continue;const k=KT(g(r,c.ty)||'R');let id=g(r,c.id).replace(/\s+/g,'-');if(!ID_RE.test(id)||used.has(id))id=nid2(k);used.add(id);
+  const code=s=>{const p=M.people.find(q=>q.code.toLowerCase()===s.toLowerCase()||lcs(q.name)===lcs(s));return p?p.code:s.length<=4&&/^[A-Za-z]+$/.test(s)?s.toUpperCase():ini(s)};
+  const by=g(r,c.by).split(/[,;\n]/).map(s=>s.trim()).filter(Boolean).map(code),ow=g(r,c.ow);const owc=ow?code(ow):'';const srcs=g(r,c.src).split(/[,;\n]/).map(s=>s.trim()).filter(Boolean).map(s=>M.srcs.find(o=>lcs(o.name)===lcs(s)||o.id===s.replace(/^[#@]/,''))).filter(Boolean).map(o=>o.id);
+  for(const p of [...by,owc].filter(Boolean))ppl.add(p);
+  const x={kind:k,id,title:t.replace(/\s+/g,' '),quoted:false,pri:REQK.has(k)?PR(g(r,c.pr)):'',st:SM(g(r,c.st),k),by,owner:REQK.has(k)?owc:'',from:srcs,needs:g(r,c.nd).split(/[,;\s]+/).filter(s=>ID_RE.test(s)),tr:[],tags:g(r,c.tg).split(/[,;\s]+/).map(s=>s.replace(/^#/,'').replace(/[^\w-]/g,'')).filter(Boolean),date:'',jsonRaw:''};
+  for(const tl of g(r,c.tr).split(/\n|;/)){const m=/^\s*(pc|dd|pp|aa):\s*"?([^"]+)"?\s*$/.exec(tl);if(m)x.tr.push({a:m[1],ref:m[2].trim()})}
+  if(x.st===DEFST[k])x.st='';const lines=[fmtItem(x,'')];for(const a of g(r,c.ac).split('\n').map(s=>s.replace(/^[-*•]\s*/,'').trim()).filter(Boolean)){const m=/^\[(passed|failed)\]\s*(.*)$/i.exec(a);lines.push('\tAC> '+(m?m[2]+(m[1].toLowerCase()==='passed'?' pass':' fail'):a))}const nt=g(r,c.nt);if(nt)lines.push('\tnote: '+nt.replace(/\s+/g,' '));
+  const ep=g(r,c.ep).split('\\').pop()||'';if(!groups.has(ep))groups.set(ep,[]);groups.get(ep).push(...lines)}
+ return{groups:[...groups].map(([epic,lines])=>({epic,lines})),people:[...ppl].filter(p=>!M.people.some(q=>q.code===p))}}
+async function importFile(f){const n=f.name.toLowerCase();try{
+ if(/\.(rqml|txt)$/.test(n)){const t=await f.text();if(/^\s*(Requirements|Epic|R>|U>)/m.test(t)){const ok=await askDlg({title:`Open ${f.name}?`,text:'It opens as a new requirement set. The one you have stays in the set menu.',ok:'Open',noInput:true});if(ok)createSet(t);return}
+  if(n.endsWith('.txt')){pasteDlg();$('#pbx').value=t;$('#pbx').dispatchEvent(new Event('input'));return}}
+ let rows;if(n.endsWith('.xlsx')){const sh=await readXlsx(await f.arrayBuffer());const s=sh.find(x=>/requirement/i.test(x.name))||sh[0];rows=s&&s.rows;const pp=sh.find(x=>/people/i.test(x.name));if(pp&&pp.rows.length>1)importPeople(pp.rows)}else rows=parseCSV(await f.text());
+ if(!rows||rows.length<2){toast('That file has no rows to import');return}const m=rowsModel(rows);
+ for(const p of m.people)if(!M.people.some(q=>q.code===p))addBlockLine('People',`\t${p}: "${p}" []`);const k=appendItems(m.groups);toast(`Imported ${pl(k,'item')}${m.people.length?` and added ${pl(m.people.length,'person','people')} to People. Fill in their names`:''}`)}
+ catch(e){console.error(e);toast('Couldn’t import that file: '+(e.message||e))}}
+function importPeople(rows){const hdr=rows[0].map(h=>String(h).toLowerCase().trim()),ci=H(hdr,'code'),ni=H(hdr,'name'),ri=H(hdr,'role');for(const r of rows.slice(1)){const c=String(r[ci]??'').trim(),nm=String(r[ni]??'').trim();if(!c||M.people.some(p=>p.code===c))continue;addBlockLine('People',`\t${c}: "${(nm||c).replace(/"/g,'”')}" [${String(r[ri]??'').trim()}]`)}}
+function pickFile(accept){const i=document.createElement('input');i.type='file';i.accept=accept;i.onchange=()=>{if(i.files[0])importFile(i.files[0])};i.click()}
+addEventListener('dragover',e=>{if([...(e.dataTransfer?.types||[])].includes('Files'))e.preventDefault()});
+addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();importFile(f)});
+
+/* ---------- export ---------- */
+async function download(name,text,type){const blob=text instanceof Blob?text:new Blob([text],{type});
+ try{if(window.claude&&window.claude.use){const d=await window.claude.use('downloads');await d.save({filename:name,data:blob});return}}catch(e){if(e&&e.code==='declined')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+const copy=(t,m)=>navigator.clipboard.writeText(t).then(()=>toast(m),()=>toast('Couldn’t copy here'));
+const csvOf=rows=>'﻿'+rows.map(r=>r.map(v=>{v=String(v??'');return /[",\n;]/.test(v)?`"${v.replace(/"/g,'""')}"`:v}).join(',')).join('\r\n');
+const nameOf=c=>{const p=who(c);return p?p.name:c};
+function rowsOf(){return[COLS,...M.items.map(x=>[x.id,KN[x.kind],x.epic?x.epic.name:'',x.title,REQK.has(x.kind)?PRIL[x.pri||'none']:'',STL[x.st],x.by.map(nameOf).join(', '),x.owner?nameOf(x.owner):'',x.from.map(s=>(M.srcs.find(o=>o.id===s)||{name:s}).name).join(', '),x.needs.join(', '),x.ac.map(a=>(a.res==='pass'?'[passed] ':a.res==='fail'?'[failed] ':'')+a.text).join('\n'),x.tr.map(t=>`${t.a}:${/\s/.test(t.ref)?`"${t.ref}"`:t.ref}`).join('\n'),x.tags.join(', '),[...x.notes.map(n=>n.text),x.answer?'Answer: '+x.answer:''].filter(Boolean).join('\n')])]}
+function traceRows(){const cols=traceCols();return[['ID','Requirement','Status',...cols.map(c=>`${c.grp}: ${c.label}`)],...M.reqs.map(x=>[x.id,x.title,STL[x.st],...cols.map(c=>hits(x,c)?'x':'')])]}
+function exportXlsx(){return xlsxBook([['Requirements',rowsOf(),[10,14,18,60,10,11,16,14,18,10,50,30,12,30]],['Trace matrix',traceRows(),[10,50,11,...traceCols().map(()=>14)]],['People',[['Code','Name','Role'],...M.people.map(p=>[p.code,p.name,p.role])],[8,28,24]]])}
+const ADOST={draft:'New',review:'New',agreed:'New',building:'Active',built:'Resolved',tested:'Closed',rejected:'Removed',parked:'Removed'};
+function adoRows(){return[['Work Item Type','Title','Description','Acceptance Criteria','Priority','State','Tags'],...M.reqs.map(x=>['User Story',`${x.id?x.id+' ':''}${x.title}`.slice(0,255),[x.notes.map(n=>n.text).join(' '),x.tr.length?'Traces to: '+x.tr.map(trLabel).join('; '):''].filter(Boolean).join('\n'),x.ac.map(a=>'- '+a.text).join('\n'),{must:1,should:2,could:3,wont:4}[x.pri]||3,ADOST[x.st],[x.epic?x.epic.name:'',x.kind==='N'?'Non-functional':'',PRIL[x.pri||'none'],...x.tags].filter(Boolean).join('; ')])]}
+function jiraRows(){return[['Issue Type','Summary','Description','Priority','Labels','Epic Name'],...M.reqs.map(x=>['Story',`${x.id?x.id+' ':''}${x.title}`.slice(0,255),[x.notes.map(n=>n.text).join(' '),x.ac.length?'Acceptance criteria:\n'+x.ac.map(a=>'* '+a.text).join('\n'):'',x.tr.length?'Traces to: '+x.tr.map(trLabel).join('; '):''].filter(Boolean).join('\n\n'),{must:'Highest',should:'High',could:'Medium',wont:'Low'}[x.pri]||'Medium',[x.kind==='N'?'non-functional':'',...x.tags].filter(Boolean).join(' '),x.epic?x.epic.name:''])]}
+function specMd(){const o=[];const R=M.reqs.filter(x=>!x.off);
+ o.push(`# ${M.name}: requirements`,'');o.push(`${M.version?`Version ${M.version} · `:''}${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}${M.owner?` · Owner: ${nameOf(M.owner)}`:''}${M.forge?` · Forge project: ${M.forge}`:''}`,'');
+ o.push(`${pl(R.length,'requirement')}: ${PRI.map(p=>`${R.filter(x=>x.pri===p).length} ${PRIL[p]}`).join(', ')}. ${R.filter(x=>['agreed','building','built','tested'].includes(x.st)).length} agreed or later. ${M.items.filter(x=>x.kind==='Q'&&x.st==='open').length} open questions.`,'');
+ const one=x=>{o.push(`### ${x.id?x.id+' ':''}${x.title}`,'');const f=[`**${KN[x.kind]}**`,`Priority: ${PRIL[x.pri||'none']}`,`Status: ${STL[x.st]}`];if(x.by.length)f.push(`Raised by: ${x.by.map(nameOf).join(', ')}`);if(x.owner)f.push(`Owner: ${nameOf(x.owner)}`);
+  if(x.from.length)f.push(`Source: ${x.from.map(s=>(M.srcs.find(q=>q.id===s)||{name:s}).name).join(', ')}`);o.push(f.join(' · '),'');for(const n of x.notes)o.push(n.text,'');
+  if(x.ac.length){o.push('Acceptance criteria:','');for(const a of x.ac)o.push(`- [${a.res==='pass'?'x':' '}] ${a.text}${a.res==='fail'?' (failed)':''}`);o.push('')}
+  if(x.needs.length)o.push(`Needs: ${x.needs.join(', ')}`,'');if(x.tr.length)o.push(`Traces to: ${x.tr.map(t=>`${TRA[t.a]} ${trLabel(t)}`).join('; ')}`,'')};
+ const loose=M.reqs.filter(x=>!x.epic&&!x.off);if(loose.length){o.push('## Requirements','');loose.forEach(one)}
+ for(const e of M.epics){const xs=e.items.filter(x=>REQK.has(x.kind)&&!x.off);if(!xs.length)continue;o.push(`## ${e.name}`,'');xs.forEach(one)}
+ const tbl=(k,title,cols)=>{const xs=M.items.filter(x=>x.kind===k);if(!xs.length)return;o.push(`## ${title}`,'',`| ID | ${cols.join(' | ')} |`,`|${'---|'.repeat(cols.length+1)}`);for(const x of xs)o.push(`| ${x.id} | ${x.title.replace(/\|/g,'/')} | ${k==='Q'?(x.answer||'').replace(/\|/g,'/')+' | ':''}${STL[x.st]} |`);o.push('')};
+ tbl('Q','Open questions',['Question','Answer','Status']);tbl('A','Assumptions',['Assumption','Status']);tbl('D','Decisions',['Decision','Status']);
+ const off=M.reqs.filter(x=>x.off);if(off.length){o.push('## Out of scope','');for(const x of off)o.push(`- ${x.id} ${x.title} (${STL[x.st].toLowerCase()})`);o.push('')}
+ if(M.people.length){o.push('## People','','| Code | Name | Role |','|---|---|---|');for(const p of M.people)o.push(`| ${p.code} | ${p.name} | ${p.role} |`);o.push('')}
+ if(M.srcs.length){o.push('## Sources','');for(const s of M.srcs)o.push(`- ${s.name}${s.date?` (${s.date})`:''}`);o.push('')}
+ return o.join('\n')}
+
+/* ---------- syntax and help ---------- */
+function syntaxDlg(){const row=(c,t)=>`<code>${hiLine(c)}</code><span>${t}</span>`;
+ dlg(`<h2>${logo('rq',20)} RQML, Requirements Markup Language</h2><p class="hint">Plain text, one item per line. The views on the right draw from it, and changes you make there are written back here.</p><div class="syn">
+ ${row('Requirements "Outage Request" {\n\tforge: "Outage Request"\n\tprefix: OR\n}','The set’s name, the Forge project its traces point at, and the start of new IDs (OR-001). Optional: owner, version.')}
+ ${row('People {\n\tPT: "Outage planning team" [Business]\n}','Stakeholders and the team, by code.')}
+ ${row('Sources {\n\t#ws1 "Hydro workshop" 2026-11-20 [PT]\n}','Workshops, interviews and documents requirements come from.')}
+ ${row('Epic "Raise a request" {\n\tR> …\n}','A group of requirements. Items can also sit on their own.')}
+ ${row('R> OR-001 Planners raise a request from one form','A requirement: ID, then the text.')}
+ ${row('U> OR-002 As a planner I want … so that …','A user story.')}
+ ${row('N> OR-030 Forms open in under 3 seconds','A non-functional requirement: performance, security, accessibility…')}
+ ${row('?> Q-1 Can a planner withdraw a request? open','A question. Add answer: under it. Status open, answered or closed.')}
+ ${row('A> A-1 Every approver has a licence','An assumption: open, confirmed or wrong.')}
+ ${row('D> D-1 Keep requests in Dataverse 2026-12-01','A decision: proposed, agreed or reversed.')}
+ ${row('\tAC> Every mandatory field is checked pass','An acceptance criterion for the item above. End with pass or fail once tested.')}
+ ${row('\tnote: Replaces the email and spreadsheet','A note on the item above.')}
+ ${row('… must','Priority: must, should, could or wont (MoSCoW).')}
+ ${row('… agreed','Status: draft (the default), review, agreed, building, built, tested, rejected or parked.')}
+ ${row('… [PT, owner: JF]','Who raised it, and who owns it.')}
+ ${row('… from @ws1 needs @OR-001','Where it came from, and what it depends on.')}
+ ${row('… pc:"Initiation" pc:"Initiation/Submit the request"','Traces to a process, or one step of it, in Process Canvas.')}
+ ${row('… dd:rdp_outagerequest dd:rdp_outagerequest.rdp_start','Traces to a table, or a column, in Dataverse Diagram.')}
+ ${row('… pp:#init aa:"Outage planner"','Traces to a Project Planner task (its #id or name) or an app in App Atlas.')}
+ ${row('… #security {"ado": 1234}','Tags, and any extra fields as JSON at the end.')}
+ ${row('R> OR-013 "HOC approves or rejects from Teams" could','Put the text in quotes when it ends in a word like review or must.')}
+ </div><div class="acts"><button class="btn pri" data-x>Got it</button></div>`,true)}
+function helpDlg(){const keys=[['N','Add a requirement'],['↑ ↓','Move between items'],['Enter','Edit the selected item'],['1 2 3 4','Must, should, could, won’t'],['Delete','Delete the selected item'],['F12 or Ctrl+click','Go to an @ID'],...(window.ForgeEditor&&ForgeEditor.KEYS||[])];
+ dlg(`<h2>${logo('rq',20)} Requirements</h2><p>Gather what the build has to do, agree it, and keep it traced to the Forge project. Write requirements in RQML on the left, or use + Requirement and the Details pane. Every change is written into the code, so the code is always the whole record.</p>
+ <h4>Views (Display ▾)</h4><p><b>List</b> groups by epic, status or priority, with filters. <b>Board</b> has a column per status: drag cards to move them on. <b>Trace</b> is the traceability matrix against the processes, tables, plan tasks and apps in the Forge project, with gaps shaded. <b>Questions</b> is the log of open questions, assumptions and decisions.</p>
+ <h4>Getting requirements in</h4><p>Import ▾ drafts requirements from the Forge project’s process steps, turns a pasted list of workshop notes into items, or reads Excel, CSV, Azure DevOps and Jira exports.</p>
+ <h4>Keys</h4><div class="keys">${keys.map(([k,t])=>`<span><kbd>${esc(k)}</kbd></span><span>${esc(t)}</span>`).join('')}</div>
+ <div class="acts"><button class="btn" id="hsyn">RQML syntax</button><button class="btn pri" data-x>Got it</button></div>`,true).querySelector('#hsyn').onclick=syntaxDlg}
+$('#helpb').onclick=helpDlg;
+
+/* ---------- resizable panes, kept per device ---------- */
+function grip(el,{key,get,set,min,max,def}){try{const w=+localStorage.getItem(key);if(w)set(Math.max(min(),Math.min(w,max())))}catch(e){}
+ const keep=w=>{try{if(w==null)localStorage.removeItem(key);else localStorage.setItem(key,Math.round(w))}catch(e){}};
+ el.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();const sx=e.clientX,sw=get(),dir=el.classList.contains('r')?-1:1;el.setPointerCapture(e.pointerId);el.classList.add('drag');document.body.classList.add('resizing');let w=sw;
+  const mv=ev=>{w=Math.max(min(),Math.min(sw+dir*(ev.clientX-sx),max()));set(w)};
+  const up=()=>{el.removeEventListener('pointermove',mv);el.classList.remove('drag');document.body.classList.remove('resizing');if(w!==sw)keep(w)};
+  el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up,{once:true});el.addEventListener('pointercancel',up,{once:true})});
+ el.addEventListener('dblclick',()=>{set(def);keep(null)})}
+{const root=document.documentElement.style;
+ grip($('#lsplit'),{key:'requirements.cw',get:()=>$('#left').offsetWidth,set:w=>root.setProperty('--cw',w+'px'),min:()=>260,max:()=>Math.max(260,innerWidth-$('#side').offsetWidth-320),def:440});
+ grip($('#rsplit'),{key:'requirements.sw',get:()=>$('#side').offsetWidth,set:w=>root.setProperty('--sw',w+'px'),min:()=>260,max:()=>Math.max(260,innerWidth-$('#left').offsetWidth-320),def:340})}
+if(!localStorage.getItem('requirements.cw'))document.documentElement.style.setProperty('--cw','440px');
+
+/* ---------- links from the other Forge apps: set=<id>, work=<project id>[&new=1], req=<ID> ---------- */
+function suiteGo(P){if(P.set&&store.sets[P.set]&&P.set!==store.cur)openSet(P.set);
+ if(P.work){const w=Suite.work(P.work);if(!w){toast('That Forge project isn’t on this device');return}
+  const have=recentSets().find(s=>s.work===w.id);if(have&&!P.new){if(have.id!==store.cur)openSet(have.id)}
+  else{const t=BLANK(w.name.replace(/"/g,'”')).replace(/(\tprefix: REQ\n)/,`\tforge: "${w.name.replace(/"/g,'”')}"\n$1`);createSet(t);showLeft(true);setLT('src');toast(`A new set for “${w.name}”. Import ▾ From the Forge project drafts requirements from its process steps`,6000)}}
+ if(P.req){const x=M.byId.get(P.req)||M.items.find(x=>lcs(x.title)===lcs(P.req));if(x)setTimeout(()=>select(x.key),0);else toast(`${P.req} isn’t in this set`)}}
+loadStore();ed.value=cur().src;
+try{const v=localStorage.getItem('requirements.view');if(v&&['list','board','trace','qs'].includes(v)){view=v;$$('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}}catch(e){}
+if(innerWidth<=900){showLeft(false);showSide(false)}
+reparse();initCloud();
+if(LIVE){const sw=$('[data-menu=m-sw]');if(sw&&Suite.APPS&&Suite.APPS.rq){sw.remove();Suite.switcher('rq')}
+ try{Suite.links('rq',suiteGo)}catch(e){}const P=Suite.params();if(P.set||P.work||P.req){Suite.clearParams();suiteGo(P)}
+ Suite.on(forgeStale);addEventListener('storage',e=>{if(!e.key||/^(pcanvas|dvdiagram|forgesuite|projectplanner)/.test(e.key))forgeStale()})}
+addEventListener('storage',e=>{if(e.key===LSK){const c=store.cur;loadStore();store.cur=c;if(store.sets[c]&&store.sets[c].src!==ed.value){ed.value=store.sets[c].src;reparse()}}});
+}
+</script>
+</body>
+</html>
