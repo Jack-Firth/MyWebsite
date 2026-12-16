@@ -261,6 +261,7 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 .imp{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
 .imp .src{margin:0 0 10px}.imp label.sr{cursor:pointer}.imp .sr input[type=number]{width:58px;height:26px;border:1px solid var(--line);border-radius:5px;padding:0 5px;background:var(--panel);font:12px var(--mono);text-align:right}
 .imp .sr.off span{color:var(--muted);text-decoration:line-through}
+.ippl{display:grid;gap:6px;margin:0 0 8px}.ippl .pr{display:flex;gap:6px;align-items:center}.ippl input{height:28px;border:1px solid var(--line);border-radius:5px;padding:0 6px;background:var(--panel);color:var(--ink);font:13px var(--sans,inherit);min-width:0}.ippl input[name=n]{flex:1.2}.ippl input[name=r]{flex:1}.ippl code{font:12px var(--mono);color:var(--muted);width:34px;text-align:center}.ippl .x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px;padding:0 4px}
 .opt{display:grid;gap:8px;font-size:13px;margin:4px 0 10px}.opt label{display:flex;gap:8px;align-items:center}.opt input[type=number]{width:56px;height:28px;border:1px solid var(--line);border-radius:5px;padding:0 6px;background:var(--panel);font:12px var(--mono)}
 .prev{background:var(--canvas);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:12px/18px var(--mono);white-space:pre;overflow:auto;max-height:52vh;margin:0;tab-size:4}
 .dlg h4{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:12px 0 6px;font-weight:600}
@@ -401,7 +402,8 @@ const iso=d=>new Date(d*DAY).toISOString().slice(0,10);
 const dow=d=>(d+4)%7;
 const fmt=(d,o)=>new Date(d*DAY).toLocaleDateString('en-GB',Object.assign({timeZone:'UTC',day:'numeric',month:'short'},o||{}));
 const TODAY=(()=>{const n=new Date();return Math.round(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/DAY)})();
-const dur=d=>{if(d>=5&&Math.abs(d/5-Math.round(d/5*2)/2)<.01)return (Math.round(d/5*2)/2)+'w';return (Math.round(d*2)/2)+'d'};
+/* ~6w, ~3d, ~0.5d; part days that aren't halves read as hours (8h is a day), so ~2h and ~6h round-trip */
+const dur=d=>{if(d>=5&&Math.abs(d/5-Math.round(d/5*2)/2)<.01)return (Math.round(d/5*2)/2)+'w';if(Math.abs(d*2-Math.round(d*2))<.01||d>=2)return (Math.round(d*2)/2)+'d';return Math.max(.5,Math.round(d*16)/2)+'h'};
 const HOLSETS={'england-wales':[['2026-01-01','New Year’s Day'],['2026-04-03','Good Friday'],['2026-04-06','Easter Monday'],['2026-05-04','Early May bank holiday'],['2026-05-25','Spring bank holiday'],['2026-08-31','Summer bank holiday'],['2026-12-25','Christmas Day'],['2026-12-28','Boxing Day (substitute)'],
  ['2027-01-01','New Year’s Day'],['2027-03-26','Good Friday'],['2027-03-29','Easter Monday'],['2027-05-03','Early May bank holiday'],['2027-05-31','Spring bank holiday'],['2027-08-30','Summer bank holiday'],['2027-12-27','Christmas Day (substitute)'],['2027-12-28','Boxing Day (substitute)'],
  ['2028-01-03','New Year’s Day (substitute)'],['2028-04-14','Good Friday'],['2028-04-17','Easter Monday'],['2028-05-01','Early May bank holiday'],['2028-05-29','Spring bank holiday'],['2028-08-28','Summer bank holiday'],['2028-12-25','Christmas Day'],['2028-12-26','Boxing Day']],
@@ -426,7 +428,7 @@ let SRC={boards:[
  diagrams:[{name:'Outage data model',tables:[['rdp_outagerequest','Outage request',24],['rdp_outagesection','Outage section',12],['rdp_approval','Approval',9],['rdp_location','Location',7],['rdp_erams','ERAMS assessment',18],['rdp_stakeholder','Stakeholder',6]]}]};
 const RATE={manual:.5,form:2,decision:.5,flow:1.5,review:1,integration:4};
 const procDays=p=>p.steps.reduce((s,[t])=>s+(RATE[t]??1),0);
-const tableDays=c=>Math.max(.5,Math.round((1+c*.1)*2)/2);
+const tableDays=c=>Math.max(.25,Math.round((.25+c*.05)*4)/4);
 /* ---------- the real Forge suite: projects, boards and diagrams on this device ----------
    With ../Forge/suite.js loaded (inside the suite or a test copy), the plan reads the Forge project
    named by `forge:` in its Plan block, and every process, table and piece of linked work opens the
@@ -645,11 +647,11 @@ function tail(s,ln,err){const o={est:null,pct:null,raci:{},plain:[],deps:[],with
  if(/\bdone\b/.test(s)){o.status='done';s=s.replace(/\bdone\b/,' ')}
  if(r=/\[([^\]]*)\]/.exec(s)){r[1].split(',').map(x=>x.trim()).filter(Boolean).forEach(p=>{const m=/^([RACI]+)\s*:\s*(.*)$/.exec(p);
    if(m){const codes=m[2].split(/\s+/).filter(Boolean);[...m[1]].forEach(k=>(o.raci[k]=o.raci[k]||[]).push(...codes))}else o.plain.push(...p.split(/\s+/))});s=s.replace(r[0],' ')}
- const U=u=>u.toLowerCase()==='w'?5:1;
- if(r=/~\s*([\d.]+)\s*-\s*([\d.]+)\s*([dw])\b/i.exec(s)){o.lo=+r[1]*U(r[3]);o.hi=+r[2]*U(r[3]);if(o.hi<o.lo)[o.lo,o.hi]=[o.hi,o.lo];o.est=(o.lo+o.hi)/2;o.rng=r[0].replace(/\s+/g,'');s=s.replace(r[0],' ')}
- else if(r=/~\s*([\d.]+)\s*([dw])\s*(?:±|\+-|\+\/-)\s*(\d+)%/i.exec(s)){o.est=+r[1]*U(r[2]);const k=+r[3]/100;o.lo=o.est*(1-k);o.hi=o.est*(1+k);o.rng=r[0].replace(/\s+/g,'');s=s.replace(r[0],' ')}
- else if(r=/~\s*([\d.]+)\s*([dw])\b/i.exec(s)){o.est=+r[1]*U(r[2]);s=s.replace(r[0],' ')}
- else if(/~/.test(s))err(ln,'Estimates look like ~3d or ~6w');
+ const U=u=>({w:5,h:1/8})[u.toLowerCase()]||1;
+ if(r=/~\s*([\d.]+)\s*-\s*([\d.]+)\s*([dwh])\b/i.exec(s)){o.lo=+r[1]*U(r[3]);o.hi=+r[2]*U(r[3]);if(o.hi<o.lo)[o.lo,o.hi]=[o.hi,o.lo];o.est=(o.lo+o.hi)/2;o.rng=r[0].replace(/\s+/g,'');s=s.replace(r[0],' ')}
+ else if(r=/~\s*([\d.]+)\s*([dwh])\s*(?:±|\+-|\+\/-)\s*(\d+)%/i.exec(s)){o.est=+r[1]*U(r[2]);const k=+r[3]/100;o.lo=o.est*(1-k);o.hi=o.est*(1+k);o.rng=r[0].replace(/\s+/g,'');s=s.replace(r[0],' ')}
+ else if(r=/~\s*([\d.]+)\s*([dwh])\b/i.exec(s)){o.est=+r[1]*U(r[2]);s=s.replace(r[0],' ')}
+ else if(/~/.test(s))err(ln,'Estimates look like ~2h, ~3d or ~6w');
  if(r=/(?:^|\s)(\d+(?:\.\d+)?)%/.exec(s)){o.pct=+r[1];s=s.replace(r[0],' ')}
  if(r=/after\s+((?:@[\w-]+[\s,]*)+)/.exec(s)){o.deps=refsOf(r[1]);s=s.replace(r[0],' ')}
  if(r=/with\s+((?:@[\w-]+[\s,]*)+)/.exec(s)){o.withs=refsOf(r[1]);s=s.replace(r[0],' ')}
@@ -674,8 +676,10 @@ function parse(text){
    const tags=(r[3]||'').split(',').map(x=>x.trim()).filter(Boolean),ext=tags.some(t=>/^external$/i.test(t)),cp=tags.find(t=>/^\d+%$/.test(t));
    if(m.people.some(x=>x.code===r[1]))err(ln,`${r[1]} is used twice`);
    const cap=cp?Math.min(1,Math.max(.05,parseInt(cp)/100)):1;
-   const hr=tags.find(t=>HOLSETS[t.toLowerCase()]&&t.toLowerCase()!=='none');
-   m.people.push({code:r[1],name:r[2],role:tags.filter(t=>!/^external$/i.test(t)&&t!==cp&&t!==hr).join(', ')||(ext?'Outside the team':''),ext,cap,ln,hol:hr?hr.toLowerCase():null});return}
+   /* a person's own bank holidays win over the plan's. The region can be its own tag or part of one, like [Architect - england-wales] */
+   let hr=null;const HRE=/(?:^|[\s\-–—:;/(])(england[\s-]*(?:and[\s-]*|&[\s-]*)?wales|scotland|northern[\s-]*ireland)(?=$|[\s\-–—:;/)])/i;
+   const rt=tags.map(t=>{if(t===cp)return'';const q=HRE.exec(' '+t);if(!q)return t;if(!hr){const k=q[1].toLowerCase();hr=/^eng/.test(k)?'england-wales':/^sco/.test(k)?'scotland':'northern-ireland'}return(' '+t).replace(q[0],' ').replace(/^[\s\-–—:;/]+|[\s\-–—:;/(]+$/g,'').trim()});
+   m.people.push({code:r[1],name:r[2],role:rt.filter(t=>t&&!/^external$/i.test(t)).join(', ')||(ext?'Outside the team':''),ext,cap,ln,hol:hr});return}
   if(blk==='base'){if(s==='}'){blk=null;return}r=/^([\w-]+)\s*:\s*(\d{4}-\d{2}-\d{2})(?:\s*\.\.\s*(\d{4}-\d{2}-\d{2}))?$/.exec(s);if(!r){err(ln,'Expected id: 2027-01-04..2027-01-08');return}
    m.base.map.set(r[1],{s:dn(r[2]),e:dn(r[3]||r[2]),ln});return}
   if(blk==='raid'){if(s==='}'){blk=null;return}r=/^([RAID])\s+(?:#([\w-]+)\s+)?(.*)$/.exec(s);if(!r){err(ln,'RAID lines start with R, A, I or D');return}
@@ -758,7 +762,7 @@ function finish(m){const err=(ln,msg,l)=>m.errs.push({ln,l:l||'error',m:msg});
   if(r.type==='R'&&!r.level)err(r.ln,'How bad is this risk? End the line with high, medium or low','warn')});
  if(m.base)m.base.map.forEach((v,k)=>{if(!ids.has(k))err(v.ln,`Baseline: nothing called #${k} now`,'info')});
  [...m.streams,...m.items].forEach(x=>[...x.deps,...x.withs].forEach(r=>{if(!ids.has(r))err(x.ln,`@${r} doesn’t match any #id or name`)}));
- const run=hi=>{m.items.forEach(x=>{x.s=x.e=null;x.days=hi?x.dh:x.dl});m.streams.forEach(s=>{s.s=s.e=null});schedule(m)};
+ const run=hi=>{m.items.forEach(x=>{x.s=x.e=null;x.days=hi?x.dh:x.dl});m.streams.forEach(s=>{s.s=s.e=s.ps=s.pe=null});schedule(m)};
  m.items.forEach(x=>{x.dl=x.days;if(x.dh==null)x.dh=x.days});m.ranged=m.items.some(x=>x.dh>x.dl+.01);
  if(m.ranged){run(1);m.items.forEach(x=>{x.ws=x.s;x.we=x.e});m.streams.forEach(s=>{s.we=s.e})}
  run(0);m.items.forEach(x=>{if(x.we==null)x.we=x.e});m.streams.forEach(s=>{if(s.we==null)s.we=s.e});
@@ -779,25 +783,32 @@ function index(m){WEEK=m.week;LV=new Map();CL=new Map();HR=new Map();PREG=new Ma
 const holOf=(d,o)=>{const r=o&&PREG.get(o);return r?HR.get(r)?.has(d):HALL.has(d)};
 const isWork=(d,o)=>WEEK.includes(dow(d))&&!CL.has(d)&&!holOf(d,o)&&!(o&&LV.has(o+'|'+d));
 const snap=(d,o)=>{let k=0;while(!isWork(d,o)&&k++<90)d++;return d};
-const endW=(s,days,o)=>{let d=snap(s,o),n=1;const want=Math.max(1,Math.ceil(days-1e-9));while(n<want){d++;if(isWork(d,o))n++}return d};
+/* Work is placed by position: day number + the fraction of that day already used. A 2h task after a 4h task
+   starts mid-day and ends the same day, so several short tasks share a day. Returns the day it starts and ends on,
+   sf (fraction of the start day used before it) and ef (fraction of the end day used when it's done, 0..1]. */
+const place=(v,days,o)=>{let d=Math.floor(v+1e-9),f=Math.max(0,v-d);if(f<1e-6)f=0;if(!isWork(d,o)){d=snap(d,o);f=0}
+ const s=d,sf=f;let left=Math.max(0,days);for(let k=0;k<5000;k++){if(left<=1-f+1e-9){f+=left;break}left-=1-f;d++;let j=0;while(!isWork(d,o)&&j++<90)d++;f=0}
+ return{s,sf,e:d,ef:Math.min(1,f)}};
+const posEnd=x=>x.ef>=1-1e-6?x.e+1:x.e+x.ef;
 const wdays=(a,b,o)=>{let n=0;for(let d=a;d<=b;d++)if(isWork(d,o))n++;return n};
 function schedule(m){index(m);const busy=new Set(),busyS=new Set(),err=(ln,msg)=>m.errs.push({ln,l:'error',m:msg});
- const fin=t=>t.kind==='stream'?send(t)+1:(T(t),t.kind==='ms'?t.s:t.e+1);
- const begin=t=>t.kind==='stream'?sstart(t):T(t).s;
- function sstart(s){if(s.s!=null)return s.s;if(busyS.has(s)){err(s.ln,`${s.name} waits for itself`);return m.start}busyS.add(s);let v=m.start,drv=null;
+ const fin=t=>t.kind==='stream'?(send(t),t.pe):T(t).pe;
+ const begin=t=>t.kind==='stream'?sstart(t):T(t).ps;
+ function sstart(s){if(s.s!=null)return s.ps;if(busyS.has(s)){err(s.ln,`${s.name} waits for itself`);return m.start}busyS.add(s);let v=m.start,drv=null;
   s.deps.forEach(r=>{const t=m.byId.get(r);if(t&&t!==s){const f=fin(t);if(f>v){v=f;drv=t}}});
   s.withs.forEach(r=>{const t=m.byId.get(r);if(t&&t!==s){const f=begin(t);if(f>v){v=f;drv=t}}});
-  if(s.start!=null&&s.start>v){v=s.start;drv=null}busyS.delete(s);s.s=v;s.drv=drv;return v}
- function send(s){if(s.e!=null)return s.e;if(busy.has(s)){err(s.ln,`${s.name} waits for itself`);return m.start}busy.add(s);let e=sstart(s);s.items.forEach(x=>{if(x.kind!=='blocker'){T(x);e=Math.max(e,x.e)}});busy.delete(s);s.e=e;return e}
- function T(x){if(x.s!=null)return x;if(busy.has(x)){err(x.ln,`${x.name} waits for itself`);x.s=x.e=m.start;return x}busy.add(x);
-  if(x.kind==='blocker'){x.s=x.start??m.start;x.e=x.until??x.s+13;if(x.e<x.s)x.e=x.s;busy.delete(x);return x}
+  if(s.start!=null&&s.start>v){v=s.start;drv=null}busyS.delete(s);s.ps=v;s.s=Math.floor(v+1e-9);s.drv=drv;return v}
+ function send(s){if(s.e!=null)return s.e;if(busy.has(s)){err(s.ln,`${s.name} waits for itself`);s.pe=m.start;return m.start}busy.add(s);const p0=sstart(s);let e=s.s,pe=p0;s.items.forEach(x=>{if(x.kind!=='blocker'){T(x);e=Math.max(e,x.e);pe=Math.max(pe,x.pe)}});busy.delete(s);s.e=e;s.pe=pe;return e}
+ function T(x){if(x.s!=null)return x;if(busy.has(x)){err(x.ln,`${x.name} waits for itself`);x.s=x.e=m.start;x.ps=x.pe=m.start;x.sf=0;x.ef=1;return x}busy.add(x);
+  if(x.kind==='blocker'){x.s=x.start??m.start;x.e=x.until??x.s+13;if(x.e<x.s)x.e=x.s;x.sf=0;x.ef=1;x.ps=x.s;x.pe=x.e+1;busy.delete(x);return x}
   const s=x.stream;let v=sstart(s),drv=s.drv||null;
   const take=(f,t)=>{if(f>v){v=f;drv=t}};
   x.deps.forEach(r=>{const t=m.byId.get(r);if(t&&t!==x)take(fin(t),t)});
   x.withs.forEach(r=>{const t=m.byId.get(r);if(t&&t!==x)take(begin(t),t)});
   if(!x.deps.length&&!x.withs.length){const i=s.items.indexOf(x);for(let j=i-1;j>=0;j--){const p=s.items[j];if(p.kind!=='blocker'&&p.kind!=='gap'){take(fin(p),p);break}}}
   if(x.start!=null){if(x.on&&x.kind==='ms'){v=x.start;drv=null}else take(x.start,null)}
-  if(x.kind==='ms'){x.s=x.on?v:snap(v,null);x.e=x.s}else{x.s=snap(v,x.owner);x.e=endW(x.s,x.days/(x.cap||1),x.owner)}
+  if(x.kind==='ms'){const d=Math.floor(v+1e-9);x.s=x.on?v:snap(d,null);x.e=x.s;x.sf=0;x.ef=0;x.ps=x.pe=x.on||x.s>d?x.s:v}
+  else{Object.assign(x,place(v,x.days/(x.cap||1),x.owner));x.ps=x.s+x.sf;x.pe=posEnd(x)}
   x.drv=drv;busy.delete(x);return x}
  m.streams.forEach(send);m.items.forEach(T)}
 const blockedBy=x=>[...x.deps,...x.withs].map(r=>M.byId.get(r)).filter(y=>y&&y.kind==='blocker'&&y.status!=='done');
@@ -875,7 +886,7 @@ const ed=$('#src');
 let M=null,sel=null,view='tl',zoom='day',showCrit=false,curLn=-1;
 const who=c=>M.people.find(p=>p.code===c);
 const ini=n=>n.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
-const TOK=/(\/\/.*$)|("(?:[^"\\]|\\.)*")|(\{.*\}\s*$)|\b(Plan|People|Off|Stream|RAID|Baseline)\b|^(\s*)(->|M>|!>|\*>|\+>|[RAID](?=\s))|(#[\w-]+)|(@[\w-]+)|(~\s*[\d.]+\s*(?:-\s*[\d.]+\s*)?[dw]\b(?:\s*(?:±|\+-)\s*\d+%)?|\b\d+(?:\.\d+)?%)|(\d{4}-\d{2}-\d{2}(?:\s*\.\.\s*\d{4}-\d{2}-\d{2})?)|(\[[^\]]*\])|((?:\bafter|\bwith)(?=\s+@)|(?:\bstart|\buntil|\bon)(?=\s+\d{4}-)|\bdone\b|\bdoing\b|\baffects(?=\s+@)|\b(?:high|medium|low|closed)\s*$)|^(\s*)(\w+)(?=\s*:)/g;
+const TOK=/(\/\/.*$)|("(?:[^"\\]|\\.)*")|(\{.*\}\s*$)|\b(Plan|People|Off|Stream|RAID|Baseline)\b|^(\s*)(->|M>|!>|\*>|\+>|[RAID](?=\s))|(#[\w-]+)|(@[\w-]+)|(~\s*[\d.]+\s*(?:-\s*[\d.]+\s*)?[dwh]\b(?:\s*(?:±|\+-)\s*\d+%)?|\b\d+(?:\.\d+)?%)|(\d{4}-\d{2}-\d{2}(?:\s*\.\.\s*\d{4}-\d{2}-\d{2})?)|(\[[^\]]*\])|((?:\bafter|\bwith)(?=\s+@)|(?:\bstart|\buntil|\bon)(?=\s+\d{4}-)|\bdone\b|\bdoing\b|\baffects(?=\s+@)|\b(?:high|medium|low|closed)\s*$)|^(\s*)(\w+)(?=\s*:)/g;
 function hiLine(l){let out='',i=0,r;TOK.lastIndex=0;
  while((r=TOK.exec(l))){if(r[0]===''){TOK.lastIndex++;continue}out+=esc(l.slice(i,r.index));let h;
   if(r[1])h=`<span class="kc">${esc(r[1])}</span>`;else if(r[2])h=`<span class="kq">${esc(r[2])}</span>`;else if(r[3])h=`<span class="kl">${esc(r[3])}</span>`;
@@ -905,7 +916,7 @@ function editLine(ln,fn){const L=ed.value.split('\n');if(ln<0||ln>=L.length)retu
  if(!document.execCommand('insertText',false,nw))ed.setRangeText(nw);ed.blur();$('#ed').scrollTop=sy;reparse()}
 function setTok(line,re,tok){const c=stripC(line),cm=line.slice(c.length);let body=c.replace(/\s+$/,'');const tr=c.slice(body.length);
  if(re.test(body))body=body.replace(re,tok);else{const k=body.search(/\s(\[|\{)/);body=k<0?body+' '+tok:body.slice(0,k)+' '+tok+body.slice(k)}return body+tr+cm}
-const RE={est:/~\s*[\d.]+\s*(?:-\s*[\d.]+\s*)?[dw]\b(?:\s*(?:±|\+-)\s*\d+%)?|(?<!doing\s)\b\d+(?:\.\d+)?%/i,start:/\b(start|on)\s+\d{4}-\d{2}-\d{2}/,until:/\buntil\s+\d{4}-\d{2}-\d{2}/};
+const RE={est:/~\s*[\d.]+\s*(?:-\s*[\d.]+\s*)?[dwh]\b(?:\s*(?:±|\+-)\s*\d+%)?|(?<!doing\s)\b\d+(?:\.\d+)?%/i,start:/\b(start|on)\s+\d{4}-\d{2}-\d{2}/,until:/\buntil\s+\d{4}-\d{2}-\d{2}/};
 function setStatus(x,st){editLine(x.ln,l=>{let c=stripC(l);const cm=l.slice(c.length);c=c.replace(/\s+(done|doing(\s+\d+%)?)(?=\s|$)/g,'');if(st!=='todo')c=setTok(c,/(?!)/,st==='done'?'done':'doing 50%');return c+cm})}
 
 /* ---------- autocomplete: keywords for the block you're in, @refs, people codes, values ---------- */
@@ -922,7 +933,7 @@ const SNIP={top:[
  people:[['CODE: "Name" [Role]','A team member','$0: "" []'],['CODE: "Name" [external]','Someone outside the team','$0: "" [external]'],['CODE: "Name" [Role, 50%]','Part-time','$0: "" [, 50%]']],
  off:[['Leave for one person','From..to, code, reason','$DATE..$DATE $0 "Annual leave"'],['Closed for everyone','A date with no code','$DATE "$0"']],
  raid:[['R','Risk','R $0 [] affects @ medium'],['A','Assumption','A $0'],['I','Issue','I $0 [] affects @'],['D','Decision','D $DATE $0 []']],
- tail:[['after @','Start when these finish','after @$0'],['with @','Start at the same time','with @$0'],['start','No earlier than','start $DATE'],['on','Pin a milestone','on $DATE'],['until','When a blocker clears','until $DATE'],['done','Status','done'],['doing 50%','Status','doing 50%'],['~3d','Own estimate','~3d'],['25%','Share of the stream','25%'],['[R: , A: ]','RACI','[R: $0]']]};
+ tail:[['after @','Start when these finish','after @$0'],['with @','Start at the same time','with @$0'],['start','No earlier than','start $DATE'],['on','Pin a milestone','on $DATE'],['until','When a blocker clears','until $DATE'],['done','Status','done'],['doing 50%','Status','doing 50%'],['~3d','Own estimate','~3d'],['~2h','Part of a day','~2h'],['25%','Share of the stream','25%'],['[R: , A: ]','RACI','[R: $0]']]};
 let M_SRC=null;
 function blockAt(lines,ln){const st=[];for(let i=0;i<ln;i++){const t=stripC(lines[i]).trim();if(!t)continue;if(/\{$/.test(t)&&!/^\{/.test(t)){const k=/^(\w+)/.exec(t);st.push(k?k[1].toLowerCase():'?')}else if(t==='}')st.pop()}return st[st.length-1]||'top'}
 function sugCtx(force){const v=ed.value,p=ed.selectionStart;if(ed.selectionEnd!==p)return null;const ls=v.lastIndexOf('\n',p-1)+1,before=v.slice(ls,p),L=v.split('\n'),ln=v.slice(0,p).split('\n').length-1;
@@ -986,10 +997,10 @@ function timeline(){const [a,b]=RANGE=range(),dw=ZOOM[zoom],W=(b-a+1)*dw,crit=sh
   bg+=`<div class="spr ${k%2?'alt':''}" style="left:${X(l)}px;width:${(Math.min(d+L,b+1)-l)*dw}px">${k>=0&&zoom!=='month'?`<b>Sprint ${k+1}</b>`:''}</div>`}}
  HS.forEach((n,d)=>{if(d<a||d>b)return;bg+=`<div class="hol" style="left:${X(d)}px;width:${Math.max(dw,3)}px" title="${esc(n)}">${zoom==='day'?`<i>${esc(n)}</i>`:''}</div>`});
  if(TODAY>=a&&TODAY<=b)bg+=`<div class="today" style="left:${X(TODAY)+dw/2}px"></div>`;bg+='</div>';
- const pos=new Map(),rows=[];let body='';
+ const pos=new Map(),rows=[];let body='';const BX=x=>X(x.s)+(x.sf||0)*dw,BW=x=>Math.max(4,(x.e-x.s+(x.ef??1)-(x.sf||0))*dw);
  M.streams.forEach(s=>{const solo=s.items.length===1&&s.items[0].solo;rows.push({t:'lane',s,solo});if(!solo&&s.open!==false)s.items.forEach(x=>rows.push({t:'item',x}))});
  rows.push({t:'teamh'});M.people.filter(p=>!p.ext).forEach(p=>rows.push({t:'person',p}));
- const barHTML=(x,c)=>{const w=x.kind==='ms'?18:(x.e-x.s+1)*dw,nar=x.kind!=='ms'&&w<x.name.length*6.6+16,bl=blockedBy(x).length;
+ const barHTML=(x,c)=>{const w=x.kind==='ms'?18:BW(x),nar=x.kind!=='ms'&&w<x.name.length*6.6+16,bl=blockedBy(x).length;
   const gs=x.kind==='ms'&&x.crit?gateState(x):'';
   const cls=['bar',x.kind==='ms'?'ms':x.kind==='blocker'?'blocker':x.kind==='gap'?'gap':x.status,gs,sel===x.id?'on':'',crit.has(x.id)?'crit':'',bl&&x.kind==='task'?'blk':'',nar?'nar':''].join(' ');
   const bs=baseOf(x),sl=bs?slipOf(x,bs):0,rk=(x.raid||[]).length;
@@ -998,16 +1009,16 @@ function timeline(){const [a,b]=RANGE=range(),dw=ZOOM[zoom],W=(b-a+1)*dw,crit=sh
   const after=Math.max(X(x.e)+dw,x.we>x.e?X(x.we)+dw:0)+(x.kind==='ms'?150:nar?x.name.length*6.6+16:6);
   if(sl)extra+=`<div class="slip ${sl>0?'late':'early'}" style="left:${after}px" title="Against the baseline">${sl>0?'+':''}${sl}d</div>`;
   const tip=`${x.name} · ${fmt(x.s)}${x.kind==='ms'?'':' to '+fmt(x.e)}${x.kind==='task'||x.kind==='gap'?' · '+dur(x.days)+' of work':''}`;
-  return `<div class="${cls}" data-id="${esc(x.id)}" style="--c:${c};left:${x.kind==='ms'?X(x.s)+dw/2-9:X(x.s)}px;width:${w}px" title="${esc(tip)}">${x.status==='doing'?`<i class="pg" style="width:${x.prog}%"></i>`:''}<span>${esc(x.name)}</span>${x.kind!=='ms'&&x.kind!=='gap'?'<i class="rz" data-rz="1"></i>':''}${rk?`<i class="rk" title="${esc(x.raid.map(r=>(r.type==='R'?'Risk: ':'Issue: ')+r.text).join('\n'))}">${rk}</i>`:''}</div>${extra}`
-   +(x.kind==='ms'?`<div class="mslb" style="left:${X(x.s)+dw/2+14}px">${esc(x.name)} · ${fmt(x.s)}${x.crit?` · ${x.crit.filter(critMet).length}/${x.crit.length}`:''}</div>`:nar?`<div class="mslb out" style="left:${X(x.s)+w+8}px">${esc(x.name)}</div>`:'')};
+  return `<div class="${cls}" data-id="${esc(x.id)}" style="--c:${c};left:${x.kind==='ms'?X(x.s)+dw/2-9:BX(x)}px;width:${w}px" title="${esc(tip)}">${x.status==='doing'?`<i class="pg" style="width:${x.prog}%"></i>`:''}<span>${esc(x.name)}</span>${x.kind!=='ms'&&x.kind!=='gap'?'<i class="rz" data-rz="1"></i>':''}${rk?`<i class="rk" title="${esc(x.raid.map(r=>(r.type==='R'?'Risk: ':'Issue: ')+r.text).join('\n'))}">${rk}</i>`:''}</div>${extra}`
+   +(x.kind==='ms'?`<div class="mslb" style="left:${X(x.s)+dw/2+14}px">${esc(x.name)} · ${fmt(x.s)}${x.crit?` · ${x.crit.filter(critMet).length}/${x.crit.length}`:''}</div>`:nar?`<div class="mslb out" style="left:${BX(x)+w+8}px">${esc(x.name)}</div>`:'')};
  rows.forEach((r,i)=>{const y=HH+i*RH;
   if(r.t==='lane'){const s=r.s,c=PCOL[M.streams.indexOf(s)%PCOL.length],open=s.open!==false;s.c=c;
    const fromPC=s.items.some(x=>x.src&&x.src.app==='pc'),fromDD=s.items.some(x=>x.src&&x.src.app==='dd');
    const lb=`<div class="lb" data-lane="${esc(s.id)}">${r.solo?'<i class="tw"></i>':`<i class="tw">${open?'▼':'▶'}</i>`}<i class="sw" style="background:${c}"></i><span>${esc(s.name)}</span>${fromPC?logo('pc',15):''}${fromDD?logo('dd',15):''}<button class="ladd" data-addto="${esc(s.id)}" title="Add a task, milestone or blocker to ${esc(s.name)}" aria-label="Add to ${esc(s.name)}">+</button><small>${s.est!=null?'~'+dur(s.est):dur(s.effort)}</small></div>`;
-   let tr='';if(r.solo){const x=s.items[0];pos.set(x.id,{y:y+RH/2,s:X(x.s),e:X(x.e)+dw});tr=barHTML(x,c)}
+   let tr='';if(r.solo){const x=s.items[0];pos.set(x.id,{y:y+RH/2,s:BX(x),e:BX(x)+BW(x)});tr=barHTML(x,c)}
    else if(!open)tr=`<div class="sum" style="--c:${c};left:${X(s.s)}px;width:${(s.e-s.s+1)*dw}px"></div>`;
    body+=`<div class="r lane ${r.solo&&sel===s.items[0].id?'on':''}" data-row="${r.solo?esc(s.items[0].id):''}" data-stream="${esc(s.id)}">${lb}<div class="tr" style="width:${W}px">${tr}</div></div>`}
-  else if(r.t==='item'){const x=r.x,c=x.kind==='blocker'?'var(--err)':x.stream.c,p=who(x.owner);pos.set(x.id,{y:y+RH/2,s:X(x.s),e:X(x.e)+dw});
+  else if(r.t==='item'){const x=r.x,c=x.kind==='blocker'?'var(--err)':x.stream.c,p=who(x.owner);pos.set(x.id,{y:y+RH/2,s:x.kind==='ms'?X(x.s):BX(x),e:x.kind==='ms'?X(x.s)+dw:BX(x)+BW(x)});
    const ex=x.eff.R[0]&&who(x.eff.R[0]);
    const av=x.kind==='blocker'?'<i class="av" style="background:var(--err)">!</i>':p?`<i class="av" style="background:${p.c}" title="${esc(p.name)}">${ini(p.name)}</i>`:ex?`<i class="av" style="background:${ex.c}" title="${esc(ex.name)}">${esc(ini(ex.name))}</i>`:'<i class="av" style="background:var(--muted)">·</i>';
    body+=`<div class="r ${sel===x.id?'on':''}" data-row="${esc(x.id)}"><div class="lb" data-sel="${esc(x.id)}">${av}<span>${esc(x.name)}</span><small>${x.kind==='ms'?'◆':x.kind==='blocker'?fmt(x.e):dur(x.days)}</small></div><div class="tr" style="width:${W}px">${barHTML(x,c)}</div></div>`}
@@ -1015,8 +1026,8 @@ function timeline(){const [a,b]=RANGE=range(),dw=ZOOM[zoom],W=(b-a+1)*dw,crit=sh
   else{const p=r.p;let t='';
    if(REGS.length>1){const r=PREG.get(p.code),hm=r&&HR.get(r);if(hm)hm.forEach((n,d)=>{if(d<a||d>b||!WEEK.includes(dow(d)))return;t+=`<div class="lv bh" style="left:${X(d)}px;width:${Math.max(dw,3)}px" title="${esc(n)} (${esc(HOLNAME[r])})"></div>`})}
    M.off.filter(o=>o.who===p.code).forEach(o=>{t+=`<div class="lv" style="left:${X(o.from)}px;width:${(o.to-o.from+1)*dw}px" title="${esc(o.n)}">${esc(o.n)}</div>`});
-   const load=loadOf(p.code);let run=null;const flush=()=>{if(run)t+=`<div class="ld ${run.k>1?'l2':'l1'}" style="left:${X(run.s)}px;width:${(run.e-run.s+1)*dw}px" title="${run.k>1?'More than one task at once':'Busy'}"></div>`;run=null};
-   for(let d=a;d<=b;d++){if(!isWork(d,p.code))continue;const n=load.get(d)||0,k=n>1?2:n;if(run&&run.k===k&&run.e>=d-3){run.e=d;continue}flush();if(k)run={s:d,e:d,k}}flush();
+   const load=loadOf(p.code);let run=null;const flush=()=>{if(run)t+=`<div class="ld ${run.k>1?'l2':'l1'}" style="left:${X(run.s)}px;width:${(run.e-run.s+1)*dw}px" title="${run.k>1?'More than a day’s work booked':'Busy'}"></div>`;run=null};
+   for(let d=a;d<=b;d++){if(!isWork(d,p.code))continue;const n=load.get(d)||0,k=n>1.001?2:n>1e-6?1:0;if(run&&run.k===k&&run.e>=d-3){run.e=d;continue}flush();if(k)run={s:d,e:d,k}}flush();
    body+=`<div class="r team" data-person="${esc(p.code)}"><div class="lb"><i class="av" style="background:${p.c}">${ini(p.name)}</i><span>${esc(p.name)}</span><small title="${esc(HOLNAME[PREG.get(p.code)]||'')} bank holidays">${esc(p.code)}${REGS.length>1&&PREG.get(p.code)?' · '+({'england-wales':'E&W',scotland:'Sco','northern-ireland':'NI'})[PREG.get(p.code)]:''}</small></div><div class="tr" style="width:${W}px">${t}</div></div>`}});
  let ar='';M.items.forEach(x=>{const to=pos.get(x.id);if(!to)return;
   [...x.deps,...x.withs].map(r=>M.byId.get(r)).filter(Boolean).forEach(y=>{const fr=pos.get(y.id);if(!fr||y.kind==='stream')return;const isW=x.withs.includes(y.id);
@@ -1040,10 +1051,10 @@ function timelineSVG(){if(!M||!M.streams.length)return null;const [a,b]=range(),
  for(let d=a;d<=b;d++){const dt=new Date(d*DAY);if(dt.getUTCDate()===1||d===a){let e=d;while(e<b&&new Date((e+1)*DAY).getUTCDate()!==1)e++;const mw=(e-d+1)*dw;o+=`<line x1="${X(d)}" y1="0" x2="${X(d)}" y2="${H}" stroke="${line}"/>`+(mw>=40?tx(cut(fmt(d,{day:undefined,month:zoom==='month'||mw<130?'short':'long',year:'numeric'}),mw-10),X(d)+6,18,{w:600}):'')}
   if(zoom!=='month'&&dow(d)===1)o+=`<line x1="${X(d)}" y1="26" x2="${X(d)}" y2="${HH2}" stroke="${line}"/>`+(dw*7>=24?tx(String(dt.getUTCDate()),X(d)+4,39,{sz:10.5,c:mut}):'')}
  o+=`<line x1="0" y1="${HH2}" x2="${W}" y2="${HH2}" stroke="#c8c6c4"/>`+tx(zoom==='week'?'Week commencing':zoom==='day'?'Day':'Month',12,39,{sz:11,c:mut,w:600})+tx(cut(M.name||'Plan',LWX-24),12,18,{w:600,sz:13});
- const pos=new Map();
+ const pos=new Map(),BX=x=>X(x.s)+(x.sf||0)*dw,BW=x=>Math.max(4,(x.e-x.s+(x.ef??1)-(x.sf||0))*dw);
  rows.forEach((r,i)=>{const y=HH2+i*RH2,cy=y+RH2/2;if(r.t==='lane')o+=`<rect x="0" y="${y}" width="${W}" height="${RH2}" fill="${r.s.c}" fill-opacity=".06"/>`;o+=`<line x1="0" y1="${y+RH2}" x2="${W}" y2="${y+RH2}" stroke="${line}" stroke-opacity=".7"/>`;
-  const bar=(x,c)=>{pos.set(x.id,{y:cy,s:X(x.s),e:X(x.e)+dw,ms:x.kind==='ms'});if(x.kind==='ms'){const mx=X(x.s)+dw/2;return`<rect x="${mx-7}" y="${cy-7}" width="14" height="14" rx="2" fill="${c}" transform="rotate(45 ${mx} ${cy})"/>`+tx(`${x.name} · ${fmt(x.s)}`,mx+14,cy+4,{w:600})}
-   const bx=X(x.s),w=(x.e-x.s+1)*dw,bl=x.kind==='blocker',gap=x.kind==='gap',done=x.status==='done',col=bl?red:c;let h=`<rect x="${bx}" y="${y+6}" width="${w}" height="${RH2-12}" rx="4" fill="${col}" fill-opacity="${gap?.06:done?.4:.2}" stroke="${col}" stroke-width="1.4"${bl||gap?' stroke-dasharray="4 3"':''}/>`;
+  const bar=(x,c)=>{pos.set(x.id,{y:cy,s:x.kind==='ms'?X(x.s):BX(x),e:x.kind==='ms'?X(x.s)+dw:BX(x)+BW(x),ms:x.kind==='ms'});if(x.kind==='ms'){const mx=X(x.s)+dw/2;return`<rect x="${mx-7}" y="${cy-7}" width="14" height="14" rx="2" fill="${c}" transform="rotate(45 ${mx} ${cy})"/>`+tx(`${x.name} · ${fmt(x.s)}`,mx+14,cy+4,{w:600})}
+   const bx=BX(x),w=BW(x),bl=x.kind==='blocker',gap=x.kind==='gap',done=x.status==='done',col=bl?red:c;let h=`<rect x="${bx}" y="${y+6}" width="${w}" height="${RH2-12}" rx="4" fill="${col}" fill-opacity="${gap?.06:done?.4:.2}" stroke="${col}" stroke-width="1.4"${bl||gap?' stroke-dasharray="4 3"':''}/>`;
    if(x.status==='doing')h+=`<rect x="${bx}" y="${y+6}" width="${w*x.prog/100}" height="${RH2-12}" rx="4" fill="${col}" fill-opacity=".45"/>`;
    const lab=(done?'✓ ':'')+x.name,fits=w>=lab.length*6.6+12;h+=fits?tx(lab,bx+6,cy+4,{c:bl?red:gap?mut:ink,w:bl?600:500,i:gap}):tx(cut(lab,170),bx+w+6,cy+4,{c:mut});return h};
   if(r.t==='lane'){const st=r.s;o+=`<rect x="12" y="${cy-5}" width="10" height="10" rx="2" fill="${st.c}"/>`+tx(cut(st.name,LWX-60),30,cy+4,{w:600});
@@ -1060,7 +1071,8 @@ const critMet=c=>c.done||(c.refs.length>0&&c.refs.every(r=>{const t=M.byId.get(r
 const gateState=x=>{const n=x.crit.filter(critMet).length;return n===x.crit.length?'met':'part'};
 function baseOf(x){if(!M.base)return null;return M.base.map.get(x.id)||(x.solo?M.base.map.get(x.stream.id):null)}
 function slipOf(x,bs){if(x.e===bs.e)return 0;return x.e>bs.e?wdays(bs.e+1,x.e,null):-wdays(x.e+1,bs.e,null)}
-function loadOf(code){const m=new Map();M.items.forEach(x=>{if(x.owner!==code||(x.kind!=='task'&&x.kind!=='gap')||x.status==='done')return;for(let d=x.s;d<=x.e;d++)if(isWork(d,code))m.set(d,(m.get(d)||0)+1)});return m}
+/* share of each working day booked: two 4h tasks make a full day (1), not a clash */
+function loadOf(code){const m=new Map();M.items.forEach(x=>{if(x.owner!==code||(x.kind!=='task'&&x.kind!=='gap')||x.status==='done')return;for(let d=x.s;d<=x.e;d++)if(isWork(d,code)){const u=(d===x.e?(x.ef??1):1)-(d===x.s?(x.sf||0):0);if(u>1e-6)m.set(d,(m.get(d)||0)+u)}});return m}
 
 /* ---------- RACI ---------- */
 function raciRows(){const rows=[];M.streams.forEach(s=>{const solo=s.items.length===1&&s.items[0].solo;
@@ -1098,8 +1110,8 @@ function addAfter(line,ref){const c=stripC(line),cm=line.slice(c.length);const r
  if(r)return c.slice(0,r.index)+r[0].replace(/\s*$/,'')+' @'+ref+' '+c.slice(r.index+r[0].length).replace(/^\s*/,'')+cm;return setTok(c,/(?!)/,'after @'+ref)+cm}
 function level(){let text=ed.value,n=0;const before=M.items.filter(x=>x.kind!=='blocker').reduce((a,x)=>Math.max(a,x.e),0);
  for(let it=0;it<60;it++){const m=parse(text);let fix=null;
-  for(const p of m.people.filter(p=>!p.ext)){const ts=m.items.filter(x=>x.owner===p.code&&x.kind==='task'&&x.status!=='done'&&!x.solo).sort((a,b)=>a.s-b.s||a.ln-b.ln);
-   for(let i=1;i<ts.length&&!fix;i++)for(let j=0;j<i&&!fix;j++){const a=ts[j],b=ts[i];if(b.s<=a.e&&a.e>=b.s&&!dependsOn(m,a,b.id)&&!dependsOn(m,b,a.id))fix={a,b,m}}if(fix)break}
+  for(const p of m.people.filter(p=>!p.ext)){const ts=m.items.filter(x=>x.owner===p.code&&x.kind==='task'&&x.status!=='done'&&!x.solo).sort((a,b)=>a.ps-b.ps||a.ln-b.ln);
+   for(let i=1;i<ts.length&&!fix;i++)for(let j=0;j<i&&!fix;j++){const a=ts[j],b=ts[i];if(b.ps<a.pe-1e-6&&a.ps<b.pe-1e-6&&!dependsOn(m,a,b.id)&&!dependsOn(m,b,a.id))fix={a,b,m}}if(fix)break}
   if(!fix)break;const {a,b,m:mm}=fix;const L=text.split('\n');let line=L[b.ln];
   if(!b.deps.length&&!b.withs.length){const i=b.stream.items.indexOf(b);for(let j=i-1;j>=0;j--){const p=b.stream.items[j];if(p.kind!=='blocker'&&p.kind!=='gap'){line=addAfter(line,p.id);break}}}
   if(b.withs.length){const c=stripC(line);line=c.replace(/\s*with\s+((?:@[\w-]+[\s,]*)+)/,' ')+line.slice(c.length)}
@@ -1185,7 +1197,7 @@ function details(){const el=$('#det'),x=sel&&M.byId.get(sel);
  el.innerHTML=`<div class="kind"><i style="width:10px;height:10px;border-radius:3px;background:${x.kind==='blocker'?'var(--err)':s.c||'var(--pp)'}"></i>${KN[x.kind]}${x.solo?' (a whole stream)':` in ${esc(s.name)}`}</div><h2>${esc(x.name)}</h2>
  ${bl.length&&x.kind==='task'?`<div class="warnbox">Waiting on ${bl.map(b=>`<b>${esc(b.name)}</b> (clears ${fmt(b.e)})`).join(', ')}.</div>`:''}
  <dl class="kv"><dt>${x.kind==='ms'?'On':'Starts'}</dt><dd>${fmt(x.s,{weekday:'short',year:'numeric'})}</dd>${x.kind!=='ms'?`<dt>${x.kind==='blocker'?'Clears':'Ends'}</dt><dd>${fmt(x.e,{weekday:'short',year:'numeric'})}</dd>`:''}
- ${x.kind==='task'||x.kind==='gap'?`<dt>Work</dt><dd>${dur(x.days)}${x.pct!=null?` (${x.pct}% of ~${dur(s.est)})`:''} over ${x.e-x.s+1} calendar days</dd>`:''}
+ ${x.kind==='task'||x.kind==='gap'?`<dt>Work</dt><dd>${dur(x.days)}${x.pct!=null?` (${x.pct}% of ~${dur(s.est)})`:''} ${x.e===x.s?(x.sf>0||x.ef<1?', part of the day':''):` over ${x.e-x.s+1} calendar days`}${x.sf>0?`, starting ${dur(x.sf)} into ${fmt(x.s,{weekday:'short'})}`:''}</dd>`:''}
  ${x.kind==='blocker'?`<dt>Waiting on</dt><dd>${esc((x.wait||[]).map(pn).join(', '))||'<span class="hint">Not said</span>'}</dd>`:`<dt>Responsible</dt><dd>${rl('R')}</dd><dt>Accountable</dt><dd>${rl('A')}</dd><dt>Consulted</dt><dd>${rl('C')}</dd><dt>Informed</dt><dd>${rl('I')}</dd>`}
  <dt>Status</dt><dd>${x.status==='done'?'Done':x.status==='doing'?`In progress, ${x.prog}%`:x.kind==='blocker'?'Open':'Not started'}</dd>
  ${x.we>x.e?`<dt>Worst case</dt><dd>Ends ${fmt(x.we,{weekday:'short'})}, ${wdays(x.e+1,x.we,null)} working days later${x.dh>x.dl?` (${dur(x.dl)} likely, up to ${dur(x.dh)})`:''}</dd>`:''}
@@ -1203,10 +1215,10 @@ function details(){const el=$('#det'),x=sel&&M.byId.get(sel);
  $$('#det [data-st]').forEach(b=>b.onclick=()=>setStatus(x,b.dataset.st));{const eb=$('#dedit');if(eb)eb.onclick=()=>{const r=eb.getBoundingClientRect();editItem(x,r.left-120,r.bottom)}}
  $$('#det [data-crit]').forEach(b=>b.onclick=()=>{const c=x.crit[+b.dataset.crit];if(c.refs.length&&!c.done){toast('This one ticks itself when its tasks are done');return}editLine(c.ln,l=>{const k=stripC(l),cm=l.slice(k.length);return (c.done?k.replace(/\s+done\s*$/,''):k.replace(/\s*$/,'')+' done')+cm})});$('#dclose').onclick=()=>select(null)}
 function loadPane(){const end=Math.max(...M.items.map(x=>x.e),M.start+30);const s=M.start-((dow(M.start)+6)%7);const weeks=[];for(let d=s;d<=end;d+=7)weeks.push(d);
- let h=`<h2>Load by week</h2><p class="hint">Task days booked against each person’s working days, after holidays and leave. Red means two things at once.</p><div style="overflow:auto"><table class="lt"><tr><th></th>${weeks.map(w=>`<th>${fmt(w,{month:'numeric'})}</th>`).join('')}</tr>`;
- M.people.filter(p=>!p.ext).forEach(p=>{const m=loadOf(p.code);h+=`<tr><td>${esc(p.name)}</td>${weeks.map(w=>{let busy=0,cap=0;for(let d=w;d<w+7;d++)if(isWork(d,p.code)){cap++;busy+=Math.min(m.get(d)||0,3)}const r=cap?busy/cap:0;
-  const bgc=!cap?'repeating-linear-gradient(135deg,var(--hol) 0 4px,transparent 4px 8px)':r>1?'var(--err)':r>.6?'color-mix(in srgb,var(--accent) 55%,transparent)':r>0?'color-mix(in srgb,var(--accent) 22%,transparent)':'var(--soft)';
-  return `<td><i style="background:${bgc};color:${r>1?'#fff':'var(--ink)'}" title="${busy} of ${cap} days">${cap?busy:''}</i></td>`}).join('')}</tr>`});
+ let h=`<h2>Load by week</h2><p class="hint">Task days booked against each person’s working days, after holidays and leave. Short tasks share a day. Red means more than a day’s work on one day.</p><div style="overflow:auto"><table class="lt"><tr><th></th>${weeks.map(w=>`<th>${fmt(w,{month:'numeric'})}</th>`).join('')}</tr>`;
+ M.people.filter(p=>!p.ext).forEach(p=>{const m=loadOf(p.code);h+=`<tr><td>${esc(p.name)}</td>${weeks.map(w=>{let busy=0,cap=0;for(let d=w;d<w+7;d++)if(isWork(d,p.code)){cap++;busy+=Math.min(m.get(d)||0,3)}busy=Math.round(busy*4)/4;const r=cap?busy/cap:0;
+  const bgc=!cap?'repeating-linear-gradient(135deg,var(--hol) 0 4px,transparent 4px 8px)':r>1.001?'var(--err)':r>.6?'color-mix(in srgb,var(--accent) 55%,transparent)':r>0?'color-mix(in srgb,var(--accent) 22%,transparent)':'var(--soft)';
+  return `<td><i style="background:${bgc};color:${r>1.001?'#fff':'var(--ink)'}" title="${busy} of ${cap} days">${cap?busy:''}</i></td>`}).join('')}</tr>`});
  h+='</table></div>';const ext=M.people.filter(p=>p.ext);
  if(ext.length)h+=`<h3>Outside the team</h3><p class="hint">${ext.map(p=>esc(p.name)).join(', ')}. They show in RACI and as blockers, not in load.</p>`;
  $('#load').innerHTML=h}
@@ -1218,10 +1230,10 @@ function importDlg(){useForge(M.forge);if(SRC.none||SRC.missing||!SRC.boards.len
  const tables=[];SRC.diagrams.forEach(dg=>dg.tables.forEach(([id,n,c])=>{if(!tables.some(t=>t.id===id))tables.push({id,name:n,cols:c,dg:dg.name,days:tableDays(c),on:true})}));
  const o={};
  b.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-label="Import"><h2>${logo('av',20)} Import from ${esc(SRC.name?'“'+SRC.name+'”':'the Forge project')}</h2>
- <p class="hint">Tick what you’ll actually build. Workshop maps, as-is processes and notes are work product, so they start unticked. The day sizes come from the step types and column counts, and you can change them.</p>
+ <p class="hint">Tick what you’ll actually build. Workshop maps, as-is processes and notes are work product, so they start unticked. The day sizes come from the step types and column counts, and you can change them (0.25 is a quarter day). Short tasks share a day on the timeline. Nobody is assigned: add the team below, then fill in RACI in the code.</p>
  <div class="imp"><div>
-  ${SRC.boards.map(bd=>`<div class="src"><header>${logo('pc',18)} ${esc(bd.name)}<small>Process Canvas</small></header>${procs.filter(p=>p.board===bd.name).map(p=>`<label class="sr ${p.on?'':'off'}" data-row="${p.key}"><input type="checkbox" data-p="${p.key}" ${p.on?'checked':''}><span>${esc(p.name)}</span>${p.wp?'<span class="tag wp">Work product</span>':''}<small>${p.steps.length} steps</small><input type="number" step="0.5" min="0" data-pd="${p.key}" value="${p.days}" aria-label="Days of build">d</label>`).join('')}</div>`).join('')}
-  ${SRC.diagrams.map(dg=>`<div class="src"><header>${logo('dd',18)} ${esc(dg.name)}<small>Dataverse Diagram</small></header>${tables.filter(t=>t.dg===dg.name).map(t=>`<label class="sr" data-row="${t.id}"><input type="checkbox" data-t="${t.id}" checked><span>${esc(t.name)}</span><small>${t.cols} cols</small><input type="number" step="0.5" min="0" data-td="${t.id}" value="${t.days}" aria-label="Days of build">d</label>`).join('')}</div>`).join('')}
+  ${SRC.boards.map(bd=>`<div class="src"><header>${logo('pc',18)} ${esc(bd.name)}<small>Process Canvas</small></header>${procs.filter(p=>p.board===bd.name).map(p=>`<label class="sr ${p.on?'':'off'}" data-row="${p.key}"><input type="checkbox" data-p="${p.key}" ${p.on?'checked':''}><span>${esc(p.name)}</span>${p.wp?'<span class="tag wp">Work product</span>':''}<small>${p.steps.length} steps</small><input type="number" step="0.25" min="0" data-pd="${p.key}" value="${p.days}" aria-label="Days of build">d</label>`).join('')}</div>`).join('')}
+  ${SRC.diagrams.map(dg=>`<div class="src"><header>${logo('dd',18)} ${esc(dg.name)}<small>Dataverse Diagram</small></header>${tables.filter(t=>t.dg===dg.name).map(t=>`<label class="sr" data-row="${t.id}"><input type="checkbox" data-t="${t.id}" checked><span>${esc(t.name)}</span><small>${t.cols} cols</small><input type="number" step="0.25" min="0" data-td="${t.id}" value="${t.days}" aria-label="Days of build">d</label>`).join('')}</div>`).join('')}
  </div><div>
   <h4>Shape</h4><div class="opt">
    <label><input type="radio" name="mode" value="one" checked> One “Build” stream, with a task per process</label>
@@ -1229,34 +1241,52 @@ function importDlg(){useForge(M.forge);if(SRC.none||SRC.missing||!SRC.boards.len
    <label><input type="checkbox" id="ofit" checked> Fit the build into <input type="number" id="owk" value="6" min="0.5" step="0.5"> weeks (writes ~6w and %)</label>
    <label><input type="checkbox" id="omob" checked> Mobilise stream</label><label><input type="checkbox" id="otest" checked> Test and release, then hypercare</label>
    <label><input type="radio" name="rep" value="1" checked> Replace the streams in the code (keeps Plan, People and Off)</label><label><input type="radio" name="rep" value="0"> Add them to the end</label></div>
+  <h4>People</h4><p class="hint" style="margin:0 0 6px">${M.people.length?`Already in the plan: ${M.people.map(p=>esc(p.name)+' ('+esc(p.code)+')').join(', ')}. `:''}Add anyone else working on it. They go in the People block with a code; RACI stays blank for you to fill in.</p>
+  <div id="ippl" class="ippl"></div><button class="btn sm" type="button" id="ipadd">+ Add a person</button>
   <h4>Preview</h4><pre class="prev" id="iprev"></pre></div></div>
  <div class="acts"><span class="grow" id="isum"></span><button class="btn" data-x>Cancel</button><button class="btn pri" data-go>Import</button></div></div>`;
  document.body.appendChild(b);const Q=s=>b.querySelector(s);
  const gen=()=>{procs.forEach(p=>{p.on=Q(`[data-p="${p.key}"]`).checked;p.days=+Q(`[data-pd="${p.key}"]`).value||0;Q(`[data-row="${p.key}"]`).classList.toggle('off',!p.on)});
   tables.forEach(t=>{t.on=Q(`[data-t="${t.id}"]`).checked;t.days=+Q(`[data-td="${t.id}"]`).value||0;Q(`[data-row="${t.id}"]`).classList.toggle('off',!t.on)});
   o.mode=Q('[name=mode]:checked').value;o.fit=Q('#ofit').checked;o.weeks=+Q('#owk').value||6;o.mob=Q('#omob').checked;o.test=Q('#otest').checked;o.replace=Q('[name=rep]:checked').value==='1';
-  const P=procs.filter(p=>p.on),T=tables.filter(t=>t.on),L=[],prev=[];const R1='PR',R2='TM',A='JF',TS='AN';
-  if(o.mob){L.push(`Stream #mobilise "Mobilise" ~1w [A: ${A}] {`,`\t-> Kick-off and backlog walk-through ~1d [R: ${A}]`,`\t-> Environments ~2d [R: ${A}]`,'}','');prev.push('mobilise')}
-  if(T.length){const sum=T.reduce((a,t)=>a+t.days,0);L.push(`Stream #data "Data model" ~${dur(sum)} [R: ${R1}, A: ${A}]${prev.length?' after @'+prev[prev.length-1]:''} {`);
+  const P=procs.filter(p=>p.on),T=tables.filter(t=>t.on),L=[],prev=[];
+  o.ppl=people();
+  if(o.mob){L.push(`Stream #mobilise "Mobilise" ~1w {`,`\t-> Kick-off and backlog walk-through ~1d`,`\t-> Environments ~2d`,'}','');prev.push('mobilise')}
+  if(T.length){const sum=T.reduce((a,t)=>a+t.days,0);L.push(`Stream #data "Data model" ~${dur(sum)}${prev.length?' after @'+prev[prev.length-1]:''} {`);
    T.forEach(t=>L.push(`\t-> Table ${t.name} ~${dur(t.days)} {"from": "dd:${t.id}", "cols": ${t.cols}}`));L.push('}','');prev.push('data')}
   const bsum=P.reduce((a,p)=>a+p.days,0);
   if(P.length&&o.mode==='one'){const tot=o.fit?o.weeks*5:bsum;let used=0;
-   L.push(`Stream #build "Build" ~${dur(tot)} [R: ${R1}, A: ${A}]${prev.length?' after @'+prev[prev.length-1]:''} {`);
+   L.push(`Stream #build "Build" ~${dur(tot)}${prev.length?' after @'+prev[prev.length-1]:''} {`);
    P.forEach((p,i)=>{let size;if(o.fit){let pc=Math.max(5,Math.round(p.days/(bsum||1)*20)*5);if(i===P.length-1)pc=Math.max(5,100-used);used+=pc;size=pc+'%'}else size='~'+dur(p.days);
-    L.push(`\t-> ${p.name} ${size}${i%2?` [R: ${R2}]`:''} {"from": "pc:${p.name}", "steps": ${p.steps.length}}`);if(p.gate)L.push(`\tM> ${p.gate} ready to test`)});L.push('}','');prev.push('build')}
+    L.push(`\t-> ${p.name} ${size} {"from": "pc:${p.name}", "steps": ${p.steps.length}}`);if(p.gate)L.push(`\tM> ${p.gate} ready to test`)});L.push('}','');prev.push('build')}
   else if(P.length){const scale=o.fit&&bsum?o.weeks*5/bsum:1;const base=prev.includes('data')?'data':prev[0];
-   P.forEach((p,i)=>{L.push(`Stream #${slug(p.name)} "${p.name}" ~${dur(Math.max(.5,Math.round(p.days*scale*2)/2))} [R: ${i%2?R2:R1}, A: ${A}]${base?' after @'+base:''} {`);
+   P.forEach((p,i)=>{L.push(`Stream #${slug(p.name)} "${p.name}" ~${dur(Math.max(.25,Math.round(p.days*scale*4)/4))}${base?' after @'+base:''} {`);
     p.steps.forEach(([t],j)=>L.push(`\t-> Step ${j+1}, ${t} ~${dur(RATE[t]??1)} {"from": "pc:${p.name}"}`));if(p.gate)L.push(`\tM> ${p.gate} ready to test`);L.push('}','')});
    prev.push(...P.map(p=>slug(p.name)))}
   if(o.test){const after=o.mode==='per'&&P.length?P.map(p=>'@'+slug(p.name)).join(' '):'@'+(prev[prev.length-1]||'mobilise');
-   L.push(`Stream #test "Test and release" ~3w [R: ${TS}, A: ${A}]${prev.length?' after '+after:''} {`,'\t-> System test 30%','\t-> User acceptance testing 60%','\tM> Go live','}','',`Stream #care "Hypercare" ~2w [R: ${R1}, A: ${A}] after @test`,'')}
-  o.text=L.join('\n');Q('#iprev').innerHTML=o.text.split('\n').map(hiLine).join('\n');
-  Q('#isum').textContent=`${P.length} of ${procs.length} processes and ${T.length} of ${tables.length} tables. The steps add up to ${dur(bsum)} of build${o.fit?`, fitted into ~${o.weeks}w`:''}.`};
+   L.push(`Stream #test "Test and release" ~3w${prev.length?' after '+after:''} {`,'\t-> System test 30%','\t-> User acceptance testing 60%','\tM> Go live','}','',`Stream #care "Hypercare" ~2w after @test`,'')}
+  o.text=L.join('\n');const pv=(o.ppl.length?['People {',...o.ppl.map(p=>p.line),'}','']:[]).concat(L);Q('#iprev').innerHTML=pv.join('\n').split('\n').map(hiLine).join('\n');
+  Q('#isum').textContent=`${P.length} of ${procs.length} processes and ${T.length} of ${tables.length} tables. The steps add up to ${dur(bsum)} of build${o.fit?`, fitted into ~${o.weeks}w`:''}.${o.ppl.length?` Adds ${o.ppl.length} ${o.ppl.length===1?'person':'people'}.`:''}`};
+ /* people typed into the dialog: a unique code from their initials, role optional */
+ function people(){const taken=new Set(M.people.map(p=>p.code)),out=[];
+  b.querySelectorAll('#ippl .pr').forEach(r=>{const n=r.querySelector('[name=n]').value.trim().replace(/"/g,'”'),ro=r.querySelector('[name=r]').value.trim().replace(/[\[\],]/g,' ').trim(),cd=r.querySelector('code');
+   if(!n){cd.textContent='';return}if(M.people.some(p=>p.name.toLowerCase()===n.toLowerCase())){cd.textContent='✓';cd.title='Already in the plan';return}
+   const w=n.replace(/[^A-Za-z ]/g,' ').trim().split(/\s+/).filter(Boolean);let c=(w.length>1?w[0][0]+w[w.length-1][0]:(w[0]||'P').slice(0,2)).toUpperCase();if(!/^[A-Z]/.test(c))c='P'+c;const base=c;let k=2;while(taken.has(c))c=base+(k++);taken.add(c);
+   cd.textContent=c;cd.title='Code for the plan';out.push({code:c,name:n,line:`\t${c}: "${n}"${ro?` [${ro}]`:''}`})});return out}
+ const addRow=()=>{const r=document.createElement('div');r.className='pr';r.innerHTML='<input name="n" placeholder="Name" autocomplete="off"><input name="r" placeholder="Role (optional)" autocomplete="off"><code></code><button class="x" type="button" title="Remove" aria-label="Remove">×</button>';
+  r.querySelector('.x').onclick=()=>{r.remove();gen()};Q('#ippl').appendChild(r);return r};
+ Q('#ipadd').onclick=()=>{addRow().querySelector('input').focus()};
  gen();b.addEventListener('input',gen);b.addEventListener('change',gen);
  const close=()=>b.remove();Q('[data-x]').onclick=close;b.addEventListener('mousedown',e=>{if(e.target===b)close()});
  Q('[data-go]').onclick=()=>{gen();const v=ed.value;let nv;
   if(o.replace){const L=v.split('\n');const k=L.findIndex(l=>/^\s*Stream\b/.test(l));nv=(k<0?v.replace(/\s*$/,'\n\n'):L.slice(0,k).join('\n').replace(/\s*$/,'\n\n'))+o.text}else nv=v.replace(/\s*$/,'\n\n')+o.text;
-  replaceAll(nv);close();toast('Imported. Ctrl+Z in the code undoes it')}}
+  if(o.ppl.length)nv=withPeople(nv,o.ppl.map(p=>p.line));
+  replaceAll(nv);close();toast(`Imported${o.ppl.length?` with ${o.ppl.length} ${o.ppl.length===1?'person':'people'}`:''}. RACI is blank: add [R: CODE, A: CODE] to the streams. Ctrl+Z in the code undoes it`)}}
+/* put People lines into the People block (dropping its empty lines), or add a block after the Plan block */
+function withPeople(text,lines){const L=text.split('\n'),i=L.findIndex(l=>/^\s*People\s*\{/.test(stripC(l)));
+ if(i>=0){let j=i+1;while(j<L.length&&stripC(L[j]).trim()!=='}')j++;const keep=L.slice(i+1,j).filter(l=>l.trim());L.splice(i+1,j-(i+1),...keep,...lines);return L.join('\n')}
+ const pi=L.findIndex(l=>/^\s*Plan\b/.test(stripC(l)));let at=0;if(pi>=0){at=pi+1;while(at<L.length&&stripC(L[at]).trim()!=='}')at++;at++}
+ L.splice(at,0,...(at?['']:[]),'People {',...lines,'}','');return L.join('\n').replace(/\n{3,}/g,'\n\n')}
 function replaceAll(t){ed.focus({preventScroll:true});ed.select();if(!document.execCommand('insertText',false,t))ed.value=t;ed.blur();sel=null;reparse();$('#ed').scrollTop=0}
 
 /* ---------- syntax and help ---------- */
@@ -1274,7 +1304,7 @@ function syntaxDlg(){const b=document.createElement('div');b.className='dlgb';co
  ${row('M> Gate 1 ready','A milestone or stage gate')}${row('+> UAT scripts signed off done','A gate criterion under a milestone. +> Built @s2 ticks itself when @s2 is done')}${row('!> #spec SAP spec until 2027-02-05 [SAP]','A blocker: something you’re waiting on, and who from')}${row('*> Use the HR form','A note on the line above')}</div>
  <h4>On any line</h4><div class="syn">${row('after @spec @init','Start when these finish. Without it, tasks run in order')}${row('with @init','Start at the same time as another task')}
  ${row('start 2027-02-01','No earlier than this date. on 2027-03-15 pins a milestone to a date')}${row('[R: PR TM, A: JF, C: PT, I: EN]','RACI. Tasks take the stream’s roles unless they set their own. [PR] on its own means R')}
- ${row('~4-6w   ~6w ±25%','A range. Bars get a dotted worst-case tail, and the plan gets a worst-case finish')}
+ ${row('-> Table Location ~2h','Hours for small jobs (8h is a day). Short tasks one after another share a day, so a 2h, a 4h and a 2h task all fit on Monday')}${row('~4-6w   ~6w ±25%','A range. Bars get a dotted worst-case tail, and the plan gets a worst-case finish')}
  ${row('done / doing 40%','Status')}${row('{"from": "pc:Initiation"}','Where it came from in the Forge project')}${row('// comment','Ignored')}</div>
  <h4>Keyboard</h4><div class="keys"><span><kbd>Ctrl+P</kbd></span><span>Go to a stream, task, person or RAID entry</span><span><kbd>Ctrl+G</kbd></span><span>Go to line</span><span><kbd>F12 or Ctrl+click</kbd></span><span>Go to what an @ points at</span><span><kbd>Ctrl+Space</kbd></span><span>Suggest what can go here</span><span><kbd>Alt+↑ ↓</kbd></span><span>Move lines</span><span><kbd>Shift+Alt+↑ ↓</kbd></span><span>Copy lines</span><span><kbd>Ctrl+Shift+K</kbd></span><span>Delete lines</span><span><kbd>Ctrl+Enter</kbd></span><span>New line below (Shift: above)</span><span><kbd>Ctrl+/</kbd></span><span>Comment or uncomment</span><span><kbd>Tab, Shift+Tab, Ctrl+] [</kbd></span><span>Indent, outdent</span><span><kbd>Ctrl+D</kbd></span><span>Select word, then the next match</span><span><kbd>Ctrl+L</kbd></span><span>Select line</span><span><kbd>Home</kbd></span><span>First character, then line start</span><span><kbd>Ctrl+Shift+\\</kbd></span><span>Jump to the matching bracket</span><span><kbd>Ctrl+B</kbd></span><span>Show or hide the code pane</span><span><kbd>Ctrl+Z, Ctrl+Y</kbd></span><span>Undo and redo, also for timeline edits</span></div>
  <div class="acts"><button class="btn pri">Got it</button></div></div>`;document.body.appendChild(b);b.onclick=e=>{if(e.target===b||e.target.closest('.btn'))b.remove()}}
@@ -1409,7 +1439,7 @@ function popForm(o){popCtx=o;const kinds=o.kinds?`<div class="kseg" role="group"
  POP.querySelector('form').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(o.need&&!String(v[o.need]||'').trim()){POP.querySelector(`[name=${o.need}]`).focus();return}const ok=o.submit(v,o.kind);if(ok!==false)popClose()};
  popAt(o.x,o.y)}
 const F={name:(v,ph)=>`<label>Name<input name="name" value="${esc(v||'')}" placeholder="${ph}" autofocus autocomplete="off"></label>`,
- est:(v,h)=>`<label>Length<input name="est" value="${esc(v||'')}" placeholder="~3d, ~2w or 25%" autocomplete="off"></label>${h?`<p class="hint" style="margin:-4px 0 8px 86px">${h}</p>`:''}`,
+ est:(v,h)=>`<label>Length<input name="est" value="${esc(v||'')}" placeholder="~2h, ~3d, ~2w or 25%" autocomplete="off"></label>${h?`<p class="hint" style="margin:-4px 0 8px 86px">${h}</p>`:''}`,
  date:(l,v)=>`<label>${l}<input type="date" name="date" value="${v!=null?iso(v):''}"></label>`,
  who:(l,cur,blank)=>`<label>${l}<select name="who">${ppl(cur,blank)}</select></label>`,
  status:(st,pg,kind)=>{const ms=kind!=='->';return`<label>Status<select name="status"><option value="todo" ${st==='todo'?'selected':''}>${kind==='!>'?'Waiting':'To do'}</option>${ms?'':`<option value="doing" ${st==='doing'?'selected':''}>Doing</option>`}<option value="done" ${st==='done'?'selected':''}>${kind==='!>'?'Cleared':kind==='M>'?'Met':'Done'}</option></select></label>`+(ms?'':`<label>Progress<input name="prog" type="number" min="0" max="100" step="5" value="${st==='doing'?pg||'':''}" placeholder="% done, when doing"></label>`)}};
@@ -1537,7 +1567,7 @@ const H=(hdr,...names)=>{for(const n of names){const i=hdr.findIndex(h=>h===n);i
 function toDay(v){if(v==null||v==='')return null;v=String(v).trim();if(/^\d{5}(\.\d+)?$/.test(v))return Math.floor(+v)-25569;let m=/^(\d{4})-(\d{2})-(\d{2})/.exec(v);if(m)return dn(m[0]);
  m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/.exec(v);if(m){let y=+m[3];if(y<100)y+=2000;return dn(`${y}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`)}
  const t=Date.parse(v);return isNaN(t)?null:Math.floor(t/DAY)}
-function estOf(v,unit){if(v==null)return'';v=String(v).trim();if(!v)return'';if(/^~?\d+(\.\d+)?\s*(-\s*\d+(\.\d+)?\s*)?[dw]$/i.test(v))return'~'+v.replace(/^~/,'').replace(/\s+/g,'');if(/^\d+(\.\d+)?%$/.test(v))return v;
+function estOf(v,unit){if(v==null)return'';v=String(v).trim();if(!v)return'';if(/^~?\d+(\.\d+)?\s*(-\s*\d+(\.\d+)?\s*)?[dwh]$/i.test(v))return'~'+v.replace(/^~/,'').replace(/\s+/g,'');if(/^\d+(\.\d+)?%$/.test(v))return v;
  let m=/^(\d+(?:\.\d+)?)\s*(h|hrs?|hours?|d|days?|w|wks?|weeks?)$/i.exec(v);if(m){const n=+m[1],u=m[2][0].toLowerCase();return'~'+dur(u==='h'?n/8:u==='w'?n*5:n)}
  if(/^\d+(\.\d+)?$/.test(v)){const n=+v;if(!n)return'';const d=unit==='s'?n/28800:unit==='h'?n/8:n;return d>0?'~'+dur(Math.max(.5,d)):''}return''}
 function statusOf(v,pct){v=String(v||'').toLowerCase().trim();const p=parseInt(pct,10);if(/^(done|closed|complete|completed|resolved|finished)$/.test(v)||p>=100)return'done';
