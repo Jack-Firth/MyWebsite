@@ -146,7 +146,7 @@ code,.mono{font-family:var(--mono)}
 .pall b{color:var(--muted);font-weight:400}.pall span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pall small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
 @media (max-width:820px){.code{position:absolute;left:0;top:0;bottom:0;width:min(100%,440px);box-shadow:8px 0 24px rgba(0,0,0,.15)}}
 #cv{position:relative;overflow:hidden;background-color:var(--canvas);background-image:radial-gradient(circle,var(--dot) 1.1px,transparent 1.3px);touch-action:none;cursor:default;outline:none}
-#cv.pan,#cv.tool-hand{cursor:grab}#cv.panning{cursor:grabbing}
+#cv.pan,#cv.tool-hand{cursor:grab}#cv.panning,#cv.lbldrag,#cv.lbldrag *{cursor:grabbing}
 #cv.tool-sticky,#cv.tool-shape,#cv.tool-text,#cv.tool-frame,#cv.tool-line{cursor:crosshair}
 #world{position:absolute;left:0;top:0;transform-origin:0 0;--ik:1}
 #frames,#nodes,#ov{position:absolute;left:0;top:0}
@@ -490,9 +490,15 @@ function pathD(pts,r=9){if(pts.length<3)return'M'+pts.map(p=>`${p.x} ${p.y}`).jo
   d+=` L${b.x+(a.x-b.x)/l1*rr} ${b.y+(a.y-b.y)/l1*rr} Q${b.x} ${b.y} ${b.x+(c.x-b.x)/l2*rr} ${b.y+(c.y-b.y)/l2*rr}`}
  const z=pts[pts.length-1];return d+` L${z.x} ${z.y}`}
 function arrow(a,b,sz=9){const l=Math.hypot(b.x-a.x,b.y-a.y)||1,ux=(b.x-a.x)/l,uy=(b.y-a.y)/l;return`${b.x},${b.y} ${b.x-ux*sz-uy*sz*.55},${b.y-uy*sz+ux*sz*.55} ${b.x-ux*sz+uy*sz*.55},${b.y-uy*sz-ux*sz*.55}`}
-function labelAt(pts,mode){if(mode==='end'&&pts.length>1){const a=pts[pts.length-2],b=pts[pts.length-1];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2}}
+function labelAt(pts,mode,at){if(at!=null&&pts.length>1){let tot=0;for(let i=1;i<pts.length;i++)tot+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);let h=tot*at;
+  for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);if(h<=l){const t=l?h/l:0;return{x:pts[i-1].x+(pts[i].x-pts[i-1].x)*t,y:pts[i-1].y+(pts[i].y-pts[i-1].y)*t}}h-=l}return pts[pts.length-1]}
+ if(mode==='end'&&pts.length>1){const a=pts[pts.length-2],b=pts[pts.length-1];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2}}
  let tot=0;for(let i=1;i<pts.length;i++)tot+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);let h=tot/2;
  for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);if(h<=l){const t=l?h/l:0;return{x:pts[i-1].x+(pts[i].x-pts[i-1].x)*t,y:pts[i-1].y+(pts[i].y-pts[i-1].y)*t}}h-=l}return pts[0]}
+/* where along the route (0 to 1) is the point nearest w */
+function alongAt(pts,w){let tot=0,best=1e18,at=.5;const seg=[];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],l=Math.hypot(b.x-a.x,b.y-a.y);seg.push([a,b,l,tot]);tot+=l}
+ for(const [a,b,l,s0] of seg){const t=l?clamp(((w.x-a.x)*(b.x-a.x)+(w.y-a.y)*(b.y-a.y))/(l*l),0,1):0,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,d=(x-w.x)**2+(y-w.y)**2;if(d<best){best=d;at=tot?(s0+l*t)/tot:.5}}
+ return clamp(at,.02,.98)}
 const mctx=document.createElement('canvas').getContext('2d');
 function tw(t,sz,wt=500){mctx.font=`${wt} ${sz}px "IBM Plex Sans","Segoe UI",Arial,sans-serif`;return mctx.measureText(t).width}
 function bbox(items){let x=1e9,y=1e9,X=-1e9,Y=-1e9;for(const it of items){if(it.t==='line'){const p=ends(it);if(!p)continue;for(const q of p){x=Math.min(x,q.x);y=Math.min(y,q.y);X=Math.max(X,q.x);Y=Math.max(Y,q.y)}continue}
@@ -542,7 +548,7 @@ function lineSVG(L){const pts=ends(L);if(!pts||pts.length<2)return'';const col=L
  let s=`<g data-id="${L.id}" class="ln"><path d="${d}" fill="none" stroke="transparent" stroke-width="14" style="pointer-events:stroke;cursor:pointer"/><path d="${d}" fill="none" stroke="${col}" stroke-width="${L.w||1.6}"${L.dash?` stroke-dasharray="${L.dash==='dot'?'1.5 4':'6 5'}"`:''} stroke-linejoin="round" stroke-linecap="round" style="pointer-events:none"/>`;if(L.sc)s+=`<circle cx="${pts[0].x}" cy="${pts[0].y}" r="4" fill="var(--canvas)" stroke="${col}" stroke-width="1.4"/>`;
  const ah=L.ah||'end';if(ah==='end'||ah==='both')s+=`<polygon points="${arrow(pts[pts.length-2],pts[pts.length-1])}" fill="${col}" style="pointer-events:none"/>`;
  if(ah==='both')s+=`<polygon points="${arrow(pts[1],pts[0])}" fill="${col}" style="pointer-events:none"/>`;
- if(L.lbl){const p=labelAt(pts,L.lp),w=tw(L.lbl,12)+12;s+=`<g style="cursor:pointer"><rect x="${p.x-w/2}" y="${p.y-10}" width="${w}" height="20" rx="10" fill="var(--canvas)" stroke="${L.c?col:'var(--line)'}"/><text x="${p.x}" y="${p.y+4}" text-anchor="middle" class="lbl" fill="${L.c?col:'var(--muted)'}">${esc(L.lbl)}</text></g>`}
+ if(L.lbl){const p=labelAt(pts,L.lp,L.lt),w=tw(L.lbl,12)+12;s+=`<g class="lbg" style="cursor:grab"><title>Drag along the line to move the label. Double-click to edit it.</title><rect x="${p.x-w/2}" y="${p.y-10}" width="${w}" height="20" rx="10" fill="var(--canvas)" stroke="${L.c?col:'var(--line)'}"/><text x="${p.x}" y="${p.y+4}" text-anchor="middle" class="lbl" fill="${L.c?col:'var(--muted)'}">${esc(L.lbl)}</text></g>`}
  return s+'</g>'}
 function reindex(){IX=new Map(B.items.map(i=>[i.id,i]))}
 function render(){syncGroups();reindex();const fr=[],nd=[],ln=[];
@@ -608,7 +614,7 @@ function startEdit(id){const it=byId(id);if(it&&it.g){if(it.pool){codeGoto(1,it.
   const cur=byId(id);if(cur&&cur.gf){renameGroup(cur.gf,v);return}if(cur&&v!==(cur.text||'')){snap();cur.text=v;if(cur.t==='text'||cur.t==='sticky'||cur.t==='shape'){const sh=tx.scrollHeight+(cur.t==='sticky'?32:cur.t==='shape'?20:8);if(sh>cur.h&&cur.t!=='shape')cur.h=Math.ceil(sh)}changed()}else render()};
  tx.addEventListener('blur',done);
  tx.addEventListener('keydown',e=>{if(e.key==='Escape'||(e.key==='Enter'&&(e.ctrlKey||e.metaKey||it.t==='frame'))){e.preventDefault();tx.blur()}e.stopPropagation()})}
-function editLabel(L){const pts=ends(L);if(!pts)return;const p=labelAt(pts,L.lp),r=cvR();
+function editLabel(L){const pts=ends(L);if(!pts)return;const p=labelAt(pts,L.lp,L.lt),r=cvR();
  const inp=document.createElement('input');inp.value=L.lbl||'';inp.placeholder='Label';
  Object.assign(inp.style,{position:'fixed',left:(r.left+cam.x+p.x*cam.k-70)+'px',top:(r.top+cam.y+p.y*cam.k-15)+'px',width:'140px',height:'30px',zIndex:50,border:'1px solid var(--accent)',borderRadius:'6px',padding:'0 8px',background:'var(--panel)',textAlign:'center'});
  document.body.appendChild(inp);inp.focus();inp.select();let gone=false;
@@ -640,6 +646,7 @@ function onDown(e){const cv=$('#cv');if(editing&&!e.target.closest('[contentedit
   if(hv==='a'||hv==='b'){snap();drag={lend:hv,L:it,orig:it[hv].id,oe:{...it[hv]}};return}
   if(hv==='mid'){snap();const p=ends(it);drag={mid:true,L:it,ax:p&&p.ax};return}}
  const hit=hitItem(e);
+ if(tool==='select'&&hit&&hit.t==='line'&&hit.lbl&&e.target.closest('.lbg')&&!(e.shiftKey||e.ctrlKey||e.metaKey)){if(!sel.has(hit.id)||sel.size!==1){sel=new Set([hit.id]);drawOverlay();renderSide()}drag={lbl:true,L:hit,sx:e.clientX,sy:e.clientY,moved:false};return}
  if(['sticky','shape','text','frame'].includes(tool)){drag={create:tool,sx:w.x,sy:w.y,cx:e.clientX,cy:e.clientY};return}
  if(tool==='line'){const from=hit&&hit.t!=='line'?hit:null;drag={link:true,from,pt:from?null:w,side:null,sx:e.clientX,sy:e.clientY,moved:false};return}
  if(hit){if(e.shiftKey||e.ctrlKey||e.metaKey){sel.has(hit.id)?sel.delete(hit.id):sel.add(hit.id);drawOverlay();renderSide();return}
@@ -662,6 +669,8 @@ function onMove(e){if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:
   if(e.shiftKey||it.t==='sticky'){const r=o.w/o.h;if(W/H>r)H=W/r;else W=H*r;if(s.includes('w'))x=o.x+o.w-W;if(s.includes('n'))y=o.y+o.h-H}
   const mn=it.t==='step'?120:30;if(W<mn){if(s.includes('w'))x-=mn-W;W=mn}if(H<24){if(s.includes('n'))y-=24-H;H=24}
   Object.assign(it,{x:Math.round(x),y:Math.round(y),w:Math.round(W),h:Math.round(H)});const el=elOf(it.id);if(el){el.outerHTML=itemHTML(it)}drawLines();drawOverlay();return}
+ if(drag.lbl){if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<3)return;const pts=ends(drag.L);if(!pts||pts.length<2)return;if(!drag.moved){snap();drag.moved=true;$('#cv').classList.add('lbldrag')}
+  drag.L.lt=Math.round(alongAt(pts,w)*1000)/1000;drawLines();return}
  if(drag.mid){drag.L.mid=drag.ax==='y'?{y:Math.round(w.y)}:{x:Math.round(w.x)};drawLines();drawOverlay();return}
  if(drag.lend){const L=drag.L,k=drag.lend,other=k==='a'?L.b.id:L.a.id;let t=L.g?byId(drag.orig):itemAtPoint(e.clientX,e.clientY,null);if(t&&t.id===other&&!L.g)t=null;
   if(t){const s=nearSide(t,w);L[k]={id:t.id,s};drag.ghost=anchorDots(t,s)}else{L[k]={x:w.x,y:w.y};drag.ghost=''}drawLines();drawOverlay();return}
@@ -680,6 +689,7 @@ function onUp(e){ptrs.delete(e.pointerId);const cv=$('#cv');cv.classList.remove(
  const w=toW(e.clientX,e.clientY);
  if(d.move){if(d.moved){const gch=groupDrop(d);if(!genMoved(d))changed();applyGroupDrop(gch)}else if(sel.size>1&&!e.shiftKey){const hit=hitItem(e);if(hit){sel=new Set([hit.id]);drawOverlay();renderSide()}}return}
  if(d.rs){if(d.it.t==='shape'||d.it.t==='frame'){}changed();return}
+ if(d.lbl){cv.classList.remove('lbldrag');if(d.moved)lineMoved(d.L);return}
  if(d.lend||d.mid){lineMoved(d.L);return}
  if(d.link){if(!d.moved){if(d.from&&d.side){quickAdd(d.from,d.side)}else if(!d.from){}drawOverlay();return}
   snap();let to=d.to;const L={id:uid(),t:'line',a:d.from?{id:d.from.id}:{x:d.pt.x,y:d.pt.y},b:null,st:'elbow',ah:'end'};
@@ -1284,7 +1294,7 @@ function genItems(G,P,pr){const {V,E,lanes}=G,O=pr.origin,gp=pr.gpos||{},ge=pr.g
   else if(e.k!=='assoc'&&b.x>=a.x+a.w-1){const dy=(b.y+b.h/2)-(a.y+a.h/2);if(Math.abs(dy)<4){L2.a.s='r';L2.b.s='l'}
    else if(a.k==='gw'||a.k==='pgw'){const cx=a.x+a.w/2,lo=Math.min(a.y,b.y),hi=Math.max(a.y+a.h,b.y+b.h);const bl=out.some(o=>o!==a&&o!==b&&o.x<cx&&o.x+o.w>cx&&o.y<hi&&o.y+o.h>lo);L2.a.s=bl||dy<0?'r':'b';L2.b.s='l'}
    else{L2.a.s='r';L2.b.s='l'}}
-  const o=ge[ek];if(o){if(o.as)L2.a.s=o.as;if(o.bs)L2.b.s=o.bs;if(o.my!=null)L2.mid={y:O.y+o.my};if(o.mx!=null)L2.mid={x:O.x+o.mx}}
+  const o=ge[ek];if(o){if(o.as)L2.a.s=o.as;if(o.bs)L2.b.s=o.bs;if(o.my!=null)L2.mid={y:O.y+o.my};if(o.mx!=null)L2.mid={x:O.x+o.mx};if(o.lt!=null)L2.lt=o.lt}
   out.push(L2)}
  return[...fr,...out]}
 let codeErrs=[],regenT=0;
@@ -1340,9 +1350,9 @@ function genMoved(d){const gs=d.items.filter(m=>m.it.g);if(!gs.length)return fal
    if(!g)g={top:pr.origin.y,mn:0};pr.gpos[it.gk]={x:it.x-pr.origin.x,y:it.y-(g.top+LP)+g.mn,l:1}}}
  if(moved)toast(moved>1?`Moved ${moved} steps to new lanes and updated the code`:'Moved to a new lane and updated the code');
  for(const pid of Object.keys(by))regen(pid,{noRender:true});render();renderViews();touch();return true}
-function lineMoved(L){const pr=L.g&&procById(L.gp);if(!pr){changed();return}const o={...pr.gedge[L.gk]};o.as=L.a.s;o.bs=L.b.s;delete o.mx;delete o.my;
+function lineMoved(L){const pr=L.g&&procById(L.gp);if(!pr){changed();return}const o={...pr.gedge[L.gk]};o.as=L.a.s;o.bs=L.b.s;delete o.mx;delete o.my;if(L.lt!=null)o.lt=L.lt;else delete o.lt;
  if(L.mid){if(L.mid.y!=null)o.my=L.mid.y-pr.origin.y;else o.mx=L.mid.x-pr.origin.x}pr.gedge[L.gk]=o;regen(pr.id);touch()}
-function resetLines(ls){snap();const ps=new Set();for(const L of ls){if(L.g){const pr=procById(L.gp);if(pr){delete pr.gedge[L.gk];ps.add(pr.id)}}else{delete L.mid;delete L.a.s;delete L.b.s}}for(const p of ps)regen(p,{noRender:true});changed()}
+function resetLines(ls){snap();const ps=new Set();for(const L of ls){if(L.g){const pr=procById(L.gp);if(pr){delete pr.gedge[L.gk];ps.add(pr.id)}}else{delete L.mid;delete L.a.s;delete L.b.s;delete L.lt}}for(const p of ps)regen(p,{noRender:true});changed()}
 
 /* ---------- creating, choosing and removing processes ---------- */
 const NEWCODE=n=>`Process process_${n} {\n\tname: "New process"\n}\n\n-> `;
@@ -2536,7 +2546,7 @@ function detailsPane(){const its=selItems();
  if(it.t==='frame'&&it.m&&it.m.flow){const f=findFlow(it.m.sol,it.m.flow);if(f)return flowPanel(findSol(it.m.sol),f);if(it.m.s)return flowPanel({key:'',name:'Pasted steps',flows:[]},{id:it.m.flow,name:it.text,on:true,s:it.m.s})}
  if(it.t==='frame'&&it.m&&it.m.ov){const s=findSol(it.m.ov);if(s)return solCard(s,true)}
  const names={sticky:'Sticky note',shape:'Shape',text:'Text',frame:it.lane?'Swimlane':'Frame',line:'Connector'};
- return`<h2>${names[it.t]||'Item'}</h2>${it.t==='sticky'?`<h3>Colour</h3>${noteSwatches(it.c||'yellow',`data-id="${esc(it.id)}"`)}`:''}<p class="hint">${it.t==='line'?'Double-click the line to label it. Drag its round ends to reconnect.':it.t==='frame'?'Moving a frame moves everything inside it. Double-click to rename it.':'Double-click to edit the text. Use the blue + handles to add a connected step.'}</p>`}
+ return`<h2>${names[it.t]||'Item'}</h2>${it.t==='sticky'?`<h3>Colour</h3>${noteSwatches(it.c||'yellow',`data-id="${esc(it.id)}"`)}`:''}<p class="hint">${it.t==='line'?'Double-click the line to label it, then drag the label along the line to place it. Drag its round ends to reconnect.':it.t==='frame'?'Moving a frame moves everything inside it. Double-click to rename it.':'Double-click to edit the text. Use the blue + handles to add a connected step.'}</p>`}
 /* note colours, the same six as Dataverse Diagram's sticky notes */
 const NOTECOLS=['yellow','blue','green','pink','purple','grey'];
 function noteSwatches(cur,attrs){return`<div class="sw6">${NOTECOLS.map(c=>`<button data-act="ncol" data-c="${c}" ${attrs} class="${cur===c?'on':''}" style="background:${COL[c].f};border-color:${COL[c].s}" title="${c[0].toUpperCase()+c.slice(1)}" aria-label="${c}" aria-pressed="${cur===c}"></button>`).join('')}</div>`}
@@ -2554,7 +2564,7 @@ function procPanel(pr){const c=PC[pr.id];if(!c)return'';const P=c.P,errs=P.errs.
  return h+`<div class="chips" style="margin-top:14px"><button class="btn sm" data-act="cgo" data-v="1" data-p="${pr.id}">Edit the code</button><button class="btn sm" data-act="pdel" data-v="${pr.id}">Delete process</button></div>`}
 function genPanel(it){const pr=procById(it.gp);if(it.pool&&pr)return procPanel(pr);
  if(it.lane&&it.t==='frame'&&pr){const l=PC[pr.id]&&PC[pr.id].P.lanes.find(x=>x.name===it.text);return`<h2>${esc(it.text)}</h2><p class="sub">Lane · ${esc(procTitle(pr))}${l?' · ['+esc(l.code)+']':''}</p><div class="ed2"><label>Name<input type="text" data-edit="lname" data-p="${pr.id}" data-l="${esc(it.text)}" value="${esc(it.text)}"></label><label>Colour${swatches('lane',l&&colorOf(l.color),`data-p="${pr.id}" data-l="${esc(it.text)}"`)}</label></div><p class="hint">Steps in this lane use the code${l?' <code>['+esc(l.code)+']</code>':''} in the BPNL.</p>`}
- if(it.t==='line')return`<h2>Line</h2><p class="sub">From the BPNL code</p><p class="hint">Drag its round ends to another side of the step, or drag the middle handle to reroute it. Your changes are kept when the code changes. Reset route puts it back.</p>`;
+ if(it.t==='line')return`<h2>Line</h2><p class="sub">From the BPNL code</p><p class="hint">Drag its round ends to another side of the step, drag the middle handle to reroute it, or drag its label along the line. Your changes are kept when the code changes. Reset route puts it back.</p>`;
  const K={round:it.sp?'Sub-process':'Task',gw:'Decision',pgw:'Parallel gateway',start:'Start event',end:'End event',msg:'Message event',doc:'Document',note:'Note'};
  let h=`<h2>${esc(it.text||(it.t==='frame'?'Lane':K[it.k]||'Step'))}</h2><p class="sub">${esc(it.t==='frame'?'Lane':K[it.k]||'Step')}${it.sid?' · #'+esc(it.sid):''}${it.gl?' · '+esc(it.gl):''}${pr?' · '+esc(procTitle(pr)):''}</p>`;
  const lanesP=PC[pr.id]?PC[pr.id].P.lanes:[];
@@ -2654,7 +2664,7 @@ function exportSVG(){let items=selItems();if(items.length){items=moveSet(items.m
   else if(it.text)o.push(svgText([ell(it.text,it.w,15,600)],it.x+2,it.y-10,15,'start','#201f1e',600,0))}
  for(const L of items.filter(i=>i.t==='line')){const pts=ends(L);if(!pts||pts.length<2)continue;const col=L.c?cs(L.c):'#8a8886';o.push(`<path d="${pathD(pts)}" fill="none" stroke="${col}" stroke-width="${L.w||1.6}"${L.dash?` stroke-dasharray="${L.dash==='dot'?'1.5 4':'6 5'}"`:''} stroke-linejoin="round" stroke-linecap="round"/>`);if(L.sc)o.push(`<circle cx="${pts[0].x}" cy="${pts[0].y}" r="4" fill="#faf9f8" stroke="${col}" stroke-width="1.4"/>`);
   const ah=L.ah||'end';if(ah!=='none')o.push(`<polygon points="${arrow(pts[pts.length-2],pts[pts.length-1])}" fill="${col}"/>`);if(ah==='both')o.push(`<polygon points="${arrow(pts[1],pts[0])}" fill="${col}"/>`);
-  if(L.lbl){const p=labelAt(pts,L.lp),w=tw(L.lbl,12)+12;o.push(`<rect x="${p.x-w/2}" y="${p.y-10}" width="${w}" height="20" rx="10" fill="#faf9f8" stroke="${L.c?col:'#e1dfdd'}"/>`+svgText([L.lbl],p.x,p.y+4,12,'middle',L.c?col:'#605e5c',500,0))}}
+  if(L.lbl){const p=labelAt(pts,L.lp,L.lt),w=tw(L.lbl,12)+12;o.push(`<rect x="${p.x-w/2}" y="${p.y-10}" width="${w}" height="20" rx="10" fill="#faf9f8" stroke="${L.c?col:'#e1dfdd'}"/>`+svgText([L.lbl],p.x,p.y+4,12,'middle',L.c?col:'#605e5c',500,0))}}
  for(const it of items){if(it.t==='frame'||it.t==='line')continue;const sz=FS[it.fs||'m'],lh=Math.round(sz*1.3),wt=it.b?600:400;
   if(it.t==='sticky'){const c=C(it.c||'yellow');o.push(`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="2" fill="${c.f}"/>`);if(it.text){const ls=wrap(it.text,it.w-32,sz,wt).slice(0,Math.floor((it.h-28)/lh));o.push(svgText(ls,it.x+16,it.y+16+sz*.9,sz,'start','#201f1e',wt,lh))}}
   else if(it.t==='shape'){const c=C(it.c);o.push(`<g transform="translate(${it.x} ${it.y})">${shapeEls(it.k,it.w,it.h,c.f,c.s)}${deco(it,c.s)}</g>`);if(it.text&&it.lb){const ls=wrap(it.text,180,12,wt);o.push(svgText(ls,it.x+it.w/2,it.lb==='a'?it.y-6-(ls.length-1)*16:it.y+it.h+16,12,'middle','#201f1e',wt,16))}else if(it.text){const iw=it.k==='diamond'?it.w*.56:it.w-24;const ls=wrap(it.text,iw,sz,wt);const top=it.y+it.h/2-(ls.length*lh)/2+sz*.88;o.push(svgText(ls,it.x+it.w/2,top,sz,'middle',c.k,wt,lh))}}
