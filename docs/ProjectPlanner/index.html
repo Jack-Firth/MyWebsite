@@ -201,6 +201,7 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 .bar.ms.met{background:var(--ok)}.bar.ms.part{background:var(--warn)}
 .bg .spr{position:absolute;top:0;bottom:0;border-left:1px dashed color-mix(in srgb,var(--accent) 35%,transparent)}.bg .spr.alt{background:color-mix(in srgb,var(--accent) 3.5%,transparent)}
 .bg .spr b{position:absolute;top:48px;left:4px;font:600 10px var(--ui);color:color-mix(in srgb,var(--accent) 70%,transparent);white-space:nowrap}
+.agd{position:absolute;width:1px;margin-left:-.5px;background:#e3008c;z-index:8;pointer-events:none}
 .ghost{position:absolute;top:-20px;padding:2px 6px;border-radius:4px;background:var(--ink);color:var(--panel);font:11px var(--mono);z-index:9;pointer-events:none;white-space:nowrap}
 /* RACI */
 .sheet{padding:22px 22px 60px;min-width:min-content}
@@ -370,7 +371,7 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 <div class="toast" id="toast" hidden></div>
 <aside class="trc" id="tr" hidden aria-label="Training mode"><div class="tr-hd" id="tr-hd" title="Drag to move. Double-click to put it back."><span class="k">Training</span><b id="tr-ti"></b><button data-tr="list" title="All lessons">Lessons</button><button data-tr="min" id="tr-mn" aria-label="Minimise">–</button><button data-tr="close" title="Leave training" aria-label="Leave training">×</button></div><div class="tr-dots" id="tr-dots"></div><div class="tr-bd" id="tr-bd" aria-live="polite"></div><div class="tr-st" id="tr-st" hidden></div><div class="tr-ft" id="tr-ft"></div></aside>
 <div class="pop" id="pop" hidden role="dialog" aria-label="Edit the plan"></div>
-<script src="../Forge/suite.js?v=2026121610"></script>
+<script src="../Forge/suite.js?v=2026121611"></script>
 <script src="../Forge/editor.js?v=2026121510"></script>
 <script>
 {
@@ -1249,7 +1250,7 @@ function helpDlg(){const b=document.createElement('div');b.className='dlgb';
  <p>Once processes are mapped in <b>Process Canvas</b> and tables are designed in <b>Dataverse Diagram</b>, Project Planner turns them into a delivery plan with a RACI.</p>
  <ul style="font-size:13.5px;padding-left:18px"><li><b>Start simple:</b> <code>Stream "Build" ~6w</code> is already a plan. Split it with tasks like <code>-> Forms 25%</code> as you learn more. Anything not split yet shows as a hatched “not broken down” bar.</li>
  <li><b>Import</b> pulls processes and tables from the Forge project. Untick anything that’s only work product.</li>
- <li><b>Timeline:</b> counts working days only, so it skips weekends, bank holidays and each person’s leave. Drag a bar to move it, or drag its right edge to resize it. Both write back to the code.</li>
+ <li><b>Timeline:</b> counts working days only, so it skips weekends, bank holidays and each person’s leave. Drag a bar to move it, or drag its right edge to resize it. Both write back to the code. Hold <b>Ctrl</b> while dragging to line its start or end up with other bars (pink guides show which).</li>
  <li><b>Blockers</b> are red and hatched. A task waiting on an open blocker gets a red “!”.</li>
  <li><b>RACI</b> (top bar) is built from the <code>[R: … A: …]</code> tags. Checks flags any row without exactly one A.</li></ul>
  <p class="hint">Link a plan to a Forge project (plan drop-down ▸ Forge project) to size it from that project’s boards and diagrams and open them from here. Plans stay in this browser, or sign in to keep them in your account.</p>
@@ -1317,12 +1318,22 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&(e.key==='z'|
 /* dragging bars writes start, ~days or until back into the code */
 let drag=null;
 $('#g').addEventListener('pointerdown',e=>{lastPt={x:e.clientX,y:e.clientY};const b=e.target.closest('.bar');if(!b||e.button!==0)return;const x=M.byId.get(b.dataset.id);if(!x)return;e.preventDefault();
- drag={x,b,rz:!!e.target.dataset.rz,sx:e.clientX,left:b.offsetLeft,moved:false,gh:null};b.setPointerCapture(e.pointerId)});
-$('#g').addEventListener('pointermove',e=>{if(!drag)return;const dw=ZOOM[zoom],dd=Math.round((e.clientX-drag.sx)/dw);if(Math.abs(e.clientX-drag.sx)>3&&drag.x.kind!=='gap')drag.moved=true;if(!drag.moved)return;
+ const gr=$('#g').getBoundingClientRect(),br=b.getBoundingClientRect();
+ drag={x,b,rz:!!e.target.dataset.rz,sx:e.clientX,left:b.offsetLeft,moved:false,gh:null,bx:{x:br.left-gr.left,y:br.top-gr.top,w:br.width,h:br.height}};b.setPointerCapture(e.pointerId)});
+/* Ctrl while dragging or stretching a bar lines its start or end up with other bars' (shared Suite.align) */
+function barAlign(e,dd,dw){$$('#g .agd').forEach(n=>n.remove());if(!Suite.align.key(e))return dd;const A=Suite.align,gr=$('#g').getBoundingClientRect(),cs=[];
+ for(const o of $$('#g .bar')){if(o===drag.b)continue;const r=o.getBoundingClientRect();cs.push({x:r.left-gr.left,y:r.top-gr.top,w:r.width,h:r.height})}
+ const o=drag.bx,ex=drag.rz?[1]:[0,1],b=drag.rz?{...o,w:o.w+dd*dw}:{...o,x:o.x+dd*dw};
+ const r=A.snap(b,cs,{thr:Math.max(10,dw+1),ex,ey:[],to:[0,1]});dd+=Math.round(r.dx/dw);if(drag.rz)b.w=o.w+dd*dw;else b.x=o.x+dd*dw;
+ for(const l of A.guides(b,cs,{ex,ey:[],to:[0,1],eps:Math.min(dw/2,6)}).v){const g=document.createElement('div');g.className='agd';Object.assign(g.style,{left:l.x+'px',top:(l.y1-6)+'px',height:(l.y2-l.y1+12)+'px'});$('#g').appendChild(g)}return dd}
+Suite.align.onKey(down=>{if(drag&&drag.moved&&drag.le)ppMove({...drag.le,ctrlKey:down,metaKey:false})});
+$('#g').addEventListener('pointermove',ppMove);
+function ppMove(e){if(!drag)return;const dw=ZOOM[zoom];let dd=Math.round((e.clientX-drag.sx)/dw);if(Math.abs(e.clientX-drag.sx)>3&&drag.x.kind!=='gap')drag.moved=true;if(!drag.moved)return;
+ drag.le={clientX:e.clientX,clientY:e.clientY};dd=barAlign(e,dd,dw);
  const {x,b}=drag;if(!drag.gh){drag.gh=document.createElement('div');drag.gh.className='ghost';b.parentNode.appendChild(drag.gh)}
  if(drag.rz){const ne=Math.max(x.s,x.e+dd);b.style.width=((ne-x.s+1)*dw)+'px';drag.ne=ne;drag.gh.textContent=x.kind==='blocker'?`until ${iso(ne)}`:`~${dur(wdays(x.s,ne,x.owner))} · ends ${fmt(ne)}`;drag.gh.style.left=(b.offsetLeft+b.offsetWidth+8)+'px'}
- else{b.style.left=(drag.left+dd*dw)+'px';drag.ns=x.s+dd;drag.gh.textContent=`${x.kind==='ms'?'on':'start'} ${iso(drag.ns)}`;drag.gh.style.left=b.offsetLeft+'px'}});
-$('#g').addEventListener('pointerup',()=>{if(!drag)return;const d=drag,x=d.x;drag=null;if(d.gh)d.gh.remove();
+ else{b.style.left=(drag.left+dd*dw)+'px';drag.ns=x.s+dd;drag.gh.textContent=`${x.kind==='ms'?'on':'start'} ${iso(drag.ns)}`;drag.gh.style.left=b.offsetLeft+'px'}}
+$('#g').addEventListener('pointerup',()=>{if(!drag)return;const d=drag,x=d.x;drag=null;if(d.gh)d.gh.remove();$$('#g .agd').forEach(n=>n.remove());
  if(!d.moved){select(x.id);return}
  trHook('drag');
  sel=x.id;

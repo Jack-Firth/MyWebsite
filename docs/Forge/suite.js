@@ -363,6 +363,27 @@ function wheelZoom(e,el){const u=e.deltaMode===1?100/3:e.deltaMode===2?((el&&el.
  if(e.deltaMode!==0||(Math.abs(e.deltaY)>=50&&!e.deltaX)){const n=Math.max(-3,Math.min(3,dy/100));return Math.pow(1.05,-n)}
  return Math.max(.8,Math.min(1.25,Math.exp(-dy*(e.ctrlKey||e.metaKey?.008:.002))))}
 
-window.Suite={logo,wheelZoom,works,work,workItems,plansFor,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
+/* Ctrl+drag alignment, shared by every app with blocks you can drag (like PowerPoint's smart guides).
+   Boxes are {x,y,w,h} in the app's own world units. While Ctrl (or Cmd) is held, snap() returns the
+   smallest shift (within thr units) that lines one of the moving box's edges or centre up with another
+   block's edge or centre; guides() lists what it lines up with, for the app to draw in ALIGN.color.
+   to picks which lines of the other blocks count (default edges and centre).
+   ex/ey pick which of the moving box's lines may snap (0 left/top, .5 centre, 1 right/bottom):
+   all three for a move, just the dragged edge for a resize, [] to lock an axis.
+   onKey(fn) calls fn(down) when Ctrl/Cmd is pressed or let go, so a drag in progress can redraw at once. */
+const ALIGN={color:'#e3008c',
+ key:e=>!!(e&&(e.ctrlKey||e.metaKey)),
+ snap(b,cs,{thr=7,ex=[0,.5,1],ey=[0,.5,1],to=[0,.5,1]}={}){
+  const best=(ax,fs)=>{let d=null;if(!fs.length)return 0;const lo=b[ax],sz=ax==='x'?b.w:b.h;
+   for(const f of fs){const m=lo+f*sz;for(const c of cs){const cl=c[ax],cz=ax==='x'?c.w:c.h;for(const g of to){const v=cl+g*cz-m;if(Math.abs(v)<=thr&&(d===null||Math.abs(v)<Math.abs(d)))d=v}}}return d||0};
+  return{dx:best('x',ex),dy:best('y',ey)}},
+ guides(b,cs,{ex=[0,.5,1],ey=[0,.5,1],to=[0,.5,1],eps=.6}={}){const V=new Map(),H=new Map();
+  for(const c of cs){
+   for(const f of ex){const v=b.x+f*b.w;for(const g of to)if(Math.abs(c.x+g*c.w-v)<eps){const r=V.get(v)||[b.y,b.y+b.h];V.set(v,[Math.min(r[0],c.y),Math.max(r[1],c.y+c.h)])}}
+   for(const f of ey){const v=b.y+f*b.h;for(const g of to)if(Math.abs(c.y+g*c.h-v)<eps){const r=H.get(v)||[b.x,b.x+b.w];H.set(v,[Math.min(r[0],c.x),Math.max(r[1],c.x+c.w)])}}}
+  return{v:[...V].map(([x,[y1,y2]])=>({x,y1,y2})),h:[...H].map(([y,[x1,x2]])=>({y,x1,x2}))}},
+ onKey(fn){const h=e=>{if(e.key==='Control'||e.key==='Meta')fn(e.type==='keydown')};document.addEventListener('keydown',h,true);document.addEventListener('keyup',h,true);window.addEventListener('blur',()=>fn(false))}};
+
+window.Suite={logo,wheelZoom,align:ALIGN,works,work,workItems,plansFor,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
  _test:{scanFlow,resolver,idents,exprRefs,normCol}};
 })();

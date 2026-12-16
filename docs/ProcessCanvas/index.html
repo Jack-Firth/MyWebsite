@@ -195,6 +195,7 @@ code,.mono{font-family:var(--mono)}
 .it.shape.note .tx{justify-content:flex-start;text-align:left;padding:4px 8px 4px 18px;font-style:italic}.kp{color:light-dark(#8764b8,#c4a7f2)}.kv2{color:light-dark(#8e562e,#e3a96f)}
 .marq{position:absolute;border:calc(1px*var(--ik)) solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
 .ghost{position:absolute;pointer-events:none}
+.agd{position:absolute;pointer-events:none;background:#e3008c;z-index:3}.agd.v{width:calc(1px*var(--ik));margin-left:calc(-.5px*var(--ik))}.agd.hz{height:calc(1px*var(--ik));margin-top:calc(-.5px*var(--ik))}
 
 .rail{position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:10;display:flex;flex-direction:column;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
 .rail button{width:38px;height:38px;border:0;background:none;border-radius:7px;cursor:pointer;display:grid;place-items:center;color:var(--ink);position:relative}
@@ -427,7 +428,7 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
 <div class="dlg" id="dlg" hidden></div>
 <input type="file" id="file" multiple accept=".zip,.json,.bpnl,.txt,.bpmn,.xml,.vsdx,.drawio,.svg,.html,.htm,.pdf,.png,.jpg,.jpeg,.webp,application/zip,application/json,application/pdf,image/*,text/plain" hidden>
 <input type="file" id="bfile" accept=".json,application/json" hidden>
-<script src="../Forge/suite.js?v=2026121610"></script>
+<script src="../Forge/suite.js?v=2026121611"></script>
 <script src="../Forge/editor.js?v=2026121510"></script>
 <script>
 'use strict';
@@ -630,6 +631,12 @@ function moveSet(ids){const set=new Set(ids),frames=[...set].map(byId).filter(i=
  for(let n=0;n<frames.length;n++){const f=frames[n];for(const it of B.items){if(it.t==='line'||set.has(it.id))continue;if(f.gf?(it.gp?inGroup(it.gp,f.gf):!it.g&&!it.gf&&inside(it,f)):inside(it,f)){set.add(it.id);if(it.t==='frame')frames.push(it)}}}
  for(const it of B.items)if(it.t==='line'&&!set.has(it.id)){const pa=!it.a.id,pb=!it.b.id;if((pa||set.has(it.a.id))&&(pb||set.has(it.b.id))&&(pa||pb)&&(set.has(it.a.id)||set.has(it.b.id)))set.add(it.id)}
  return[...set].map(byId).filter(Boolean)}
+/* Ctrl+drag alignment guides: shared Suite.align snaps; candidates are the other visible blocks */
+function alignCands(excl){const cs=[];for(const it of B.items){if(it.t==='line'||it.gf||excl.has(it.id))continue;const el=elOf(it.id);if(el&&el.classList.contains('dim'))continue;cs.push(it)}return cs}
+function alignSnap(b,excl,ex,ey){const cs=alignCands(excl),r=Suite.align.snap(b,cs,{thr:7/cam.k,ex,ey});return{dx:r.dx,dy:r.dy,cs}}
+function alignGuides(b,cs,ex,ey){const g=Suite.align.guides(b,cs,{ex,ey}),p=6/cam.k;
+ return g.v.map(l=>`<div class="agd v" style="left:${l.x}px;top:${l.y1-p}px;height:${l.y2-l.y1+2*p}px"></div>`).join('')+g.h.map(l=>`<div class="agd hz" style="top:${l.y}px;left:${l.x1-p}px;width:${l.x2-l.x1+2*p}px"></div>`).join('')}
+const snapKey=e=>Suite.align.key(e);
 function onDown(e){const cv=$('#cv');if(editing&&!e.target.closest('[contenteditable=true]')){document.activeElement.blur()}
  if(e.target.closest('.rail,.zoom,.ctx,#empty .row'))return;
  if(e.target.closest('[contenteditable=true]'))return;
@@ -649,10 +656,12 @@ function onDown(e){const cv=$('#cv');if(editing&&!e.target.closest('[contentedit
  if(tool==='select'&&hit&&hit.t==='line'&&hit.lbl&&e.target.closest('.lbg')&&!(e.shiftKey||e.ctrlKey||e.metaKey)){if(!sel.has(hit.id)||sel.size!==1){sel=new Set([hit.id]);drawOverlay();renderSide()}drag={lbl:true,L:hit,sx:e.clientX,sy:e.clientY,moved:false};return}
  if(['sticky','shape','text','frame'].includes(tool)){drag={create:tool,sx:w.x,sy:w.y,cx:e.clientX,cy:e.clientY};return}
  if(tool==='line'){const from=hit&&hit.t!=='line'?hit:null;drag={link:true,from,pt:from?null:w,side:null,sx:e.clientX,sy:e.clientY,moved:false};return}
- if(hit){if(e.shiftKey||e.ctrlKey||e.metaKey){sel.has(hit.id)?sel.delete(hit.id):sel.add(hit.id);drawOverlay();renderSide();return}
-  if(!sel.has(hit.id)){sel=new Set([hit.id]);drawOverlay();renderSide()}
+ let tog=null;
+ if(hit){if(e.shiftKey||((e.ctrlKey||e.metaKey)&&hit.t==='line')){sel.has(hit.id)?sel.delete(hit.id):sel.add(hit.id);drawOverlay();renderSide();return}
+  if(e.ctrlKey||e.metaKey){tog={id:hit.id,was:sel.has(hit.id)};if(!tog.was){sel.add(hit.id);drawOverlay();renderSide()}}
+  else if(!sel.has(hit.id)){sel=new Set([hit.id]);drawOverlay();renderSide()}
   if(hit.t==='line'&&sel.size===1){drag={lineclick:true};return}
-  const ms=moveSet([...sel]);drag={move:true,sx:w.x,sy:w.y,items:ms.map(i=>({it:i,x:i.x,y:i.y,a:i.t==='line'?{...i.a}:null,b:i.t==='line'?{...i.b}:null})),moved:false,cx:e.clientX,cy:e.clientY};return}
+  const ms=moveSet([...sel]);drag={move:true,tog,sx:w.x,sy:w.y,bb:bbox([...sel].map(byId).filter(i=>i&&i.t!=='line')),ex:new Set(ms.map(i=>i.id)),items:ms.map(i=>({it:i,x:i.x,y:i.y,a:i.t==='line'?{...i.a}:null,b:i.t==='line'?{...i.b}:null})),moved:false,cx:e.clientX,cy:e.clientY};return}
  if(e.pointerType==='touch'){drag={pan:true,sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y,tap:true};return}
  drag={marq:{x:w.x,y:w.y,w:0,h:0},ox:w.x,oy:w.y,add:e.shiftKey?new Set(sel):new Set()};if(!e.shiftKey){sel.clear();renderSide()}drawOverlay()}
 function onMove(e){if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -661,14 +670,17 @@ function onMove(e){if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:
   const wx=(drag.mx-r.left-drag.cx)/drag.k,wy=(drag.my-r.top-drag.cy)/drag.k;cam.k=k;cam.x=mx-r.left-wx*k;cam.y=my-r.top-wy*k;applyCam();return}
  if(drag.pan){const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(drag.maybeCtx&&Math.hypot(dx,dy)>4)drag.maybeCtx=false;if(drag.maybeCtx)return;cam.x=drag.cx+dx;cam.y=drag.cy+dy;if(Math.hypot(dx,dy)>4)drag.tap=false;applyCam();return}
  const w=toW(e.clientX,e.clientY);
- if(drag.move){const dx=w.x-drag.sx,dy=w.y-drag.sy;if(!drag.moved&&Math.hypot(e.clientX-drag.cx,e.clientY-drag.cy)<3)return;if(!drag.moved){snap();drag.moved=true}
+ if(drag.move||drag.rs)drag.le={clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId,shiftKey:e.shiftKey};
+ if(drag.move){let dx=w.x-drag.sx,dy=w.y-drag.sy;if(!drag.moved&&Math.hypot(e.clientX-drag.cx,e.clientY-drag.cy)<3)return;if(!drag.moved){snap();drag.moved=true}
+  drag.ghost='';if(snapKey(e)&&drag.bb){dx=Math.round(dx);dy=Math.round(dy);const b0=drag.bb,r=alignSnap({x:b0.x+dx,y:b0.y+dy,w:b0.w,h:b0.h},drag.ex);dx+=r.dx;dy+=r.dy;drag.ghost=alignGuides({x:b0.x+dx,y:b0.y+dy,w:b0.w,h:b0.h},r.cs)}
   for(const m of drag.items){if(m.it.t==='line'){if(m.a&&!m.a.id){m.it.a.x=m.a.x+dx;m.it.a.y=m.a.y+dy}if(m.b&&!m.b.id){m.it.b.x=m.b.x+dx;m.it.b.y=m.b.y+dy}continue}
    m.it.x=Math.round(m.x+dx);m.it.y=Math.round(m.y+dy);moveEl(m.it)}dropHint(drag);drawLines();drawOverlay();return}
- if(drag.rs){const {o,it}=drag;let dx=w.x-drag.sx,dy=w.y-drag.sy,x=o.x,y=o.y,W=o.w,H=o.h;const s=drag.rs;
+ if(drag.rs){const {o,it}=drag;let dx=w.x-drag.sx,dy=w.y-drag.sy,x=o.x,y=o.y,W=o.w,H=o.h;const s=drag.rs;drag.ghost='';let gx=[],gy=[];
+  if(snapKey(e)){gx=s.includes('e')?[1]:s.includes('w')?[0]:[];gy=s.includes('s')?[1]:s.includes('n')?[0]:[];const ex=new Set([it.id]);const r=alignSnap({x:o.x+(gx[0]===0?dx:0),y:o.y+(gy[0]===0?dy:0),w:o.w+(gx[0]===1?dx:gx[0]===0?-dx:0),h:o.h+(gy[0]===1?dy:gy[0]===0?-dy:0)},ex,gx,gy);if(gx.length)dx+=r.dx;if(gy.length)dy+=r.dy;drag.cs=r.cs}
   if(s.includes('e'))W=o.w+dx;if(s.includes('s'))H=o.h+dy;if(s.includes('w')){W=o.w-dx;x=o.x+dx}if(s.includes('n')){H=o.h-dy;y=o.y+dy}
   if(e.shiftKey||it.t==='sticky'){const r=o.w/o.h;if(W/H>r)H=W/r;else W=H*r;if(s.includes('w'))x=o.x+o.w-W;if(s.includes('n'))y=o.y+o.h-H}
   const mn=it.t==='step'?120:30;if(W<mn){if(s.includes('w'))x-=mn-W;W=mn}if(H<24){if(s.includes('n'))y-=24-H;H=24}
-  Object.assign(it,{x:Math.round(x),y:Math.round(y),w:Math.round(W),h:Math.round(H)});const el=elOf(it.id);if(el){el.outerHTML=itemHTML(it)}drawLines();drawOverlay();return}
+  Object.assign(it,{x:Math.round(x),y:Math.round(y),w:Math.round(W),h:Math.round(H)});if(snapKey(e)&&drag.cs)drag.ghost=alignGuides(it,drag.cs,gx,gy);const el=elOf(it.id);if(el){el.outerHTML=itemHTML(it)}drawLines();drawOverlay();return}
  if(drag.lbl){if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<3)return;const pts=ends(drag.L);if(!pts||pts.length<2)return;if(!drag.moved){snap();drag.moved=true;$('#cv').classList.add('lbldrag')}
   drag.L.lt=Math.round(alongAt(pts,w)*1000)/1000;drawLines();return}
  if(drag.mid){drag.L.mid=drag.ax==='y'?{y:Math.round(w.y)}:{x:Math.round(w.x)};drawLines();drawOverlay();return}
@@ -687,8 +699,8 @@ function onUp(e){ptrs.delete(e.pointerId);const cv=$('#cv');cv.classList.remove(
  if(d.pinch){if(ptrs.size<2){drag=null;saveCam()}return}drag=null;
  if(d.pan){saveCam();if(d.maybeCtx){const hit=hitItem(e);if(hit){if(!sel.has(hit.id)){sel=new Set([hit.id]);drawOverlay();renderSide()}}}if(d.tap){const hit=hitItem(e);sel=hit?new Set([hit.id]):new Set();drawOverlay();renderSide()}return}
  const w=toW(e.clientX,e.clientY);
- if(d.move){if(d.moved){const gch=groupDrop(d);if(!genMoved(d))changed();applyGroupDrop(gch)}else if(sel.size>1&&!e.shiftKey){const hit=hitItem(e);if(hit){sel=new Set([hit.id]);drawOverlay();renderSide()}}return}
- if(d.rs){if(d.it.t==='shape'||d.it.t==='frame'){}changed();return}
+ if(d.move){if(d.moved){const gch=groupDrop(d);if(!genMoved(d))changed();applyGroupDrop(gch);drawOverlay()}else if(d.tog){if(d.tog.was){sel.delete(d.tog.id);drawOverlay();renderSide()}}else if(sel.size>1&&!e.shiftKey){const hit=hitItem(e);if(hit){sel=new Set([hit.id]);drawOverlay();renderSide()}}return}
+ if(d.rs){changed();drawOverlay();return}
  if(d.lbl){cv.classList.remove('lbldrag');if(d.moved)lineMoved(d.L);return}
  if(d.lend||d.mid){lineMoved(d.L);return}
  if(d.link){if(!d.moved){if(d.from&&d.side){quickAdd(d.from,d.side)}else if(!d.from){}drawOverlay();return}
@@ -2450,6 +2462,7 @@ function help(){const d=$('#dlg');d.className='dlg wide';d.innerHTML=`<div role=
  <span>Blue + handles</span><span>Click to add a connected copy, drag to another item to connect</span>
  <span><kbd>Ctrl</kbd>+<kbd>C</kbd> <kbd>V</kbd> <kbd>D</kbd></span><span>Copy, paste, duplicate. Pasting plain text adds a sticky.</span>
  <span><kbd>Ctrl</kbd>+<kbd>G</kbd></span><span>Put the selected processes in a group frame (<kbd>Shift</kbd> to ungroup). Drawing a frame around processes groups them too; drag a process in or out of a group’s frame to add or remove it.</span>
+ <span><kbd>Ctrl</kbd>+drag</span><span>Line blocks up: while you hold Ctrl, a moved or resized block snaps its edges and centre to other blocks and pink guides show what it lines up with. Ctrl+click still adds to or removes from the selection.</span>
  <span><kbd>Ctrl</kbd>+<kbd>Z</kbd> <kbd>Y</kbd></span><span>Undo, redo</span><span><kbd>Shift</kbd>+drag</span><span>Add to the selection with a box</span>
  <span>Arrows</span><span>Nudge (with <kbd>Shift</kbd> for bigger steps)</span><span><kbd>0</kbd> <kbd>Shift</kbd>+<kbd>2</kbd></span><span>Fit board, zoom to selection</span>
  <span>Scroll</span><span>Pan with a trackpad, zoom with a mouse wheel or <kbd>Ctrl</kbd>+scroll</span></div>
@@ -2733,6 +2746,7 @@ function wire(){const cv=$('#cv');
  cv.addEventListener('pointerdown',onDown);addEventListener('pointermove',onMove);addEventListener('pointerup',onUp);addEventListener('pointercancel',onUp);
  cv.addEventListener('dblclick',onDbl);cv.addEventListener('wheel',onWheel,{passive:false});cv.addEventListener('contextmenu',e=>e.preventDefault());
  document.addEventListener('keydown',onKey);document.addEventListener('keyup',e=>{if(e.key===' '){spaceDown=false;$('#cv').classList.remove('pan')}});
+ Suite.align.onKey(down=>{if(drag&&(drag.move||drag.rs)&&drag.le)onMove({...drag.le,ctrlKey:down,metaKey:false})});
  document.addEventListener('click',e=>{const d=e.target.closest('[data-dlg]');if(d){closeDlg(d.dataset.dlg==='ok'?(($('#dlg-in')||{}).value??'').trim():null);return}
   if(e.target.id==='dlg'){closeDlg(null);return}
   const m=e.target.closest('[data-menu]');if(m){openMenu(m.dataset.menu,m);return}
