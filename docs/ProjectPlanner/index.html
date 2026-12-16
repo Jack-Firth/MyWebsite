@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Project Planner</title>
 <meta name="claude:search" content="Project Planner, a Forge app for planning Power Platform builds. You write a plan in PPML, a small planning markup, with streams, estimates such as ~6w, percentage task breakdowns, blockers, leave and RACI roles. It draws a working-day Gantt timeline and a RACI matrix, and can import processes and tables from a Forge project.">
+<script>try{const t=localStorage.getItem('projectplanner.theme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1.5' y='2' width='10' height='5.5' rx='2' fill='%230f6cbd'/%3E%3Crect x='7' y='9.25' width='10.5' height='5.5' rx='2' fill='%23038387'/%3E%3Cpath d='M11.5 4.75H14v4.5M17.5 12h2.5v4' fill='none' stroke='%238764b8' stroke-width='1.8'/%3E%3Cpath d='M20 16.2l3.3 3.4-3.3 3.4-3.3-3.4z' fill='%23ca5010'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -322,6 +323,8 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
   <div class="mh" style="padding:4px 12px 6px;font-size:12px;color:var(--muted)">Or drop a file anywhere on the page</div>
 </div>
 <div class="menu" id="m-disp" hidden>
+  <div class="hd">Theme</div>
+  <div class="segr" role="group" aria-label="Theme"><button data-th="">System</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
   <div class="hd">View</div>
   <div class="segr" role="group" aria-label="View"><button data-v="tl" class="on">Timeline</button><button data-v="raci">RACI</button><button data-v="raid">RAID</button></div>
   <div class="hd">Timeline zoom</div>
@@ -376,7 +379,7 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 <div class="toast" id="toast" hidden></div>
 <aside class="trc" id="tr" hidden aria-label="Training mode"><div class="tr-hd" id="tr-hd" title="Drag to move. Double-click to put it back."><span class="k">Training</span><b id="tr-ti"></b><button data-tr="list" title="All lessons">Lessons</button><button data-tr="min" id="tr-mn" aria-label="Minimise">–</button><button data-tr="close" title="Leave training" aria-label="Leave training">×</button></div><div class="tr-dots" id="tr-dots"></div><div class="tr-bd" id="tr-bd" aria-live="polite"></div><div class="tr-st" id="tr-st" hidden></div><div class="tr-ft" id="tr-ft"></div></aside>
 <div class="pop" id="pop" hidden role="dialog" aria-label="Edit the plan"></div>
-<script src="../Forge/suite.js?v=2026121612"></script>
+<script src="../Forge/suite.js?v=2026121614"></script>
 <script src="../Forge/editor.js?v=2026121613"></script>
 <script>
 {
@@ -520,11 +523,13 @@ function seedExample(){const now=Date.now(),id=p=>p+now.toString(36)+Math.random
  FC={};if(!/^\s*forge\s*:/m.test(ed.value))setForge('Outage Request');else forgeStale();toast('Added the Outage Request project to Forge, with 2 boards and a diagram. Click a process or table to drill through')}
 /* opened from Forge: ?plan=<id> opens that plan; ?work=<project id> opens the newest plan for that project, or with new=1 (or none yet) starts one */
 function openFromForge(){if(!LIVE)return;const P=Suite.params();if(!P.plan&&!P.work)return;Suite.clearParams();
- if(P.plan){if(store.plans[P.plan])openPlan(P.plan);else toast('That plan isn’t on this device');return}
+ if(P.plan){if(store.plans[P.plan]){openPlan(P.plan);if(P.task)setTimeout(()=>showTask(P.task),0)}else toast('That plan isn’t on this device');return}
  const w=Suite.work(P.work);if(!w){toast('That Forge project isn’t on this device');return}
  const have=recentPlans().find(p=>p.work===w.id);if(have&&!P.new){openPlan(have.id);setLT('src');showLeft(true);sources();return}
  const t=BLANK().replace('${0}','').replace(/^(\s*Plan\s+)"[^"]*"/m,`$1"${w.name.replace(/"/g,'”')}"`);createPlan(t);setForge(w.name);setLT('src');showLeft(true);sources();
  toast(`A new plan for “${w.name}”. Import ▸ From the Forge project sizes it from the boards and diagrams`)}
+/* a task named by a link from Requirements (its id, or its name) */
+function showTask(t){const k=String(t).replace(/^#/,'').toLowerCase();const x=M.byId.get(String(t).replace(/^#/,''))||M.items.find(y=>(y.name||'').toLowerCase()===k);if(x)select(x.id);else toast(`“${t}” isn’t a task in this plan any more`)}
 if(LIVE){try{Suite.links('pp')}catch(e){}Suite.on(forgeStale);addEventListener('storage',e=>{if(!e.key||/^(pcanvas|dvdiagram|forgesuite)/.test(e.key))forgeStale()});0}
 
 /* ---------- PPML sample ---------- */
@@ -1799,6 +1804,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!
  h.addEventListener('dblclick',()=>{TR.pos=null;trPlace()})}
 addEventListener('resize',()=>trPlace());
 
+/* light, dark or the system's, kept per device like the other Forge apps */
+function setTheme(v){v=v==='light'||v==='dark'?v:'';try{if(v)localStorage.setItem('projectplanner.theme',v);else localStorage.removeItem('projectplanner.theme')}catch(e){}if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;themeUI()}
+function themeUI(){const t=document.documentElement.dataset.theme||'';document.querySelectorAll('button[data-th]').forEach(b=>b.classList.toggle('on',b.dataset.th===t))}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-th]');if(b)setTheme(b.dataset.th)});themeUI();
 $('#helpb').onclick=helpDlg;
 /* resizable panes and task-name column, kept per device */
 function grip(el,{key,get,set,min,max,def,done}){const load=()=>{try{const w=+localStorage.getItem(key);if(w)set(Math.max(min(),Math.min(w,max())))}catch(e){}};if(el)load();

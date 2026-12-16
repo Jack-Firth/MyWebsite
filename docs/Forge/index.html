@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Forge</title>
+<script>try{const t=localStorage.getItem('forge.theme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='9' height='9' rx='2' fill='%230f6cbd'/%3E%3Crect x='13' y='2' width='9' height='9' rx='2' fill='%23ca5010'/%3E%3Crect x='2' y='13' width='9' height='9' rx='2' fill='%23038387'/%3E%3Crect x='13' y='13' width='9' height='9' rx='2' fill='%238764b8'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,6 +21,7 @@ holding the selected project or solution, and an Impact panel on the right.
 --canvas:light-dark(#faf9f8,#171717);--dot:light-dark(#d6d4d2,#2c2c2c);
 --err:light-dark(#c50f1f,#ff6b78);--warn:light-dark(#bc4b09,#f7a35c);--ok:light-dark(#107c10,#6ccb5f);
 --ui:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,Arial,sans-serif;--mono:"JetBrains Mono","Cascadia Code",Consolas,ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--ui);overflow:hidden;display:grid;grid-template-rows:52px minmax(0,1fr);height:100dvh}
@@ -44,6 +46,7 @@ a{color:var(--accent)}
 .menu button:hover{background:var(--soft)}.menu button:disabled{opacity:.45;cursor:default}
 .menu .sep{height:1px;background:var(--line);margin:6px 4px}
 .menu .hd{font-size:12px;color:var(--muted);padding:6px 10px 2px}
+.menu .segr{display:flex;gap:2px;padding:2px 4px}.menu .segr button{flex:1;justify-content:center;padding:6px 10px;font-size:13px;width:auto}.menu .segr button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .menu small,.menu kbd{margin-left:auto;color:var(--muted);font:12px var(--mono)}
 .main{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;min-height:0}
 /* left: projects and solutions */
@@ -140,11 +143,16 @@ a{color:var(--accent)}
   <button class="btn ico" id="listb" aria-pressed="true" title="Projects and solutions" aria-label="Show or hide projects and solutions"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 3v14" stroke="currentColor" stroke-width="1.5"/></svg></button>
   <div class="sp"></div>
   <button class="btn pri" id="newp">+ Project</button>
+  <button class="btn" data-menu="m-disp" aria-haspopup="true">Display ▾</button>
   <button class="btn" data-menu="m-imp" aria-haspopup="true">Import ▾</button>
   <button class="btn" data-menu="m-exp" aria-haspopup="true">Export ▾</button>
   <button class="btn ico" id="sideb" aria-pressed="false" title="Impact" aria-label="Show or hide the impact panel"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12.5 3v14" stroke="currentColor" stroke-width="1.5"/></svg></button>
   <button class="btn ico" id="helpb" aria-label="Help">?</button>
 </header>
+<div class="menu" id="m-disp" hidden>
+  <div class="hd">Theme</div>
+  <div class="segr" role="group" aria-label="Theme"><button data-th="">System</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
+</div>
 <div class="menu" id="m-imp" hidden>
   <button data-act="pick">Solution export (.zip)…</button>
   <button data-act="rst">Restore a backup (.json)…</button>
@@ -175,7 +183,7 @@ a{color:var(--accent)}
 </div>
 <div class="drop" id="drop" hidden>Drop a solution .zip or a backup file</div>
 <div class="toast" id="toast" hidden></div>
-<script src="suite.js?v=2026121612"></script>
+<script src="suite.js?v=2026121614"></script>
 <script>
 {
 'use strict';
@@ -202,7 +210,7 @@ let tab='work';
 function setTab(t){tab=t;$$('.ltabs button').forEach(b=>b.classList.toggle('on',b.dataset.lt===t));$$('.lpane').forEach(p=>p.hidden=p.dataset.p!==t)}
 function renderLeft(){const ws=Suite.works(),ss=Suite.list();$('#nw').textContent=ws.length;$('#ns').textContent=ss.length;
  const qw=$('#qw').value.trim().toLowerCase(),qs=$('#qs').value.trim().toLowerCase();
- $('#lw').innerHTML=ws.filter(w=>!qw||w.name.toLowerCase().includes(qw)).map(w=>{const W=Suite.workItems(w.id);const bits=[W.diagrams.length?pl(W.diagrams.length,'diagram'):'',W.boards.length?pl(W.boards.length,'board'):'',W.sols.length?pl(W.sols.length,'solution'):'',plansFor(w.id).length?pl(plansFor(w.id).length,'plan'):''].filter(Boolean).join(' · ')||'Empty';
+ $('#lw').innerHTML=ws.filter(w=>!qw||w.name.toLowerCase().includes(qw)).map(w=>{const W=Suite.workItems(w.id);const bits=[W.diagrams.length?pl(W.diagrams.length,'diagram'):'',W.boards.length?pl(W.boards.length,'board'):'',W.sols.length?pl(W.sols.length,'solution'):'',plansFor(w.id).length?pl(plansFor(w.id).length,'plan'):'',reqsFor(w.id).length?pl(reqsFor(w.id).length,'requirement set'):''].filter(Boolean).join(' · ')||'Empty';
   return`<button class="xi${sel&&sel.k==='work'&&sel.id===w.id?' on':''}" data-sel="work" data-id="${esc(w.id)}"><i class="d" style="background:var(--accent)"></i><span>${esc(w.name)}</span><small>${esc(bits)}</small></button>`}).join('')||`<div class="xn">${ws.length?'No projects match':'No projects yet. Use <b>+ Project</b> to start one.'}</div>`;
  $('#ls').innerHTML=ss.filter(s=>!qs||s.name.toLowerCase().includes(qs)||(s.uname||'').toLowerCase().includes(qs)).map(s=>`<button class="xi${sel&&sel.k==='sol'&&sel.id===s.key?' on':''}" data-sel="sol" data-id="${esc(s.key)}"><i class="d" style="background:#605e5c"></i><span>${esc(s.name)}</span><small>${s.ver?'v'+esc(s.ver)+' · ':''}${pl(Object.keys(s.tables||{}).length,'table')} · ${pl(s.flows.length,'flow')}</small></button>`).join('')||`<div class="xn">${ss.length?'No solutions match':'No solutions yet. Use <b>Import ▾</b> or drop a solution .zip on the page.'}</div>`}
 
@@ -210,6 +218,7 @@ function renderLeft(){const ws=Suite.works(),ss=Suite.list();$('#nw').textConten
 function picker(attrs,label,groups){const gs=groups.filter(g=>g.opts.length);return`<select class="pick" ${attrs} aria-label="${esc(label)}"><option value="">${esc(label)}</option>${gs.map(g=>`<optgroup label="${esc(g.label)}">${g.opts.map(o=>`<option value="${esc(o.v)}">${esc(o.t)}</option>`).join('')}</optgroup>`).join('')}</select>`}
 function row(app,name,href,meta,rm){return`<div class="row">${ai(app)}<a class="nm" ${href}>${esc(name)}</a>${meta?`<small>${esc(meta)}</small>`:''}${rm?`<button class="x" ${rm} title="Remove from here" aria-label="Remove ${esc(name)} from here">×</button>`:''}</div>`}
 const plansFor=id=>Suite.plansFor?Suite.plansFor(id):[];
+const reqsFor=id=>Suite.reqsFor?Suite.reqsFor(id):[];
 function workView(w){const W=Suite.workItems(w.id);const rm=(a,id)=>`data-wr="${a}" data-w="${esc(w.id)}" data-id="${esc(id)}"`;
  const hd=new Set(W.diagrams.map(x=>x.id)),hb=new Set(W.boards.map(x=>x.id)),hs=new Set(W.sols.map(x=>x.key));
  const sec=(title,app,items,body,add)=>`<div class="card"><h3>${ai(app)}${title}<span class="cnt">${items.length||''}</span><span class="acts">${add}</span></h3><div class="rows">${body||`<div class="none">None yet</div>`}</div></div>`;
@@ -221,6 +230,7 @@ function workView(w){const W=Suite.workItems(w.id);const rm=(a,id)=>`data-wr="${
  sec('Boards','pc',W.boards,W.boards.map(x=>row('pc',x.name,`data-nopeek href="${esc(Suite.url('pc',{work:w.id,board:x.id}))}"`,'Edited '+when(x.updated),rm('pc',x.id))).join(''),
   `<a class="btn sm" data-nopeek href="${esc(Suite.url('pc',{work:w.id,new:1}))}">+ New</a>${picker(`data-wa="pc" data-w="${esc(w.id)}"`,'Add existing…',[{label:'Your boards',opts:ex('pc',hb)}])}`)+
  (()=>{const ps=plansFor(w.id);return sec('Plans','pp',ps,ps.map(p=>row('pp',p.name||'Plan',`data-nopeek href="${esc(Suite.url('pp',{plan:p.id}))}"`,p.updated?'Edited '+when(p.updated):'')).join(''),`<a class="btn sm" data-nopeek href="${esc(Suite.url('pp',{work:w.id,new:1}))}">+ New</a>`)})()+
+ (()=>{const rs=reqsFor(w.id);return sec('Requirements','rq',rs,rs.map(p=>row('rq',p.name||'Requirements',`data-nopeek href="${esc(Suite.url('rq',{set:p.id}))}"`,p.updated?'Edited '+when(p.updated):'')).join(''),`<a class="btn sm" data-nopeek href="${esc(Suite.url('rq',{work:w.id,new:1}))}">+ New</a>`)})()+
  sec('Solutions','sol',W.sols,W.sols.map(x=>row('sol',x.name,`href="#" data-go="sol" data-id="${esc(x.key)}"`,x.ver?'v'+x.ver:'',rm('sol',x.key))).join(''),
   picker(`data-wa="sol" data-w="${esc(w.id)}"`,'Add a solution…',[{label:'Imported solutions',opts:Suite.list().filter(x=>!hs.has(x.key)).map(x=>({v:x.key,t:x.name}))}]))}
 function solView(s){const nt=Object.keys(s.tables||{}).length,nf=s.flows.length,nu=s.flows.reduce((a,f)=>a+f.uses.filter(u=>u.kind!=='ref').length,0);
@@ -256,6 +266,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-menu]');if
  const mo=e.target.closest('[data-more]');if(mo){e.stopPropagation();moreMenu(mo.dataset.more,mo.dataset.id);openMenu($('#m-more'),mo);return}
  if(!e.target.closest('.menu'))closeMenus()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
+/* light, dark or the system's, kept per device like the other Forge apps */
+function setTheme(v){v=v==='light'||v==='dark'?v:'';try{if(v)localStorage.setItem('forge.theme',v);else localStorage.removeItem('forge.theme')}catch(e){}if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;themeUI()}
+function themeUI(){const t=document.documentElement.dataset.theme||'';document.querySelectorAll('button[data-th]').forEach(b=>b.classList.toggle('on',b.dataset.th===t))}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-th]');if(b)setTheme(b.dataset.th)});themeUI();
+
 function expMenu(){const s=sel&&(sel.k==='work'?Suite.work(sel.id):Suite.get(sel.id));
  $('#m-exp').innerHTML=`${s?`<button data-act="bkcur">Back up this ${sel.k==='work'?'project':'solution'}</button>`:''}<button data-act="bkall">Back up everything</button><div class="sep"></div><div class="hd">A backup holds projects, solutions, diagrams and boards</div>`}
 function moreMenu(k,id){$('#m-more').innerHTML=k==='work'?`<button data-act="wren" data-id="${esc(id)}">Rename…</button><button data-act="bkcur">Back up</button><div class="sep"></div><button data-act="wdel" data-id="${esc(id)}" style="color:var(--err)">Delete project…</button>`:
@@ -282,8 +297,8 @@ function backupCurrent(){if(!sel)return;if(sel.k==='work'){const w=Suite.work(se
 async function doRestore(file){let j;try{j=JSON.parse(await file.text())}catch(e){toast(file.name+' isn’t a backup file',6000);return}
  if(!j||j.kind!=='forge-suite-backup'){toast(file.name+' isn’t a Forge backup file',6000);return}
  const nw=j.work?Object.keys(j.work).length:0;
- const ok=await dialog('Restore this backup?',`<p>From ${esc(new Date(j.when).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}))}: ${nw?pl(nw,'project')+', ':''}${pl(j.sols.length,'solution')}, ${pl(j.diagrams.length,'diagram')}, ${pl(j.boards.length,'board')} and ${pl((j.plans||[]).length,'plan')}.</p><p>It’s added to what’s here. If something here has been edited since the backup, the newer one is kept.</p><p><b>Close Dataverse Diagram, Process Canvas and Project Planner in any other tabs first</b>, or they may save over the restored work.</p>`,[{label:'Cancel',v:null},{label:'Restore',cls:'pri',v:1}]);if(!ok)return;
- try{toast('Restoring…',20000);const r=await Suite.restore(j);toast(`Restored ${r.works?pl(r.works,'project')+', ':''}${pl(r.sols,'solution')}, ${pl(r.diagrams,'diagram')}, ${pl(r.boards,'board')} and ${pl(r.plans||0,'plan')}${r.kept?`. Kept ${r.kept} that ${r.kept===1?'is':'are'} newer on this device`:''}`,6000)}catch(e){toast(e.message||'Couldn’t restore that backup',6000)}
+ const ok=await dialog('Restore this backup?',`<p>From ${esc(new Date(j.when).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}))}: ${nw?pl(nw,'project')+', ':''}${pl(j.sols.length,'solution')}, ${pl(j.diagrams.length,'diagram')}, ${pl(j.boards.length,'board')}, ${pl((j.plans||[]).length,'plan')} and ${pl((j.reqSets||[]).length,'requirement set')}.</p><p>It’s added to what’s here. If something here has been edited since the backup, the newer one is kept.</p><p><b>Close Dataverse Diagram, Process Canvas, Project Planner and Requirements in any other tabs first</b>, or they may save over the restored work.</p>`,[{label:'Cancel',v:null},{label:'Restore',cls:'pri',v:1}]);if(!ok)return;
+ try{toast('Restoring…',20000);const r=await Suite.restore(j);toast(`Restored ${r.works?pl(r.works,'project')+', ':''}${pl(r.sols,'solution')}, ${pl(r.diagrams,'diagram')}, ${pl(r.boards,'board')}, ${pl(r.plans||0,'plan')} and ${pl(r.reqSets||0,'requirement set')}${r.kept?`. Kept ${r.kept} that ${r.kept===1?'is':'are'} newer on this device`:''}`,6000)}catch(e){toast(e.message||'Couldn’t restore that backup',6000)}
  render();if(cur)showImpact(cur.t,cur.c)}
 async function importFiles(files){for(const f of files){if(/\.json$/i.test(f.name)){await doRestore(f);continue}if(!/\.zip$/i.test(f.name)){toast(f.name+' isn’t a .zip or a backup file');continue}
  try{toast('Reading '+f.name+'…',20000);const s=await Suite.indexZip(await f.arrayBuffer(),f.name);toast(`Added ${s.name}: ${pl(Object.keys(s.tables).length,'table')}, ${pl(s.flows.length,'cloud flow')}`);select({k:'sol',id:s.key})}catch(e){toast(e.message||'Couldn’t read '+f.name,6000)}}
