@@ -356,6 +356,13 @@ async function restore(j){if(!j||j.kind!=='forge-suite-backup')throw new Error('
  for(const [k,d] of Object.entries(j.flowDefs||{})){try{await pcIDB('readwrite',st=>st.put(d,k))}catch(e){}}
  emit();return out}
 
-window.Suite={logo,works,work,workItems,plansFor,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
+/* Wheel zoom, shared so every canvas zooms the same. A mouse wheel notch (line/page mode, or a
+   whole ~100px step with no sideways part) zooms 5%, so the wheel gives fine control; trackpad pinch
+   (Ctrl + small deltas) and smooth scrolling stay continuous. Returns the factor to multiply zoom by. */
+function wheelZoom(e,el){const u=e.deltaMode===1?100/3:e.deltaMode===2?((el&&el.clientHeight)||800):1,dy=e.deltaY*u;if(!dy)return 1;
+ if(e.deltaMode!==0||(Math.abs(e.deltaY)>=50&&!e.deltaX)){const n=Math.max(-3,Math.min(3,dy/100));return Math.pow(1.05,-n)}
+ return Math.max(.8,Math.min(1.25,Math.exp(-dy*(e.ctrlKey||e.metaKey?.008:.002))))}
+
+window.Suite={logo,wheelZoom,works,work,workItems,plansFor,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
  _test:{scanFlow,resolver,idents,exprRefs,normCol}};
 })();

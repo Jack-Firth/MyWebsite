@@ -269,7 +269,7 @@ html.suite-embedded .acct{display:none}
 <input type="file" id="rfile" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="../Forge/suite.js?v=2026121509"></script>
+<script src="../Forge/suite.js?v=2026121610"></script>
 <script>
 {
 'use strict';
@@ -859,7 +859,7 @@ cv.addEventListener('pointerup',()=>{if(!drag)return;cv.classList.remove('pan');
  if(!drag.moved){const now=Date.now(),dbl=drag.nd&&lastUp&&lastUp.nd===drag.nd&&now-lastUp.t<450;lastUp=dbl?null:{nd:drag.nd,t:now};
   if(dbl)focusOn(drag.nd);else if(drag.nd)select(drag.nd,{centre:false});else if(S.sel)select(null)}drag=null});
 function focusOn(id){const a=curApp();if(!a)return;if(S.focus&&!focusTarget(a,nodeOf(a,id)))return;if(id!==S.focus)setFocus(id)}
-cv.addEventListener('wheel',e=>{if(e.target.closest('.chips,.welcome'))return;e.preventDefault();const r=cv.getBoundingClientRect();if(e.ctrlKey||e.metaKey)zoomAt(Math.exp(-e.deltaY*.01),e.clientX-r.left,e.clientY-r.top);else{cam.x-=e.deltaX;cam.y-=e.deltaY;applyCam()}},{passive:false});
+cv.addEventListener('wheel',e=>{if(e.target.closest('.chips,.welcome'))return;e.preventDefault();const r=cv.getBoundingClientRect();if(e.ctrlKey||e.metaKey)zoomAt(Suite.wheelZoom(e,cv),e.clientX-r.left,e.clientY-r.top);else{cam.x-=e.deltaX;cam.y-=e.deltaY;applyCam()}},{passive:false});
 document.addEventListener('keydown',e=>{const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement&&document.activeElement.tagName||'');
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&S.M){e.preventDefault();S.tab='find';setPane('lp',true);leftUI();$('#fq').focus();$('#fq').select();return}
  if(e.key==='Escape'){if(openMenu){closeMenus();return}if(typing)return;if(S.focus&&(!S.sel||S.sel===S.focus))setFocus(null);else if(S.sel)select(S.focus&&S.focus!=='app'?S.focus:null);return}
