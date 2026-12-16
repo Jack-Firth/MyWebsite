@@ -243,6 +243,7 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 .chip.bad{background:color-mix(in srgb,var(--err) 14%,var(--panel));color:var(--err)}
 .chip.src-pc{background:color-mix(in srgb,var(--pc) 14%,var(--panel));color:light-dark(#8a3405,#f7b27e)}.chip.src-dd{background:color-mix(in srgb,var(--dd) 14%,var(--panel));color:light-dark(#0c4f8a,#9cccf5)}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.wkt{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;cursor:pointer}.wkt small{color:var(--muted)}
 .facts div{background:var(--soft);border-radius:8px;padding:7px 9px}.facts b{display:block;font-size:15px}.facts span{color:var(--muted);font-size:11.5px}
 .warnbox{background:#fde7e9;color:#8a1c25;border-radius:8px;padding:8px 10px;font-size:13px;margin-top:12px}
 @media (prefers-color-scheme:dark){.warnbox{background:#4a1a1e;color:#ffb3b9}}
@@ -542,6 +543,7 @@ Plan "Outage Request" {
 	forge: "Outage Request"
 	holidays: england-wales, scotland
 	week: Mon-Fri
+	weekends: no
 	sprint: 2w
 }
 
@@ -628,6 +630,7 @@ const nextMon=()=>TODAY+((8-dow(TODAY))%7||7);
 const BLANK=()=>`Plan "Untitled plan" {
 	start: ${iso(nextMon())}
 	holidays: england-wales
+	weekends: no
 }
 
 People {
@@ -664,7 +667,7 @@ function tail(s,ln,err){const o={est:null,pct:null,raci:{},plain:[],deps:[],with
  if(s.trim())err(ln,`Didn’t understand “${s.trim()}”`,'warn');
  return o}
 function parse(text){
- useForge(null);const L=text.replace(/\r/g,'').split('\n'),errs=[],m={forge:null,name:'Untitled plan',start:null,week:[1,2,3,4,5],hols:['england-wales'],sprint:null,sprintStart:null,people:[],off:[],streams:[],items:[],raid:[],base:null,errs};
+ useForge(null);const L=text.replace(/\r/g,'').split('\n'),errs=[],m={forge:null,name:'Untitled plan',start:null,week:[1,2,3,4,5],weekends:null,wkLn:null,planLn:null,hols:['england-wales'],sprint:null,sprintStart:null,people:[],off:[],streams:[],items:[],raid:[],base:null,errs};
  const err=(ln,msg,l)=>errs.push({ln,l:l||'error',m:msg});
  let blk=null,st=null,blkLn=0;
  L.forEach((raw,ln)=>{const s=stripC(raw).trim();if(!s)return;let r;
@@ -674,6 +677,7 @@ function parse(text){
    else if(k==='holidays'){m.hols=v.toLowerCase().split(/[\s,]+/).filter(Boolean);const bad=m.hols.filter(h=>!HOLSETS[h]);if(bad.length)err(ln,`Unknown holidays “${bad.join(', ')}”. Use england-wales, scotland, northern-ireland or none, separated by commas`,'warn');m.hols=m.hols.filter(h=>HOLSETS[h]&&h!=='none');if(/\bnone\b/.test(v))m.hols=[]}
    else if(k==='week'){const w=/^(\w{3})\w*\s*-\s*(\w{3})\w*$/i.exec(v);const a=w&&WD[w[1].toLowerCase()],b=w&&WD[w[2].toLowerCase()];
     if(a==null||b==null)err(ln,'week looks like Mon-Fri');else{m.week=[];for(let d=a;;d=(d+1)%7){m.week.push(d);if(d===b)break}}}
+   else if(k==='weekends'){const y=/^(yes|y|true|on)$/i.test(v),n=/^(no|n|false|off)$/i.test(v);if(!y&&!n)err(ln,'weekends is yes or no','warn');else{m.weekends=y;m.wkLn=ln}}
    else if(k==='sprint'){const w=/^([\d.]+)\s*w$/i.exec(v);if(!w)err(ln,'sprint looks like 2w');else m.sprint=+w[1]*7}
    else if(k==='sprintstart'){const d=dn(v);if(d==null)err(ln,'sprintstart needs a date');else m.sprintStart=d}
    else if(k==='name')m.name=v;else if(k==='forge'){m.forge=v;useForge(v)}else err(ln,`Unknown setting “${k}”`,'warn');return}
@@ -708,7 +712,7 @@ function parse(text){
    const x={...tail(h.rest,ln,err),id:h.id,name:h.name||'Untitled',ln,kind:r[1]==='->'?'task':r[1]==='M>'?'ms':'blocker',stream:st,note:''};
    if(x.kind==='blocker'){x.wait=[...x.plain,...(x.raci.R||[])];x.plain=[]}
    st.items.push(x);return}
-  if(r=/^Plan\b\s*(?:"([^"]*)")?\s*\{$/.exec(s)){if(r[1])m.name=r[1];blk='plan';blkLn=ln;return}
+  if(r=/^Plan\b\s*(?:"([^"]*)")?\s*\{$/.exec(s)){if(r[1])m.name=r[1];blk='plan';blkLn=ln;m.planLn=ln;return}
   if(/^People\s*\{$/.test(s)){blk='people';blkLn=ln;return}
   if(/^Off\s*\{$/.test(s)){blk='off';blkLn=ln;return}
   if(/^RAID\s*\{$/.test(s)){blk='raid';blkLn=ln;return}
@@ -720,6 +724,9 @@ function parse(text){
   if(s==='}'){err(ln,'This } closes nothing');return}
   err(ln,'Didn’t understand this line. Lines start with Plan, People, Off, Stream, RAID or Baseline')});
  if(blk||st)err(blkLn,'This block is never closed with }');
+ /* weekends: no (the default) keeps Saturday and Sunday out of the working week; yes adds them */
+ if(m.weekends)[6,0].forEach(d=>{if(!m.week.includes(d))m.week.push(d)});else if(m.weekends===false)m.week=m.week.filter(d=>d!==0&&d!==6);
+ if(!m.week.length){m.week=[1,2,3,4,5];err(m.wkLn??m.planLn??0,'No working days left, so Mon-Fri is used','warn')}
  if(m.start==null){m.start=TODAY+((8-dow(TODAY))%7||7);if(L.some(l=>/^\s*Plan\b/.test(l)))err(0,'No start date in the Plan block, so the plan starts next Monday','warn')}
  return finish(m)}
 
@@ -922,6 +929,12 @@ function editLine(ln,fn){const L=ed.value.split('\n');if(ln<0||ln>=L.length)retu
 function setTok(line,re,tok){const c=stripC(line),cm=line.slice(c.length);let body=c.replace(/\s+$/,'');const tr=c.slice(body.length);
  if(re.test(body))body=body.replace(re,tok);else{const k=body.search(/\s(\[|\{)/);body=k<0?body+' '+tok:body.slice(0,k)+' '+tok+body.slice(k)}return body+tr+cm}
 const RE={est:/~\s*[\d.]+\s*(?:-\s*[\d.]+\s*)?[dwh]\b(?:\s*(?:±|\+-)\s*\d+%)?|(?<!doing\s)\b\d+(?:\.\d+)?%/i,start:/\b(start|on)\s+\d{4}-\d{2}-\d{2}/,until:/\buntil\s+\d{4}-\d{2}-\d{2}/};
+/* Plan ▸ weekends: yes|no, written into the Plan block (added after its first line if missing) */
+function setWeekends(on){const v='weekends: '+(on?'yes':'no');
+ if(M.wkLn!=null)editLine(M.wkLn,l=>l.replace(/weekends\s*:\s*\w*/i,v));
+ else if(M.planLn!=null)editLine(M.planLn,l=>l+'\n\t'+v);
+ else{editLine(0,l=>`Plan "${M.name||'Untitled plan'}" {\n\t${v}\n}\n`+l)}}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='pwknd')setWeekends(e.target.checked)});
 function setStatus(x,st){editLine(x.ln,l=>{let c=stripC(l);const cm=l.slice(c.length);c=c.replace(/\s+(done|doing(\s+\d+%)?)(?=\s|$)/g,'');if(st!=='todo')c=setTok(c,/(?!)/,st==='done'?'done':'doing 50%');return c+cm})}
 
 /* ---------- autocomplete: keywords for the block you're in, @refs, people codes, values ---------- */
@@ -931,10 +944,10 @@ const SNIP={top:[
   ['People','Codes for the team','People {\n\t$0\n}'],
   ['Off','Leave and closures','Off {\n\t$0\n}'],
   ['RAID','Risks, assumptions, issues, decisions','RAID {\n\tR $0 [] affects @ medium\n}'],
-  ['Plan','Name, start date, holidays','Plan "$0" {\n\tstart: '+'$DATE'+'\n\tholidays: england-wales\n}'],
+  ['Plan','Name, start date, holidays, weekends','Plan "$0" {\n\tstart: '+'$DATE'+'\n\tholidays: england-wales\n\tweekends: no\n}'],
   ['Baseline','Use Plan ▾ Save baseline instead','Baseline "$0" $DATE {\n}']],
  stream:[['->','Task','-> $0'],['M>','Milestone or stage gate','M> $0'],['!>','Blocker you’re waiting on','!> $0 until $DATE []'],['+>','Gate criterion (under a milestone)','+> $0'],['*>','Note on the line above','*> $0']],
- plan:[['start:','First day of the plan','start: $DATE'],['holidays:','One or more: england-wales, scotland, northern-ireland','holidays: $0'],['week:','Working days','week: Mon-Fri'],['sprint:','Shade sprints','sprint: 2w'],['sprintstart:','Day one of sprint 1','sprintstart: $DATE'],['name:','Plan name','name: "$0"']],
+ plan:[['start:','First day of the plan','start: $DATE'],['holidays:','One or more: england-wales, scotland, northern-ireland','holidays: $0'],['week:','Working days','week: Mon-Fri'],['weekends:','Work on Saturdays and Sundays? yes or no (no if left out)','weekends: no'],['sprint:','Shade sprints','sprint: 2w'],['sprintstart:','Day one of sprint 1','sprintstart: $DATE'],['name:','Plan name','name: "$0"']],
  people:[['CODE: "Name" [Role]','A team member','$0: "" []'],['CODE: "Name" [external]','Someone outside the team','$0: "" [external]'],['CODE: "Name" [Role, 50%]','Part-time','$0: "" [, 50%]']],
  off:[['Leave for one person','From..to, code, reason','$DATE..$DATE $0 "Annual leave"'],['Closed for everyone','A date with no code','$DATE "$0"']],
  raid:[['R','Risk','R $0 [] affects @ medium'],['A','Assumption','A $0'],['I','Issue','I $0 [] affects @'],['D','Decision','D $DATE $0 []']],
@@ -946,6 +959,7 @@ function sugCtx(force){const v=ed.value,p=ed.selectionStart;if(ed.selectionEnd!=
  const blk=blockAt(L,ln);let m;
  if(m=/(?:^|\s)@([\w-]*)$/.exec(before))return{kind:'ref',q:m[1],from:p-m[1].length,to:p};
  if((m=/\[([^\]]*)$/.exec(before))&&blk!=='people'){const w=/([\w]*)$/.exec(m[1])[1],pre=m[1].slice(0,m[1].length-w.length);if(/(^|[:,\s])$/.test(pre)&&!/[RACI]+$/.test(w)||/:\s*([\w]+\s+)*$/.test(pre))return{kind:'person',q:w,from:p-w.length,to:p}}
+ if(blk==='plan'&&(m=/^\s*weekends\s*:\s*(\w*)$/.exec(before)))return{kind:'val',q:m[1],from:p-m[1].length,to:p,vals:[['no','Weekends are days off (the default)'],['yes','Plan work on Saturdays and Sundays too']]};
  if(blk==='plan'&&(m=/^\s*holidays\s*:\s*(?:[\w-]+\s*,\s*)*([\w-]*)$/.exec(before)))return{kind:'val',q:m[1],from:p-m[1].length,to:p,vals:[['england-wales','Bank holidays in England and Wales'],['northern-ireland','Bank holidays in Northern Ireland'],['scotland','Bank holidays in Scotland'],['none','No bank holidays']]};
  if(m=/^(\s*)(\S*)$/.exec(before)){const w=m[2];if(!force&&!w)return null;const set=blk==='stream'?'stream':SNIP[blk]?blk:'top';if(!force&&set==='people')return null;return{kind:'snip',set,q:w,from:ls+m[1].length,to:p,ind:m[1]}}
  if(force&&blk==='stream'&&/^\s*(->|M>|!>)/.test(before)){const w=/(\S*)$/.exec(before)[1];return{kind:'snip',set:'tail',q:w,from:p-w.length,to:p,ind:''}}
@@ -1192,6 +1206,7 @@ function details(){const el=$('#det'),x=sel&&M.byId.get(sel);
    return `<div class="facts" style="margin-bottom:-6px"><div><b>${fmt(end)}</b><span>Likely finish</span></div><div><b style="color:${wend>end?'var(--warn)':'inherit'}">${fmt(wend)}</b><span>Worst case</span></div><div><b style="color:${sl>0?'var(--err)':sl<0?'var(--ok)':'inherit'}">${bend!=null?(sl>0?'+':'')+sl+'d':'None'}</b><span>${bend!=null?'Against baseline':'Baseline'}</span></div></div>`})()}
   <div class="facts"><div><b>${fmt(M.start)}</b><span>Start</span></div><div><b>${fmt(end)}</b><span>Finish</span></div><div><b>${wdays(M.start,end,null)}</b><span>Working days</span></div>
   <div><b>${dur(eff)}</b><span>Effort</span></div><div><b>${M.streams.length}</b><span>Streams</span></div><div><b style="color:${blk.length?'var(--err)':'inherit'}">${blk.length}</b><span>Open blockers</span></div></div>
+  <label class="wkt" title="Writes weekends: yes or no in the Plan block"><input type="checkbox" id="pwknd" ${WEEK.includes(0)||WEEK.includes(6)?'checked':''}> Use weekends <small>${M.weekends==null?'(no unless set)':''}</small></label>
   <h3>Streams</h3>${M.streams.map(s=>`<div class="cr" data-ln="${s.ln}" data-focus="1"><span>${esc(s.name)}</span><small>${s.est!=null?'~'+dur(s.est)+' · ':''}${fmt(s.s)}–${fmt(s.e)}</small></div>`).join('')}
   ${blk.length?`<h3>Open blockers</h3>${blk.map(b=>`<div class="cr" data-sel="${esc(b.id)}"><span>⛔ ${esc(b.name)}</span><small>${fmt(b.e)}</small></div>`).join('')}`:''}
   <h3>Milestones</h3>${M.items.filter(y=>y.kind==='ms').map(y=>`<div class="cr" data-sel="${esc(y.id)}"><span>◆ ${esc(y.name)}</span><small>${fmt(y.s,{weekday:'short'})}</small></div>`).join('')||'<p class="hint">None yet. Add a line like <code>M> Go live</code>.</p>'}
@@ -1298,7 +1313,7 @@ function replaceAll(t){ed.focus({preventScroll:true});ed.select();if(!document.e
 function syntaxDlg(){const b=document.createElement('div');b.className='dlgb';const row=(c,t)=>`<code>${hiLine(c)}</code><span>${t}</span>`;
  b.innerHTML=`<div class="dlg narrow" role="dialog" aria-modal="true" aria-label="PPML syntax"><h2>${logo('av',20)} PPML, Project Planning Markup Language</h2>
  <p class="hint">A sibling of DBML in Dataverse Diagram and BPNL in Process Canvas. Write as little as you like: one stream with an estimate is already a plan.</p>
- <h4>Blocks</h4><div class="syn">${row('Plan "Name" { start: 2027-01-04 }','Name and start date. Also holidays: england-wales, scotland, northern-ireland or none (list several, separated by commas), and week: Mon-Fri')}
+ <h4>Blocks</h4><div class="syn">${row('Plan "Name" { start: 2027-01-04 }','Name and start date. Also holidays: england-wales, scotland, northern-ireland or none (list several, separated by commas), week: Mon-Fri, and weekends: no (the default) or yes to schedule work on Saturdays and Sundays')}
  ${row('People { PR: "Priya" [Developer] }','A code for each person. Add [external] for people outside the team')}
  ${row('Off { 2027-02-15..2027-02-19 TM "Half term" }','Leave for one person. Leave the code out to close for everyone')}
  ${row('Stream #build "Build" ~6w [A: JF] {','A workstream with an estimate. The braces and tasks are optional')}
@@ -1318,7 +1333,7 @@ function helpDlg(){const b=document.createElement('div');b.className='dlgb';
  <p>Once processes are mapped in <b>Process Canvas</b> and tables are designed in <b>Dataverse Diagram</b>, Project Planner turns them into a delivery plan with a RACI.</p>
  <ul style="font-size:13.5px;padding-left:18px"><li><b>Start simple:</b> <code>Stream "Build" ~6w</code> is already a plan. Split it with tasks like <code>-> Forms 25%</code> as you learn more. Anything not split yet shows as a hatched “not broken down” bar.</li>
  <li><b>Import</b> pulls processes and tables from the Forge project. Untick anything that’s only work product.</li>
- <li><b>Timeline:</b> counts working days only, so it skips weekends, bank holidays and each person’s leave. Drag a bar to move it, or drag its right edge to resize it. Both write back to the code. Hold <b>Ctrl</b> while dragging to line its start or end up with other bars (pink guides show which).</li>
+ <li><b>Timeline:</b> counts working days only, so it skips weekends (unless the Plan says <code>weekends: yes</code>), bank holidays and each person’s leave. Drag a bar to move it, or drag its right edge to resize it. Both write back to the code. Hold <b>Ctrl</b> while dragging to line its start or end up with other bars (pink guides show which).</li>
  <li><b>Blockers</b> are red and hatched. A task waiting on an open blocker gets a red “!”.</li>
  <li><b>RACI</b> (top bar) is built from the <code>[R: … A: …]</code> tags. Checks flags any row without exactly one A.</li></ul>
  <p class="hint">Link a plan to a Forge project (plan drop-down ▸ Forge project) to size it from that project’s boards and diagrams and open them from here. Plans stay in this browser, or sign in to keep them in your account.</p>
@@ -1628,7 +1643,7 @@ function modelPPML(m,{withHead=true,taken=[]}={}){const L=[],used=new Set(taken)
   if(x.status)t.push(x.status);const r=[];const R=code(x.R),A=isS?code(x.A):'';if(x.kind==='!>'){if(R)t.push('['+R+']')}else{if(R)r.push('R: '+R);if(A)r.push('A: '+A);if(r.length)t.push('['+r.join(', ')+']')}return t.length?' '+t.join(' '):''};
  const body=[];m.streams.forEach(s=>{const hid=refd.has(s)||s.items.length?'#'+idOf.get(s)+' ':'';body.push('',`Stream ${hid}"${s.name.replace(/"/g,'”')}"${tail(s,true)}${s.items.length?' {':''}`);
   s.items.forEach(x=>body.push(`\t${x.kind} ${refd.has(x)?'#'+idOf.get(x)+' ':''}${qn(x.name)}${tail(x,false)}`));if(s.items.length)body.push('}')});
- if(withHead){L.push(`Plan "${(m.name||'Imported plan').replace(/"/g,'”')}" {`,`\tstart: ${iso(m.start??nextMon())}`,'\tholidays: england-wales','}','')}
+ if(withHead){L.push(`Plan "${(m.name||'Imported plan').replace(/"/g,'”')}" {`,`\tstart: ${iso(m.start??nextMon())}`,'\tholidays: england-wales','\tweekends: no','}','')}
  const pl=ppl.map(p=>`\t${p.code}: "${(p.name||p.code).replace(/"/g,'”')}"${(()=>{const t=[p.role,p.pct&&p.pct<100?p.pct+'%':'',p.ext?'external':''].filter(Boolean);return t.length?' ['+t.join(', ')+']':''})()}`);
  return{text:((withHead?L.join('\n')+'\n'+(pl.length?'People {\n'+pl.join('\n')+'\n}\n':''):'')+body.join('\n')+'\n').replace(/\n{3,}/g,'\n\n'),people:ppl,pl}}
 async function importFile(f){const n=f.name.toLowerCase();let m,src;
