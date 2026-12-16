@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Project Planner</title>
 <meta name="claude:search" content="Project Planner, a Forge app for planning Power Platform builds. You write a plan in PPML, a small planning markup, with streams, estimates such as ~6w, percentage task breakdowns, blockers, leave and RACI roles. It draws a working-day Gantt timeline and a RACI matrix, and can import processes and tables from a Forge project.">
+<script>try{const t=localStorage.getItem('projectplanner.theme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1.5' y='2' width='10' height='5.5' rx='2' fill='%230f6cbd'/%3E%3Crect x='7' y='9.25' width='10.5' height='5.5' rx='2' fill='%23038387'/%3E%3Cpath d='M11.5 4.75H14v4.5M17.5 12h2.5v4' fill='none' stroke='%238764b8' stroke-width='1.8'/%3E%3Cpath d='M20 16.2l3.3 3.4-3.3 3.4-3.3-3.4z' fill='%23ca5010'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -322,6 +323,8 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
   <div class="mh" style="padding:4px 12px 6px;font-size:12px;color:var(--muted)">Or drop a file anywhere on the page</div>
 </div>
 <div class="menu" id="m-disp" hidden>
+  <div class="hd">Theme</div>
+  <div class="segr" role="group" aria-label="Theme"><button data-th="">System</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
   <div class="hd">View</div>
   <div class="segr" role="group" aria-label="View"><button data-v="tl" class="on">Timeline</button><button data-v="raci">RACI</button><button data-v="raid">RAID</button></div>
   <div class="hd">Timeline zoom</div>
@@ -1801,6 +1804,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!
  h.addEventListener('dblclick',()=>{TR.pos=null;trPlace()})}
 addEventListener('resize',()=>trPlace());
 
+/* light, dark or the system's, kept per device like the other Forge apps */
+function setTheme(v){v=v==='light'||v==='dark'?v:'';try{if(v)localStorage.setItem('projectplanner.theme',v);else localStorage.removeItem('projectplanner.theme')}catch(e){}if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;themeUI()}
+function themeUI(){const t=document.documentElement.dataset.theme||'';document.querySelectorAll('button[data-th]').forEach(b=>b.classList.toggle('on',b.dataset.th===t))}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-th]');if(b)setTheme(b.dataset.th)});themeUI();
 $('#helpb').onclick=helpDlg;
 /* resizable panes and task-name column, kept per device */
 function grip(el,{key,get,set,min,max,def,done}){const load=()=>{try{const w=+localStorage.getItem(key);if(w)set(Math.max(min(),Math.min(w,max())))}catch(e){}};if(el)load();

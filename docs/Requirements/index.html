@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Requirements</title>
 <meta name="claude:search" content="Requirements, a Forge app for gathering and tracking requirements for a Power Platform build. You write them in RQML, a small markup with epics, requirements, user stories, non-functional requirements, acceptance criteria, MoSCoW priority, status, open questions, assumptions and decisions. It shows them as a list, a status board, a traceability matrix to Process Canvas processes, Dataverse Diagram tables and Project Planner tasks, and a questions log.">
+<script>try{const t=localStorage.getItem('requirements.theme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1.5' y='2' width='9' height='5.5' rx='2' fill='%230f6cbd'/%3E%3Crect x='1.5' y='9.25' width='9' height='5.5' rx='2' fill='%230f6cbd'/%3E%3Crect x='1.5' y='16.5' width='9' height='5.5' rx='2' fill='%23038387'/%3E%3Cpath d='M10.5 4.75H14v14.5h-3.5M10.5 12h6.5' fill='none' stroke='%238764b8' stroke-width='1.8'/%3E%3Cpath d='M20 8.6l3.4 3.4-3.4 3.4-3.4-3.4z' fill='%23ca5010'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -283,6 +284,8 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
   <div id="mforge"></div>
 </div>
 <div class="menu" id="m-disp" hidden>
+  <div class="hd">Theme</div>
+  <div class="segr" role="group" aria-label="Theme"><button data-th="">System</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
   <div class="hd">View</div>
   <div class="segr" role="group" aria-label="View"><button data-v="list" class="on">List</button><button data-v="board">Board</button><button data-v="trace">Trace</button><button data-v="qs">Questions</button></div>
   <div class="hd">Group the list by</div>
@@ -1193,6 +1196,10 @@ function helpDlg(){const keys=[['N','Add a requirement'],['↑ ↓','Move betwee
  <h4>Keys</h4><div class="keys">${keys.map(([k,t])=>`<span><kbd>${esc(k)}</kbd></span><span>${esc(t)}</span>`).join('')}</div>
  <div class="acts"><button class="btn" id="hsyn">RQML syntax</button><button class="btn pri" data-x>Got it</button></div>`,true).querySelector('#hsyn').onclick=syntaxDlg}
 $('#helpb').onclick=helpDlg;
+/* light, dark or the system's, kept per device like the other Forge apps */
+function setTheme(v){v=v==='light'||v==='dark'?v:'';try{if(v)localStorage.setItem('requirements.theme',v);else localStorage.removeItem('requirements.theme')}catch(e){}if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;themeUI()}
+function themeUI(){const t=document.documentElement.dataset.theme||'';$$('button[data-th]').forEach(b=>b.classList.toggle('on',b.dataset.th===t))}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-th]');if(b)setTheme(b.dataset.th)});themeUI();
 
 /* ---------- resizable panes, kept per device ---------- */
 function grip(el,{key,get,set,min,max,def}){try{const w=+localStorage.getItem(key);if(w)set(Math.max(min(),Math.min(w,max())))}catch(e){}
