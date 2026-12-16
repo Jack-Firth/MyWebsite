@@ -38,6 +38,7 @@ code,.mono{font-family:var(--mono)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 @media (pointer:coarse){.btn{min-height:44px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{position:relative}.app>.insp{top:calc(var(--vbh,46px) + 12px);max-height:calc(100% - var(--vbh,46px) - 76px);z-index:30}
 </style>
 </head>
 <body>
@@ -396,7 +397,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="file" accept=".json,.txt,.dbml,.ppml,.zip,.xml,.sql,text/plain,application/json,application/zip,text/xml" hidden>
 
-<script src="../Forge/suite.js?v=2026121615"></script>
+<script src="../Forge/suite.js?v=2026121616"></script>
 <script src="../Forge/editor.js?v=2026121613"></script>
 <script>
 {
@@ -2382,6 +2383,12 @@ if(matchMedia('(max-width:820px)').matches)setPane('diagram');
 openProject(store.cur);trResume();suiteBoot();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{mcache.clear();render();if(!loadCam())fit()});
 setStatus('local');initCloud();setMap(mapOn);try{if(localStorage.getItem('dvdiagram.code')==='0')setCode(false,true)}catch(e){}
+/* drag the panes to float them or snap them to an edge (shared: Suite.dock in Forge/suite.js) */
+(()=>{const app=document.getElementById('app'),insp=document.getElementById('insp'),vb=document.querySelector('#right .vbar');
+ app.appendChild(insp);const vbh=()=>app.style.setProperty('--vbh',(vb?vb.offsetHeight:46)+'px');vbh();new ResizeObserver(vbh).observe(vb);
+ window.DOCK=Suite.dock({app:'dd',host:app,canvas:document.getElementById('right'),hide:[document.getElementById('split')],
+  panes:[{id:'code',el:document.getElementById('left'),home:'left',head:'.tabs',label:'Code'},{id:'det',el:insp,home:'float',head:'.ih',label:'Details',fy:(vb?vb.offsetHeight:46)+12}],
+  shift:(dx,dy)=>{cam.x+=dx;cam.y+=dy;applyCam()}})})();
 }
 </script>
 </body>

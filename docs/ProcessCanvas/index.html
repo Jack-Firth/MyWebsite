@@ -431,7 +431,7 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
 <div class="dlg" id="dlg" hidden></div>
 <input type="file" id="file" multiple accept=".zip,.json,.bpnl,.txt,.bpmn,.xml,.vsdx,.drawio,.svg,.html,.htm,.pdf,.png,.jpg,.jpeg,.webp,application/zip,application/json,application/pdf,image/*,text/plain" hidden>
 <input type="file" id="bfile" accept=".json,application/json" hidden>
-<script src="../Forge/suite.js?v=2026121615"></script>
+<script src="../Forge/suite.js?v=2026121616"></script>
 <script src="../Forge/editor.js?v=2026121613"></script>
 <script>
 'use strict';
@@ -2801,6 +2801,12 @@ function wire(){const cv=$('#cv');
  try{const sp=localStorage.getItem(LS+'.side');sideOn=sp?sp==='1':innerWidth>900}catch(e){sideOn=innerWidth>900}
  $('#side').hidden=!sideOn;$('#sideb').setAttribute('aria-pressed',String(sideOn));
  applyTheme();document.body.classList.toggle('noswipe',!swipeBtns);wire();initCode();setTool('select');openBoard(store.cur);renderViews();initCloud();setStatus('local');suiteBoot()})();
+</script>
+<script>
+/* drag the panes to float them or snap them to an edge (shared: Suite.dock in Forge/suite.js) */
+window.DOCK=Suite.dock({app:'pc',host:document.querySelector('.main'),canvas:document.getElementById('cv'),hide:[document.getElementById('split')],
+ panes:[{id:'code',el:document.getElementById('code'),home:'left',head:'.ltabs',label:'Code'},{id:'det',el:document.getElementById('side'),home:'right',head:'.tabs',label:'Details'}],
+ shift:(dx,dy)=>{if(!B)return;cam.x+=dx;cam.y+=dy;applyCam();saveCam()}});
 </script>
 </body>
 </html>

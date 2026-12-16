@@ -184,7 +184,7 @@ a{color:var(--accent)}
 </div>
 <div class="drop" id="drop" hidden>Drop a solution .zip or a backup file</div>
 <div class="toast" id="toast" hidden></div>
-<script src="suite.js?v=2026121615"></script>
+<script src="suite.js?v=2026121616"></script>
 <script>
 {
 'use strict';
@@ -387,6 +387,11 @@ if(P.work&&Suite.work(P.work))sel={k:'work',id:P.work};else if(P.sol&&Suite.get(
 valid();if(sel)setTab(sel.k);render();
 if(P.table&&!small()){$('#q').value=P.col?P.table+'.'+P.col:P.table;showImpact(P.table,P.col)}
 }
+</script>
+<script>
+/* drag the panes to float them or snap them to an edge (shared: Suite.dock in Forge/suite.js) */
+window.DOCK=Suite.dock({app:'hub',host:document.querySelector('.main'),canvas:document.getElementById('cv'),
+ panes:[{id:'code',el:document.getElementById('left'),home:'left',head:'.ltabs',label:'Projects'},{id:'det',el:document.getElementById('side'),home:'right',head:'.tabs',label:'Impact'}]});
 </script>
 </body>
 </html>
