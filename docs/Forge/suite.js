@@ -356,6 +356,52 @@ async function restore(j){if(!j||j.kind!=='forge-suite-backup')throw new Error('
  for(const [k,d] of Object.entries(j.flowDefs||{})){try{await pcIDB('readwrite',st=>st.put(d,k))}catch(e){}}
  emit();return out}
 
+/* ---------- images: one way to export pictures in every app ----------
+   Each app draws an SVG string; these turn it into a PNG or SVG file, copy it as a picture, or zip many.
+   The PNG/SVG choice is shared by all apps (localStorage forge.imgfmt) and shown by a switch in each
+   Export menu: put <span class="fx-imgsw"></span> in a menu heading and <small class="fx-ext"></small>
+   on each image item (it reads .png or .svg). Ctrl+Shift+C copies the app's current picture. */
+const IMGK='forge.imgfmt';
+function imgFmt(){try{return localStorage.getItem(IMGK)==='svg'?'svg':'png'}catch(e){return'png'}}
+function setImgFmt(f){f=f==='svg'?'svg':'png';try{localStorage.setItem(IMGK,f)}catch(e){}document.documentElement.dataset.fxImg=f}
+function svgSize(svg){const tag=(/<svg\b[^>]*>/.exec(svg)||[''])[0],n=k=>{const m=new RegExp('\\s'+k+'="([\\d.]+)').exec(tag);return m?+m[1]:0};
+ let w=n('width'),h=n('height');if(!w||!h){const v=/viewBox="[\d.\-]+\s+[\d.\-]+\s+([\d.]+)\s+([\d.]+)"/.exec(tag);if(v){w=w||+v[1];h=h||+v[2]}}return{w:w||800,h:h||600}}
+async function toPng(svg){const {w,h}=svgSize(svg),img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
+ const k=Math.min(2,Math.sqrt(1.4e8/(w*h)),16000/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+ const g=c.getContext('2d');g.scale(k,k);g.drawImage(img,0,0,w,h);return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('Couldn’t draw the image')),'image/png'))}
+async function imageFile(svg,fmt){return(fmt||imgFmt())==='svg'?new Blob([svg],{type:'image/svg+xml'}):toPng(svg)}
+async function copyImage(svg){if(!navigator.clipboard||!window.ClipboardItem)throw new Error('This browser can’t copy pictures. Save the image instead.');
+ await navigator.clipboard.write([new ClipboardItem({'image/png':toPng(svg)})])}
+/* a small zip writer (stored, no compression); entries are [name, string | Uint8Array | ArrayBuffer | Blob] */
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(const b of u)c=CRCT[(c^b)&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+async function zip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+ for(const [name,data] of files){const d=data instanceof Uint8Array?data:data instanceof ArrayBuffer?new Uint8Array(data):data instanceof Blob?new Uint8Array(await data.arrayBuffer()):enc.encode(String(data??''));
+  const n=enc.encode(name),crc=crc32(d),h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,n.length,true);
+  parts.push(h,n,d);const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,n.length,true);c.setUint32(42,off,true);cd.push(c,n);off+=30+n.length+d.length}
+ const size=cd.reduce((s,x)=>s+x.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,size,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cd,e],{type:'application/zip'})}
+/* many pictures in one zip: list of {name (no extension), svg}; repeated names get " 2", " 3" */
+async function imagesZip(list,fmt){fmt=fmt||imgFmt();const seen={},files=[];
+ for(const {name,svg} of list){if(!svg)continue;let n=String(name||'image');seen[n]=(seen[n]||0)+1;if(seen[n]>1)n+=' '+seen[n];files.push([n+'.'+fmt,await imageFile(svg,fmt)])}
+ return files.length?zip(files):null}
+function imgSetup(){if(document.getElementById('fx-img-css'))return;const st=document.createElement('style');st.id='fx-img-css';
+ st.textContent=`.fx-imgsw{display:inline-flex;margin-left:auto;border:1px solid var(--line,#e1dfdd);border-radius:6px;overflow:hidden;vertical-align:middle}
+.hd:has(.fx-imgsw){display:flex;align-items:center;gap:8px}
+.fx-imgsw button{all:unset;box-sizing:border-box;font:600 11px/1 var(--mono,ui-monospace,monospace);padding:4px 8px;cursor:pointer;color:var(--muted,#605e5c)}
+.fx-imgsw button:hover{background:var(--soft,#f3f2f1)}
+html:not([data-fx-img=svg]) .fx-imgsw [data-imgfmt=png],html[data-fx-img=svg] .fx-imgsw [data-imgfmt=svg]{background:var(--accent,#0f6cbd);color:#fff}
+.fx-ext::after{content:".png"}html[data-fx-img=svg] .fx-ext::after{content:".svg"}`;
+ document.head.appendChild(st);document.documentElement.dataset.fxImg=imgFmt();
+ const fill=()=>document.querySelectorAll('.fx-imgsw:empty').forEach(x=>{x.setAttribute('role','group');x.setAttribute('aria-label','Image format');x.innerHTML='<button type="button" data-imgfmt="png" title="Save pictures as PNG">PNG</button><button type="button" data-imgfmt="svg" title="Save pictures as SVG (vector, sharp at any size)">SVG</button>'});
+ fill();document.addEventListener('DOMContentLoaded',fill);
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-imgfmt]');if(!b)return;e.preventDefault();e.stopPropagation();setImgFmt(b.dataset.imgfmt)},true)}
+/* Ctrl+Shift+C (Cmd on a Mac) outside text boxes: fn() copies the app's current picture */
+function imgKey(fn){document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||!e.shiftKey||e.altKey||e.key.toLowerCase()!=='c')return;const t=e.target;if(t&&(t.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(t.tagName)))return;e.preventDefault();e.stopPropagation();fn()},true)}
+const IMG={fmt:imgFmt,setFmt:setImgFmt,toPng,file:imageFile,copy:copyImage,zip:imagesZip,setup:imgSetup,key:imgKey,size:svgSize};
+try{imgSetup()}catch(e){}
+
 /* Wheel zoom, shared so every canvas zooms the same. A mouse wheel notch (line/page mode, or a
    whole ~100px step with no sideways part) zooms 5%, so the wheel gives fine control; trackpad pinch
    (Ctrl + small deltas) and smooth scrolling stay continuous. Returns the factor to multiply zoom by. */
@@ -384,6 +430,6 @@ const ALIGN={color:'#e3008c',
   return{v:[...V].map(([x,[y1,y2]])=>({x,y1,y2})),h:[...H].map(([y,[x1,x2]])=>({y,x1,x2}))}},
  onKey(fn){const h=e=>{if(e.key==='Control'||e.key==='Meta')fn(e.type==='keydown')};document.addEventListener('keydown',h,true);document.addEventListener('keyup',h,true);window.addEventListener('blur',()=>fn(false))}};
 
-window.Suite={logo,wheelZoom,align:ALIGN,works,work,workItems,plansFor,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
+window.Suite={logo,wheelZoom,img:IMG,zip,align:ALIGN,works,work,workItems,plansFor,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
  _test:{scanFlow,resolver,idents,exprRefs,normCol}};
 })();
