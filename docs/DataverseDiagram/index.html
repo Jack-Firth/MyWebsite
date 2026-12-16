@@ -397,7 +397,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 <input type="file" id="file" accept=".json,.txt,.dbml,.ppml,.zip,.xml,.sql,text/plain,application/json,application/zip,text/xml" hidden>
 
 <script src="../Forge/suite.js?v=2026121612"></script>
-<script src="../Forge/editor.js?v=2026121510"></script>
+<script src="../Forge/editor.js?v=2026121613"></script>
 <script>
 {
 'use strict';
@@ -1196,7 +1196,7 @@ function edSuggest(c){const before=c.before,p=c.pos,q0=w=>({from:p-w.length,to:p
 function edDef(pos){const v=ed.value;let a=pos,b=pos;while(a>0&&/\w/.test(v[a-1]))a--;while(b<v.length&&/\w/.test(v[b]))b++;const w=v.slice(a,b).toLowerCase();if(!w||!M)return false;
  const ln=caretLine(),t=M.tables.get(w),ch=M.choices.get(w);const x=t&&t.ln!==ln?t:ch&&ch.ln!==ln?ch:null;if(!x){if(B&&B.tables.has(w)&&!t){toast(`${w} isn’t defined in this diagram`);return true}return false}gotoLine(x.ln);return true}
 function edGoto(){const md=modal('Go to line',`<label>Line<input id="gl" type="number" min="1" value="${caretLine()}"></label>`,[{label:'Cancel'},{label:'Go',pri:true,fn:m=>{const n=parseInt($('#gl',m).value,10);if(n>0)setTimeout(()=>gotoLine(n),0)}}])}
-const EDX=ForgeEditor.attach(ed,{indent:'  ',strip:stripComment,suggest:edSuggest,def:edDef,gotoLine:edGoto,lineHeight:()=>20,onEscape:()=>ed.blur()});
+const EDX=ForgeEditor.attach(ed,{indent:'  ',alignAt:'words',quotes:`"'`,strip:stripComment,suggest:edSuggest,def:edDef,gotoLine:edGoto,lineHeight:()=>20,onEscape:()=>ed.blur()});
 function onCaret(){if(!B)return;const ln=caretLine();let hit=null;for(const t of B.tables.values())if(t.defined&&t.ln<=ln&&ln<=t.end){hit=t.key;break}
  $('#edfoot .pos')&&($('#edfoot .pos').textContent='Ln '+ln);if(hit!==state.cursor){state.cursor=hit;schedule()}}
 ed.addEventListener('keyup',onCaret);ed.addEventListener('click',onCaret);

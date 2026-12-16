@@ -14,6 +14,11 @@
      onEscape    () => called on Esc when no suggestions are open
      onAction    (name) => told after 'comment', 'move', 'copy', 'delete', 'select-next', 'suggest'
      lineHeight  () => px per line, if the textarea's own line-height isn't set in px
+     alignAt     where Alt+A may start a new column, so it only adds spaces where the language ignores them.
+                 A RegExp tested on the text after a space (outside quotes and brackets), or 'words' for every
+                 space. Default /^[\[{@]/: before [settings], {JSON} and @refs. // comments always start a column,
+                 and the top-level commas of a {JSON} cell line up too. false turns Alt+A off.
+     quotes      characters that open a string Alt+A never splits. Default '"'
    Returns {suggest(force), close(), get open(), toggleComment(), moveLines(dir), insert(text)}.
 */
 (function(){
@@ -34,7 +39,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 /* The keys every Forge code pane understands, for the apps' help panels */
 const KEYS=[['Ctrl+Space','Suggest what can go here'],['Enter or Tab','Insert the highlighted suggestion'],['Alt+↑ ↓','Move lines'],['Shift+Alt+↑ ↓','Copy lines'],['Ctrl+Shift+K','Delete lines'],
  ['Ctrl+Enter','New line below (Shift: above)'],['Ctrl+/','Comment or uncomment'],['Ctrl+] [  Tab  Shift+Tab','Indent, outdent'],['Ctrl+D','Select word, then the next match'],['Ctrl+L','Select line'],
- ['Ctrl+Shift+\\','Jump to the matching bracket'],['Home','First character, then start of line'],['Ctrl+G','Go to line'],['F12 or Ctrl+click','Go to definition']];
+ ['Alt+A','Line up the selected lines in columns'],['Ctrl+Shift+\\','Jump to the matching bracket'],['Home','First character, then start of line'],['Ctrl+G','Go to line'],['F12 or Ctrl+click','Go to definition']];
 
 function attach(ta,o){o=o||{};const IND=o.indent||'\t';const strip=o.strip||(l=>l.replace(/\/\/.*$/,''));
  const indentAfter=o.indentAfter||(l=>/[{(]\s*$/.test(strip(l)));
@@ -73,6 +78,18 @@ function attach(ta,o){o=o||{};const IND=o.indent||'\t';const strip=o.strip||(l=>
   const c=v[i],open=O.includes(c),pair=open?C[O.indexOf(c)]:O[C.indexOf(c)],dir=open?1:-1;let d=0;
   for(let j=i;j>=0&&j<v.length;j+=dir){if(v[j]===c)d++;else if(v[j]===pair){d--;if(!d){ta.setSelectionRange(j,j);reveal(j);return}}}}
  /* ---------- suggestions ---------- */
+ /* Alt+A: line up the selected lines (or the block of lines around the caret with the same indent) in columns */
+ function align(){if(o.alignAt===false)return;const v=ta.value;let a,b;
+  if(v.slice(ta.selectionStart,ta.selectionEnd).includes('\n'))[a,b]=selLines();
+  else{[a,b]=selLines();const ind=/^[\t ]*/.exec(v.slice(a,b))[0],same=(x,y)=>{const l=v.slice(x,y);return l.trim()&&/^[\t ]*/.exec(l)[0]===ind};
+   if(!v.slice(a,b).trim())return;
+   while(a>0){const p=v.lastIndexOf('\n',a-2)+1;if(!same(p,a-1))break;a=p}
+   while(b<v.length){let n=v.indexOf('\n',b+1);if(n<0)n=v.length;if(!same(b+1,n))break;b=n}}
+  const old=v.slice(a,b),L=old.split('\n');if(L.length<2)return;
+  const ln=v.slice(a,ta.selectionStart).split('\n').length-1,had=ta.selectionStart!==ta.selectionEnd;
+  const N=alignLines(L,{at:o.alignAt,quotes:o.quotes,tab:parseInt(getComputedStyle(ta).tabSize)||4}),t=N.join('\n');
+  if(t===old)return;let s0=a,s1=a+t.length;if(!had){s0=s1=a+N.slice(0,ln+1).join('\n').length}
+  replace(a,b,t,s0,s1);if(o.onAction)o.onAction('align')}
  function lineH(){if(o.lineHeight)return o.lineHeight();const st=getComputedStyle(ta),lh=parseFloat(st.lineHeight);return isNaN(lh)?parseFloat(st.fontSize)*1.4:lh}
  function ctx(force){const v=ta.value,p=ta.selectionStart;if(ta.selectionEnd!==p)return null;const ls=v.lastIndexOf('\n',p-1)+1;
   return{value:v,pos:p,before:v.slice(ls,p),lineStart:ls,line:v.slice(0,ls).split('\n').length-1,force:!!force}}
@@ -102,6 +119,7 @@ function attach(ta,o){o=o||{};const IND=o.indent||'\t';const strip=o.strip||(l=>
    if(k==='Escape'){e.preventDefault();e.stopPropagation();close();return}}
   if(e.altKey&&!c&&(k==='ArrowUp'||k==='ArrowDown')){e.preventDefault();(e.shiftKey?copyLines:moveLines)(k==='ArrowUp'?-1:1);close();return}
   if(c&&e.shiftKey&&k.toLowerCase()==='k'){e.preventDefault();deleteLines();close();return}
+  if(e.altKey&&!c&&!e.shiftKey&&(e.code==='KeyA'||k.toLowerCase()==='a')&&o.alignAt!==false){e.preventDefault();close();align();return}
   if(c&&e.shiftKey&&(k==='|'||k==='\\'||e.code==='Backslash')){e.preventDefault();matchBracket();return}
   if(c&&k==='Enter'){e.preventDefault();newLine(e.shiftKey);close();return}
   if(c&&!e.altKey&&(k==='/'||e.code==='Slash')){e.preventDefault();toggleComment();return}
@@ -134,10 +152,39 @@ function attach(ta,o){o=o||{};const IND=o.indent||'\t';const strip=o.strip||(l=>
  document.addEventListener('scroll',e=>{if(S&&e.target!==B&&e.target.contains&&e.target.contains(ta))draw()},true);
  addEventListener('resize',()=>{if(S)draw()});
  B.addEventListener('mousedown',e=>{if(B._owner!==api)return;const b=e.target.closest('[data-si]');e.preventDefault();if(b)accept(+b.dataset.si)});
- const api={suggest,close,get open(){return !!S},toggleComment,moveLines,copyLines,deleteLines,insert,shiftLines,selectNext};return api}
+ const api={suggest,close,get open(){return !!S},toggleComment,moveLines,copyLines,deleteLines,insert,shiftLines,selectNext,align};return api}
+
+/* Split lines into cells and pad them so the cells line up. Leading indent and the text inside cells are kept;
+   only the spaces between cells change, so running it again gives the same result. */
+function cellsOf(body,at,Q){const cells=[];let st=0,typ='',q=null,d=0,obj=false;
+ const kind=x=>x[0]==='['||x[0]==='{'||x[0]==='@'?x[0]:x.startsWith('//')?'//':x[0]==='~'?'~':/^\d+(\.\d+)?%/.test(x)?'%':at==='words'?'w':(/^[A-Za-z]+/.exec(x)||[x[0]])[0].toLowerCase();
+ const cut=(i,t)=>{const c=body.slice(st,i).replace(/\s+$/,'');if(c||cells.length)cells.push({t:typ,s:c});st=i;typ=t};
+ for(let i=0;i<body.length;i++){const c=body[i];
+  if(q){if(c==='\\')i++;else if(c===q)q=null;continue}
+  const gap=i>0&&/\s/.test(body[i-1])&&!/\s/.test(c);
+  if(gap&&body.startsWith('//',i)){cut(i,'//');break}
+  if(gap&&d===0&&(at==='words'||at.test(body.slice(i)))){cut(i,kind(body.slice(i)));if(c==='{')obj=true}
+  if(c===','&&d===1&&obj){cut(i,',');continue}
+  if(Q.includes(c)){q=c;continue}
+  if('{[('.includes(c))d++;else if('}])'.includes(c)){d=Math.max(0,d-1);if(!d)obj=false}}
+ cells.push({t:typ,s:body.slice(st).replace(/\s+$/,'')});return cells}
+function alignLines(L,o){o=o||{};const at=o.at==null?/^[\[{@]/:o.at,Q=o.quotes||'"',tab=o.tab||4;
+ const vis=s=>{let w=0;for(const ch of s)w=ch==='\t'?w+tab-w%tab:w+1;return w};
+ const rows=L.map(l=>{const ind=/^[\t ]*/.exec(l)[0],body=l.slice(ind.length).replace(/\s+$/,'');return body?{ind,c:cellsOf(body,at,Q)}:null});
+ /* one column order for every row: merge each row's cell kinds into it, keeping the order (longest common subsequence) */
+ let G=[];for(const r of rows){if(!r)continue;const S=r.c.map(x=>x.t),n=G.length,m=S.length,dp=[];
+  for(let i=n;i>=0;i--){dp[i]=[];for(let j=m;j>=0;j--)dp[i][j]=i===n||j===m?0:G[i]===S[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1])}
+  const M=[];let i=0,j=0;while(i<n||j<m){if(i<n&&j<m&&G[i]===S[j]){M.push(G[i]);i++;j++}else if(j>=m||i<n&&dp[i+1][j]>=dp[i][j+1])M.push(G[i++]);else M.push(S[j++])}G=M}
+ const W=G.map(()=>0);
+ for(const r of rows){if(!r)continue;let g=0;r.at=r.c.map(x=>{while(G[g]!==x.t)g++;return g++});
+  r.c.forEach((x,k)=>{const w=(r.at[k]===0?vis(r.ind):0)+[...x.s].length;if(k<r.c.length-1)W[r.at[k]]=Math.max(W[r.at[k]],w)})}
+ return L.map((l,i)=>{const r=rows[i];if(!r)return l;let out=r.ind,col=vis(r.ind),start=0;
+  r.c.forEach((x,k)=>{const g=r.at[k];let target=0;for(let j=0;j<g;j++)if(W[j])target+=W[j]+1;
+   if(k)out+=' '.repeat(Math.max(1,target-col));else out+=' '.repeat(Math.max(0,target-col));
+   out+=x.s;col=vis(out)});return out})}
 
 /* Helpers the apps share when building suggestions */
 const match=(q,...xs)=>{q=String(q||'').toLowerCase();if(!q)return 1;let best=0;for(const x of xs){const s=String(x||'').toLowerCase();if(s.startsWith(q))return 2;if(s.includes(q))best=1}return best};
 function rank(items,q,fields){return items.map(x=>({x,s:match(q,...(fields?fields(x):[x.label]))})).filter(r=>r.s).sort((a,b)=>b.s-a.s).map(r=>r.x)}
-window.ForgeEditor={attach,KEYS,match,rank};
+window.ForgeEditor={attach,KEYS,match,rank,alignLines};
 })();
