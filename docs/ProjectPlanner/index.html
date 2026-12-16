@@ -336,6 +336,10 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
   <button data-act="today">Scroll to the start</button>
 </div>
 <div class="menu" id="m-exp" hidden>
+  <div class="hd">Image<span class="fx-imgsw"></span></div>
+  <button data-act="img">Image of the timeline<small class="fx-ext"></small></button>
+  <button data-act="imgcopy">Copy image<small>Ctrl+Shift+C</small></button>
+  <div class="sep"></div>
   <button data-act="cppml">Copy PPML</button>
   <button data-act="dppml">Download PPML (.txt)</button>
   <div class="sep"></div>
@@ -371,7 +375,7 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 <div class="toast" id="toast" hidden></div>
 <aside class="trc" id="tr" hidden aria-label="Training mode"><div class="tr-hd" id="tr-hd" title="Drag to move. Double-click to put it back."><span class="k">Training</span><b id="tr-ti"></b><button data-tr="list" title="All lessons">Lessons</button><button data-tr="min" id="tr-mn" aria-label="Minimise">–</button><button data-tr="close" title="Leave training" aria-label="Leave training">×</button></div><div class="tr-dots" id="tr-dots"></div><div class="tr-bd" id="tr-bd" aria-live="polite"></div><div class="tr-st" id="tr-st" hidden></div><div class="tr-ft" id="tr-ft"></div></aside>
 <div class="pop" id="pop" hidden role="dialog" aria-label="Edit the plan"></div>
-<script src="../Forge/suite.js?v=2026121611"></script>
+<script src="../Forge/suite.js?v=2026121612"></script>
 <script src="../Forge/editor.js?v=2026121510"></script>
 <script>
 {
@@ -1023,6 +1027,35 @@ function timeline(){const [a,b]=RANGE=range(),dw=ZOOM[zoom],W=(b-a+1)*dw,crit=sh
  const svg=`<svg class="arr" width="${LW+W}" height="${H2}"><defs>${['','b','c'].map(c=>`<marker id="ah${c}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="${c?'var(--err)':'var(--muted)'}" stroke="none"/></marker>`).join('')}</defs>${ar}</svg>`;
  g.style.height=(H2+40)+'px';g.innerHTML=h+bg+body+svg;
  $('#critb').textContent=showCrit?'Hide critical path':'Show critical path'}
+/* the timeline as a picture (SVG drawn here, then PNG or SVG through the shared Suite.img like the other Forge apps).
+   Streams and tasks as on screen (closed streams show their summary bar), at the current zoom; team rows are left out. */
+function timelineSVG(){if(!M||!M.streams.length)return null;const [a,b]=range(),dw=ZOOM[zoom],LWX=260,HH2=44,RH2=30,X=d=>LWX+(d-a)*dw;
+ const rows=[];M.streams.forEach((st,i)=>{st.c=st.c||PCOL[i%PCOL.length];const solo=st.items.length===1&&st.items[0].solo;rows.push({t:'lane',s:st,solo});if(!solo&&st.open!==false)st.items.forEach(x=>rows.push({t:'item',x}))});
+ const W=LWX+(b-a+1)*dw+190,H=HH2+rows.length*RH2+16,F='IBM Plex Sans, Segoe UI, Arial, sans-serif',ink='#201f1e',mut='#605e5c',line='#e1dfdd',red='#c50f1f';
+ const tx=(t,x,y,o={})=>`<text x="${x}" y="${y}" font-size="${o.sz||12}" font-weight="${o.w||400}" fill="${o.c||ink}"${o.a?` text-anchor="${o.a}"`:''}${o.i?' font-style="italic"':''}>${esc(t)}</text>`;
+ const cut=(t,px)=>{t=String(t);const n=Math.max(1,Math.floor(px/6.6));return t.length>n?t.slice(0,n-1)+'…':t};
+ let o=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${F}"><rect width="${W}" height="${H}" fill="#ffffff"/>`;
+ o+=`<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#8a8886"/></marker></defs>`;
+ if(zoom==='day')for(let d=a;d<=b;d++)if(!WEEK.includes(dow(d)))o+=`<rect x="${X(d)}" y="${HH2}" width="${dw}" height="${H-HH2}" fill="#f3f2f1"/>`;
+ for(let d=a;d<=b;d++){const dt=new Date(d*DAY);if(dt.getUTCDate()===1||d===a){let e=d;while(e<b&&new Date((e+1)*DAY).getUTCDate()!==1)e++;const mw=(e-d+1)*dw;o+=`<line x1="${X(d)}" y1="0" x2="${X(d)}" y2="${H}" stroke="${line}"/>`+(mw>=40?tx(cut(fmt(d,{day:undefined,month:zoom==='month'||mw<130?'short':'long',year:'numeric'}),mw-10),X(d)+6,18,{w:600}):'')}
+  if(zoom!=='month'&&dow(d)===1)o+=`<line x1="${X(d)}" y1="26" x2="${X(d)}" y2="${HH2}" stroke="${line}"/>`+(dw*7>=24?tx(String(dt.getUTCDate()),X(d)+4,39,{sz:10.5,c:mut}):'')}
+ o+=`<line x1="0" y1="${HH2}" x2="${W}" y2="${HH2}" stroke="#c8c6c4"/>`+tx(zoom==='week'?'Week commencing':zoom==='day'?'Day':'Month',12,39,{sz:11,c:mut,w:600})+tx(cut(M.name||'Plan',LWX-24),12,18,{w:600,sz:13});
+ const pos=new Map();
+ rows.forEach((r,i)=>{const y=HH2+i*RH2,cy=y+RH2/2;if(r.t==='lane')o+=`<rect x="0" y="${y}" width="${W}" height="${RH2}" fill="${r.s.c}" fill-opacity=".06"/>`;o+=`<line x1="0" y1="${y+RH2}" x2="${W}" y2="${y+RH2}" stroke="${line}" stroke-opacity=".7"/>`;
+  const bar=(x,c)=>{pos.set(x.id,{y:cy,s:X(x.s),e:X(x.e)+dw,ms:x.kind==='ms'});if(x.kind==='ms'){const mx=X(x.s)+dw/2;return`<rect x="${mx-7}" y="${cy-7}" width="14" height="14" rx="2" fill="${c}" transform="rotate(45 ${mx} ${cy})"/>`+tx(`${x.name} · ${fmt(x.s)}`,mx+14,cy+4,{w:600})}
+   const bx=X(x.s),w=(x.e-x.s+1)*dw,bl=x.kind==='blocker',gap=x.kind==='gap',done=x.status==='done',col=bl?red:c;let h=`<rect x="${bx}" y="${y+6}" width="${w}" height="${RH2-12}" rx="4" fill="${col}" fill-opacity="${gap?.06:done?.4:.2}" stroke="${col}" stroke-width="1.4"${bl||gap?' stroke-dasharray="4 3"':''}/>`;
+   if(x.status==='doing')h+=`<rect x="${bx}" y="${y+6}" width="${w*x.prog/100}" height="${RH2-12}" rx="4" fill="${col}" fill-opacity=".45"/>`;
+   const lab=(done?'✓ ':'')+x.name,fits=w>=lab.length*6.6+12;h+=fits?tx(lab,bx+6,cy+4,{c:bl?red:gap?mut:ink,w:bl?600:500,i:gap}):tx(cut(lab,170),bx+w+6,cy+4,{c:mut});return h};
+  if(r.t==='lane'){const st=r.s;o+=`<rect x="12" y="${cy-5}" width="10" height="10" rx="2" fill="${st.c}"/>`+tx(cut(st.name,LWX-60),30,cy+4,{w:600});
+   if(r.solo)o+=bar(st.items[0],st.c);else if(st.open===false&&st.s!=null)o+=`<rect x="${X(st.s)}" y="${cy-4}" width="${(st.e-st.s+1)*dw}" height="8" rx="2" fill="${st.c}" fill-opacity=".85"/>`}
+  else{const x=r.x,c=x.kind==='blocker'?red:x.stream.c;o+=tx(cut(x.name,LWX-50),30,cy+4,{c:x.kind==='blocker'?red:ink})+tx(x.kind==='ms'?'◆':x.kind==='blocker'?fmt(x.e):dur(x.days),LWX-10,cy+4,{sz:11,c:mut,a:'end'})+bar(x,c)}});
+ M.items.forEach(x=>{const to=pos.get(x.id);if(!to)return;[...x.deps,...x.withs].map(r=>M.byId.get(r)).filter(Boolean).forEach(y=>{const fr=pos.get(y.id);if(!fr||y.kind==='stream')return;const isW=x.withs.includes(y.id);
+  const x1=isW?fr.s:fr.ms?fr.s+dw/2+8:fr.e,x2=to.ms?to.s+dw/2-9:to.s,mx=isW?x1-8:Math.max(x1+6,Math.min(x2-6,x1+10));o+=`<path d="M${x1} ${fr.y}H${mx}V${to.y}H${x2-1}" fill="none" stroke="#8a8886" stroke-width="1.2" marker-end="url(#ah)"/>`})});
+ if(TODAY>=a&&TODAY<=b)o+=`<line x1="${X(TODAY)+dw/2}" y1="${HH2}" x2="${X(TODAY)+dw/2}" y2="${H}" stroke="#0f6cbd" stroke-width="1.5"/>`+tx('Today',X(TODAY)+dw/2+4,HH2+12,{sz:10,c:'#0f6cbd',w:600});
+ o+=`<line x1="${LWX}" y1="0" x2="${LWX}" y2="${H}" stroke="#c8c6c4"/></svg>`;return o}
+async function timelineImage(fmt){const svg=timelineSVG();if(!svg)return toast('Add a stream first');fmt=fmt||Suite.img.fmt();try{await download(`${M.name||'Plan'} timeline.${fmt}`,await Suite.img.file(svg,fmt),fmt==='svg'?'image/svg+xml':'image/png')}catch(e){toast('Couldn’t draw the image')}}
+async function timelineCopy(){const svg=timelineSVG();if(!svg)return toast('Add a stream first');try{await Suite.img.copy(svg);toast('Timeline copied. Paste it into PowerPoint, Word, Teams or an email.')}catch(e){toast('Couldn’t copy the picture here. Save the image instead.')}}
+Suite.img.key(()=>{if(M&&!document.querySelector('.dlgb'))timelineCopy()});
 const critMet=c=>c.done||(c.refs.length>0&&c.refs.every(r=>{const t=M.byId.get(r);return t&&(t.status==='done'||(t.kind==='stream'&&t.items.every(y=>y.status==='done'||y.kind!=='task')))}));
 const gateState=x=>{const n=x.crit.filter(critMet).length;return n===x.crit.length?'met':'part'};
 function baseOf(x){if(!M.base)return null;return M.base.map.get(x.id)||(x.solo?M.base.map.get(x.stream.id):null)}
@@ -1294,6 +1327,7 @@ function act(a){trHook('act:'+a);switch(a){
  case'sample':createPlan(SAMPLE);toast('A new plan from the sample. Your other plans are in this menu');break;
  case'crit':showCrit=!showCrit;setView('tl');toast(showCrit?'Critical path in red: a slip on any of these moves the finish':'Critical path hidden');break;
  case'today':setView('tl');toStart();break;
+ case'img':timelineImage();break;case'imgcopy':timelineCopy();break;
  case'cppml':copy(ed.value,'Copied the PPML');break;case'dppml':download(slug(M.name)+'.ppml.txt',ed.value,'text/plain');break;
  case'csv':download(M.name+' plan.csv',csv(),'text/csv');break;case'ics':download(M.name+' milestones.ics',ics(),'text/calendar');break;
  case'mdraci':{const t=raciTable();copy([t[0],t[0].map(()=>'---'),...t.slice(1)].map(r=>'| '+r.join(' | ')+' |').join('\n'),'Copied the RACI as a Markdown table');break}
@@ -1676,7 +1710,7 @@ const LESSONS=[
   glow:()=>openM&&openM.id==='m-plan'?'#m-plan [data-act=base]':'[data-menu=m-plan]',check:()=>!!M.base,demo:()=>act('base')},
  {title:'Status update',text:()=>`<p>Open <b>Plan ▾ Status update…</b>. It writes a red, amber or green summary from the plan, the baseline and the blockers, ready to paste into Teams or an email.</p>`,
   glow:()=>openM&&openM.id==='m-plan'?'#m-plan [data-act=status]':'[data-menu=m-plan]',check:()=>trSeen('act:status'),demo:()=>act('status')},
- {title:'Export',text:()=>`<p>Open <b>Export ▾</b>. You can send the plan to Azure DevOps, Jira or Microsoft Project, put milestones in a calendar, or copy the RACI as a table.</p>`,
+ {title:'Export',text:()=>`<p>Open <b>Export ▾</b>. Image saves the timeline as a PNG or SVG picture (Ctrl+Shift+C copies it). You can send the plan to Azure DevOps, Jira or Microsoft Project, put milestones in a calendar, or copy the RACI as a table.</p>`,
   glow:'[data-menu=m-exp]',check:()=>trSeen('menu:m-exp'),demo:()=>$('[data-menu=m-exp]').click()},
  {title:'You’re ready',final:true,text:()=>`<p>That’s everything you need to plan a delivery. Start a blank plan, look at the full sample, or go back to your own plan.</p><p>Training mode stays in the plan drop-down next to the logo if you want a refresher.</p>`}]}];
 function trState(){let s=null;try{s=JSON.parse(localStorage.getItem(TRK)||'null')}catch(e){}s=s||{};s.done=s.done||{};return s}

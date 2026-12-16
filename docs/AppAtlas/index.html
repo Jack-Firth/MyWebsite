@@ -223,9 +223,10 @@ html.suite-embedded .acct{display:none}
   <button data-act="fit">Fit the map<small>0</small></button>
 </div>
 <div class="menu" id="m-exp" hidden>
-  <div class="hd">This app</div>
-  <button data-act="exp-png">App map<small>.png</small></button>
-  <button data-act="exp-svg">App map<small>.svg</small></button>
+  <div class="hd">Image<span class="fx-imgsw"></span></div>
+  <button data-act="exp-img">Image of this app’s map<small class="fx-ext"></small></button>
+  <button data-act="exp-imgall">Image of each app’s map<small>.zip</small></button>
+  <button data-act="exp-copy">Copy image<small>Ctrl+Shift+C</small></button>
   <div class="sep"></div>
   <div class="hd">Every app in the solution</div>
   <button data-act="exp-md">App documentation<small>.md</small></button>
@@ -271,7 +272,7 @@ html.suite-embedded .acct{display:none}
 <input type="file" id="rfile" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="../Forge/suite.js?v=2026121611"></script>
+<script src="../Forge/suite.js?v=2026121612"></script>
 <script>
 {
 'use strict';
@@ -736,9 +737,12 @@ function help(){dialog('App Atlas',`<p>App Atlas maps and reviews every app in a
 /* ---------- exports ---------- */
 function download(name,data,type){const blob=data instanceof Blob?data:new Blob([data],{type});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 function mapSVG(){const a=curApp();const L=layoutApp(a);const C=colors();const r=svgOf(L,C,true);return`<svg xmlns="http://www.w3.org/2000/svg" width="${r.w}" height="${r.h}" viewBox="0 0 ${r.w} ${r.h}"><rect width="100%" height="100%" fill="${C['--canvas']}"/>${r.defs}<text x="30" y="26" font-size="15" font-weight="600" fill="${C['--ink']}" font-family="IBM Plex Sans,Segoe UI,sans-serif">${esc(a.name)} · ${esc(S.M.sol.name)} ${esc(S.ver)}${S.cmp?` (changes since ${esc(S.cmp.old.sol.ver)})`:''}</text><g transform="translate(0 20)">${r.g}</g></svg>`}
-function expSVG(){const a=curApp();if(!a)return;download(`${fname(a.name)} map.svg`,mapSVG(),'image/svg+xml')}
-function expPNG(){const a=curApp();if(!a)return;const s=mapSVG();const img=new Image();const w=+/width="(\d+(?:\.\d+)?)"/.exec(s)[1],h=+/height="(\d+(?:\.\d+)?)"/.exec(s)[1];const k=Math.min(2,8000/Math.max(w,h));
- img.onload=()=>{const c=document.createElement('canvas');c.width=w*k;c.height=h*k;const g=c.getContext('2d');g.scale(k,k);g.drawImage(img,0,0);c.toBlob(b=>download(`${fname(a.name)} map.png`,b),'image/png')};img.onerror=()=>toast('Couldn’t draw the image');img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}
+/* pictures through the shared Suite.img (PNG or SVG, copy, every app in a zip), like the other Forge apps */
+async function expImg(fmt){const a=curApp();if(!a)return;fmt=fmt||Suite.img.fmt();try{download(`${fname(a.name)} map.${fmt}`,await Suite.img.file(mapSVG(),fmt))}catch(e){toast('Couldn’t draw the image')}}
+function appMapSVG(key){const old=S.app,of=S.focus;S.app=key;S.focus=null;try{return mapSVG()}finally{S.app=old;S.focus=of}}
+async function expImgAll(fmt){const as=S.M?S.M.apps:[];if(!as.length)return;fmt=fmt||Suite.img.fmt();toast(`Drawing ${as.length} map${as.length===1?'':'s'}…`);
+ try{const z=await Suite.img.zip(as.map(a=>({name:fname(a.name)+' map',svg:appMapSVG(a.key)})),fmt);download(`${fname(S.M.sol.name)} ${fmt.toUpperCase()} maps.zip`,z);toast(`${as.length} app map${as.length===1?'':'s'} saved as ${fmt.toUpperCase()}`)}catch(e){toast('Couldn’t draw the images')}}
+async function expCopy(){const a=curApp();if(!a)return;try{await Suite.img.copy(mapSVG());toast(`Map of ${a.name} copied. Paste it into PowerPoint, Word, Teams or an email.`)}catch(e){toast('Couldn’t copy the picture here. Save the image instead.')}}
 function csvCell(v){v=String(v??'');return/[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v}
 function expCSV(){if(!S.M)return;const rows=[['Solution','Version','App','App type','Level','Source','Where','Finding','How to fix','Decision','Note','Decided by','Decided on']];
  for(const a of S.M.apps)for(const f of a.findings){const n=nodeOf(a,f.node);const d=decOf(a.key,f);rows.push([S.M.sol.name,S.ver,a.name,TYPENM[a.type],LVN[f.level],f.src||'App Atlas',n?KIND[n.kind]+': '+n.name:'',f.msg,f.fix,d?DECN[d.d]:'',d?d.note:'',d?d.by:'',d?new Date(d.when).toISOString().slice(0,10):''])}
@@ -827,7 +831,7 @@ document.addEventListener('click',async e=>{const t=e.target;
  else if(A==='trace-back'){S.trace=null;S.traceKeep=false;traceUI();traceHi()}
  else if(A==='focus')setFocus(act.dataset.id);else if(A==='unfocus')setFocus(null);
  else if(A==='fit')fitMap();else if(A==='zin')zoomAt(1.2);else if(A==='zout')zoomAt(1/1.2);
- else if(A==='exp-png')expPNG();else if(A==='exp-svg')expSVG();else if(A==='exp-md')expMD();else if(A==='exp-csv')expCSV();else if(A==='exp-rev')expReview();else if(A==='imp-rev')$('#rfile').click();
+ else if(A==='exp-img')expImg();else if(A==='exp-imgall')expImgAll();else if(A==='exp-copy')expCopy();else if(A==='exp-md')expMD();else if(A==='exp-csv')expCSV();else if(A==='exp-rev')expReview();else if(A==='imp-rev')$('#rfile').click();
  else if(A==='forge')location.href=Suite.url('hub',{sol:S.key});
  else if(A==='forget'){const vs=(await versionsOf(S.key)).filter(v=>v!==S.ver&&v!==(Suite.get(S.key)||{}).ver);if(!vs.length){toast('Only the current version is stored');return}
   const ok=await dialog('Forget older versions?',`<p>${plural(vs.length,'older version')} of this solution (${esc(vs.join(', '))}) will be removed from this device. You can import them again to compare.</p>`,[{label:'Cancel',v:null},{label:'Forget',cls:'pri',v:1}]);if(!ok)return;for(const v of vs){await vDel(S.key+'@'+v);cache.delete(S.key+'@'+v)}if(S.cmp&&vs.includes(S.cmp.ver))S.cmp=null;renderAll();toast('Forgot '+plural(vs.length,'version'))}
@@ -861,6 +865,7 @@ cv.addEventListener('pointerup',()=>{if(!drag)return;cv.classList.remove('pan');
  if(!drag.moved){const now=Date.now(),dbl=drag.nd&&lastUp&&lastUp.nd===drag.nd&&now-lastUp.t<450;lastUp=dbl?null:{nd:drag.nd,t:now};
   if(dbl)focusOn(drag.nd);else if(drag.nd)select(drag.nd,{centre:false});else if(S.sel)select(null)}drag=null});
 function focusOn(id){const a=curApp();if(!a)return;if(S.focus&&!focusTarget(a,nodeOf(a,id)))return;if(id!==S.focus)setFocus(id)}
+Suite.img.key(()=>{if(S.M)expCopy()});
 cv.addEventListener('wheel',e=>{if(e.target.closest('.chips,.welcome'))return;e.preventDefault();const r=cv.getBoundingClientRect();if(e.ctrlKey||e.metaKey)zoomAt(Suite.wheelZoom(e,cv),e.clientX-r.left,e.clientY-r.top);else{cam.x-=e.deltaX;cam.y-=e.deltaY;applyCam()}},{passive:false});
 document.addEventListener('keydown',e=>{const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement&&document.activeElement.tagName||'');
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&S.M){e.preventDefault();S.tab='find';setPane('lp',true);leftUI();$('#fq').focus();$('#fq').select();return}

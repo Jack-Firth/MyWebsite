@@ -132,8 +132,10 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
   <label><input type="checkbox" id="swipevis"> “Swipe to” buttons<small>this device</small></label>
 </div>
 <div class="menu" id="m-exp" hidden>
-  <button data-act="exp" data-v="png">PNG image<small>.png</small></button>
-  <button data-act="exp" data-v="svg">SVG vector<small>.svg</small></button>
+  <div class="hd">Image<span class="fx-imgsw"></span></div>
+  <button data-act="exp" data-v="img" id="exp-img"><span>Image of the diagram</span><small class="fx-ext"></small></button>
+  <button data-act="exp" data-v="imgall" id="exp-imgall">Image of each view<small>.zip</small></button>
+  <button data-act="exp" data-v="copyimg">Copy image<small>Ctrl+Shift+C</small></button>
   <div class="sep"></div>
   <button data-act="exp" data-v="md">Data dictionary<small>.md</small></button>
   <button data-act="exp" data-v="xrm">Excel for XrmToolBox Attributes Factory<small>.xlsx</small></button>
@@ -394,7 +396,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="file" accept=".json,.txt,.dbml,.ppml,.zip,.xml,.sql,text/plain,application/json,application/zip,text/xml" hidden>
 
-<script src="../Forge/suite.js?v=2026121611"></script>
+<script src="../Forge/suite.js?v=2026121612"></script>
 <script src="../Forge/editor.js?v=2026121510"></script>
 <script>
 {
@@ -1399,7 +1401,7 @@ function modal(title,body,buttons,wide){const back=document.createElement('div')
  back.close=close;document.body.appendChild(back);setTimeout(()=>$('input:not([type=checkbox]),select,textarea',back)?.focus(),30);return back}
 let toastT=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
 function closeMenus(){$$('.menu').forEach(m=>m.hidden=true)}
-function openMenu(id,btn){const m=$('#'+id);const was=!m.hidden;closeMenus();if(was)return;trHook('menu:'+id);if(id==='m-proj')renderProjMenu();if(id==='m-disp'||id==='m-arr')syncDisp();m.hidden=false;const r=btn.getBoundingClientRect();const w=m.offsetWidth,hh=m.offsetHeight;m.style.top=(r.bottom+6+hh>innerHeight-8?Math.max(8,r.top-6-hh):r.bottom+6)+'px';m.style.left=clamp(r.left,8,innerWidth-w-8)+'px'}
+function openMenu(id,btn){const m=$('#'+id);const was=!m.hidden;closeMenus();if(was)return;trHook('menu:'+id);if(id==='m-proj')renderProjMenu();if(id==='m-disp'||id==='m-arr')syncDisp();if(id==='m-exp'&&B)updExpImg();m.hidden=false;const r=btn.getBoundingClientRect();const w=m.offsetWidth,hh=m.offsetHeight;m.style.top=(r.bottom+6+hh>innerHeight-8?Math.max(8,r.top-6-hh):r.bottom+6)+'px';m.style.left=clamp(r.left,8,innerWidth-w-8)+'px'}
 function renderProjMenu(){const all=Object.values(store.projects).filter(p=>!p.training).sort((a,b)=>(b.updated||0)-(a.updated||0));const ps=all.slice(0,8);
  $('#m-proj').innerHTML=`<button data-act="files">All diagrams…<kbd>Ctrl+O</kbd></button>${proj()&&proj().training?`<button data-act="training" class="cur">Training lessons…<small>practice</small></button><button data-act="trleave">Leave training</button>`:`<button data-act="training">Training mode…<small>learn the tool</small></button>`}<div class="sep"></div><div class="hd">Recent${all.length>8?` · ${all.length} in all`:''}</div>${ps.map(p=>`<button data-act="popen" data-v="${esc(p.id)}" class="${p.id===store.cur?'cur':''}">${esc(p.name)}</button>`).join('')}<div class="sep"></div><button data-act="pnew">New blank diagram</button><button data-act="psample">New from sample</button><button data-act="importsol">New from solution export…</button><button data-act="pdup">Duplicate this diagram</button><button data-act="psettings">Project settings and prefix…</button><button data-act="prefs">Referenced diagrams…</button><button data-act="pren">Rename…</button><button data-act="pdel" style="color:var(--err)">Delete this diagram…</button>`}
 function syncDisp(){const s=S();const th=document.documentElement.dataset.theme||'';$$('#m-arr [data-act=arrange]').forEach(b=>b.classList.toggle('cur',b.dataset.v===s.arrange));$$('#m-disp [data-set],#m-arr [data-set]').forEach(i=>{if(i.dataset.set==='theme')i.checked=i.value===th;else if(i.type==='radio')i.checked=s[i.dataset.set]===i.value;else i.checked=!!s[i.dataset.set]})}
@@ -1412,7 +1414,7 @@ const dlP=(window.claude&&window.claude.use)?Promise.race([claude.use('downloads
 let DL=undefined;dlP.then(d=>DL=d);
 const fname=ext=>(proj().name||'diagram').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().replace(/\s+/g,' ')+'.'+ext;
 const HOSTED=!(window.claude&&window.claude.use);
-const MIME={png:'image/png',svg:'image/svg+xml',md:'text/markdown;charset=utf-8',csv:'text/csv;charset=utf-8',txt:'text/plain;charset=utf-8',json:'application/json',sql:'application/sql;charset=utf-8',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
+const MIME={png:'image/png',svg:'image/svg+xml',md:'text/markdown;charset=utf-8',csv:'text/csv;charset=utf-8',txt:'text/plain;charset=utf-8',json:'application/json',zip:'application/zip',sql:'application/sql;charset=utf-8',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
 function directDownload(name,data){const ext=(name.match(/\.(\w+)$/)||[])[1]||'txt';const blob=data instanceof Blob?data:new Blob([data],{type:MIME[ext]||'application/octet-stream'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);toast('Downloaded '+name)}
 async function deliver(name,data,mime){if(HOSTED){directDownload(name,data);return}const dl=DL===undefined?await Promise.race([dlP,new Promise(r=>setTimeout(()=>r(null),600))]):DL;
  if(dl){try{await dl.save({filename:name,data});toast('Saved '+name);return}catch(e){const c=e&&e.code;if(c==='declined')return;if(c==='rate_limited'){toast('Another save is waiting. Try again in a moment.');return}}}
@@ -1424,8 +1426,13 @@ function exportSVG(){const th=theme();const cx=plainCtx();computeGeo();const g=g
  const b=bbox()||{x:0,y:0,w:400,h:300};const pad=40;const x=Math.floor(b.x-pad),y=Math.floor(b.y-pad),w=Math.ceil(b.w+pad*2),h=Math.ceil(b.h+pad*2);
  const svgS=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}" font-family='${FONT}'><defs><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity=".12"/></filter></defs><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${th.canvas}"/>${g}${e}${t}${n}</svg>`;
  render();return{svg:svgS,w,h}}
-async function pngBlob(){const {svg:s,w,h}=exportSVG();const img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)});
- const sc=Math.min(2,12000/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);const x=c.getContext('2d');x.scale(sc,sc);x.drawImage(img,0,0,w,h);return new Promise(r=>c.toBlob(r,'image/png'))}
+/* pictures through the shared Suite.img: one view, every view in a zip, or copied */
+function viewSVG(id){const p=proj(),old=p.view;p.view=id;let svg;try{svg=exportSVG().svg}finally{p.view=old;render()}return svg}
+async function imagesOfViews(fmt){const p=proj(),vs=p.views||[];if(!vs.length)return toast('This diagram has no views yet');fmt=fmt||Suite.img.fmt();toast(`Drawing ${vs.length+1} images…`);
+ try{const list=[{name:'All tables',svg:viewSVG('all')},...vs.map(v=>({name:v.name.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'View',svg:viewSVG(v.id)}))];
+  const z=await Suite.img.zip(list,fmt);deliver(fname('zip').replace(/\.zip$/,' '+fmt.toUpperCase()+' images.zip'),z)}catch(e){toast('Couldn’t draw the images')}}
+async function copyDiagramImage(){if(!B)return;const v=curView();try{await Suite.img.copy(exportSVG().svg);toast(`Image of ${v?'the '+v.name+' view':'the diagram'} copied. Paste it into PowerPoint, Word, Teams or an email.`)}catch(e){toast('Couldn’t copy the picture here. Save the image instead.')}}
+function updExpImg(){const v=curView(),n=(proj().views||[]).length;$('#exp-img').firstChild.textContent=v?`Image of the ${v.name} view`:n?'Image of all tables':'Image of the diagram';$('#exp-imgall').disabled=!n}
 const cell=s=>String(s??'').replace(/\|/g,'\\|').replace(/\n/g,' ');
 function toMarkdown(){const p=B.project;const ts=[...B.tables.values()].filter(t=>t.defined);let o=`# ${p.name||proj().name}\n\n`;if(p.note)o+=p.note+'\n\n';if(p.prefix)o+=`Publisher prefix: \`${p.prefix}\`\n\n`;
  o+=`## Tables\n\n| Table | Logical name | Ownership | Columns | Description |\n|---|---|---|---|---|\n`+ts.map(t=>`| ${cell(t.display)} | \`${t.name}\` | ${t.own==='org'||t.own==='organization'?'Organisation':'User or team'} | ${t.cols.filter(c=>!c.sys).length} | ${cell(t.note)} |`).join('\n')+'\n\n';
@@ -1601,8 +1608,9 @@ async function xrmWorkbook(opt){opt=opt||{};const ExcelJS=await loadExcelJS();co
  for(let i=1;i<=read.length;i++)R.getCell(i,2).alignment={wrapText:true,vertical:'top'};
  const buf=await wb.xlsx.writeBuffer();return{blob:new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),rows:rows.length,tables:tables.length,notes}}
 async function doExport(k){closeMenus();if(!B)return;
- if(k==='png'){try{deliver(fname('png'),await pngBlob())}catch(e){toast('Couldn’t draw the image')}}
- else if(k==='svg')deliver(fname('svg'),exportSVG().svg);
+ if(k==='img'||k==='png'||k==='svg'){const f=k==='img'?Suite.img.fmt():k,v=curView();try{const svg=exportSVG().svg;deliver(fname(f).replace(/\.\w+$/,(v?' '+v.name:'')+'.'+f),f==='svg'?svg:await Suite.img.toPng(svg))}catch(e){toast('Couldn’t draw the image')}}
+ else if(k==='imgall')imagesOfViews();
+ else if(k==='copyimg')copyDiagramImage();
  else if(k==='xrm'){const opt=await xrmOptions();if(!opt)return;toast('Building the workbook…');try{const r=await xrmWorkbook(opt);await deliver(fname('xlsx').replace(/\.xlsx$/,' Attributes Factory.xlsx'),r.blob);if(r.notes.length)setTimeout(()=>toast(`${r.notes.length} item${r.notes.length>1?'s':''} to check: see the Read me sheet`),2800)}catch(e){toast(e.message||'Couldn’t build the workbook')}}
  else if(k==='md')deliver(fname('md'),toMarkdown());
  else if(k==='csv')deliver(fname('csv'),toCSV());
@@ -2076,6 +2084,7 @@ document.addEventListener('change',e=>{const a=e.target.closest('#insp [data-act
  else if(a.dataset.act==='impcol'&&a.value){const v=a.value;a.value='';impactModal(s.id,v)}
  else if(a.dataset.act==='toview'&&a.value){const v=proj().views.find(x=>x.id===a.value);if(v&&!v.tables.includes(s.id)){v.tables.push(s.id);touch();renderViewbar();toast(`Added to “${v.name}”`);renderInspector()}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus();hideTip()}});
+Suite.img.key(()=>{if(B&&!document.querySelector('.mb'))copyDiagramImage()});
 window.addEventListener('resize',()=>{closeMenus()});
 
 
@@ -2291,7 +2300,7 @@ const LESSONS=[
   glow:'.pbtn',check:()=>trSeen('menu:m-proj'),demo:()=>openMenu('m-proj',$('.pbtn'))},
  {title:'Project settings',text:()=>`<p>In the drop-down, open <b>Project settings and prefix…</b>. Changing the publisher prefix there renames every table and column that uses it.</p>`,
   glow:'#m-proj [data-act=psettings]',check:()=>trSeen('act:psettings'),demo:()=>{closeMenus();projectSettingsModal();trHook('act:psettings')}},
- {title:'Export',text:()=>`<p>Open <b>Export ▾</b>. PNG and SVG are pictures. The data dictionary and Mermaid ER suit a DevOps wiki. <b>Excel for XrmToolBox</b> lets Attributes Factory create the columns for you. <b>Project file</b> keeps everything, layout and views included.</p>`,
+ {title:'Export',text:()=>`<p>Open <b>Export ▾</b>. The Image section saves pictures as PNG or SVG (pick with the switch), one per view in a .zip, or copies one with Ctrl+Shift+C. The data dictionary and Mermaid ER suit a DevOps wiki. <b>Excel for XrmToolBox</b> lets Attributes Factory create the columns for you. <b>Project file</b> keeps everything, layout and views included.</p>`,
   glow:'.top [data-menu=m-exp]',check:()=>trSeen('menu:m-exp'),demo:()=>openMenu('m-exp',$('.top [data-menu=m-exp]'))},
  {title:'Import',text:()=>`<p>Open <b>Import ▾</b>. <b>Power Platform solution</b> reads an exported solution .zip and draws it as a new diagram, so you can document what’s already built. DBML from dbdiagram.io works too.</p>`,
   glow:'.top [data-menu=m-imp]',check:()=>trSeen('menu:m-imp'),demo:()=>openMenu('m-imp',$('.top [data-menu=m-imp]'))},
