@@ -272,7 +272,7 @@ html.suite-embedded .acct{display:none}
 <input type="file" id="rfile" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="../Forge/suite.js?v=2026121614"></script>
+<script src="../Forge/suite.js?v=2026121615"></script>
 <script>
 {
 'use strict';
@@ -889,6 +889,11 @@ initCloud();
  if(P.suite&&!Suite.get(P.suite))toast('That solution isn’t on this device. Import it in Forge or here.',5000);
  if(key)await openSolution(key,P.ver||null,{app:P.app,node:P.node,cmp:P.cmp});})();
 }
+</script>
+<script>
+/* drag the panes to float them or snap them to an edge (shared: Suite.dock in Forge/suite.js) */
+window.DOCK=Suite.dock({app:'aa',host:document.querySelector('.main'),canvas:document.getElementById('cv'),hide:[document.getElementById('lsplit')],
+ panes:[{id:'code',el:document.getElementById('lp'),home:'left',head:'.ltabs',label:'Left'},{id:'det',el:document.getElementById('rp'),home:'right',head:'.rhd',label:'Details'}]});
 </script>
 </body>
 </html>

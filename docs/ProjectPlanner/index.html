@@ -382,7 +382,7 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 <div class="toast" id="toast" hidden></div>
 <aside class="trc" id="tr" hidden aria-label="Training mode"><div class="tr-hd" id="tr-hd" title="Drag to move. Double-click to put it back."><span class="k">Training</span><b id="tr-ti"></b><button data-tr="list" title="All lessons">Lessons</button><button data-tr="min" id="tr-mn" aria-label="Minimise">–</button><button data-tr="close" title="Leave training" aria-label="Leave training">×</button></div><div class="tr-dots" id="tr-dots"></div><div class="tr-bd" id="tr-bd" aria-live="polite"></div><div class="tr-st" id="tr-st" hidden></div><div class="tr-ft" id="tr-ft"></div></aside>
 <div class="pop" id="pop" hidden role="dialog" aria-label="Edit the plan"></div>
-<script src="../Forge/suite.js?v=2026121614"></script>
+<script src="../Forge/suite.js?v=2026121615"></script>
 <script src="../Forge/editor.js?v=2026121613"></script>
 <script>
 {
@@ -1852,6 +1852,11 @@ if(window.Suite){const sw=$('[data-menu=m-sw]');if(sw)sw.remove();Suite.switcher
 addEventListener('storage',e=>{if(e.key===LSK&&!(TR.s&&TR.s.active)){const c=store.cur;loadStore();store.cur=c;if(store.plans[c]&&store.plans[c].src!==ed.value){ed.value=store.plans[c].src;reparse()}}});
 if(TR.s.active&&trLesson())trStart(TR.s.lesson,true);else if(TR.s.active){TR.s.active=false;trSave();ed.value=plan().src;reparse()}
 }
+</script>
+<script>
+/* drag the panes to float them or snap them to an edge (shared: Suite.dock in Forge/suite.js) */
+window.DOCK=Suite.dock({app:'pp',host:document.querySelector('.main'),canvas:document.querySelector('.main>.cvw'),hide:[document.getElementById('lsplit'),document.getElementById('rsplit')],
+ panes:[{id:'code',el:document.getElementById('left'),home:'left',head:'.ltabs',label:'Code'},{id:'det',el:document.getElementById('side'),home:'right',head:'.tabs',label:'Details'}]});
 </script>
 </body>
 </html>

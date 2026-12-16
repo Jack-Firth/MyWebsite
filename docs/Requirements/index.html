@@ -339,7 +339,7 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 </div>
 <div class="toast" id="toast" hidden></div>
 <div class="pop" id="pop" hidden role="dialog" aria-label="Edit a requirement"></div>
-<script src="../Forge/suite.js?v=2026121614"></script>
+<script src="../Forge/suite.js?v=2026121615"></script>
 <script src="../Forge/editor.js?v=2026121613"></script>
 <script>
 {
@@ -1229,6 +1229,11 @@ if(LIVE){const sw=$('[data-menu=m-sw]');if(sw&&Suite.APPS&&Suite.APPS.rq){sw.rem
  Suite.on(forgeStale);addEventListener('storage',e=>{if(!e.key||/^(pcanvas|dvdiagram|forgesuite|projectplanner)/.test(e.key))forgeStale()})}
 addEventListener('storage',e=>{if(e.key===LSK){const c=store.cur;loadStore();store.cur=c;if(store.sets[c]&&store.sets[c].src!==ed.value){ed.value=store.sets[c].src;reparse()}}});
 }
+</script>
+<script>
+/* drag the panes to float them or snap them to an edge (shared: Suite.dock in Forge/suite.js) */
+window.DOCK=Suite.dock({app:'rq',host:document.querySelector('.main'),canvas:document.querySelector('.main>.cvw'),hide:[document.getElementById('lsplit'),document.getElementById('rsplit')],
+ panes:[{id:'code',el:document.getElementById('left'),home:'left',head:'.ltabs',label:'Code'},{id:'det',el:document.getElementById('side'),home:'right',head:'.tabs',label:'Details'}]});
 </script>
 </body>
 </html>

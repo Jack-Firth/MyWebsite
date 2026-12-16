@@ -435,6 +435,151 @@ const ALIGN={color:'#e3008c',
   return{v:[...V].map(([x,[y1,y2]])=>({x,y1,y2})),h:[...H].map(([y,[x1,x2]])=>({y,x1,x2}))}},
  onKey(fn){const h=e=>{if(e.key==='Control'||e.key==='Meta')fn(e.type==='keydown')};document.addEventListener('keydown',h,true);document.addEventListener('keyup',h,true);window.addEventListener('blur',()=>fn(false))}};
 
-window.Suite={logo,wheelZoom,img:IMG,zip,align:ALIGN,works,work,workItems,plansFor,reqsFor,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
+/* ---------- dockable panes (Suite.dock) ----------
+   Drag a pane by the grip in its header (or the header's empty space) to float it anywhere,
+   or drop it near an edge to snap it to the left, right, top or bottom. Click the grip for a menu.
+   Suite.dock({app,host,canvas,panes:[{id,el,home,head,label}],hide:[els],shift(dx,dy)})
+   - host: the element the panes sit in (it gets position:relative); canvas: the rest of the page.
+   - home: where the app puts the pane itself ('left','right' or 'float'). While every pane is home,
+     the app's own layout runs untouched; otherwise the panes and canvas are placed here.
+   - head: selector of the pane's header (looked up again whenever the pane redraws).
+   - hide: the app's own resize grips, hidden while the panes are placed here (they get their own).
+   - shift(dx,dy) is called when the canvas moves on screen, so a board can stay where it was.
+   Returns {layout(),side(id),reset()}. Saved per app in localStorage forge.dock.<app>. */
+const DOCK_MIN=900;
+function dockCss(){if(document.getElementById('fx-dk-css'))return;const st=document.createElement('style');st.id='fx-dk-css';
+ st.textContent=`.fx-dk-h.fx-dk-h{flex:none;width:22px;min-width:22px;height:26px;align-self:center;border:0;background:none;color:var(--muted,#888);cursor:grab;border-radius:5px;display:inline-grid;place-items:center;padding:0;margin:0 2px 0 0;touch-action:none;opacity:.75;box-shadow:none}
+.fx-dk-h:hover,.fx-dk-h:focus-visible{opacity:1;background:var(--soft,rgba(0,0,0,.06));color:var(--ink,inherit)}.fx-dk-h:active{cursor:grabbing}
+.fx-dk-h.fb{position:absolute;left:4px;top:4px;z-index:3}
+.fx-dk-z{position:absolute;z-index:60;pointer-events:none;background:color-mix(in srgb,var(--accent,#0f6cbd) 14%,transparent);border:2px solid var(--accent,#0f6cbd);border-radius:8px;box-sizing:border-box}
+.fx-dk-z[hidden],.fx-dk-g[hidden]{display:none}
+.fx-dk-g{position:absolute;z-index:45;touch-action:none;background:transparent}.fx-dk-g:hover,.fx-dk-g.on{background:color-mix(in srgb,var(--accent,#0f6cbd) 35%,transparent)}
+.fx-dk-g.v{cursor:col-resize}.fx-dk-g.h{cursor:row-resize}.fx-dk-g.c{cursor:nwse-resize;background:linear-gradient(135deg,transparent 55%,var(--muted,#888) 55%,var(--muted,#888) 62%,transparent 62%,transparent 72%,var(--muted,#888) 72%,var(--muted,#888) 79%,transparent 79%);opacity:.6;z-index:46}
+.fx-dk .fx-dk-hide{display:none!important}
+[data-fx-dk]{box-sizing:border-box;border:0!important;box-shadow:none!important;margin:0!important;max-height:none!important;max-width:none!important}
+[data-fx-dk=left]{border-right:1px solid var(--line,#ddd)!important}[data-fx-dk=right]{border-left:1px solid var(--line,#ddd)!important}
+[data-fx-dk=top]{border-bottom:1px solid var(--line,#ddd)!important}[data-fx-dk=bottom]{border-top:1px solid var(--line,#ddd)!important}
+[data-fx-dk=left].fx-dk-2,[data-fx-dk=right].fx-dk-2{border-top:1px solid var(--line,#ddd)!important}[data-fx-dk=top].fx-dk-2,[data-fx-dk=bottom].fx-dk-2{border-left:1px solid var(--line,#ddd)!important}
+[data-fx-dk=float]{border:1px solid var(--line,#ddd)!important;border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.24)!important;overflow:hidden;z-index:40!important}
+.fx-dk-drag [data-fx-dk=float].fx-dk-mv{opacity:.92}.fx-dk-drag,.fx-dk-drag *{user-select:none!important}
+.fx-dk-m{position:fixed;z-index:400;min-width:190px;background:var(--panel,#fff);color:var(--ink,inherit);border:1px solid var(--line,#ddd);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:4px;font-size:13px}
+.fx-dk-m .hd{padding:6px 10px 4px;font-size:12px;color:var(--muted,#888);font-weight:600}
+.fx-dk-m button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:7px 10px;border-radius:6px;cursor:pointer;text-align:left;color:inherit;font:inherit}
+.fx-dk-m button:hover,.fx-dk-m button:focus-visible{background:var(--soft,rgba(0,0,0,.06))}.fx-dk-m button.on{font-weight:600}.fx-dk-m button.on::after{content:'✓';margin-left:auto;color:var(--accent,#0f6cbd)}
+.fx-dk-m .sep{height:1px;background:var(--line,#ddd);margin:4px 2px}.fx-dk-m svg{flex:none;color:var(--muted,#888)}
+@media (max-width:${DOCK_MIN-1}px){.fx-dk-h{display:none}}`;
+ document.head.appendChild(st)}
+const DK_ICO={grip:'<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><g fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></g></svg>',
+ pos:p=>{const r={left:'<rect x="2" y="2" width="5" height="12" rx="1" fill="currentColor"/>',right:'<rect x="9" y="2" width="5" height="12" rx="1" fill="currentColor"/>',top:'<rect x="2" y="2" width="12" height="5" rx="1" fill="currentColor"/>',bottom:'<rect x="2" y="9" width="12" height="5" rx="1" fill="currentColor"/>',float:'<rect x="5" y="5" width="7" height="6" rx="1" fill="currentColor"/>',home:'<path d="M3 8.5 8 4l5 4.5M5 7.5V13h6V7.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>'}[p];
+  return `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">${p==='home'?'':'<rect x="1" y="1" width="14" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.2"/>'}${r}</svg>`}};
+const DK_NAME={left:'Left',right:'Right',top:'Top',bottom:'Bottom',float:'Floating'};
+function dock(o){dockCss();
+ const host=o.host,canvas=o.canvas,panes=o.panes.filter(p=>p.el),KEY='forge.dock.'+o.app;
+ let S={};try{S=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(_){}
+ for(const p of panes){const s=S[p.id];if(!s||!['left','right','top','bottom','float'].includes(s.pos))S[p.id]={pos:p.home}}
+ for(const el of o.hide||[])if(el)el.classList.add('fx-dk-hide');
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}};
+ const nat={};let drag=null,menu=null,active=false,lastCv=null;
+ const zone=document.createElement('div');zone.className='fx-dk-z';zone.hidden=true;
+ const grips={};
+ const vis=p=>!p.el.hidden&&getComputedStyle(p.el).display!=='none';
+ const home=p=>S[p.id].pos===p.home&&!(p.home==='float'&&S[p.id].fx!=null);
+ const wantActive=()=>innerWidth>=DOCK_MIN&&(!!drag||panes.some(p=>!home(p)));
+ const PROPS=['position','left','top','right','bottom','width','height','z-index','grid-column','grid-row'];
+ const clear=el=>{for(const k of PROPS)el.style.removeProperty(k);el.removeAttribute('data-fx-dk');el.classList.remove('fx-dk-2','fx-dk-mv')};
+ const place=(el,x,y,w,h)=>{const s=el.style;s.setProperty('position','absolute');s.setProperty('grid-column','auto');s.setProperty('grid-row','auto');s.setProperty('left',Math.round(x)+'px');s.setProperty('top',Math.round(y)+'px');s.setProperty('right','auto');s.setProperty('bottom','auto');s.setProperty('width',Math.max(0,Math.round(w))+'px');s.setProperty('height',Math.max(0,Math.round(h))+'px')};
+ const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+ function grip(id,kind){const k=id+':'+kind;let g=grips[k];if(!g){g=grips[k]=document.createElement('div');g.className='fx-dk-g';g.dataset.k=k;g.setAttribute('role','separator');g.title='Drag to resize. Double-click to reset.';host.appendChild(g);
+   g.addEventListener('pointerdown',e=>resizeStart(e,g));g.addEventListener('dblclick',()=>{const s=S[id];if(kind==='c'){delete s.fw;delete s.fh}else if(kind==='v')delete s.w;else delete s.h;for(const p of panes)if(p.id!==id&&S[p.id].pos===s.pos&&s.pos!=='float'){delete S[p.id].w;delete S[p.id].h}save();layout(true)})}
+  g.className='fx-dk-g '+(kind==='c'?'c':kind);g.hidden=false;g._used=true;return g}
+ function inject(p){const hd=p.head&&p.el.querySelector(p.head);const has=p.el.querySelector(':scope .fx-dk-h');
+  if(has&&(!hd||has.parentNode===hd))return;if(has)has.remove();
+  const b=document.createElement('button');b.type='button';b.className='fx-dk-h'+(hd?'':' fb');b.innerHTML=DK_ICO.grip;
+  b.title=`Move the ${p.label.toLowerCase()} pane: drag to float it or drop it on an edge. Click for options.`;b.setAttribute('aria-label',`Move the ${p.label.toLowerCase()} pane`);b.setAttribute('aria-haspopup','menu');
+  b.addEventListener('pointerdown',e=>dragStart(e,p,b));b.addEventListener('click',e=>{e.stopPropagation();if(b._dragged){b._dragged=false;return}openMenu(p,b)});
+  if(hd)hd.insertBefore(b,hd.firstChild);else p.el.insertBefore(b,p.el.firstChild)}
+ function layout(fire){
+  for(const p of panes)inject(p);
+  const on=wantActive();
+  if(!on){if(active){for(const p of panes)clear(p.el);clear(canvas);host.classList.remove('fx-dk')}active=false;
+   for(const g of Object.values(grips))g.hidden=true;
+   for(const p of panes)if(vis(p)&&p.el.offsetWidth)nat[p.id]={w:p.el.offsetWidth,h:p.el.offsetHeight};
+   afterMove(fire);return}
+  if(!active&&getComputedStyle(host).position==='static')host.style.position='relative';
+  active=true;host.classList.add('fx-dk');
+  const W=host.clientWidth,H=host.clientHeight,G={left:[],right:[],top:[],bottom:[],float:[]};
+  for(const p of panes){if(!vis(p)){clear(p.el);continue}G[S[p.id].pos].push(p)}
+  for(const g of Object.values(grips))g._used=false;
+  const thick=(grp,ax)=>{const s=S[grp[0].id];const d=ax==='w'?(nat[grp[0].id]?.w||360):Math.round(H*.38);const v=s[ax]||d;return ax==='w'?clampN(v,180,Math.max(180,W*.7)):clampN(v,120,Math.max(120,H*.75))};
+  let L=0,R=W,T=0,B=H;
+  if(G.left.length){const w=thick(G.left,'w');G.left.forEach((p,i,a)=>{place(p.el,0,i*H/a.length,w,H/a.length);p.el.dataset.fxDk='left';p.el.classList.toggle('fx-dk-2',i>0)});L=w;place(grip(G.left[0].id,'v'),w-3,0,6,H)}
+  if(G.right.length){const w=Math.min(thick(G.right,'w'),W-L-120);G.right.forEach((p,i,a)=>{place(p.el,W-w,i*H/a.length,w,H/a.length);p.el.dataset.fxDk='right';p.el.classList.toggle('fx-dk-2',i>0)});R=W-w;place(grip(G.right[0].id,'v'),R-3,0,6,H)}
+  if(G.top.length){const h=thick(G.top,'h');G.top.forEach((p,i,a)=>{const cw=(R-L)/a.length;place(p.el,L+i*cw,0,cw,h);p.el.dataset.fxDk='top';p.el.classList.toggle('fx-dk-2',i>0)});T=h;place(grip(G.top[0].id,'h'),L,h-3,R-L,6)}
+  if(G.bottom.length){const h=Math.min(thick(G.bottom,'h'),H-T-100);G.bottom.forEach((p,i,a)=>{const cw=(R-L)/a.length;place(p.el,L+i*cw,H-h,cw,h);p.el.dataset.fxDk='bottom';p.el.classList.toggle('fx-dk-2',i>0)});B=H-h;place(grip(G.bottom[0].id,'h'),L,B-3,R-L,6)}
+  place(canvas,L,T,R-L,B-T);canvas.style.setProperty('z-index','0');
+  for(const p of G.float){const s=S[p.id];const n=nat[p.id]||{w:340,h:420};
+   const w=clampN(s.fw!=null?s.fw:(n.w||340),220,Math.max(220,W)),h=clampN(s.fh!=null?s.fh:Math.min(n.h||H,H*.7),140,Math.max(140,H));
+   const x=clampN(s.fx!=null?s.fx:(p.home==='left'?16:W-w-16),-w+80,W-80),y=clampN(s.fy!=null?s.fy:(p.fy||16),0,Math.max(0,H-36));
+   place(p.el,x,y,w,h);p.el.dataset.fxDk='float';p.el.classList.remove('fx-dk-2');
+   place(grip(p.id,'c'),x+w-15,y+h-15,14,14)}
+  for(const g of Object.values(grips))if(!g._used)g.hidden=true;
+  afterMove(fire)}
+ function afterMove(fire){const r=canvas.getBoundingClientRect();const was=afterMove.was;afterMove.was=active;if((active||was)&&lastCv&&o.shift&&(r.left!==lastCv.left||r.top!==lastCv.top)&&canvas.offsetWidth)o.shift(lastCv.left-r.left,lastCv.top-r.top);lastCv=canvas.offsetWidth?{left:r.left,top:r.top}:lastCv;
+  if(fire){cancelAnimationFrame(afterMove.f);afterMove.f=requestAnimationFrame(()=>dispatchEvent(new Event('resize')))}}
+ let raf=0;const soon=()=>{if(drag)return;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>layout(true))};
+ function edgeAt(e){const r=host.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,M=56;
+  const d={left:x,right:r.width-x,top:y,bottom:r.height-y};let best=null;for(const k in d)if(d[k]<M&&d[k]>-40&&(best===null||d[k]<d[best]))best=k;return best}
+ function showZone(side,p){if(!side){zone.hidden=true;return}if(zone.parentNode!==host)host.appendChild(zone);
+  const W=host.clientWidth,H=host.clientHeight,s=S[p.id],n=nat[p.id]||{};
+  const w=clampN(s.w||n.w||360,180,W*.7),h=clampN(s.h||Math.round(H*.38),120,H*.75);
+  let L=0,R=W;for(const q of panes)if(q!==p&&vis(q)&&q.el.dataset.fxDk){const k=q.el.dataset.fxDk;if(k==='left'&&side!=='left')L=Math.max(L,q.el.offsetWidth);if(k==='right'&&side!=='right')R=Math.min(R,W-q.el.offsetWidth)}
+  const r={left:[0,0,w,H],right:[W-w,0,w,H],top:[L,0,R-L,h],bottom:[L,H-h,R-L,h]}[side];place(zone,...r);zone.hidden=false}
+ function dragStart(e,p,btn){if(e.button!==0||innerWidth<DOCK_MIN)return;e.preventDefault();const sx=e.clientX,sy=e.clientY;let moved=false,ox=0,oy=0,side=null;
+  try{btn.setPointerCapture(e.pointerId)}catch(_){}
+  const mv=ev=>{if(!moved){if(Math.hypot(ev.clientX-sx,ev.clientY-sy)<5)return;moved=true;btn._dragged=true;closeMenu();
+     const r=p.el.getBoundingClientRect(),hr=host.getBoundingClientRect(),s=S[p.id];
+     if(s.pos!=='float'){const n=nat[p.id]||{};const w=clampN(['top','bottom'].includes(s.pos)?(s.fw||n.w||360):r.width,220,host.clientWidth),h=clampN(s.fh||Math.min(r.height,hr.height*.7),160,hr.height);
+      ox=clampN(sx-r.left,10,w-10);oy=clampN(sy-r.top,6,40);s.fw=w;s.fh=h}else{ox=sx-r.left;oy=sy-r.top}
+     s.prev=s.pos;s.pos='float';drag=p;document.body.classList.add('fx-dk-drag');p.el.classList.add('fx-dk-mv')}
+   const hr=host.getBoundingClientRect(),s=S[p.id];s.fx=ev.clientX-hr.left-ox;s.fy=ev.clientY-hr.top-oy;layout(false);side=edgeAt(ev);showZone(side,p)};
+  const up=()=>{btn.removeEventListener('pointermove',mv);btn.removeEventListener('pointerup',up);btn.removeEventListener('pointercancel',up);
+   if(!moved)return;const s=S[p.id];drag=null;zone.hidden=true;document.body.classList.remove('fx-dk-drag');p.el.classList.remove('fx-dk-mv');delete s.prev;
+   if(side){s.pos=side;if(side===p.home)delete s.fx}save();layout(true);setTimeout(()=>{btn._dragged=false},0)};
+  btn.addEventListener('pointermove',mv);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up)}
+ function resizeStart(e,g){if(e.button!==0)return;e.preventDefault();const [id,kind]=g.dataset.k.split(':'),s=S[id],sx=e.clientX,sy=e.clientY,W=host.clientWidth,H=host.clientHeight;
+  const p=panes.find(q=>q.id===id),r=p.el.getBoundingClientRect(),w0=r.width,h0=r.height;g.setPointerCapture(e.pointerId);g.classList.add('on');document.body.classList.add('fx-dk-drag');
+  const grp=panes.filter(q=>S[q.id].pos===s.pos&&s.pos!=='float');
+  const mv=ev=>{const dx=ev.clientX-sx,dy=ev.clientY-sy;
+   if(kind==='c'){s.fw=clampN(w0+dx,220,W);s.fh=clampN(h0+dy,140,H)}
+   else if(kind==='v'){const w=clampN(s.pos==='left'?w0+dx:w0-dx,180,W*.7);for(const q of grp)S[q.id].w=w}
+   else{const h=clampN(s.pos==='top'?h0+dy:h0-dy,120,H*.75);for(const q of grp)S[q.id].h=h}
+   layout(false)};
+  const up=()=>{g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);g.classList.remove('on');document.body.classList.remove('fx-dk-drag');save();layout(true)};
+  g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up)}
+ function closeMenu(){if(menu){menu.remove();menu=null;document.removeEventListener('pointerdown',menuOut,true);document.removeEventListener('keydown',menuKey,true)}}
+ function menuOut(e){if(menu&&!menu.contains(e.target))closeMenu()}
+ function menuKey(e){if(e.key==='Escape'){e.stopPropagation();closeMenu()}}
+ function openMenu(p,b){if(menu){closeMenu();return}const s=S[p.id];
+  menu=document.createElement('div');menu.className='fx-dk-m';menu.setAttribute('role','menu');
+  menu.innerHTML=`<div class="hd">${p.label} pane</div>`+['left','right','top','bottom','float'].map(k=>`<button role="menuitem" data-dk="${k}" class="${s.pos===k?'on':''}">${DK_ICO.pos(k)}${k==='float'?'Float':'Dock '+DK_NAME[k].toLowerCase()}</button>`).join('')+
+   `<div class="sep"></div><button role="menuitem" data-dk="home"${home(p)?' disabled style="opacity:.5;cursor:default"':''}>${DK_ICO.pos('home')}Put back</button><button role="menuitem" data-dk="all">${DK_ICO.pos('home')}Put every pane back</button>`;
+  document.body.appendChild(menu);const r=b.getBoundingClientRect();menu.style.left=clampN(r.left,8,innerWidth-menu.offsetWidth-8)+'px';menu.style.top=clampN(r.bottom+4,8,innerHeight-menu.offsetHeight-8)+'px';
+  menu.addEventListener('click',e=>{const t=e.target.closest('[data-dk]');if(!t||t.disabled)return;const k=t.dataset.dk;closeMenu();
+   if(k==='all'){for(const q of panes)S[q.id]={pos:q.home}}else if(k==='home')S[p.id]={pos:p.home};
+   else if(k==='float'){if(s.pos!=='float'){const hr=host.getBoundingClientRect(),pr=p.el.getBoundingClientRect(),n=nat[p.id]||{};s.fw=clampN(['top','bottom'].includes(s.pos)?(n.w||360):pr.width,220,hr.width);s.fh=clampN(Math.min(pr.height,hr.height*.7),160,hr.height);s.fx=Math.max(16,(hr.width-s.fw)/2);s.fy=Math.max(16,(hr.height-s.fh)/3);s.pos='float'}}
+   else{s.pos=k;if(k===p.home)delete s.fx}
+   save();layout(true)});
+  setTimeout(()=>{document.addEventListener('pointerdown',menuOut,true);document.addEventListener('keydown',menuKey,true)},0);menu.querySelector('button.on,button')?.focus()}
+ // drag from the header's empty space too
+ for(const p of panes)p.el.addEventListener('pointerdown',e=>{const hd=p.head&&e.target.closest(p.head);if(!hd||e.target!==hd||!p.el.contains(hd))return;const b=hd.querySelector('.fx-dk-h');if(!b)return;
+  dragStart(e,p,b)});
+ const mo=new MutationObserver(soon);
+ for(const p of panes){mo.observe(p.el,{attributes:true,attributeFilter:['hidden','class']});new MutationObserver(()=>inject(p)).observe(p.el,{childList:true,subtree:!!p.head})}
+ mo.observe(document.body,{attributes:true,attributeFilter:['class','hidden']});mo.observe(document.documentElement,{attributes:true,attributeFilter:['class','style','data-theme']});
+ new ResizeObserver(()=>{if(active||!drag)soon()}).observe(host);
+ layout(false);
+ return{layout:()=>layout(false),side:id=>{const p=panes.find(q=>q.id===id);return p?(active?S[id].pos:p.home):null},reset:()=>{for(const q of panes)S[q.id]={pos:q.home};save();layout(true)},active:()=>active}}
+
+window.Suite={dock,logo,wheelZoom,img:IMG,zip,align:ALIGN,works,work,workItems,plansFor,reqsFor,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
  _test:{scanFlow,resolver,idents,exprRefs,normCol}};
 })();
