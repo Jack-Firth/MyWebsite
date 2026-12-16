@@ -128,7 +128,7 @@ a{color:var(--accent)}
 /* dialogs, drop, toast */
 .dlgb{position:fixed;inset:0;background:rgba(0,0,0,.35);display:grid;place-items:center;z-index:95;padding:16px}
 .dlg{background:var(--panel);border-radius:10px;max-width:460px;width:100%;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.25)}.dlg h2{margin:0 0 8px;font-size:16px}.dlg p,.dlg ul{margin:0 0 10px;font-size:13.5px}.dlg ul{padding-left:18px;color:var(--muted)}
-.dlg .acts{display:flex;gap:6px;justify-content:flex-end;margin-top:14px}
+.dlg .acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
 .dlg label{display:block;font-size:13px;margin:0 0 10px}.dlg label input,.dlg label textarea{display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:6px;padding:7px 10px;background:var(--panel);font:inherit}
 .drop{position:fixed;inset:52px 0 0;z-index:90;background:color-mix(in srgb,var(--accent) 12%,transparent);border:2px dashed var(--accent);display:grid;place-items:center;font-weight:600;color:var(--accent);pointer-events:none}.drop[hidden]{display:none}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:9px 14px;border-radius:8px;font-size:13.5px;z-index:99;max-width:90vw}
@@ -155,6 +155,7 @@ a{color:var(--accent)}
 </div>
 <div class="menu" id="m-imp" hidden>
   <button data-act="pick">Solution export (.zip)…</button>
+  <button data-act="sample">Sample project<small>Outage Request</small></button>
   <button data-act="rst">Restore a backup (.json)…</button>
   <div class="sep"></div><div class="hd">You can also drop files anywhere on the page</div>
 </div>
@@ -212,30 +213,31 @@ function renderLeft(){const ws=Suite.works(),ss=Suite.list();$('#nw').textConten
  const qw=$('#qw').value.trim().toLowerCase(),qs=$('#qs').value.trim().toLowerCase();
  $('#lw').innerHTML=ws.filter(w=>!qw||w.name.toLowerCase().includes(qw)).map(w=>{const W=Suite.workItems(w.id);const bits=[W.diagrams.length?pl(W.diagrams.length,'diagram'):'',W.boards.length?pl(W.boards.length,'board'):'',W.sols.length?pl(W.sols.length,'solution'):'',plansFor(w.id).length?pl(plansFor(w.id).length,'plan'):'',reqsFor(w.id).length?pl(reqsFor(w.id).length,'requirement set'):''].filter(Boolean).join(' · ')||'Empty';
   return`<button class="xi${sel&&sel.k==='work'&&sel.id===w.id?' on':''}" data-sel="work" data-id="${esc(w.id)}"><i class="d" style="background:var(--accent)"></i><span>${esc(w.name)}</span><small>${esc(bits)}</small></button>`}).join('')||`<div class="xn">${ws.length?'No projects match':'No projects yet. Use <b>+ Project</b> to start one.'}</div>`;
+ if(!qw&&!Suite.sampleWork())$('#lw').innerHTML+=`<div class="xn"><a href="#" data-act="sample">Add the sample project</a>: one piece of work in every Forge app.</div>`;
  $('#ls').innerHTML=ss.filter(s=>!qs||s.name.toLowerCase().includes(qs)||(s.uname||'').toLowerCase().includes(qs)).map(s=>`<button class="xi${sel&&sel.k==='sol'&&sel.id===s.key?' on':''}" data-sel="sol" data-id="${esc(s.key)}"><i class="d" style="background:#605e5c"></i><span>${esc(s.name)}</span><small>${s.ver?'v'+esc(s.ver)+' · ':''}${pl(Object.keys(s.tables||{}).length,'table')} · ${pl(s.flows.length,'flow')}</small></button>`).join('')||`<div class="xn">${ss.length?'No solutions match':'No solutions yet. Use <b>Import ▾</b> or drop a solution .zip on the page.'}</div>`}
 
 /* ---------- middle ---------- */
 function picker(attrs,label,groups){const gs=groups.filter(g=>g.opts.length);return`<select class="pick" ${attrs} aria-label="${esc(label)}"><option value="">${esc(label)}</option>${gs.map(g=>`<optgroup label="${esc(g.label)}">${g.opts.map(o=>`<option value="${esc(o.v)}">${esc(o.t)}</option>`).join('')}</optgroup>`).join('')}</select>`}
-function row(app,name,href,meta,rm){return`<div class="row">${ai(app)}<a class="nm" ${href}>${esc(name)}</a>${meta?`<small>${esc(meta)}</small>`:''}${rm?`<button class="x" ${rm} title="Remove from here" aria-label="Remove ${esc(name)} from here">×</button>`:''}</div>`}
+function row(app,name,href,meta,rm){return`<div class="row">${ai(app)}<a class="nm" ${href}>${esc(name)}</a>${meta?`<small>${esc(meta)}</small>`:''}${rm?`<button class="x" ${rm} title="Take out or delete" aria-label="More for ${esc(name)}">⋯</button>`:''}</div>`}
 const plansFor=id=>Suite.plansFor?Suite.plansFor(id):[];
 const reqsFor=id=>Suite.reqsFor?Suite.reqsFor(id):[];
-function workView(w){const W=Suite.workItems(w.id);const rm=(a,id)=>`data-wr="${a}" data-w="${esc(w.id)}" data-id="${esc(id)}"`;
+function workView(w){const W=Suite.workItems(w.id);const rm=(a,id)=>`data-rowm="${a}" data-w="${esc(w.id)}" data-id="${esc(id)}"`;
  const hd=new Set(W.diagrams.map(x=>x.id)),hb=new Set(W.boards.map(x=>x.id)),hs=new Set(W.sols.map(x=>x.key));
  const sec=(title,app,items,body,add)=>`<div class="card"><h3>${ai(app)}${title}<span class="cnt">${items.length||''}</span><span class="acts">${add}</span></h3><div class="rows">${body||`<div class="none">None yet</div>`}</div></div>`;
  const ex=(app,set)=>Suite.otherItems(app).filter(x=>!set.has(x.id)).map(x=>({v:x.id,t:x.name}));
- return`<div class="card"><div class="ch"><div style="flex:1"><div class="kind">Project</div><h1>${esc(w.name)}</h1></div><button class="more" data-more="work" data-id="${esc(w.id)}" aria-label="More" title="More">⋯</button></div>
+ return`<div class="card"><div class="ch"><div style="flex:1"><div class="kind">${w.sample?'Sample project':'Project'}</div><h1>${esc(w.name)}</h1></div><button class="more" data-more="work" data-id="${esc(w.id)}" aria-label="More" title="More">⋯</button></div>
   ${w.note?`<p class="note">${esc(w.note)}</p>`:''}<p class="sub">Updated ${esc(when(w.updated))} · created ${esc(when(w.created))}</p></div>`+
  sec('Diagrams','dd',W.diagrams,W.diagrams.map(x=>row('dd',x.name,`data-nopeek href="${esc(Suite.url('dd',{work:w.id,project:x.id}))}"`,'Edited '+when(x.updated),rm('dd',x.id))).join(''),
   `<a class="btn sm" data-nopeek href="${esc(Suite.url('dd',{work:w.id,new:1}))}">+ New</a>${picker(`data-wa="dd" data-w="${esc(w.id)}"`,'Add existing…',[{label:'Your diagrams',opts:ex('dd',hd)}])}`)+
  sec('Boards','pc',W.boards,W.boards.map(x=>row('pc',x.name,`data-nopeek href="${esc(Suite.url('pc',{work:w.id,board:x.id}))}"`,'Edited '+when(x.updated),rm('pc',x.id))).join(''),
   `<a class="btn sm" data-nopeek href="${esc(Suite.url('pc',{work:w.id,new:1}))}">+ New</a>${picker(`data-wa="pc" data-w="${esc(w.id)}"`,'Add existing…',[{label:'Your boards',opts:ex('pc',hb)}])}`)+
- (()=>{const ps=plansFor(w.id);return sec('Plans','pp',ps,ps.map(p=>row('pp',p.name||'Plan',`data-nopeek href="${esc(Suite.url('pp',{plan:p.id}))}"`,p.updated?'Edited '+when(p.updated):'')).join(''),`<a class="btn sm" data-nopeek href="${esc(Suite.url('pp',{work:w.id,new:1}))}">+ New</a>`)})()+
- (()=>{const rs=reqsFor(w.id);return sec('Requirements','rq',rs,rs.map(p=>row('rq',p.name||'Requirements',`data-nopeek href="${esc(Suite.url('rq',{set:p.id}))}"`,p.updated?'Edited '+when(p.updated):'')).join(''),`<a class="btn sm" data-nopeek href="${esc(Suite.url('rq',{work:w.id,new:1}))}">+ New</a>`)})()+
+ (()=>{const ps=plansFor(w.id);return sec('Plans','pp',ps,ps.map(p=>row('pp',p.name||'Plan',`data-nopeek href="${esc(Suite.url('pp',{plan:p.id}))}"`,p.updated?'Edited '+when(p.updated):'',rm('pp',p.id))).join(''),`<a class="btn sm" data-nopeek href="${esc(Suite.url('pp',{work:w.id,new:1}))}">+ New</a>`)})()+
+ (()=>{const rs=reqsFor(w.id);return sec('Requirements','rq',rs,rs.map(p=>row('rq',p.name||'Requirements',`data-nopeek href="${esc(Suite.url('rq',{set:p.id}))}"`,p.updated?'Edited '+when(p.updated):'',rm('rq',p.id))).join(''),`<a class="btn sm" data-nopeek href="${esc(Suite.url('rq',{work:w.id,new:1}))}">+ New</a>`)})()+
  sec('Solutions','sol',W.sols,W.sols.map(x=>row('sol',x.name,`href="#" data-go="sol" data-id="${esc(x.key)}"`,x.ver?'v'+x.ver:'',rm('sol',x.key))).join(''),
   picker(`data-wa="sol" data-w="${esc(w.id)}"`,'Add a solution…',[{label:'Imported solutions',opts:Suite.list().filter(x=>!hs.has(x.key)).map(x=>({v:x.key,t:x.name}))}]))}
 function solView(s){const nt=Object.keys(s.tables||{}).length,nf=s.flows.length,nu=s.flows.reduce((a,f)=>a+f.uses.filter(u=>u.kind!=='ref').length,0);
  const L=Suite.linked(s.key);const ws=Suite.worksFor('sol',s.key);const hd=new Set(L.diagrams.map(x=>x.id)),hb=new Set(L.boards.map(x=>x.id));
- const ul=(a,id)=>`data-ul="${a}" data-k="${esc(s.key)}" data-id="${esc(id)}"`;
+ const ul=(a,id)=>`data-rowm="${a}" data-k="${esc(s.key)}" data-id="${esc(id)}"`;
  const linked=[...L.diagrams.map(x=>row('dd',x.name,`data-nopeek href="${esc(Suite.url('dd',{suite:s.key,project:x.id}))}"`,'diagram',ul('dd',x.id))),...L.boards.map(x=>row('pc',x.name,`data-nopeek href="${esc(Suite.url('pc',{suite:s.key,board:x.id}))}"`,'board',ul('pc',x.id)))].join('');
  const tables=Object.values(s.tables||{}).sort((a,b)=>String(a.display).localeCompare(b.display));
  return`<div class="card"><div class="ch"><div style="flex:1"><div class="kind">Solution</div><h1>${esc(s.name)}</h1></div><button class="more" data-more="sol" data-id="${esc(s.key)}" aria-label="More" title="More">⋯</button></div>
@@ -246,7 +248,7 @@ function solView(s){const nt=Object.keys(s.tables||{}).length,nf=s.flows.length,
  ${tables.length?`<div class="card"><h3>Tables<span class="cnt">${tables.length}</span><span class="acts hint">Pick one to see its impact</span></h3><div class="chips">${tables.map(t=>`<button class="chip" data-imp="${esc(t.name)}" title="${esc(t.display)}">${esc(t.name)}</button>`).join('')}</div></div>`:''}
  ${nf?`<div class="card"><h3>Cloud flows<span class="cnt">${nf}</span></h3><div class="rows">${s.flows.map(f=>row('pc',f.name,`href="${esc(Suite.url('pc',{suite:s.key,flow:f.id}))}"`,`${pl(f.uses.filter(u=>u.kind!=='ref').length,'Dataverse step')}${f.on?'':' · off'}`,'')).join('')}</div></div>`:''}`}
 function render(){valid();renderLeft();const e=$('#empty'),sh=$('#sheet');
- if(!sel){sh.innerHTML='';e.hidden=false;e.innerHTML=`<h2>Keep your Power Platform work together</h2><p>Start a project for a new idea, sketch its data model in Dataverse Diagram and plan it in Process Canvas. Or import a solution export to see its tables, flows and apps, and what each change would touch.</p><div class="b"><button class="btn pri" data-act="newp">+ New project</button><button class="btn" data-act="pick">Import a solution…</button><button class="btn" data-act="rst">Restore a backup…</button></div>`;return}
+ if(!sel){sh.innerHTML='';e.hidden=false;e.innerHTML=`<h2>Keep your Power Platform work together</h2><p>Start a project for a new idea, sketch its data model in Dataverse Diagram and plan it in Process Canvas. Or import a solution export to see its tables, flows and apps, and what each change would touch.</p><div class="b"><button class="btn pri" data-act="newp">+ New project</button><button class="btn" data-act="pick">Import a solution…</button><button class="btn" data-act="rst">Restore a backup…</button></div><p style="margin:16px 0 0">New to Forge? <a href="#" data-act="sample">Add the sample project</a> to see every app working on one piece of work.</p>`;return}
  e.hidden=true;if(sel.k==='work')sh.innerHTML=workView(Suite.work(sel.id));else sh.innerHTML=solView(Suite.get(sel.id))}
 
 /* ---------- panes ---------- */
@@ -264,6 +266,7 @@ function closeMenus(){$$('.menu').forEach(m=>m.hidden=true)}
 function openMenu(m,btn){const was=!m.hidden;closeMenus();if(was)return;m.hidden=false;const r=btn.getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-menu]');if(b){e.stopPropagation();if(b.dataset.menu==='m-exp')expMenu();openMenu($('#'+b.dataset.menu),b);return}
  const mo=e.target.closest('[data-more]');if(mo){e.stopPropagation();moreMenu(mo.dataset.more,mo.dataset.id);openMenu($('#m-more'),mo);return}
+ const rw=e.target.closest('[data-rowm]');if(rw){e.stopPropagation();rowMenu(rw);openMenu($('#m-more'),rw);return}
  if(!e.target.closest('.menu'))closeMenus()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
 /* light, dark or the system's, kept per device like the other Forge apps */
@@ -273,6 +276,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button[data-th]'
 
 function expMenu(){const s=sel&&(sel.k==='work'?Suite.work(sel.id):Suite.get(sel.id));
  $('#m-exp').innerHTML=`${s?`<button data-act="bkcur">Back up this ${sel.k==='work'?'project':'solution'}</button>`:''}<button data-act="bkall">Back up everything</button><div class="sep"></div><div class="hd">A backup holds projects, solutions, diagrams and boards</div>`}
+const KN={dd:'diagram',pc:'board',pp:'plan',rq:'requirement set',sol:'solution'};
+function rowMenu(b){const a=b.dataset.rowm,id=b.dataset.id,w=b.dataset.w,k=b.dataset.k;const d=`data-a="${esc(a)}" data-id="${esc(id)}"`;
+ $('#m-more').innerHTML=(w?`<button data-act="wout" ${d} data-w="${esc(w)}">Take out of this project</button>`:`<button data-act="unl" ${d} data-k="${esc(k)}">Unlink from this solution</button>`)+
+  `<div class="sep"></div><button data-act="idel" ${d} style="color:var(--err)">${a==='sol'?'Remove solution…':`Delete ${KN[a]}…`}</button>`}
 function moreMenu(k,id){$('#m-more').innerHTML=k==='work'?`<button data-act="wren" data-id="${esc(id)}">Rename…</button><button data-act="bkcur">Back up</button><div class="sep"></div><button data-act="wdel" data-id="${esc(id)}" style="color:var(--err)">Delete project…</button>`:
  `<button data-act="imptab">Show impact for a table…</button><button data-act="bkcur">Back up</button><div class="sep"></div><button data-act="srm" data-id="${esc(id)}" style="color:var(--err)">Remove solution…</button>`}
 
@@ -283,7 +290,22 @@ function dialog(title,html,buttons){return new Promise(res=>{const b=document.cr
 async function newProject(){const v=await dialog('New project','<label>Name<input id="wrn" maxlength="80" placeholder="e.g. Outage request app"></label><label>Note <span class="hint">(optional)</span><textarea id="wrd" rows="3" maxlength="400" placeholder="What is it for?"></textarea></label>',[{label:'Cancel',v:null},{label:'Create',cls:'pri',v:()=>({n:$('#wrn').value.trim(),d:$('#wrd').value})}]);
  if(!v||!v.n)return;try{const w=Suite.createWork(v.n,v.d);select({k:'work',id:w.id});toast('Made '+w.name+'. Add a diagram, board or solution to it.')}catch(e){toast(e.message,6000)}}
 async function renameWork(id){const w=Suite.work(id);if(!w)return;const v=await dialog('Rename project',`<label>Name<input id="wrn" value="${esc(w.name)}" maxlength="80"></label><label>Note <span class="hint">(optional)</span><textarea id="wrd" rows="3" maxlength="400">${esc(w.note||'')}</textarea></label>`,[{label:'Cancel',v:null},{label:'Save',cls:'pri',v:()=>({n:$('#wrn').value,d:$('#wrd').value})}]);if(v)Suite.renameWork(w.id,v.n,v.d)}
-async function deleteWork(id){const w=Suite.work(id);if(!w)return;const ok=await dialog(`Delete “${w.name}”?`,'<p>Only the project goes. Its diagrams, boards and solutions stay where they are.</p>',[{label:'Cancel',v:null},{label:'Delete project',cls:'pri danger',v:1}]);if(ok){Suite.deleteWork(w.id);toast('Deleted '+w.name)}}
+const APPN={dd:'Dataverse Diagram',pc:'Process Canvas',pp:'Project Planner',rq:'Requirements',sol:'Forge'};
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+async function deleteWork(id){const w=Suite.work(id);if(!w)return;const all=Suite.workContents(w.id);
+ if(!all.length){const ok=await dialog(`Delete “${w.name}”?`,'<p>The project is empty, so only the project goes.</p>',[{label:'Cancel',v:null},{label:'Delete project',cls:'pri danger',v:'one'}]);if(ok){await Suite.deleteWorkAll(w.id,false);toast('Deleted '+w.name)}return}
+ const v=await dialog(`Delete “${w.name}”?`,`<p>${w.sample?'This is the sample project. ':''}It holds:</p><ul>${all.slice(0,10).map(x=>`<li>${esc(cap(KN[x.a]))}: ${esc(x.name)}</li>`).join('')}${all.length>10?`<li>and ${all.length-10} more</li>`:''}</ul><p><b>Project only</b> keeps them in their apps. <b>Project and its work</b> deletes them from this device too, and from your account the next time you sign in to each app. That can’t be undone, so back up first if you might want them back.</p><p>Close Dataverse Diagram and Process Canvas in other tabs first, or they may save a deleted diagram or board again.</p>`,
+  [{label:'Cancel',v:null},{label:'Back up first',v:'bk'},{label:'Project only',v:'one'},{label:'Project and its work',cls:'pri danger',v:'all'}]);
+ if(!v)return;if(v==='bk'){await doBackup([],w.name,[w.id]);return deleteWork(id)}
+ const n=await Suite.deleteWorkAll(w.id,v==='all');toast(v==='all'?`Deleted ${w.name} and ${pl(n,'item')} in it`:'Deleted '+w.name+'. Its work is still in each app');if(cur)showImpact(cur.t,cur.c)}
+async function deleteItem(a,id){if(a==='sol')return removeSol(id);const x=Suite.item(a,id);if(!x)return;const nm=x.name||cap(KN[a]);const ws=Suite.worksFor?Suite.worksFor(a,id):[];
+ const ok=await dialog(`Delete “${nm}”?`,`<p>The ${KN[a]} is deleted from ${esc(APPN[a])} on this device, and from your account the next time you sign in there. This can’t be undone.</p>${ws.length>1?`<p>It’s in ${ws.length} projects, and goes from all of them.</p>`:''}${a==='dd'||a==='pc'?`<p>Close ${esc(APPN[a])} in other tabs first, or it may save the ${KN[a]} again.</p>`:''}`,[{label:'Cancel',v:null},{label:`Delete ${KN[a]}`,cls:'pri danger',v:1}]);
+ if(!ok)return;if(await Suite.deleteItem(a,id))toast('Deleted '+nm);else toast('Couldn’t delete '+nm,6000)}
+async function addSample(){const have=Suite.sampleWork();
+ if(have){const v=await dialog('You already have the sample',`<p>“${esc(have.name)}” is the sample project on this device.</p><p><b>Start again</b> deletes it and everything in it, then adds a fresh copy.</p>`,[{label:'Cancel',v:null},{label:'Start again',v:'re'},{label:'Open it',cls:'pri',v:'open'}]);
+  if(!v)return;if(v==='open'){select({k:'work',id:have.id});return}await Suite.deleteWorkAll(have.id,true)}
+ else{const ok=await dialog('Add the sample project?',`<p>“Outage Request” shows one piece of work in every Forge app:</p><ul><li>Requirements: what the business asked for, traced to the rest</li><li>Process Canvas: the to-be process and the workshop notes</li><li>Dataverse Diagram: the data model</li><li>Project Planner: the plan, sized from the boards and diagram</li><li>A made-up solution export, so App Atlas and Impact show its app, page and flows</li></ul><p>It all stays in this browser. Delete the project with its work to take it away again.</p>`,[{label:'Cancel',v:null},{label:'Add the sample',cls:'pri',v:1}]);if(!ok)return}
+ try{toast('Adding the sample…',20000);const r=await Suite.createSample();select({k:'work',id:r.work.id});toast('Added the sample project. Open any item to see it in its app; links between them open in a peek',6000)}catch(e){toast(e.message||'Couldn’t add the sample',6000)}}
 async function removeSol(key){const s=Suite.get(key);if(!s)return;const L=Suite.linked(s.key);const n=L.diagrams.length+L.boards.length;
  const list=[...L.diagrams.map(p=>'Diagram: '+p.name),...L.boards.map(x=>'Board: '+x.name)];
  const v=await dialog(`Remove “${s.name}”?`,n?`<p>${n===1?'This is':'These are'} made from it:</p><ul>${list.slice(0,8).map(x=>`<li>${esc(x)}</li>`).join('')}${list.length>8?`<li>and ${list.length-8} more</li>`:''}</ul><p>They stay, but the links between the apps and the impact results for this solution stop working. Process Canvas can’t map its flows again until you import the solution again.</p>`:'<p>Nothing on this device was made from it. You can import it again at any time.</p>',
@@ -304,9 +326,10 @@ async function importFiles(files){for(const f of files){if(/\.json$/i.test(f.nam
  try{toast('Reading '+f.name+'…',20000);const s=await Suite.indexZip(await f.arrayBuffer(),f.name);toast(`Added ${s.name}: ${pl(Object.keys(s.tables).length,'table')}, ${pl(s.flows.length,'cloud flow')}`);select({k:'sol',id:s.key})}catch(e){toast(e.message||'Couldn’t read '+f.name,6000)}}
  if(cur)showImpact(cur.t,cur.c)}
 const ACT={newp:newProject,pick:()=>$('#file').click(),rst:()=>$('#file').click(),bkall:()=>doBackup(null,'Forge'),bkcur:backupCurrent,
- wren:b=>renameWork(b.dataset.id),wdel:b=>deleteWork(b.dataset.id),srm:b=>removeSol(b.dataset.id),imptab:()=>{openSide(true);$('#q').focus()}};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!ACT[b.dataset.act])return;closeMenus();ACT[b.dataset.act](b)});
-$('#newp').onclick=newProject;$('#helpb').onclick=()=>dialog('Forge',`<p>Forge is the home of the suite. <b>Projects</b> keep new work together: a concept data model in Dataverse Diagram, the boards that plan it in Process Canvas, and the solution once it exists. <b>Solutions</b> are exports you import once; every app can then open their tables, flows and apps.</p><p><b>Impact</b> (the panel on the right) shows every flow step, app part and relationship that uses a table or column.</p><p>Everything stays in this browser. Use <b>Export ▾</b> to back up or move your work.</p>`,[{label:'Close',cls:'pri',v:null}]);
+ wren:b=>renameWork(b.dataset.id),wdel:b=>deleteWork(b.dataset.id),sample:addSample,idel:b=>deleteItem(b.dataset.a,b.dataset.id),
+ wout:b=>{const a=b.dataset.a;if(a==='pp'||a==='rq')Suite.setOwner(a,b.dataset.id,null);else Suite.removeFromWork(b.dataset.w,a,b.dataset.id)},unl:b=>Suite.unlink(b.dataset.k,b.dataset.a,b.dataset.id),srm:b=>removeSol(b.dataset.id),imptab:()=>{openSide(true);$('#q').focus()}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!ACT[b.dataset.act])return;if(b.tagName==='A')e.preventDefault();closeMenus();ACT[b.dataset.act](b)});
+$('#newp').onclick=newProject;$('#helpb').onclick=()=>dialog('Forge',`<p>Forge is the home of the suite. <b>Projects</b> keep new work together: a concept data model in Dataverse Diagram, the boards that plan it in Process Canvas, and the solution once it exists. <b>Solutions</b> are exports you import once; every app can then open their tables, flows and apps.</p><p><b>Impact</b> (the panel on the right) shows every flow step, app part and relationship that uses a table or column.</p><p>To see the apps working together, use <b>Import ▾ ▸ Sample project</b>. Use a project’s <b>⋯</b> to delete it, alone or with its work, and an item’s <b>⋯</b> to take it out of the project or delete it.</p><p>Everything stays in this browser. Use <b>Export ▾</b> to back up or move your work.</p>`,[{label:'Close',cls:'pri',v:null}]);
 $('#file').onchange=e=>{importFiles([...e.target.files]);e.target.value=''};
 const drop=$('#drop');['dragenter','dragover'].forEach(k=>document.addEventListener(k,e=>{if([...(e.dataTransfer&&e.dataTransfer.types||[])].includes('Files')){e.preventDefault();drop.hidden=false}}));
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)drop.hidden=true});
@@ -315,8 +338,6 @@ $('#sheet').addEventListener('change',e=>{const wa=e.target.closest('select[data
  const sl=e.target.closest('select[data-ln]');if(!sl||!sl.value)return;const [app,v]=sl.value.split(/:(.*)/s),k=sl.dataset.k;sl.value='';
  if(v==='__new'){location.href=Suite.url(app,app==='dd'?{suite:k,reimport:1}:{suite:k,newboard:1,open:1});return}Suite.link(k,app,v);toast('Linked')});
 $('#sheet').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){e.preventDefault();select({k:g.dataset.go,id:g.dataset.id});return}
- const r=e.target.closest('[data-wr]');if(r){Suite.removeFromWork(r.dataset.w,r.dataset.wr,r.dataset.id);return}
- const u=e.target.closest('[data-ul]');if(u){Suite.unlink(u.dataset.k,u.dataset.ul,u.dataset.id);return}
  const im=e.target.closest('[data-imp]');if(im){$('#q').value=im.dataset.imp;$('#res').innerHTML='';showImpact(im.dataset.imp)}});
 
 /* ---------- impact ---------- */
@@ -359,7 +380,7 @@ $('#imp').onclick=e=>{const b=e.target.closest('[data-col]');if(b&&cur){$('#q').
 
 /* ---------- start ---------- */
 Suite.on(()=>{render();if(cur)showImpact(cur.t,cur.c)});
-addEventListener('storage',e=>{if(e.key==='dvdiagram.v1'||e.key==='pcanvas.v1')render()});
+addEventListener('storage',e=>{if(/^(dvdiagram|pcanvas|projectplanner|requirements|forgesuite)\.v1$/.test(e.key||''))render()});
 if(small())showLeft(false);
 const P=Suite.params();
 if(P.work&&Suite.work(P.work))sel={k:'work',id:P.work};else if(P.sol&&Suite.get(P.sol))sel={k:'sol',id:P.sol};

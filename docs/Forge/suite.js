@@ -134,7 +134,9 @@ async function indexZip(buf,fname,prog){const z=await readZip(buf);let sol={key:
 /* ---------- queries ---------- */
 const list=()=>Object.values(load().sols).sort((a,b)=>(b.when||0)-(a.when||0));
 const get=k=>load().sols[k]||null;
-async function zip(k){const r=await getZip(k);return r||null}
+async function storedZip(k){const r=await getZip(k);return r||null}
+/* Suite.zip(key) gives a stored solution {name,when,buf}; Suite.zip([[name,data],…]) writes a new zip (see writeZip) */
+function zip(x){return Array.isArray(x)?writeZip(x):storedZip(x)}
 async function remove(k){const ix=load();delete ix.sols[k];if(ix.links)delete ix.links[k];for(const w of Object.values(ix.work||{}))w.items=w.items.filter(x=>!(x.a==='sol'&&x.id===k));save(ix);try{await delZip(k)}catch(e){}emit()}
 function resolveTable(n){return resolver({},load())(n)}
 function findTable(n){const t=resolveTable(n);for(const s of list())if(s.tables&&s.tables[t])return{sol:s,table:s.tables[t]};return null}
@@ -148,7 +150,7 @@ function relsFor(t,c){t=resolveTable(t);c=c?normCol(c):null;const seen=new Set()
 function appUsage(t,c){t=resolveTable(t);c=c?normCol(c):null;const out=[];
  for(const s of list())for(const a of s.apps||[])for(const u of a.uses||[]){if(resolveTable(u.t)!==t)continue;if(c&&!(u.c||[]).includes(c))continue;out.push({sol:s,app:a,use:u})}return out}
 /* reads the apps again from the stored zip, for solutions imported before Forge knew about apps */
-async function refreshApps(k){const ix=load();const s=ix.sols[k];if(!s)return null;const z=await zip(k);if(!z||!z.buf)return null;
+async function refreshApps(k){const ix=load();const s=ix.sols[k];if(!s)return null;const z=await storedZip(k);if(!z||!z.buf)return null;
  const A=await loadApps();const M=await A.parse(await readZip(z.buf),readZip);const ix2=load();if(!ix2.sols[k])return M;ix2.sols[k].apps=A.summary(M);save(ix2);emit();return M}
 function impact(t,c){t=resolveTable(t);c=c?normCol(c):null;const ft=findTable(t);const col=ft&&c?ft.table.cols[c]:null;
  return{table:t,col:c,display:ft?ft.table.display:t,colDisplay:col?col.d:c,known:!!ft,uses:usage(t,c),rels:relsFor(t,c),
@@ -254,13 +256,47 @@ const WKIND={dd:'diagram',pc:'board',sol:'solution'};
 function works(){return Object.values(load().work||{}).sort((a,b)=>(b.updated||0)-(a.updated||0))}
 function work(id){return(load().work||{})[id]||null}
 function editWork(id,fn){const ix=load();ix.work=ix.work||{};const w=ix.work[id];if(!w)return null;fn(w);w.updated=Date.now();save(ix);emit();return w}
-function createWork(name,note,items){const ix=load();ix.work=ix.work||{};const now=Date.now();const w={id:wid(),name:String(name||'').trim()||'New project',note:String(note||'').trim(),created:now,updated:now,items:(items||[]).filter(x=>x&&WKIND[x.a]&&x.id)};
+function createWork(name,note,items,extra){const ix=load();ix.work=ix.work||{};const now=Date.now();const w={id:wid(),name:String(name||'').trim()||'New project',note:String(note||'').trim(),created:now,updated:now,items:(items||[]).filter(x=>x&&WKIND[x.a]&&x.id)};if(extra&&extra.sample)w.sample=true;
  ix.work[w.id]=w;if(!save(ix))throw new Error('This browser’s storage is full');emit();return w}
 const renameWork=(id,name,note)=>editWork(id,w=>{if(name!=null&&String(name).trim())w.name=String(name).trim();if(note!=null)w.note=String(note).trim()});
 function deleteWork(id){const ix=load();if(!ix.work||!ix.work[id])return;delete ix.work[id];save(ix);emit()}
 const addToWork=(id,a,item)=>editWork(id,w=>{if(!w.items.some(x=>x.a===a&&x.id===item))w.items.push({a,id:item})});
 const removeFromWork=(id,a,item)=>editWork(id,w=>{w.items=w.items.filter(x=>!(x.a===a&&x.id===item))});
 const worksFor=(a,item)=>works().filter(w=>w.items.some(x=>x.a===a&&x.id===item));
+/* ---------- deleting work from Forge ----------
+   Each app keeps its own list (diagrams, boards, plans, requirement sets). Deleting from here takes the item
+   out of that list and records it in the app's `deleted` list, the same as deleting inside the app, so the
+   app's next sign-in removes it from the account too. Projects that held it forget it. */
+const STORES={dd:[DDK,'projects'],pc:[PCK,'boards'],pp:[PPK,'plans'],rq:[RQK,'sets']};
+const KIND={dd:'diagram',pc:'board',pp:'plan',rq:'requirement set',sol:'solution'};
+function item(a,id){if(a==='sol')return get(id);const S=STORES[a];if(!S)return null;const st=readLS(S[0])||{};return(st[S[1]]||{})[id]||null}
+async function deleteItem(a,id){if(a==='sol'){if(!get(id))return false;await remove(id);return true}
+ const S=STORES[a];if(!S)return false;const st=readLS(S[0]);if(!st||!st[S[1]]||!st[S[1]][id])return false;
+ delete st[S[1]][id];st.deleted=st.deleted||{};st.deleted[id]=Date.now();
+ if(st.cur===id){const n=Object.values(st[S[1]]).filter(x=>x&&!x.training).sort((x,y)=>(y.updated||0)-(x.updated||0))[0];if(n)st.cur=n.id;else delete st.cur}
+ try{localStorage.setItem(S[0],JSON.stringify(st))}catch(e){return false}
+ const ix=load();let ch=false;for(const w of Object.values(ix.work||{})){const n=w.items.length;w.items=w.items.filter(x=>!(x.a===a&&x.id===id));if(w.items.length!==n)ch=true}
+ for(const L of Object.values(ix.links||{}))for(const k of [a,'x'+a])if(L[k]&&L[k].includes(id)){L[k]=L[k].filter(x=>x!==id);ch=true}
+ if(ch)save(ix);emit();return true}
+/* plans and requirement sets name their project themselves (work: <id>); this moves one out of it */
+function setOwner(a,id,workId){const S=STORES[a];if(!S||(a!=='pp'&&a!=='rq'))return false;const st=readLS(S[0]);const x=st&&st[S[1]]&&st[S[1]][id];if(!x)return false;
+ x.work=workId||null;x.updated=Date.now();try{localStorage.setItem(S[0],JSON.stringify(st))}catch(e){return false}emit();return true}
+/* everything a project holds, as [{a,id,name}]; solutions that another project also holds are left out */
+function workContents(id){const W=workItems(id);if(!W)return[];const others=works().filter(w=>w.id!==id);
+ return[...W.diagrams.map(x=>({a:'dd',id:x.id,name:x.name})),...W.boards.map(x=>({a:'pc',id:x.id,name:x.name})),
+  ...plansFor(id).map(x=>({a:'pp',id:x.id,name:x.name||'Plan'})),...reqsFor(id).map(x=>({a:'rq',id:x.id,name:x.name||'Requirements'})),
+  ...W.sols.filter(s=>!others.some(w=>w.items.some(x=>x.a==='sol'&&x.id===s.key))).map(s=>({a:'sol',id:s.key,name:s.name}))]}
+/* deletes a project; with all, the work in it goes too */
+async function deleteWorkAll(id,all){const list=all?workContents(id):[];let n=0;for(const x of list)if(await deleteItem(x.a,x.id))n++;
+ if(!all){for(const p of plansFor(id))setOwner('pp',p.id,null);for(const r of reqsFor(id))setOwner('rq',r.id,null)}
+ deleteWork(id);return n}
+/* ---------- the sample project (Forge/sample.js, loaded the first time it's needed) ---------- */
+const SAMPLE_V='2026121601';
+let sampleP=null;
+function loadSample(){if(window.ForgeSample)return Promise.resolve(window.ForgeSample);if(sampleP)return sampleP;
+ return sampleP=new Promise((res,rej)=>{const s=document.createElement('script');s.src=ROOT+'Forge/sample.js?v='+SAMPLE_V;s.onload=()=>window.ForgeSample?res(window.ForgeSample):rej(new Error('The sample didn’t load'));s.onerror=()=>{sampleP=null;rej(new Error('The sample didn’t load'))};document.head.appendChild(s)})}
+const sampleWork=()=>works().find(w=>w.sample)||null;
+async function createSample(){const S=await loadSample();return S.create(window.Suite)}
 /* the diagrams, boards and solutions in a project that are still on this device */
 function workItems(id){const w=work(id);if(!w)return null;const dd=(readLS(DDK)||{}).projects||{},pc=(readLS(PCK)||{}).boards||{},ix=load();
  const pick=(a,src)=>w.items.filter(x=>x.a===a&&src[x.id]).map(x=>src[x.id]);
@@ -380,7 +416,7 @@ async function copyImage(svg){if(!navigator.clipboard||!window.ClipboardItem)thr
 /* a small zip writer (stored, no compression); entries are [name, string | Uint8Array | ArrayBuffer | Blob] */
 const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(u){let c=0xFFFFFFFF;for(const b of u)c=CRCT[(c^b)&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
-async function zip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+async function writeZip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;
  for(const [name,data] of files){const d=data instanceof Uint8Array?data:data instanceof ArrayBuffer?new Uint8Array(data):data instanceof Blob?new Uint8Array(await data.arrayBuffer()):enc.encode(String(data??''));
   const n=enc.encode(name),crc=crc32(d),h=new DataView(new ArrayBuffer(30));
   h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,n.length,true);
@@ -390,7 +426,7 @@ async function zip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;
 /* many pictures in one zip: list of {name (no extension), svg}; repeated names get " 2", " 3" */
 async function imagesZip(list,fmt){fmt=fmt||imgFmt();const seen={},files=[];
  for(const {name,svg} of list){if(!svg)continue;let n=String(name||'image');seen[n]=(seen[n]||0)+1;if(seen[n]>1)n+=' '+seen[n];files.push([n+'.'+fmt,await imageFile(svg,fmt)])}
- return files.length?zip(files):null}
+ return files.length?writeZip(files):null}
 function imgSetup(){if(document.getElementById('fx-img-css'))return;const st=document.createElement('style');st.id='fx-img-css';
  st.textContent=`.fx-imgsw{display:inline-flex;margin-left:auto;border:1px solid var(--line,#e1dfdd);border-radius:6px;overflow:hidden;vertical-align:middle}
 .hd:has(.fx-imgsw){display:flex;align-items:center;gap:8px}
@@ -580,6 +616,6 @@ function dock(o){dockCss();
  layout(false);
  return{layout:()=>layout(false),side:id=>{const p=panes.find(q=>q.id===id);return p?(active?S[id].pos:p.home):null},reset:()=>{for(const q of panes)S[q.id]={pos:q.home};save();layout(true)},active:()=>active}}
 
-window.Suite={dock,logo,wheelZoom,img:IMG,zip,align:ALIGN,works,work,workItems,plansFor,reqsFor,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
+window.Suite={dock,item,deleteItem,setOwner,workContents,deleteWorkAll,KIND,sampleWork,createSample,logo,wheelZoom,img:IMG,zip,align:ALIGN,works,work,workItems,plansFor,reqsFor,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
  _test:{scanFlow,resolver,idents,exprRefs,normCol}};
 })();
