@@ -68,6 +68,8 @@ a{color:var(--accent)}
 .main{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;min-height:0}
 .lp{position:relative;width:var(--lw,360px);display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--panel);border-right:1px solid var(--line);min-height:0}
 .lp[hidden],.rp[hidden]{display:none}
+/* fixed columns, so the canvas keeps the middle when the left pane is closed */
+.main>.lp{grid-column:1}.main>.cv{grid-column:2}.main>.rp{grid-column:3}
 .ltabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 .ltabs button{border:0;background:none;padding:7px 9px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);font-weight:500;display:flex;gap:6px;align-items:center;white-space:nowrap}
 .ltabs button.on{color:var(--ink);border-color:var(--accent)}.ltabs button[hidden]{display:none}

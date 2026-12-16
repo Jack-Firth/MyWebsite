@@ -67,6 +67,8 @@ code,.mono{font-family:var(--mono)}
 .main{position:relative;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;min-height:0}
 .code{width:var(--cw,360px);display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--panel);border-right:1px solid var(--line);min-height:0;position:relative;z-index:12}
 .code[hidden],.split[hidden]{display:none}
+/* fixed columns, so the board keeps the middle when the code pane is closed */
+.main>.code{grid-column:1}.main>.split{grid-column:2}.main>#cv{grid-column:3}.main>.side{grid-column:4}
 .chd{display:flex;align-items:center;gap:6px;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line)}.chd b{font-weight:600;margin-right:auto}
 .ed{overflow:auto;font:13px/20px var(--mono);tab-size:4;-moz-tab-size:4;min-height:0}
 .ew{display:flex;min-height:100%;width:max-content;min-width:100%}
@@ -1442,7 +1444,7 @@ function codeInput(){const ta=$('#src');if(!codeSnapT)snap();clearTimeout(codeSn
  let pr=curProc();if(!pr){if(!ta.value.trim())return;pr={id:'p'+uid(),code:ta.value,origin:null,gpos:{},gedge:{}};procs().push(pr);pr.origin=freeSpot(pr.id);curPid=pr.id;B.cur=pr.id}
  pr.code=ta.value;hlCode();clearTimeout(regenT);const pid=pr.id;regenT=setTimeout(()=>{regen(pid);touch();onCaret()},240)}
 function codeLoad(){const ta=$('#src');if(!ta||!B)return;regen(null,{noRender:true});const pr=curProc()||procs()[0];curPid=null;if(pr)setActive(pr.id);else{ta.value='';codeErrs=[];hlCode();showCodeErrs()}render();renderViews();renderChecks()}
-function toggleCode(on){const c=$('#code');on=on==null?c.hidden:on;c.hidden=!on;$('#split').hidden=!on||innerWidth<=820;$('#codeb').setAttribute('aria-pressed',String(on));try{localStorage.setItem(LS+'.code',on?'1':'0')}catch(e){}setTimeout(()=>{placeCtx();drawMap()},0)}
+function toggleCode(on){const c=$('#code');on=on==null?c.hidden:on;const x0=cvR().left;c.hidden=!on;$('#split').hidden=!on||innerWidth<=820;/* keep the board where it was on screen */const dx=x0-cvR().left;if(dx&&B){cam.x+=dx;applyCam();saveCam()}$('#codeb').setAttribute('aria-pressed',String(on));try{localStorage.setItem(LS+'.code',on?'1':'0')}catch(e){}setTimeout(()=>{placeCtx();drawMap()},0)}
 </script>
 <script>
 'use strict';
