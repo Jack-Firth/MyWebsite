@@ -329,7 +329,7 @@ async function deleteWorkAll(id,all){const list=all?workContents(id):[];let n=0;
  if(!all){for(const p of plansFor(id))setOwner('pp',p.id,null);for(const r of reqsFor(id))setOwner('rq',r.id,null)}
  deleteWork(id);return n}
 /* ---------- the sample project (Forge/sample.js, loaded the first time it's needed) ---------- */
-const SAMPLE_V='2026121601';
+const SAMPLE_V='2026121705';
 let sampleP=null;
 function loadSample(){if(window.ForgeSample)return Promise.resolve(window.ForgeSample);if(sampleP)return sampleP;
  return sampleP=new Promise((res,rej)=>{const s=document.createElement('script');s.src=ROOT+'Forge/sample.js?v='+SAMPLE_V;s.onload=()=>window.ForgeSample?res(window.ForgeSample):rej(new Error('The sample didn’t load'));s.onerror=()=>{sampleP=null;rej(new Error('The sample didn’t load'))};document.head.appendChild(s)})}

@@ -73,6 +73,8 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 .menu [data-act=arrange].cur{background:var(--accent-soft)}.menu [data-act=arrange].cur b{color:var(--accent)}
 .menu .segr{display:flex;gap:2px;padding:2px 4px}.menu .segr label{flex:1;justify-content:center;padding:6px 8px;font-size:13px;gap:6px}
 .menu input[type=checkbox],.menu input[type=radio]{accent-color:var(--accent);width:16px;height:16px}
+#cv g.boxhit>rect:last-child{stroke:var(--accent);stroke-width:2.5px;stroke-dasharray:none}
+.insp .msl{display:flex;flex-wrap:wrap;gap:4px}.insp .msl button{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:2px 4px 2px 8px;display:inline-flex;gap:4px;align-items:center;cursor:pointer}.insp .msl button b{font-weight:400;color:var(--muted)}
 </style>
 <header class="top">
   <div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="2.5" width="9" height="8" rx="2" fill="#0f6cbd"/><rect x="13.5" y="13.5" width="9" height="8" rx="2" fill="#038387"/><path d="M10.5 6.5h4a2 2 0 0 1 2 2v5" fill="none" stroke="#8764b8" stroke-width="1.8"/></svg>Dataverse Diagram</div>
@@ -397,7 +399,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="file" accept=".json,.txt,.dbml,.ppml,.zip,.xml,.sql,text/plain,application/json,application/zip,text/xml" hidden>
 
-<script src="../Forge/suite.js?v=2026121704"></script>
+<script src="../Forge/suite.js?v=2026121705"></script>
 <script src="../Forge/editor.js?v=2026121613"></script>
 <script>
 {
@@ -931,9 +933,9 @@ function ctxNow(){const s=state.sel,R=B.rels;const focus=s&&s.k==='t'?s.id:state
  if(focus)for(const r of R)if(r.many===focus||r.one===focus)hotR.add(r.id);
  const hotRows=new Set(),near=new Set();for(const r of R)if(hotR.has(r.id)){near.add(r.many);near.add(r.one);hotRows.add(r.many+'|'+r.mcol);hotRows.add(r.one+'|'+r.ocol)}
  if(s&&s.k==='t'){near.add(s.id);if(s.row)hotRows.add(s.id+'|'+s.row)}
- return lastCtx={hotR,hotRows,near,handles:s&&s.k==='r'?s.id:null,dim:!!s&&(s.k==='t'||s.k==='r'),sel:s&&s.k==='t'?s.id:null,cursor:state.cursor,gsel:s&&s.k==='g'?s.id:null,nsel:s&&s.k==='n'?s.id:null}}
-const plainCtx=()=>({handles:null,hotR:new Set(),hotRows:new Set(),near:new Set(),dim:false,sel:null,cursor:null,gsel:null,nsel:null});
-function tableSVG(t,g,th,cx){const s=S();const W=g.w,H=g.h;const dim=cx.dim&&!cx.near.has(t.key);const sel=cx.sel===t.key;
+ return lastCtx={hotR,hotRows,near,handles:s&&s.k==='r'?s.id:null,dim:!!s&&(s.k==='t'||s.k==='r'),sel:s&&s.k==='t'?s.id:null,cursor:state.cursor,gsel:s&&s.k==='g'?s.id:null,nsel:s&&s.k==='n'?s.id:null,msel:s&&s.k==='m'?new Set(s.ids):null}}
+const plainCtx=()=>({handles:null,hotR:new Set(),hotRows:new Set(),near:new Set(),dim:false,sel:null,cursor:null,gsel:null,nsel:null,msel:null});
+function tableSVG(t,g,th,cx){const s=S();const W=g.w,H=g.h;const dim=cx.dim&&!cx.near.has(t.key);const sel=cx.sel===t.key||!!(cx.msel&&cx.msel.has(t.key));
  const hc=t.ghost?th.err:(!t.defined&&t.std)?th.std:t.ext?col(t.color,'#5b6b7f'):col(t.color,SRCC[t.src]||th.accent);
  let o=`<g data-t="${esc(t.key)}" transform="translate(${g.x},${g.y})"${dim?' opacity=".4"':''}>`;
  o+=`<rect width="${W}" height="${H}" rx="8" fill="${th.tb}" filter="url(#sh)"/>`;
@@ -1067,9 +1069,11 @@ svg.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)
  const t=el.closest('[data-t]'),n=el.closest('[data-n]'),g=el.closest('[data-gh]'),r=el.closest('[data-r]');const base={p0:p,moved:false};
  const sg=el.closest('[data-seg]');
  if(sg&&r){const rel=B.rels.find(x=>x.id===r.dataset.r);const ge=rel&&edgeGeom(rel);if(ge){drag={...base,k:'seg',id:rel.id,i:+sg.dataset.seg,orig:ge.c.slice()};return}}
- if(t){const k=t.dataset.t;drag={...base,k:'t',ids:[k],orig:{[k]:{...G[k]}},row:el.closest('[data-row]')?.dataset.row}}
+ const mod=e.shiftKey||e.ctrlKey||e.metaKey;
+ if(t){const k=t.dataset.t;const ms=selIds();const ids=ms.length>1&&ms.includes(k)&&!e.shiftKey?ms.filter(x=>G[x]):[k];const orig={};ids.forEach(x=>orig[x]={...G[x]});drag={...base,k:'t',ids,orig,mod,hit:k,row:el.closest('[data-row]')?.dataset.row}}
  else if(n){const id=n.dataset.n;const q=lay().n[id];drag={...base,k:'n',id,orig:{x:q.x,y:q.y}}}
  else if(g){const gi=+g.dataset.gh;const vis=visible();const ids=B.groups[gi].tables.filter(k=>vis.has(k)&&G[k]);const orig={};ids.forEach(k=>orig[k]={...G[k]});drag={...base,k:'g',gi,ids,orig}}
+ else if(e.shiftKey&&!r){const w=world(p);drag={...base,k:'box',w0:w,keep:selIds()}}
  else drag={...base,k:'pan',rid:r?r.dataset.r:null,cx:cam.x,cy:cam.y}});
 /* Ctrl+drag lines tables and notes up with each other (shared Suite.align, like PowerPoint's guides) */
 function alignMove(e,wx,wy){const A=Suite.align;$('#lag').innerHTML='';drag.al=false;if(!A.key(e))return{wx,wy};
@@ -1085,6 +1089,9 @@ function ddMove(e){if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,pt(e));
  if(drag.k==='pinch'){if(ptrs.size<2)return;const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);const k=clamp(drag.k0*d/drag.d,.1,3);const m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};const wx=(drag.mid.x-drag.cx)/drag.k0,wy=(drag.mid.y-drag.cy)/drag.k0;cam.k=k;cam.x=m.x-wx*k;cam.y=m.y-wy*k;applyCam();return}
  const p=pt(e);const dx=p.x-drag.p0.x,dy=p.y-drag.p0.y;if(!drag.moved&&Math.hypot(dx,dy)<4)return;drag.moved=true;
  if(drag.k==='pan'){cam.x=drag.cx+dx;cam.y=drag.cy+dy;applyCam();return}
+ if(drag.k==='box'){const w=world(p),a=drag.w0;const b=drag.b={x:Math.min(a.x,w.x),y:Math.min(a.y,w.y),w:Math.abs(w.x-a.x),h:Math.abs(w.y-a.y)};
+  $('#lag').innerHTML=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${alpha((lastTh||theme()).accent,.08)}" stroke="${(lastTh||theme()).accent}" stroke-dasharray="4 3" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+  const hit=boxHits(b);const ms=new Set([...drag.keep,...hit]);svg.querySelectorAll('[data-t]').forEach(n=>n.classList.toggle('boxhit',ms.has(n.dataset.t)));return}
  let wx=dx/cam.k,wy=dy/cam.k;
  if(/^[tgn]$/.test(drag.k)){drag.le={clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId};({wx,wy}=alignMove(e,wx,wy))}
  if(drag.k==='seg'){const c=drag.orig.slice();c[drag.i]+=drag.i%2===0?wx:wy;lay().e[drag.id]=c;if(!state.sel||state.sel.id!==drag.id){state.sel={k:'r',id:drag.id};lastCtx=ctxNow()}liteEdges();return}
@@ -1092,7 +1099,10 @@ function ddMove(e){if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,pt(e));
  else if(drag.k==='n'){const q=lay().n[drag.id];q.x=drag.orig.x+wx;q.y=drag.orig.y+wy;svg.querySelector(`[data-n="${CSS.escape(drag.id)}"]`)?.setAttribute('transform',`translate(${q.x},${q.y})`)}}
 function endPtr(e){ptrs.delete(e.pointerId);if(!drag)return;const d=drag;if(d.k==='pinch'){if(!ptrs.size)drag=null;return}drag=null;$('#lag').innerHTML='';const snap=d.al?Math.round:snap0;
  if(d.k==='seg'){if(d.moved){lay().e[d.id]=lay().e[d.id].map(snap);touch();render();renderInspector()}else select({k:'r',id:d.id});return}
- if(d.k==='t'||d.k==='g'){if(d.moved){for(const k of d.ids)lay().t[k]={x:snap(G[k].x),y:snap(G[k].y)};touch();render();trHook('drag')}else if(d.k==='t')select({k:'t',id:d.ids[0],row:d.row?d.row.split('|')[1]:null});else select({k:'g',id:d.gi})}
+ if(d.k==='box'){svg.querySelectorAll('.boxhit').forEach(n=>n.classList.remove('boxhit'));if(d.moved&&d.b)selectTables([...d.keep,...boxHits(d.b)]);return}
+ if(d.k==='t'||d.k==='g'){if(d.moved){for(const k of d.ids)lay().t[k]={x:snap(G[k].x),y:snap(G[k].y)};touch();render();trHook('drag')}
+  else if(d.k==='t'&&d.mod){const k=d.ids[0];const ms=selIds();selectTables(ms.includes(k)?ms.filter(x=>x!==k):[...ms,k])}
+  else if(d.k==='t'){const k=d.ids.length>1?(d.hit||d.ids[0]):d.ids[0];select({k:'t',id:k,row:d.row?d.row.split('|')[1]:null})}else select({k:'g',id:d.gi})}
  else if(d.k==='n'){const q=lay().n[d.id];if(d.moved){q.x=snap(q.x);q.y=snap(q.y);touch();render()}else select({k:'n',id:d.id})}
  else if(d.k==='pan'&&!d.moved&&e.type==='pointerup'){if(d.rid)select({k:'r',id:d.rid});else if(state.sel)select(null)}}
 svg.addEventListener('pointerup',endPtr);svg.addEventListener('pointercancel',endPtr);
@@ -1114,7 +1124,9 @@ let lastDown={k:'',t:0};
 svg.addEventListener('keydown',e=>{if(e.target!==svg)return;const s=state.sel;
  if(e.key==='+'||e.key==='='){zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},1.2)}else if(e.key==='-'){zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},1/1.2)}else if(e.key==='0'||(e.shiftKey&&(e.key==='!'||e.code==='Digit1'))){fit()}else if(e.key==='1'){zoomTo(1)}else if(e.key==='m'||e.key==='M'){setMap(!mapOn)}
  else if(e.key==='Escape'){select(null)}
- else if(s&&s.k==='t'&&e.key.startsWith('Arrow')){e.preventDefault();const p=lay().t[s.id];const st=e.shiftKey?50:10;if(e.key==='ArrowLeft')p.x-=st;if(e.key==='ArrowRight')p.x+=st;if(e.key==='ArrowUp')p.y-=st;if(e.key==='ArrowDown')p.y+=st;touch();render()}
+ else if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='a'){e.preventDefault();selectTables([...visible()].filter(k=>G[k]))}
+ else if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='g'){e.preventDefault();const ids=selIds();if(e.shiftKey){if(ids.length)groupTables(ids,null)}else if(ids.length)groupModal(ids);else toast('Select tables first: Shift+click them or Shift+drag a box')}
+ else if(s&&(s.k==='t'||s.k==='m')&&e.key.startsWith('Arrow')){e.preventDefault();const st=e.shiftKey?50:10;for(const k of selIds()){const p=lay().t[k]||(G[k]&&(lay().t[k]={x:G[k].x,y:G[k].y}));if(!p)continue;if(e.key==='ArrowLeft')p.x-=st;if(e.key==='ArrowRight')p.x+=st;if(e.key==='ArrowUp')p.y-=st;if(e.key==='ArrowDown')p.y+=st}touch();render()}
  else if(e.key.startsWith('Arrow')){e.preventDefault();const st=e.shiftKey?240:80;if(e.key==='ArrowLeft')cam.x+=st;if(e.key==='ArrowRight')cam.x-=st;if(e.key==='ArrowUp')cam.y+=st;if(e.key==='ArrowDown')cam.y-=st;applyCam()}});
 const tip=$('#tip');const hideTip=()=>tip.hidden=true;
 function hoverAt(e){if(e.pointerType!=='mouse'||!B)return;const el=e.target;const t=el.closest&&el.closest('[data-t]'),r=el.closest&&el.closest('[data-r]');
@@ -1126,6 +1138,43 @@ function hoverAt(e){if(e.pointerType!=='mouse'||!B)return;const el=e.target;cons
  else if(t&&el.closest('[data-h]')){const tb=B.tables.get(h);if(tb&&tb.note)html=`<b>${esc(tb.display)}</b><p>${esc(tb.note)}</p>`}
  if(html){tip.innerHTML=html;tip.hidden=false;const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8),y=Math.min(e.clientY+16,innerHeight-tip.offsetHeight-8);tip.style.left=x+'px';tip.style.top=y+'px'}else hideTip()}
 function select(s){state.sel=s;render();renderInspector()}
+/* several tables: Shift or Ctrl+click adds or takes one out, Shift+drag on empty canvas draws a box, Ctrl+A takes every table in view */
+const selIds=()=>{const s=state.sel;return !s?[]:s.k==='m'?s.ids.slice():s.k==='t'?[s.id]:[]};
+function selectTables(ids){ids=[...new Set(ids)].filter(k=>B.tables.has(k));select(!ids.length?null:ids.length===1?{k:'t',id:ids[0]}:{k:'m',ids})}
+/* Put tables in a group (index), a new group ({name,color}), or none (null). Edits the code: a table is taken off
+   every group line that lists it, then listed in the target group, so it is only ever in one group. */
+function groupTables(ids,to){clearTimeout(parseT);reparse();ids=[...new Set(ids)].filter(k=>B.tables.has(k));if(!ids.length)return;const ks=new Set(ids);
+ const L=ed.value.split('\n');const cur=new Map(),ins=new Map();const get=ln=>cur.has(ln)?cur.get(ln):L[ln-1];
+ const names=ids.map(k=>B.tables.get(k).name);
+ const drop=seg=>seg.split(/[\s,]+/).filter(x=>x&&!ks.has(x.toLowerCase()));
+ const tg=typeof to==='number'?M.groups[to]:null;
+ for(const g of M.groups)for(const x of g.tables){if(!ks.has(x.key))continue;const line=get(x.ln);if(line==null)continue;
+  const body=stripComment(line),tail=line.slice(body.length);
+  if(x.ln===g.ln){const a=body.indexOf('{'),b=body.lastIndexOf('}');if(a<0||b<a)continue;const left=drop(body.slice(a+1,b));cur.set(x.ln,body.slice(0,a+1)+(left.length?' '+left.join(', ')+' ':' ')+body.slice(b)+tail);continue}
+  const m=body.match(/^(\s*)(.*?)(\s*\}?\s*)$/);const left=drop(m[2]);
+  if(!left.length&&!m[3].includes('}')&&!tail.trim())cur.set(x.ln,null);else cur.set(x.ln,m[1]+left.join(', ')+m[3]+tail)}
+ if(tg){const line=get(tg.ln);if(tg.end===tg.ln&&line!=null){const body=stripComment(line),tail=line.slice(body.length);const a=body.indexOf('{'),b=body.lastIndexOf('}');
+   const have=body.slice(a+1,b).split(/[\s,]+/).filter(Boolean);cur.set(tg.ln,body.slice(0,a+1)+' '+[...have,...names].join(', ')+' '+body.slice(b)+tail)}
+  else{const ind=(tg.tables.length&&(L[tg.tables[0].ln-1]||'').match(/^\s*/)[0])||'  ';ins.set(tg.end,[ind+names.join(', ')])}}
+ const out=[];L.forEach((l,i)=>{const ln=i+1;if(ins.has(ln))out.push(...ins.get(ln));const v=get(ln);if(v!==null)out.push(v)});
+ let text=out.join('\n');
+ if(to&&typeof to==='object'){text=text.replace(/\s*$/,'')+`\n\nGroup "${String(to.name).replace(/"/g,"'")}"${to.color?` [color: ${to.color}]`:''} {\n  ${names.join(', ')}\n}\n`}
+ if(text===ed.value)return;
+ if(tg)pullNear(ids,to);
+ replaceRange(0,ed.value.length,text);reparse();
+ const gi=to===null?-1:typeof to==='number'?to:B.groups.length-1,g=B.groups[gi];
+ toast(to===null?`Took ${ids.length===1?B.tables.get(ids[0]).display:ids.length+' tables'} out of ${ids.length===1?'its group':'their groups'}`:`${ids.length===1?B.tables.get(ids[0]).display+' is':ids.length+' tables are'} in “${g?g.name:to.name}”`);
+ if(state.sel&&state.sel.k==='m'||ids.length>1)state.sel={k:'m',ids};render();renderInspector()}
+/* tables joining a group that sits elsewhere on the canvas move next to it, so its frame doesn't stretch across the diagram */
+function pullNear(ids,gi){const g=B.groups[gi];if(!g)return;const mem=g.tables.filter(k=>G[k]&&!ids.includes(k));const mv=ids.filter(k=>G[k]);if(!mem.length||!mv.length)return;
+ const bb=ks=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const k of ks){const a=G[k];x0=Math.min(x0,a.x);y0=Math.min(y0,a.y);x1=Math.max(x1,a.x+a.w);y1=Math.max(y1,a.y+a.h)}return{x0,y0,x1,y1}};
+ const F=bb(mem),S0=bb(mv);const pad=60;if(S0.x0<F.x1+pad&&S0.x1>F.x0-pad&&S0.y0<F.y1+pad&&S0.y1>F.y0-pad)return;
+ const dx=F.x1+48-S0.x0,dy=F.y0-S0.y0;for(const k of mv)lay().t[k]={x:snap0(G[k].x+dx),y:snap0(G[k].y+dy)};touch()}
+function groupModal(ids){ids=ids.filter(k=>B.tables.has(k));if(!ids.length)return;const used=new Set(B.groups.map(g=>String(g.color).toLowerCase()));const c0=SWATCH.find(c=>!used.has(c))||'blue';let pick=c0;
+ const md=modal('New group',`<p style="margin:0">${ids.length===1?esc(B.tables.get(ids[0]).display):ids.length+' tables'} go in a new group${B.groups.some(g=>g.tables.some(k=>ids.includes(k)))?', leaving the groups they’re in now':''}.</p><label>Group name<input id="gn" placeholder="e.g. Time tracking" autocomplete="off"></label><div><div class="hint" style="margin:0 0 6px">Colour</div>${swatches('gpick',c0)}</div><p class="err" id="ge"></p>`,
+  [{label:'Cancel'},{label:'Create group',pri:true,fn:m=>{const n=$('#gn',m).value.trim();if(!n){$('#ge',m).textContent='Give the group a name';return false}if(B.groups.some(g=>g.name.toLowerCase()===n.toLowerCase())){$('#ge',m).textContent='There’s already a group called that. Pick it from Add to a group instead.';return false}groupTables(ids,{name:n,color:pick})}}]);
+ md.addEventListener('click',e=>{const b=e.target.closest('[data-act=gpick]');if(!b)return;e.stopPropagation();pick=b.dataset.v;$$('[data-act=gpick]',md).forEach(x=>x.classList.toggle('on',x===b))},true)}
+function boxHits(b){if(b.w+b.h<6)return[];const out=[];for(const k of visible()){const g=G[k];if(g&&g.x<b.x+b.w&&g.x+g.w>b.x&&g.y<b.y+b.h&&g.y+g.h>b.y)out.push(k)}return out}
 
 /* ---------- editor ---------- */
 const ed=$('#ed'),hl=$('#hl'),gut=$('#gutin');
@@ -1232,7 +1281,7 @@ function reparse(){const p=proj();M=parse(p.dsl);B=build(M,S(),resolveRefs(M));
  for(const n of B.notes)if(n.view&&!(p.views||[]).some(v=>sameView(v.name,n.view)))B.issues.push({ln:n.ln,msg:`Note ${n.id} is for view “${n.view}”, which doesn’t exist, so it shows in All tables`,sev:'warning'});
  issueMap={};const rk={error:3,warning:2,info:1};for(const i of B.issues)if(i.ln&&(rk[i.sev]>(rk[issueMap[i.ln]]||0)))issueMap[i.ln]=i.sev;
  paintCode();renderChecks();renderExplorer();render();if(state.sel&&!selValid())state.sel=null;renderInspector();renderFoot();onCaret()}
-function selValid(){const s=state.sel;if(!s)return true;if(s.k==='t')return B.tables.has(s.id);if(s.k==='r')return B.rels.some(r=>r.id===s.id);if(s.k==='n')return B.notes.some(n=>n.id===s.id);if(s.k==='g')return !!B.groups[s.id];return false}
+function selValid(){const s=state.sel;if(!s)return true;if(s.k==='t')return B.tables.has(s.id);if(s.k==='r')return B.rels.some(r=>r.id===s.id);if(s.k==='n')return B.notes.some(n=>n.id===s.id);if(s.k==='g')return !!B.groups[s.id];if(s.k==='m'){s.ids=s.ids.filter(k=>B.tables.has(k));if(s.ids.length===1)state.sel={k:'t',id:s.ids[0]};return s.ids.length>0}return false}
 function renderFoot(){const e=B.issues.filter(i=>i.sev==='error').length,w=B.issues.filter(i=>i.sev==='warning').length;
  $('#edfoot').innerHTML=`<span class="pos">Ln ${caretLine()}</span><span>${[...B.tables.values()].filter(t=>t.defined).length} tables · ${B.choices.size} choices</span><span style="margin-left:auto"></span>${e||w?`<button data-act="tab" data-v="checks">${e?`<span class="e">${e} error${e>1?'s':''}</span>`:''}${e&&w?' · ':''}${w?`<span class="w">${w} warning${w>1?'s':''}</span>`:''}</button>`:'<span>No problems</span>'}`}
 let showHidden=false;
@@ -1266,6 +1315,7 @@ function renderInspector(){const el=$('#insp');const s=state.sel;if(!s||!B){el.h
   else if(t.ext){const so=(B.sols||[]).find(x=>x.name===t.sol);h+=`<div class="isec"><p class="hint" style="margin-top:0">This table already exists in “${esc(t.sol)}”. It isn’t checked or exported. Add columns here to extend it from this solution.</p>${t.note?`<p class="nt" style="margin-top:8px">${esc(t.note)}</p>`:''}<div class="acts" style="margin-top:8px"><button class="btn sm pri" data-act="define">Add columns in this solution</button>${so&&so.id?`<button class="btn sm" data-act="popen" data-v="${esc(so.id)}">Open “${esc(t.sol)}”</button>`:''}</div></div>`}
   else h+=`<div class="isec"><p class="hint" style="margin-top:0">${esc(t.note)}</p><div class="acts" style="margin-top:8px"><button class="btn sm pri" data-act="define">${t.ghost?'Define this table':'Define custom columns'}</button></div></div>`;
   if(t.defined&&!t.ext){const ing=B.groups.find(g=>g.nocheck&&g.tables.includes(t.key));h+=`<div class="isec"><label class="chk"><input type="checkbox" data-act="tcheck"${B.excluded.has(t.key)?' checked':''}${ing?' disabled':''}> Exclude from checks${ing?` (via group “${esc(ing.name)}”)`:''}</label></div>`}
+  {const cg=B.groups.find(g=>g.tables.includes(t.key));h+=`<div class="isec"><h4>Group</h4><select data-act="togroup" aria-label="Group">${cg?'':'<option value="">Not in a group</option>'}${B.groups.map((g,i)=>`<option value="${i}"${g===cg?' selected':''}>${esc(g.name)}</option>`).join('')}<option value="new">New group…</option>${cg?'<option value="out">Take out of the group</option>':''}</select><p class="hint" style="margin:6px 0 0">Shift+click or Shift+drag to pick more tables.</p></div>`}
   if(vw)h+=`<div class="isec acts"><button class="btn sm" data-act="unview">Hide from “${esc(vw.name)}”</button></div>`;
   else if(views.length)h+=`<div class="isec"><select data-act="toview" aria-label="Add to view"><option value="">Add to a view…</option>${views.map(v=>`<option value="${esc(v.id)}"${v.tables.includes(t.key)?' disabled':''}>${esc(v.name)}${v.tables.includes(t.key)?' ✓':''}</option>`).join('')}</select></div>`;
   if(t.note&&t.defined&&!t.ext)h+=`<div class="isec"><p class="nt">${esc(t.note)}</p></div>`;
@@ -1284,6 +1334,13 @@ function renderInspector(){const el=$('#insp');const s=state.sel;if(!s||!B){el.h
   h+=`<div class="isec acts"><button class="btn sm" data-act="goto" data-ln="${r.ln}">Go to code</button><button class="btn sm" data-act="copy" data-v="${esc(r.schema)}">Copy schema name</button>${lay().e[r.id]?`<button class="btn sm" data-act="resetline">Reset line</button>`:''}</div><div class="isec"><p class="hint" style="margin:0">Drag any middle segment of the line to move it. Double-click a segment to add another bend.</p></div>`}
  else if(s.k==='n'){const n=B.notes.find(x=>x.id===s.id);if(!n){el.hidden=true;return}
   h+=`<div class="ih" style="--hc:${(NOTECOL[n.color]||['','#e3c100'])[1]}"><div><b>Sticky note</b><code>${esc(n.id)}</code></div><button class="x" data-act="close" aria-label="Close">×</button></div><div class="isec"><h4>Colour</h4><div class="sw">${Object.keys(NOTECOL).map(k=>`<button data-act="ncolor" data-v="${k}" style="--c:${NOTECOL[k][0]};border-color:${n.color===k?'var(--ink)':NOTECOL[k][1]}" aria-label="${k}"></button>`).join('')}</div></div><div class="isec acts"><button class="btn sm" data-act="nwide" data-v="-40">Narrower</button><button class="btn sm" data-act="nwide" data-v="40">Wider</button><button class="btn sm" data-act="goto" data-ln="${n.ln}">Edit text</button></div>${(()=>{const vs=proj().views||[];if(!vs.length)return'';const cur=vs.find(x=>sameView(x.name,n.view));return `<div class="isec"><h4>Shown in</h4><select data-act="nview" aria-label="Show this note in"><option value="">All tables</option>${vs.map(x=>`<option value="${esc(x.name)}"${cur===x?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`})()}`}
+ else if(s.k==='m'){const ts=s.ids.map(k=>B.tables.get(k)).filter(Boolean);const ing=B.groups.filter(g=>g.tables.some(k=>s.ids.includes(k)));
+  h+=`<div class="ih" style="--hc:${th.accent}"><div><b>${ts.length} tables</b><code>Shift+click to add or take one out</code></div><button class="x" data-act="close" aria-label="Close">×</button></div>`;
+  h+=`<div class="isec"><h4>Group</h4><div class="acts"><button class="btn sm pri" data-act="mgroup">New group…<kbd>Ctrl+G</kbd></button>${B.groups.length?`<select data-act="togroup" aria-label="Add to a group"><option value="">Add to a group…</option>${B.groups.map((g,i)=>`<option value="${i}">${esc(g.name)}${s.ids.every(k=>g.tables.includes(k))?' ✓':''}</option>`).join('')}</select>`:''}${ing.length?`<button class="btn sm" data-act="ungroup">Take out of ${ing.length===1?`“${esc(ing[0].name)}”`:'their groups'}</button>`:''}</div><p class="hint" style="margin:8px 0 0">A table sits in one group, so adding moves it from any other group.</p></div>`;
+  const defd=ts.filter(t=>t.defined&&!t.ext);if(defd.length)h+=`<div class="isec"><h4>Header colour</h4>${swatches('mcolor','')}</div>`;
+  if(views.length&&!vw)h+=`<div class="isec"><select data-act="mtoview" aria-label="Add to view"><option value="">Add to a view…</option>${views.map(v=>`<option value="${esc(v.id)}">${esc(v.name)}</option>`).join('')}</select></div>`;
+  else if(vw)h+=`<div class="isec acts"><button class="btn sm" data-act="munview">Hide from “${esc(vw.name)}”</button></div>`;
+  h+=`<div class="isec"><h4>Selected <span>${ts.length}</span></h4><div class="msl">${ts.map(t=>{const g=B.groups.find(g=>g.tables.includes(t.key));return`<button data-act="mdrop" data-v="${esc(t.key)}" title="Take ${esc(t.display)} out of the selection">${esc(t.display)}${g?` <b>· ${esc(g.name)}</b>`:''} ×</button>`}).join('')}</div></div>`}
  else if(s.k==='g'){const g=B.groups[s.id];if(!g){el.hidden=true;return}
   h+=`<div class="ih" style="--hc:${col(g.color,th.muted)}"><div><b>${esc(g.name)}</b><code>${g.tables.length} tables</code></div><button class="x" data-act="close" aria-label="Close">×</button></div><div class="isec"><h4>Colour</h4>${swatches('gcolor',g.color)}</div><div class="isec"><label class="chk"><input type="checkbox" data-act="gcheck"${g.nocheck?' checked':''}> Exclude this group’s tables from checks</label></div>${g.note?`<div class="isec"><p class="nt">${esc(g.note)}</p></div>`:''}<div class="isec acts"><button class="btn sm" data-act="gview">Make a view from this group</button><button class="btn sm" data-act="goto" data-ln="${g.ln}">Go to code</button></div>`}
  el.innerHTML=h;el.hidden=false}
@@ -1629,7 +1686,7 @@ async function unzipEntries(buf,want){const u8=new Uint8Array(buf),dv=new DataVi
    const s=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));out[base]=await new Response(s).text()}
   else throw new Error('Unsupported compression in the .zip')}
  return out}
-function solutionToDsl(custXml,solXml){const xp=new DOMParser();const doc=xp.parseFromString(custXml,'application/xml');if(doc.getElementsByTagName('parsererror').length)throw new Error('customizations.xml couldn’t be read');
+function solutionToDsl(custXml,solXml,findChoice){const xp=new DOMParser();const doc=xp.parseFromString(custXml,'application/xml');if(doc.getElementsByTagName('parsererror').length)throw new Error('customizations.xml couldn’t be read');
  const ln=s=>String(s||'').toLowerCase();const kids=(el,n)=>el?[...el.children].filter(c=>ln(c.localName)===ln(n)):[];const kid=(el,n)=>kids(el,n)[0]||null;const txt=(el,n)=>{const c=kid(el,n);return c?c.textContent.trim():''};
  const root=doc.documentElement;const langs=kids(kid(root,'Languages'),'Language').map(l=>l.textContent.trim());let LANG=langs[0]||'1033';
  const label=(el,wrap,item)=>{const ls=kids(kid(el,wrap),item);const pick=ls.find(l=>l.getAttribute('languagecode')===LANG)||ls.find(l=>l.getAttribute('languagecode')==='1033')||ls[0];return pick?(pick.getAttribute('description')||'').trim():''};
@@ -1644,7 +1701,7 @@ function solutionToDsl(custXml,solXml){const xp=new DOMParser();const doc=xp.par
  const optsOf=os=>kids(kid(os,'options'),'option').map(o=>({v:o.getAttribute('value'),l:label(o,'labels','label'),c:o.getAttribute('Color')||''}));
  const optName=(l,v,used)=>{let n=String(l||'').replace(/[^A-Za-z0-9 ]+/g,' ').trim().split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join('');if(!n)n='Option'+v;if(/^\d/.test(n))n='N'+n;let k=n,i=2;while(used.has(k))k=n+(i++);used.add(k);return k};
  const choiceBlock=(name,disp,opts,local,desc)=>{const used=new Set();return `Choice ${name} "${q(disp||humaniseT(name))}"${local||desc?` [${[local?'local':'',desc?'note: '+sq(desc):''].filter(Boolean).join(', ')}]`:''} {\n${opts.map(o=>{const n=optName(o.l,o.v,used);return `  ${n} = ${o.v}${o.l&&o.l!==n?` "${q(o.l)}"`:''}${/^#[0-9a-f]{3,6}$/i.test(o.c)?` [color: ${o.c}]`:''}`}).join('\n')}\n}`};
- const choices=[];const seenCh=new Set();
+ const choices=[];const seenCh=new Set();const wantG=new Map();
  for(const os of kids(kid(root,'optionsets'),'optionset')){const name=ln(os.getAttribute('Name'));if(!name||seenCh.has(name))continue;const type=ln(txt(os,'OptionSetType'));if(type&&type!=='picklist')continue;
   seenCh.add(name);choices.push(choiceBlock(name,os.getAttribute('localizedName')||label(os,'displaynames','displayname'),optsOf(os),false,label(os,'Descriptions','Description')))}
  // relationships
@@ -1677,7 +1734,7 @@ function solutionToDsl(custXml,solXml){const xp=new DOMParser();const doc=xp.par
    else if(type==='int'){if(['duration','timezone','language'].includes(fmt))type=fmt}
    else if(type==='datetime'){if(fmt==='date'||fmt==='dateonly')type='dateonly'}
    else if(type==='choice'||type==='choices'){const g=ln(txt(a,'OptionSetName'));const los=kid(a,'optionset');
-    if(g&&(!los||txt(los,'IsGlobal')!=='0'))arg=g;else if(los){const lname=ln(los.getAttribute('Name'))||`${tname}_${name}`;if(!seenCh.has(lname)){seenCh.add(lname);choices.push(choiceBlock(lname,label(a,'displaynames','displayname'),optsOf(los),true,''))}arg=lname}}
+    if(g&&(!los||txt(los,'IsGlobal')!=='0')){arg=g;const w=wantG.get(g)||{los:null,disp:''};if(!w.los&&los&&optsOf(los).length)w.los=los;if(!w.disp)w.disp=(los&&(los.getAttribute('localizedName')||label(los,'displaynames','displayname')))||'';wantG.set(g,w)}else if(los){const lname=ln(los.getAttribute('Name'))||`${tname}_${name}`;if(!seenCh.has(lname)){seenCh.add(lname);choices.push(choiceBlock(lname,label(a,'displaynames','displayname'),optsOf(los),true,''))}arg=lname}}
    else if(type==='lookup'||type==='customer'){const ts=lookups[tname+'.'+name]||[];
     if(type==='lookup'){if(!ts.length){warn.push(`${tname}.${name}: its relationship isn’t in the export, so the target table is unknown`);cols.push(`  // ${name} "${q(label(a,'displaynames','displayname'))}" lookup: target table not in this export`);continue}
      arg=ts.map(x=>x.one).join('|')}
@@ -1693,7 +1750,14 @@ function solutionToDsl(custXml,solXml){const xp=new DOMParser();const doc=xp.par
   const ts=[];if(!std)ts.push('ownership: '+own);if(pl&&pl!==plural(disp)&&!std)ts.push('plural: '+sq(pl));if(desc&&!std)ts.push('note: '+sq(desc));
   tables.push({std,disp,text:`Table ${tname} "${q(disp)}"${ts.length?` [${ts.join(', ')}]`:''} {\n${cols.join('\n')}\n}`});stats.tables++}
  tables.sort((a,b)=>(a.std-b.std)||a.disp.localeCompare(b.disp));
- stats.choices=choices.length;stats.rels=Object.values(lookups).reduce((s,x)=>s+x.length,0)+nn.length;
+ // global choices a column uses but the export doesn't hold (not added to the solution): take the options from the column if it carries them,
+ // else from another diagram on this device that defines it; otherwise say so, because only the solution can give the options
+ const fromElse=[];
+ for(const [g,w] of wantG){if(seenCh.has(g))continue;seenCh.add(g);
+  if(w.los){choices.push(choiceBlock(g,w.disp,optsOf(w.los),false,''));continue}
+  const f=findChoice&&findChoice(g);if(f){choices.push(`// From the diagram “${q(f.from)}”, because this export doesn’t include it\n`+f.text.trim());fromElse.push(g);continue}
+  warn.push(`${g}: this global choice isn’t in the export, so its options are unknown. Add it to the solution and export again, or define it here`)}
+ stats.choices=choices.length;stats.fromElse=fromElse.length;stats.rels=Object.values(lookups).reduce((s,x)=>s+x.length,0)+nn.length;
  const P=sol.prefix?sol.prefix+'_':'';const strip=x=>P&&x.startsWith(P)?x.slice(P.length):x;
  const nnOut=nn.map(r=>`Ref ${r.name}: ${r.a} <> ${r.b}${r.x&&r.x!==`${P}${strip(r.a)}_${strip(r.b)}`?` [intersect: ${r.x}]`:''}`);
  const today=new Date().toLocaleDateString('en-GB');
@@ -1705,10 +1769,15 @@ async function importSolution(file){return importSolutionBuf(await file.arrayBuf
 async function importSolutionBuf(buf,fname,opt){opt=opt||{};const u8=new Uint8Array(buf);let cust,sol;
  if(u8[0]===0x50&&u8[1]===0x4b){const e=await unzipEntries(buf,['customizations.xml','solution.xml']);cust=e['customizations.xml'];sol=e['solution.xml'];if(!cust)throw new Error('No customizations.xml in that .zip. Is it a solution export?')}
  else cust=new TextDecoder().decode(u8);
- const r=solutionToDsl(cust,sol);if(!r.stats.tables)throw new Error('No tables found in that solution');
+ const r=solutionToDsl(cust,sol,choiceElsewhere);if(!r.stats.tables)throw new Error('No tables found in that solution');
  let skey=null;if(window.Suite&&u8[0]===0x50&&u8[1]===0x4b){try{const ix=opt.indexed||await Suite.indexZip(buf,fname);skey=ix.key;if(!opt.indexed&&ix.flows.length)setTimeout(()=>offerFlows(ix),400)}catch(e){}}
  const p=newProject(r.name,r.dsl,skey?{suite:skey}:null);store.projects[p.id]=p;openProject(p.id);touch();
- toast(`Imported ${r.stats.tables} table${r.stats.tables===1?'':'s'}, ${r.stats.choices} choice${r.stats.choices===1?'':'s'} and ${r.stats.rels} relationship${r.stats.rels===1?'':'s'}${r.warn.length?`. ${r.warn.length} item${r.warn.length===1?'':'s'} left out: see the end of the code`:''}`)}
+ toast(`Imported ${r.stats.tables} table${r.stats.tables===1?'':'s'}, ${r.stats.choices} choice${r.stats.choices===1?'':'s'} and ${r.stats.rels} relationship${r.stats.rels===1?'':'s'}${r.stats.fromElse?` (${r.stats.fromElse} choice${r.stats.fromElse===1?'':'s'} taken from your other diagrams)`:''}${r.warn.length?`. ${r.warn.length} item${r.warn.length===1?'':'s'} left out: see the end of the code`:''}`)}
+
+/* A global choice's block from another diagram on this device (newest first), for an export that leaves it out */
+function choiceElsewhere(name){const re=new RegExp('^[ \\t]*(?:choice|enum|optionset)[ \\t]+'+name.replace(/[^\w]/g,'')+'\\b[^\\n]*\\{[^}]*\\}','im');
+ for(const p of Object.values(store.projects||{}).filter(p=>p&&!p.deleted&&!p.training&&!p.sample&&typeof p.dsl==='string').sort((a,b)=>(b.updated||0)-(a.updated||0))){const m=re.exec(p.dsl);if(m&&m[0].slice(m[0].indexOf('{')+1,-1).trim())return{from:p.name,text:m[0]}}
+ return null}
 
 /* ---------- SharePoint lists and SQL: import and export ---------- */
 const dq=s=>'"'+String(s??'').replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\s*\n\s*/g,' ')+'"';
@@ -2033,6 +2102,9 @@ const ACT={
  exp:el=>doExport(el.dataset.v),import:()=>{closeMenus();$('#file').click()},copycode:()=>{closeMenus();copyText(proj().dsl)},
  help:()=>showHelp(),tab:el=>{setTab(el.dataset.v);if(matchMedia('(max-width:820px)').matches)setPane('code')},pane:el=>setPane(el.dataset.v),
  goto:el=>{const ln=+el.dataset.ln;if(ln)gotoLine(ln)},noop:()=>{},close:()=>select(null),
+ mgroup:()=>groupModal(selIds()),ungroup:()=>groupTables(selIds(),null),mdrop:el=>selectTables(selIds().filter(k=>k!==el.dataset.v)),
+ munview:()=>{const v=curView();const ids=selIds();v.tables=v.tables.filter(k=>!ids.includes(k));state.sel=null;touch();renderViewbar();render();renderInspector()},
+ mcolor:el=>{const ts=selIds().map(k=>B.tables.get(k)).filter(t=>t&&t.defined&&!t.ext).sort((a,b)=>b.ln-a.ln);for(const t of ts)setLineSetting(t.ln,['color','headercolor'],el.dataset.v);reparse()},
  focus:el=>{const k=el.dataset.v;if(!visible().has(k))setView('all');select({k:'t',id:k});if(matchMedia('(max-width:820px)').matches)setPane('diagram');requestAnimationFrame(()=>centreOn(k))},
  selg:el=>select({k:'g',id:+el.dataset.v}),selr:el=>select({k:'r',id:el.dataset.v}),
  tcolor:el=>{const t=B.tables.get(state.sel.id);setLineSetting(t.ln,['color','headercolor'],el.dataset.v)},
@@ -2075,6 +2147,8 @@ document.addEventListener('change',e=>{const a=e.target.closest('#insp [data-act
  else if(a.dataset.act==='gcheck'){const g=B.groups[s.id];setLineSetting(g.ln,['nocheck','checks'],a.checked?true:null)}
  else if(a.dataset.act==='nview'){const n=B.notes.find(x=>x.id===s.id);if(n){const to=a.value;setLineSetting(n.ln,['view'],to||null);state.sel=null;renderInspector();toast(to?`Note moved to “${to}”`:'Note moved to All tables')}}
  else if(a.dataset.act==='impcol'&&a.value){const v=a.value;a.value='';impactModal(s.id,v)}
+ else if(a.dataset.act==='togroup'&&a.value){const ids=selIds(),v=a.value;a.value='';if(v==='new')groupModal(ids);else if(v==='out')groupTables(ids,null);else groupTables(ids,+v)}
+ else if(a.dataset.act==='mtoview'&&a.value){const v=proj().views.find(x=>x.id===a.value);a.value='';if(v){const add=s.ids.filter(k=>!v.tables.includes(k));v.tables.push(...add);touch();renderViewbar();toast(add.length?`Added ${add.length} table${add.length>1?'s':''} to “${v.name}”`:`They’re all in “${v.name}” already`)}}
  else if(a.dataset.act==='toview'&&a.value){const v=proj().views.find(x=>x.id===a.value);if(v&&!v.tables.includes(s.id)){v.tables.push(s.id);touch();renderViewbar();toast(`Added to “${v.name}”`);renderInspector()}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus();hideTip()}});
 Suite.img.key(()=>{if(B&&!document.querySelector('.mb'))copyDiagramImage()});
@@ -2150,7 +2224,7 @@ Note longer [color: blue] {
 <h4>Colours</h4><p>blue, navy, teal, green, lime, gold, orange, red, pink, purple, brown, grey, or any #hex. Notes: yellow, blue, green, pink, purple, grey.</p>
 <h4>Your diagrams</h4><p>Project ▾ ▸ All diagrams (Ctrl + O) lists every diagram with search and sorting: open, rename, duplicate, download or delete them, one at a time or several at once. Deleting while signed in removes the diagram from your other devices too.</p>
 <h4>Importing a solution</h4><p>Import ▸ Power Platform solution reads an exported solution .zip (or its customizations.xml) and builds a new diagram: tables, columns, global and local choices, lookups with their cascade behaviour and relationship names, and many-to-many relationships. The publisher prefix and choice value prefix come from the solution. System columns are left out; anything else that couldn’t be brought across is listed at the end of the code.</p>
-<h4>Canvas</h4><p>The button at the top left (or Ctrl + \) hides the code to give the diagram the full width.</p><p><b>Line things up:</b> hold Ctrl while you drag a table, note or group and it snaps its edges or centre to the other tables and notes, with pink guides showing what it lines up with.</p><p><b>Swipe to: Zoom</b> (bottom right, the default): swipe or the mouse wheel zooms, and Shift + scroll or a sideways swipe moves. <b>Swipe to: Pan</b>: two-finger swipe or scroll moves around. Pinch or Ctrl + scroll always zooms. The setting is shared by every Forge app on this device. Drag empty space, drag with the middle or right mouse button, or hold Space and drag to move. Keys: arrows move around, + and − zoom, 1 resets to 100%, 0 or Shift + 1 fits everything, M shows or hides the map. In the map (bottom left), click to jump, drag the blue box to move, or scroll to zoom. Click a table or line to inspect it, double-click a table to jump to its code. Lines are right-angled: drag any middle segment to move it, double-click a segment to add a bend, and use Reset line to straighten it again. Arrow keys nudge the selected table. Standard tables such as account and systemuser appear automatically when you look them up.</p>
+<h4>Canvas</h4><p>The button at the top left (or Ctrl + \) hides the code to give the diagram the full width.</p><p><b>Line things up:</b> hold Ctrl while you drag a table, note or group and it snaps its edges or centre to the other tables and notes, with pink guides showing what it lines up with.</p><p><b>Swipe to: Zoom</b> (bottom right, the default): swipe or the mouse wheel zooms, and Shift + scroll or a sideways swipe moves. <b>Swipe to: Pan</b>: two-finger swipe or scroll moves around. Pinch or Ctrl + scroll always zooms. The setting is shared by every Forge app on this device. Drag empty space, drag with the middle or right mouse button, or hold Space and drag to move. Keys: arrows move around, + and − zoom, 1 resets to 100%, 0 or Shift + 1 fits everything, M shows or hides the map. In the map (bottom left), click to jump, drag the blue box to move, or scroll to zoom. Click a table or line to inspect it, double-click a table to jump to its code. Lines are right-angled: drag any middle segment to move it, double-click a segment to add a bend, and use Reset line to straighten it again. Arrow keys nudge the selected tables. <b>Several tables:</b> Shift+click (or Ctrl+click) adds or takes out a table, Shift+drag on empty canvas draws a box round them, Ctrl+A picks every table in view. Drag one to move them all, and use <b>New group</b> (Ctrl+G) or <b>Add to a group</b> in the details pane. Ctrl+Shift+G takes them out of their group. Standard tables such as account and systemuser appear automatically when you look them up.</p>
 </div>`,[{label:'Done',pri:true}],true)}
 
 /* ---------- training mode ----------
