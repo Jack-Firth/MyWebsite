@@ -138,7 +138,7 @@ body.resizing{cursor:col-resize;user-select:none}
 .cv.pan{cursor:grabbing}
 .cv svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cv .nd{cursor:pointer}.cv.moving,.cv.moving .nd{cursor:move}
-.chips{position:absolute;top:0;left:0;right:0;display:flex;gap:6px;padding:8px 10px;align-items:center;overflow-x:auto;scrollbar-width:none;background:linear-gradient(var(--canvas) 70%,transparent);z-index:3}
+.chips{position:absolute;top:0;left:0;right:0;display:flex;gap:6px;padding:8px 10px;right:var(--vsw,200px)!important;align-items:center;overflow-x:auto;scrollbar-width:none;background:linear-gradient(var(--canvas) 70%,transparent);z-index:3}
 .chip{height:30px;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:0 10px;display:inline-flex;align-items:center;gap:7px;cursor:pointer;white-space:nowrap;font-size:13px;flex:none}
 .chip:hover{background:var(--soft)}.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:500}
 .chip .ic{width:18px;height:18px;font-size:8.5px;border-radius:4px;margin:0}
@@ -160,6 +160,48 @@ body.resizing{cursor:col-resize;user-select:none}
 .rhd b{padding:8px 0;border-bottom:2px solid var(--accent);font-weight:500;margin-right:auto}
 .rhd button{border:0;background:none;width:30px;height:30px;border-radius:5px;cursor:pointer;font-size:18px;color:var(--muted)}.rhd button:hover{background:var(--soft)}
 .rb{padding:14px 16px 40px}
+/* screen previews (Forge/screens.js): drawn in the app's own light colours, whatever the theme */
+.pv{position:absolute;inset:0;overflow:hidden}.pv[hidden]{display:none}.cv.pvon svg,.cv.pvon .legend{display:none}
+.pvw{position:absolute;left:0;top:0;transform-origin:0 0}
+.pvmsg{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13.5px;text-align:center;padding:20px}
+.scr{position:relative;overflow:hidden;background:#fff;color:#201f1e;font:13px/1.3 "Segoe UI","IBM Plex Sans",system-ui,sans-serif;box-shadow:0 6px 28px rgba(0,0,0,.18);color-scheme:light;text-align:left}
+.scr .pc{position:absolute;box-sizing:border-box;display:flex;overflow:hidden}.scr .grow{position:absolute;overflow:hidden}.scr .grow.rep{opacity:.42;pointer-events:none}
+.scr .tx{overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}.scr .ph{opacity:.62;font-style:italic}
+.scr .dd{margin-left:auto;padding:0 2px 0 6px;font-style:normal;opacity:.7;flex:none}
+.scr .c-icon,.scr .c-avatar{align-items:center;justify-content:center;line-height:1}.scr .ic{line-height:1}
+.scr .c-image img{width:100%;height:100%;display:block}.scr .noimg{background:repeating-linear-gradient(45deg,#f3f2f1 0 6px,#e9e7e5 6px 12px)}.scr .imph{margin:auto;opacity:.45}
+.scr .unk{background:repeating-linear-gradient(45deg,#faf9f8 0 6px,#efedeb 6px 12px);border:1px dashed #c8c6c4}.scr .unkl{margin:auto;font-size:11px;color:#605e5c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+.scr .hid{opacity:.45;outline:1px dashed #8a8886;outline-offset:-1px}
+.scr .tg{width:36px;height:18px;border-radius:9px;background:#0f6cbd;flex:none;margin-right:8px}.scr .cb{width:16px;height:16px;border:1px solid #605e5c;border-radius:2px;flex:none;margin-right:8px}
+.scr .c-radio{flex-direction:column;align-items:flex-start!important;justify-content:center!important}.scr .rd{display:flex;align-items:center;gap:6px;margin:2px 0}.scr .rd i{width:14px;height:14px;border:1px solid #605e5c;border-radius:50%}
+.scr .c-tabs{gap:2px;align-items:stretch!important}.scr .tab{padding:6px 10px;border-bottom:2px solid transparent;display:flex;align-items:center;white-space:nowrap}.scr .tab.on{border-color:#0f6cbd;font-weight:600}
+.scr .spn{width:24px;height:24px;border:3px solid #c7e0f4;border-top-color:#0f6cbd;border-radius:50%;margin:auto}.scr .bar{height:4px;background:#0f6cbd;width:50%;margin:auto 0;border-radius:2px}
+.scr.mda{font-size:13px}.mshell{display:flex;flex-direction:column;height:720px;background:#faf9f8}.mbar{height:40px;background:#0b2a4a;color:#fff;display:flex;align-items:center;gap:14px;padding:0 14px;flex:none}.mbar .msrch{background:#fff;color:#605e5c;border-radius:4px;padding:3px 10px;width:300px;margin-left:30px;font-size:12px}
+.mmain{display:flex;flex:1;min-height:0}.mnav{width:210px;background:#efefef;padding:6px 0;flex:none;display:flex;flex-direction:column;overflow:hidden}.mni{padding:7px 14px;display:flex;gap:9px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mni i{font-style:normal;width:16px;color:#605e5c}
+.mni.sub.on{background:#fff;border-left:3px solid #0f6cbd;padding-left:11px;font-weight:600}.mng{padding:12px 14px 4px;font-weight:600;font-size:12px;color:#323130}.marea{margin-top:auto;border-top:1px solid #d2d0ce;display:flex;flex-direction:column}.marea span{padding:8px 14px}.marea span.on{background:#fff;font-weight:600}
+.mcont{flex:1;min-width:0;padding:10px;overflow:hidden}.mpage{height:100%;background:#fff;border:1px solid #edebe9;display:grid;place-content:center;text-align:center;gap:6px;color:#605e5c}.mpage b{color:#201f1e;font-size:16px}
+.mcmd{display:flex;gap:16px;padding:8px 12px;background:#fff;border-bottom:1px solid #edebe9;font-size:12.5px;color:#323130;white-space:nowrap;overflow:hidden}
+.mview{background:#fff;border:1px solid #edebe9;height:100%;display:flex;flex-direction:column}.mvh{display:flex;align-items:center;padding:12px 14px;font-size:17px}.mvs{margin-left:auto;font-size:12px;color:#605e5c;border:1px solid #c8c6c4;border-radius:4px;padding:4px 10px}
+.mtbl{flex:1;overflow:hidden;padding:0 8px}.mth,.mtr{display:flex;border-bottom:1px solid #edebe9;white-space:nowrap}.mth span,.mtr span{padding:9px 8px;overflow:hidden;text-overflow:ellipsis}.mth{font-weight:600;font-size:12.5px}.mtr i{display:block;height:8px;border-radius:4px;background:#e1dfdd;margin-top:3px}.mfoot{padding:8px 14px;font-size:12px;color:#605e5c}
+.mform{background:#faf9f8;width:1100px;padding-bottom:14px}.mhead{display:flex;align-items:flex-start;padding:14px 18px 6px;background:#fff}.mtitle{font-size:20px;font-weight:600}.msub{color:#605e5c;font-size:12.5px}.mhfs{margin-left:auto;display:flex;gap:22px}.mhf{display:flex;flex-direction:column;font-size:12px;color:#605e5c}.mhf b{color:#201f1e;font-weight:600}
+.mtabs{display:flex;gap:4px;padding:0 14px;background:#fff;border-bottom:1px solid #edebe9}.mtab{padding:9px 10px;border-bottom:2px solid transparent;white-space:nowrap}.mtab.on{border-color:#0f6cbd;font-weight:600}.mtab.hid{opacity:.45}
+.mbody{display:flex;gap:12px;padding:12px 14px;align-items:flex-start}.mcol{display:flex;flex-direction:column;gap:12px;min-width:0}.msec{background:#fff;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.1);padding:10px 14px 12px}.msec.hid{opacity:.45;outline:1px dashed #8a8886}.msh{font-weight:600;font-size:14px;margin-bottom:6px}
+.mrow{display:flex;gap:14px}.mcell{flex:1;min-width:0;padding:3px 0}.mcell.hid{opacity:.45}.mf{display:flex;align-items:center;gap:10px}.mf label{flex:0 0 38%;color:#323130;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv{flex:1;height:30px;background:#f5f5f5;border-radius:4px;display:flex;align-items:center;justify-content:flex-end;padding:0 8px;color:#605e5c;font-size:12px;gap:6px}.mv i{font-style:normal}.mf.memo .mv{height:64px}.tgl{width:28px;height:14px;border-radius:7px;border:1px solid #605e5c;display:inline-block}
+.mgrid{border:1px solid #edebe9;border-radius:4px}.mgh{display:flex;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #edebe9;font-size:12.5px}.mgh span{color:#605e5c}.mgr{display:flex;gap:10px;padding:8px 10px;border-bottom:1px solid #f3f2f1}.mgr span{flex:1;height:8px;background:#e1dfdd;border-radius:4px}
+.mtl{border:1px solid #edebe9;border-radius:4px;padding:10px;display:flex;flex-direction:column;gap:8px}.mtl i{display:block;height:28px;background:#f3f2f1;border-radius:4px}.mweb{height:90px;border:1px dashed #c8c6c4;display:grid;place-items:center;color:#605e5c;background:repeating-linear-gradient(45deg,#faf9f8 0 6px,#f3f2f1 6px 12px)}
+.pvo{position:absolute;left:0;top:0;pointer-events:none;overflow:hidden}
+.pvo .b{position:absolute;box-sizing:border-box;border-radius:2px}.pvo .sel{border:2px solid #e3008c;box-shadow:0 0 0 9999px rgba(20,20,40,.22)}.pvo .hov{border:1.5px dashed #e3008c}
+.pvo .b>span{position:absolute;left:-2px;top:-21px;background:#e3008c;color:#fff;font:600 11px/1 var(--ui);padding:4px 6px;border-radius:4px 4px 4px 0;white-space:nowrap}.pvo .b.low>span{top:auto;bottom:-21px;border-radius:0 4px 4px 4px}
+.pvo .tw{border:2.5px solid #ca5010}.pvo .tr{border:2.5px solid #0f6cbd}.pvo .s-added{border:2px solid var(--add)}.pvo .s-changed{border:2px solid var(--chg)}
+.pvo .pin{position:absolute;transform:translate(-50%,-60%);background:#ffb900;color:#201f1e;font:600 11px/1 var(--ui);padding:4px 6px;border-radius:10px 10px 10px 2px;box-shadow:0 1px 4px rgba(0,0,0,.3);white-space:nowrap}
+.vsw{position:absolute;top:8px;right:10px;z-index:4;display:flex;gap:6px;align-items:center}.vsw[hidden]{display:none}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:2px;gap:2px}.seg button{border:0;background:none;height:24px;padding:0 10px;border-radius:4px;cursor:pointer;font-size:13px;color:var(--muted)}.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.vsw select{height:30px;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:0 6px;max-width:220px;font-size:13px}.vsw label{display:flex;gap:5px;align-items:center;font-size:12.5px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:6px;height:30px;padding:0 8px;cursor:pointer;white-space:nowrap}
+.pvth{display:block;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--canvas);padding:8px;cursor:zoom-in;margin:2px 0 4px;text-align:left}.pvth:hover{border-color:var(--accent)}.pvth small{display:block;color:var(--muted);font-size:12px;margin-top:6px}
+.pvtw{position:relative;overflow:hidden;margin:0 auto}.pvth .scr{box-shadow:0 1px 4px rgba(0,0,0,.18)}.pvth .pvo .b>span{display:none}
+.cm{border:1px solid var(--line);border-left:3px solid #ffb900;border-radius:6px;padding:7px 10px;margin-top:6px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.cm small{display:flex;gap:6px;color:var(--muted);font-size:11.5px;margin-top:4px;white-space:normal}.cm small button{margin-left:auto;border:0;background:none;color:var(--muted);cursor:pointer;padding:0 2px}.cm small button:hover{color:var(--err)}
+.cmf textarea{width:100%;border:1px solid var(--line);border-radius:6px;padding:7px 9px;background:var(--panel);resize:vertical;min-height:54px;margin-top:6px}
 .rb h2{font-size:16px;margin:0 0 2px;overflow-wrap:anywhere}.rb .kind{color:var(--muted);font-size:12.5px;margin-bottom:12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .rb h3{font-size:11.5px;margin:18px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:13px}.kv dt{color:var(--muted)}.kv dd{margin:0;overflow-wrap:anywhere}
@@ -262,6 +304,8 @@ html.suite-embedded .acct{display:none}
     <div class="loading" id="loading" role="status" aria-live="polite" hidden><div class="lcard"><b id="ldT">Opening</b><span id="ldS"></span><div class="bar" id="ldBar"><i id="ldB"></i></div></div></div>
     <div class="chips" id="chips"></div>
     <svg id="svg" role="img" aria-label="Map of the selected app"></svg>
+    <div class="pv" id="pv" hidden></div>
+    <div class="vsw" id="vsw" hidden></div>
     <div class="legend" id="legend" hidden></div>
     <div class="zoom"><button data-act="zout" aria-label="Zoom out">−</button><span id="zl">100%</span><button data-act="zin" aria-label="Zoom in">+</button><button data-act="fit" aria-label="Fit to screen" title="Fit (0)">⤢</button><button data-act="relayout" id="rlay" hidden aria-label="Put the cards back" title="Put the cards back where App Atlas placed them">↺</button></div>
     <div class="welcome" id="welcome"></div>
@@ -273,7 +317,8 @@ html.suite-embedded .acct{display:none}
 <input type="file" id="rfile" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="../Forge/suite.js?v=2026121702"></script>
+<script src="../Forge/suite.js?v=2026121703"></script>
+<script src="../Forge/screens.js?v=2026121703"></script>
 <script>
 {
 'use strict';
@@ -488,7 +533,7 @@ function symHTML(a,s){const T=traceOf(a);let h=`<div class="chd"><button class="
   if(rel.size)h+=`<div class="xh">Set alongside</div><div class="cols" style="padding:0 12px">${[...rel.values()].slice(0,30).map(o=>`<a href="#" data-sym="${esc(o.id)}">${esc(o.name)}</a>`).join('')}</div>`}
  return h}
 /* outline the map cards that set or read the traced name */
-function traceHi(){const a=curApp();const T=S.trace&&traceOf(a);const sym=T&&T.byId.get(S.trace);const svg=$('#svg');svg.classList.toggle('tracing',!!sym);if(!sym)return;
+function traceHi(){if(S.pv&&PV){const w=$('#pvw');if(w)pvDecorate(w,PV.r,PV.sub,true)}const a=curApp();const T=S.trace&&traceOf(a);const sym=T&&T.byId.get(S.trace);const svg=$('#svg');svg.classList.toggle('tracing',!!sym);if(!sym)return;
  const w=new Set(),r=new Set();for(const x of sym.refs){let id=x.node;if(a.type==='gen'&&S.focus&&x.ctl){const f=S.fnodes.find(n=>n.name===x.ctl);if(f)id=f.id}const c=mapCardFor(id);if(!c)continue;(ROLE[x.role][1]==='w'||x.role==='def'?w:r).add(c)}
  if(sym.kind==='ds'){const c=mapCardFor('ds:'+sym.name)||mapCardFor('table:'+sym.table);if(c)r.add(c)}if(sym.kind==='flow'){const c=layout.nodes.find(n=>n.id.startsWith('flow:')&&n.title===sym.name);if(c)r.add(c.id)}
  if(sym.kind==='ctl'){const c=mapCardFor('ctl:'+sym.name);if(c)w.add(c)}
@@ -603,16 +648,18 @@ function svgOf(L,C,forExport){const a=curApp();let g='';const pad=forExport?30:0
   <text x="${x+16}" y="${y+24}" font-size="13" font-weight="600" fill="${C['--ink']}" font-family="IBM Plex Sans,Segoe UI,sans-serif" ${c.st==='removed'?'text-decoration="line-through"':''}>${esc(trunc(c.title,c.st?24:28))}</text>
   <text x="${x+16}" y="${y+43}" font-size="11.5" fill="${C['--muted']}" font-family="IBM Plex Sans,Segoe UI,sans-serif">${esc(trunc(c.sub,34))}</text>`;
   if(c.st)g+=`<rect x="${x+c.w-62}" y="${y+8}" width="54" height="17" rx="4" fill="${stc}" opacity=".16"/><text x="${x+c.w-35}" y="${y+20.5}" text-anchor="middle" font-size="10.5" font-weight="600" fill="${stc}" font-family="IBM Plex Sans,Segoe UI,sans-serif">${c.st==='added'?'New':c.st==='removed'?'Removed':'Changed'}</text>`;
-  else{let bx=x+c.w-10;for(const [k,col] of [['tip','--tip'],['warn','--warn'],['error','--err']]){if(!cnt[k]||(k==='tip'&&!(prefs().tips!==false)))continue;const t=String(cnt[k]);const w=Math.max(18,8+t.length*7);bx-=w;g+=`<rect x="${bx}" y="${y+8}" width="${w}" height="17" rx="8.5" fill="${C[col]}"/><text x="${bx+w/2}" y="${y+20.5}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#fff" font-family="IBM Plex Sans,Segoe UI,sans-serif">${t}</text>`;bx-=4}}
+  {const nc=a&&c.ids?cmCountIn(a.key,c.ids):0;if(nc)g+=`<g><title>${plural(nc,'comment')}</title><rect x="${x+c.w-34}" y="${y+c.h-21}" width="28" height="15" rx="7.5" fill="#ffb900"/><text x="${x+c.w-20}" y="${y+c.h-10}" text-anchor="middle" font-size="10" font-weight="600" fill="#201f1e" font-family="IBM Plex Sans,Segoe UI,sans-serif">✎${nc}</text></g>`}
+  if(!c.st){let bx=x+c.w-10;for(const [k,col] of [['tip','--tip'],['warn','--warn'],['error','--err']]){if(!cnt[k]||(k==='tip'&&!(prefs().tips!==false)))continue;const t=String(cnt[k]);const w=Math.max(18,8+t.length*7);bx-=w;g+=`<rect x="${bx}" y="${y+8}" width="${w}" height="17" rx="8.5" fill="${C[col]}"/><text x="${bx+w/2}" y="${y+20.5}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#fff" font-family="IBM Plex Sans,Segoe UI,sans-serif">${t}</text>`;bx-=4}}
   g+='</g>'}
  const defs=`<defs>${[['n','#742774'],['f','#ca5010'],['d',C['--edge']]].map(([k,c])=>`<marker id="ar-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('')}</defs>`;
  return{defs,g,w:B.w+pad*2,h:B.h+pad*2}}
 function bbox(L){let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;for(const n of [...L.nodes,...L.frames]){x1=Math.min(x1,n.x);y1=Math.min(y1,n.y);x2=Math.max(x2,n.x+n.w);y2=Math.max(y2,n.y+n.h)}if(x1===Infinity)return{x:0,y:0,w:100,h:100};return{x:x1,y:y1-50,w:x2-x1+60,h:y2-y1+90}}
 function drawMap(fit){const a=curApp();layout=layoutApp(a);const C=colors();const r=svgOf(layout,C,false);
  $('#svg').innerHTML=`${r.defs}<g id="vp">${r.g}<g id="lag"></g></g>`;traceHi();$('#rlay').hidden=!moved(a);if(fit)fitMap();else applyCam();
- const lg=$('#legend');lg.hidden=!prefs().legend||!layout.legend;if(!lg.hidden)lg.innerHTML=layout.legend.map(([c,t,d])=>`<span><i style="border-color:${c};${d?'border-top-style:dashed':''}"></i>${esc(t)}</span>`).join('')+(S.cmp?`<span><i style="border-color:var(--add)"></i>New</span><span><i style="border-color:var(--chg)"></i>Changed</span><span><i style="border-color:var(--del);border-top-style:dashed"></i>Removed</span>`:'')}
-function applyCam(){const vp=$('#vp');if(vp)vp.setAttribute('transform',`translate(${cam.x} ${cam.y}) scale(${cam.k})`);$('#zl').textContent=Math.round(cam.k*100)+'%';const cv=$('#cv');cv.style.backgroundPosition=`${cam.x}px ${cam.y}px`;cv.style.backgroundSize=`${20*cam.k}px ${20*cam.k}px`}
-function fitMap(){if(!layout||!layout.nodes.length){cam={x:40,y:60,k:1};applyCam();return}const B=bbox(layout);const r=$('#cv').getBoundingClientRect();const k=Math.max(.25,Math.min(1.2,Math.min((r.width-60)/B.w,(r.height-90)/B.h)));cam={k,x:(r.width-B.w*k)/2-B.x*k,y:Math.max(50,(r.height-B.h*k)/2)-B.y*k+20};applyCam()}
+ const lg=$('#legend');lg.hidden=!prefs().legend||!layout.legend;if(!lg.hidden)lg.innerHTML=layout.legend.map(([c,t,d])=>`<span><i style="border-color:${c};${d?'border-top-style:dashed':''}"></i>${esc(t)}</span>`).join('')+(S.cmp?`<span><i style="border-color:var(--add)"></i>New</span><span><i style="border-color:var(--chg)"></i>Changed</span><span><i style="border-color:var(--del);border-top-style:dashed"></i>Removed</span>`:'');
+ pvUI(fit)}
+function applyCam(){const vp=$('#vp');if(vp)vp.setAttribute('transform',`translate(${cam.x} ${cam.y}) scale(${cam.k})`);const pw=$('#pvw');if(pw)pw.style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.k})`;$('#zl').textContent=Math.round(cam.k*100)+'%';const cv=$('#cv');cv.style.backgroundPosition=`${cam.x}px ${cam.y}px`;cv.style.backgroundSize=`${20*cam.k}px ${20*cam.k}px`}
+function fitMap(){if(S.pv&&$('#pvw')){fitPv();return}if(!layout||!layout.nodes.length){cam={x:40,y:60,k:1};applyCam();return}const B=bbox(layout);const r=$('#cv').getBoundingClientRect();const k=Math.max(.25,Math.min(1.2,Math.min((r.width-60)/B.w,(r.height-90)/B.h)));cam={k,x:(r.width-B.w*k)/2-B.x*k,y:Math.max(50,(r.height-B.h*k)/2)-B.y*k+20};applyCam()}
 function zoomAt(f,px,py){const r=$('#cv').getBoundingClientRect();px=px??r.width/2;py=py??r.height/2;const k=Math.max(.2,Math.min(3,cam.k*f));cam.x=px-(px-cam.x)*k/cam.k;cam.y=py-(py-cam.y)*k/cam.k;cam.k=k;applyCam()}
 function centreOn(id){const c=layout&&layout.nodes.find(n=>n.id===id);if(!c)return;const r=$('#cv').getBoundingClientRect();const sx=c.x*cam.k+cam.x,sy=c.y*cam.k+cam.y;if(sx<0||sy<40||sx+c.w*cam.k>r.width||sy+c.h*cam.k>r.height){cam.x=r.width/2-(c.x+c.w/2)*cam.k;cam.y=r.height/2-(c.y+c.h/2)*cam.k;applyCam()}}
 /* ---------- focus: the inside of one screen, component, form, table or generative page ---------- */
@@ -662,10 +709,68 @@ function setFocus(id){const a=curApp();if(!a)return;
 /* the map card that stands for a part, e.g. a form is shown on its table's navigation item */
 function mapCardFor(id){if(!layout)return null;if(layout.nodes.some(n=>n.id===id))return id;const c=layout.nodes.find(n=>n.ids&&n.ids.has(id));return c?c.id:null}
 
+/* ---------- screen previews: what a screen, form, view or the site map looks like (Forge/screens.js) ---------- */
+const FS=()=>window.ForgeScreens||null;
+/* what to draw for a selection: the screen a control sits on, the form a field sits on, or a model-driven app's site map */
+function pvSubject(a,id){if(!a||!FS()||a.type==='gen')return null;id=id||'app';const n=nodeOf(a,id);
+ if(a.type==='mda'){if(String(id).startsWith('fx~')){const own=S.fnodes[0]&&S.fnodes[0].owner;const f=own&&nodeOf(a,own);if(f&&f.kind==='form')return{kind:'form',id:f.id,key:'form|'+f.id}}
+  if(n&&n.kind==='form'&&n.form&&n.form.xml)return{kind:'form',id:n.id,key:'form|'+n.id};return{kind:'shell',key:'shell|'+a.key}}
+ if(!a.cx||!a.cx.byName)return null;let x=n;while(x&&x.kind==='control')x=nodeOf(a,x.parent);
+ if(x&&(x.kind==='screen'||x.kind==='comp'))return{kind:'screen',id:x.id,name:x.name,key:'scr|'+x.id};
+ const st=a.meta.start||(a.cx.screens||[])[0]||(a.cx.comps||[])[0];return st?{kind:'screen',id:'scr:'+st,name:st,key:'scr|scr:'+st}:null}
+function pvRender(a,sub,sel){const X=FS();if(!X||!sub)return null;try{
+  if(sub.kind==='screen')return X.canvasScreen(a,sub.name,{sel,hidden:!!prefs().pvhid});
+  if(sub.kind==='form'){const f=nodeOf(a,sub.id);formParts(f);return X.mdaForm(S.M,f,{sel})}
+  if(sub.kind==='shell')return X.mdaShell(S.M,a,{sel})}catch(e){console.warn('Preview',e)}return null}
+function pvHTML(r,sub){return`<div class="scr${sub.kind==='screen'?'':' mda'}" style="width:${r.w}px;${r.h?'height:'+r.h+'px':''}">${r.html}</div><div class="pvo"></div>`}
+/* where a part is drawn, in screen pixels: from the drawing itself, or measured (forms and the site map) */
+function pvRect(wrap,r,id){if(r&&r.rects&&r.rects.has(id))return r.rects.get(id);const scr=wrap.querySelector('.scr');const el=scr&&scr.querySelector(`[data-pc="${CSS.escape(id)}"]`);if(!el)return null;
+ const k=scr.getBoundingClientRect().width/scr.offsetWidth||1;const b=scr.getBoundingClientRect(),e=el.getBoundingClientRect();return{x:(e.left-b.left)/k,y:(e.top-b.top)/k,w:e.width/k,h:e.height/k,name:el.dataset.pc}}
+function pvBox(R,cls,label){if(!R)return'';return`<div class="b ${cls}${R.y<24?' low':''}" style="left:${R.x}px;top:${R.y}px;width:${Math.max(2,R.w)}px;height:${Math.max(2,R.h)}px">${label?`<span>${esc(label)}</span>`:''}</div>`}
+function pvLabel(a,id){const n=nodeOf(a,id);return n?n.name+(n.ctl&&n.ctl.tpl?' · '+n.ctl.tpl.replace(/^PowerApps_CoreControls_/,''):n.props&&n.props.Type?' · '+n.props.Type:''):id}
+function pvDecorate(wrap,r,sub,full){const a=curApp();const o=wrap.querySelector('.pvo'),scr=wrap.querySelector('.scr');if(!o||!scr||!a)return;o.style.width=scr.offsetWidth+'px';o.style.height=scr.offsetHeight+'px';let h='';
+ const ids=new Set([...scr.querySelectorAll('[data-pc]')].map(e=>e.dataset.pc));if(r.rects)for(const k of r.rects.keys())ids.add(k);
+ if(full&&S.cmp){for(const id of ids){const st=stateOf(id);if(st==='added'||st==='changed')h+=pvBox(pvRect(wrap,r,id),'s-'+st)}}
+ const T=full&&S.trace&&traceOf(a);const sym=T&&T.byId.get(S.trace);if(sym){const w=new Set(),rd=new Set();for(const x of sym.refs)(ROLE[x.role][1]==='w'||x.role==='def'?w:rd).add(x.node);if(sym.kind==='ctl')w.add('ctl:'+sym.name);
+  for(const id of ids)if(w.has(id)||rd.has(id))h+=pvBox(pvRect(wrap,r,id),w.has(id)?'tw':'tr')}
+ const sel=S.sel&&S.sel!==sub.id?S.sel:null;if(sel&&ids.has(sel))h+=pvBox(pvRect(wrap,r,sel),'sel',full?pvLabel(a,sel):'');
+ if(full){for(const id of ids){const c=cmCount(a.key,id);if(!c)continue;const R=pvRect(wrap,r,id);if(R&&R.w)h+=`<div class="pin" style="left:${R.x+R.w}px;top:${R.y}px" title="${plural(c,'comment')}">💬 ${c}</div>`}}
+ o.innerHTML=h+'<div class="b hov" hidden></div>'}
+let PV=null;
+function pvUI(fit){const cv=$('#cv'),pv=$('#pv'),vs=$('#vsw');const a=curApp();const can=!!(a&&FS()&&a.type!=='gen'&&S.M);
+ vs.hidden=!can;cv.style.setProperty('--vsw',can?(S.pv&&a.type!=='mda'?'420px':'200px'):'10px');
+ if(can){let h=`<div class="seg" role="group" aria-label="View"><button data-act="view-map" class="${S.pv?'':'on'}" title="The app map">Map</button><button data-act="view-pv" class="${S.pv?'on':''}" title="What the screens look like (P)">Preview</button></div>`;
+  if(S.pv&&a.type!=='mda'){const sub=pvSubject(a,S.sel);const opt=(ns,lab)=>ns.length?`<optgroup label="${lab}">${ns.map(x=>`<option value="scr:${esc(x)}"${sub&&sub.name===x?' selected':''}>${esc(x)}</option>`).join('')}</optgroup>`:'';
+   h=`<select id="pvscr" aria-label="Screen">${opt(a.cx.screens||[],'Screens')}${opt(a.cx.comps||[],'Components')}</select><label title="Draw controls that start hidden"><input type="checkbox" id="pvhid"${prefs().pvhid?' checked':''}> Hidden</label>`+h}
+  vs.innerHTML=h}
+ cv.classList.toggle('pvon',!!(S.pv&&can));pv.hidden=!(S.pv&&can);if(!S.pv||!can){PV=null;return}
+ const sub=pvSubject(a,S.sel);if(!sub){pv.innerHTML='<div class="pvmsg">There’s nothing to preview here</div>';PV=null;return}
+ const r=pvRender(a,sub,S.sel);if(!r){pv.innerHTML='<div class="pvmsg">This screen couldn’t be drawn</div>';PV=null;return}
+ const again=!PV||PV.key!==sub.key||fit;pv.innerHTML=`<div class="pvw" id="pvw">${pvHTML(r,sub)}</div>`;PV={key:sub.key,sub,r,app:a.key};
+ if(again)fitPv();else applyCam();pvDecorate($('#pvw'),r,sub,true)}
+function fitPv(){const w=$('#pvw');if(!w)return;const s=w.querySelector('.scr');const W=s.offsetWidth,H=s.offsetHeight;const r=$('#cv').getBoundingClientRect();
+ const k=Math.max(.1,Math.min(1.5,Math.min((r.width-60)/W,(r.height-100)/H)));cam={k,x:(r.width-W*k)/2,y:Math.max(56,(r.height-H*k)/2+16)};applyCam()}
+function togglePv(on){S.pv=on==null?!S.pv:!!on;PV=null;if(!S.pv){drawMap(true)}else pvUI(true);detailsUI()}
+function pvThumb(a){const sub=pvSubject(a,S.sel);if(!sub)return'';const r=pvRender(a,sub,S.sel);if(!r)return'';const tw=Math.max(200,($('#rb').clientWidth||320)-50);const k=Math.min(1,tw/r.w);
+ S.thumb={r,sub,k};return`<button class="pvth" data-act="view-pv" title="Open the preview"><div class="pvtw" id="pvtw" style="width:${r.w*k}px;${r.h?'height:'+r.h*k+'px':''}"><div class="pvw" style="transform:scale(${k})">${pvHTML(r,sub)}</div></div><small>${sub.kind==='screen'?(nodeOf(a,sub.id)||{}).name||'Screen':sub.kind==='form'?'Form':'Site map'} preview · click to open it larger</small></button>`}
+function thumbAfter(){const t=$('#pvtw');if(!t||!S.thumb)return;const w=t.querySelector('.pvw');if(!S.thumb.r.h){const s=w.querySelector('.scr');t.style.height=s.offsetHeight*S.thumb.k+'px'}pvDecorate(w,S.thumb.r,S.thumb.sub,false)}
+function pvHover(e){const o=$('#pvw .pvo');if(!o||!PV)return;const hv=o.querySelector('.hov');if(!hv)return;const el=e.target.closest&&e.target.closest('#pv [data-pc]');const id=el&&el.dataset.pc;
+ if(!id||id===S.sel||id===PV.sub.id){hv.hidden=true;return}const R=pvRect($('#pvw'),PV.r,id);if(!R){hv.hidden=true;return}hv.hidden=false;hv.className='b hov'+(R.y<24?' low':'');Object.assign(hv.style,{left:R.x+'px',top:R.y+'px',width:Math.max(2,R.w)+'px',height:Math.max(2,R.h)+'px'});hv.innerHTML=`<span>${esc(pvLabel(curApp(),id))}</span>`}
+/* ---------- comments on any part of an app, kept with the review (and synced with it) ---------- */
+function cmList(appKey,id){const r=store.reviews[S.key];return(r&&r.cm&&r.cm[appKey+'|'+id])||[]}
+function cmCount(appKey,id){return cmList(appKey,id).length}
+function cmCountIn(appKey,ids){const r=store.reviews[S.key];if(!r||!r.cm)return 0;let n=0;for(const [k,v] of Object.entries(r.cm)){const i=k.indexOf('|');if(k.slice(0,i)===appKey&&ids.has(k.slice(i+1)))n+=v.length}return n}
+function cmAdd(appKey,id,text){const r=review(S.key);r.cm=r.cm||{};const k=appKey+'|'+id;(r.cm[k]=r.cm[k]||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text,when:Date.now(),by:who(),ver:S.ver});r.updated=Date.now();saveStore();queueCloud(S.key)}
+function cmDel(appKey,id,cid){const r=review(S.key);const k=appKey+'|'+id;if(!r.cm||!r.cm[k])return;r.cm[k]=r.cm[k].filter(c=>c.id!==cid);if(!r.cm[k].length)delete r.cm[k];(r.cmGone=r.cmGone||[]).push(cid);r.updated=Date.now();saveStore();queueCloud(S.key)}
+function cmHTML(a,n){const L=cmList(a.key,n.id);let h=`<h3>Comments${L.length?' · '+L.length:''}</h3>`;
+ h+=L.map(c=>`<div class="cm">${esc(c.text)}<small>${c.by?esc(c.by)+' · ':''}${esc(when(c.when))}${c.ver&&c.ver!==S.ver?' · on '+esc(c.ver):''}<button data-act="cm-del" data-cid="${esc(c.id)}" title="Delete this comment" aria-label="Delete this comment">✕</button></small></div>`).join('');
+ return h+`<div class="cmf"><textarea id="cmt" rows="2" placeholder="Add a comment on ${esc(n.kind==='app'?'this app':n.name)}" aria-label="New comment"></textarea><div class="lk" style="margin-top:4px"><button class="btn sm" data-act="cm-add">Add comment</button><span style="font-size:12px;color:var(--muted);align-self:center">Ctrl+Enter</span></div></div>`}
+
 /* ---------- details ---------- */
 function detailsUI(){const el=$('#rb');const a=curApp();if(!a){el.innerHTML=S.M?'<p class="empty">Pick an app</p>':'<p class="empty">Import a solution to begin</p>';return}
  const id=S.sel||'app';let n=nodeOf(a,id);let removed=false;if(!n&&S.cmp){n=nodeOf(oldApp(),id);removed=!!n}if(!n){S.sel=null;n=nodeOf(a,'app')}
  const st=removed?'removed':stateOf(n.id);let h=`<h2>${esc(n.name)}</h2><div class="kind">${n.kind==='app'?`<span class="ic ${a.type}" style="width:20px;height:20px;font-size:9px">${TYPEAB[a.type]}</span>${esc(TYPENM[a.type])}`:esc(KIND[n.kind])}${st?` · <span class="st-${st}" style="text-decoration:none;font-weight:600">${st==='added'?'New':st==='removed'?'Removed':'Changed'}</span>`:''}</div>`;
+ if(!S.pv&&!removed)h+=pvThumb(a);else S.thumb=null;
  if(n.kind==='app')h+=appDetails(a);
  const props=Object.entries(n.props||{}).filter(([k,v])=>v!==''&&v!=null&&!/^(entity|genpage|page|webres)$/.test(k));
  if(props.length)h+=`<h3>Properties</h3><dl class="kv">${props.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
@@ -681,7 +786,8 @@ function detailsUI(){const el=$('#rb');const a=curApp();if(!a){el.innerHTML=S.M?
  const ids=new Set([n.id]);if(n.kind==='screen'||n.kind==='comp'||n.kind==='table'){let ch=true;while(ch){ch=false;for(const x of a.nodes)if(x.parent&&ids.has(x.parent)&&!ids.has(x.id)){ids.add(x.id);ch=true}}}
  if(n.kind!=='app'){const F=a.findings.filter(f=>ids.has(f.node)&&(f.level!=='tip'||(prefs().tips!==false)));if(F.length)h+=`<h3>Review · ${F.length}</h3>`+F.map(f=>findingCard(a,f,f.node!==n.id)).join('')}
  {const ft=!removed&&focusTarget(a,n);const canF=ft&&ft!==S.focus&&focusTree(a,ft);if((n.code||[]).length||canF)h+=`<div class="lk">${canF?`<button class="btn sm pri" data-act="focus" data-id="${esc(n.id)}">Focus on ${esc(n.kind==='app'?(a.type==='gen'?'its components':'its screen'):n.kind==='sub'?'its table':KIND[n.kind].toLowerCase())}</button>`:''}${(n.code||[]).length?'<button class="btn sm" data-act="showcode">Show the source</button>':''}</div>`}
- el.innerHTML=h}
+ if(!removed)h+=cmHTML(a,n);
+ el.innerHTML=h;thumbAfter()}
 function appDetails(a){const k=t=>a.nodes.filter(x=>x.kind===t).length;let h='';
  if(a.desc)h+=`<p style="margin:0 0 10px;font-size:13px">${esc(a.desc.length>400?a.desc.slice(0,400)+'…':a.desc)}</p>`;
  const sm=a.type==='mda'?[[k('sub'),'navigation items'],[k('form'),'forms'],[k('view'),'views']]:a.type==='gen'?[[k('table'),'tables'],[(a.cx&&Object.keys(a.cx.ops).length)||0,'queried'],[a.cx&&a.cx.tsx?a.cx.tsx.split('\n').length:0,'lines of code']]:[[k('screen'),'screens'],[k('control'),'controls'],[k('ds'),'data sources']];
@@ -709,7 +815,8 @@ function findingCard(a,f,showWhere){const d=decOf(a.key,f);const n=nodeOf(a,f.no
  <div class="dec">${Object.entries(DECN).map(([k,v])=>`<button data-dec="${k}" aria-pressed="${d&&d.d===k?'true':'false'}">${v}</button>`).join('')}</div>${d?`<div class="note">${esc(DECN[d.d])}${d.by?' · '+esc(d.by):''} · ${esc(when(d.when))}${d.note?': '+esc(d.note):''}</div>`:''}</div>`}
 
 /* ---------- selection ---------- */
-function select(id,opts){opts=opts||{};const a=curApp();if(!a)return;if(S.focus&&id&&!String(id).startsWith('fx~')&&layout&&!layout.nodes.some(n=>n.id===id)){S.focus=null;S.fnodes=[];chipsUI();drawMap(true)}S.sel=id&&id!=='app'?id:null;if(!opts.keepCode)S.codeIx=0;S.selF=opts.f||null;
+function select(id,opts){opts=opts||{};const a=curApp();if(!a)return;
+ if(S.pv){S.sel=id&&id!=='app'?id:null;if(!opts.keepCode)S.codeIx=0;S.selF=opts.f||null;pvUI(false);detailsUI();if(S.tab!=='find')leftUI();if(window.innerWidth<1100&&S.sel)setPane('rp',true);return}if(S.focus&&id&&!String(id).startsWith('fx~')&&layout&&!layout.nodes.some(n=>n.id===id)){S.focus=null;S.fnodes=[];chipsUI();drawMap(true)}S.sel=id&&id!=='app'?id:null;if(!opts.keepCode)S.codeIx=0;S.selF=opts.f||null;
  const c=mapCardFor(S.sel||'app');drawMap(false);if(c&&opts.centre!==false)centreOn(c);detailsUI();if(S.tab!=='find')leftUI();if(window.innerWidth<1100&&S.sel)setPane('rp',true)}
 function switchApp(key,node){if(!S.M||!S.M.apps.some(a=>a.key===key))return;const same=S.app===key;if(!same){S.trace=null;S.codeJump=null;S.focus=null;S.fnodes=[];S.app=key;S.sel=null;S.open.clear();S.pq='';chipsUI();drawMap(true)}if(node)select(node);else if(same&&S.sel)select(null);else{detailsUI();leftUI();chipsUI();drawMap(false)}
  try{const u=new URL(location.href);u.searchParams.set('suite',S.key);u.searchParams.set('app',key);history.replaceState(null,'',u)}catch(e){}}
@@ -749,8 +856,8 @@ function dialog(title,html,buttons){return new Promise(res=>{const b=document.cr
  b.onclick=e=>{if(e.target===b)return done(null);const x=e.target.closest('[data-i]');if(x){const bt=buttons[+x.dataset.i];done(bt.v&&bt.read?bt.read(b):bt.v)}};document.body.appendChild(b);const f=b.querySelector('textarea,input');(f||b.querySelector('.btn:last-child')).focus()})}
 async function askNote(title,label,ok){return dialog(title,`<p>${esc(label)}</p><textarea rows="3" id="dn" placeholder="Optional"></textarea>`,[{label:'Cancel',v:null},{label:ok,cls:'pri',v:1,read:b=>({note:b.querySelector('#dn').value.trim()})}])}
 function help(){dialog('App Atlas',`<p>App Atlas maps and reviews every app in a Power Platform solution: model-driven apps, canvas apps, custom pages, component libraries and generative pages. It reads the solution .zip in your browser, and nothing is uploaded.</p>
- <ul><li><b>Explorer</b> lists the apps and every part of the one you pick.</li><li><b>Checks</b> reviews them, including the App Checker results Power Apps saves in each canvas app. Mark each finding Fix, Accept or Not relevant, then sign off the version.</li><li><b>Compare</b> shows what changed between two versions of the solution. Every version you open is kept on this device.</li><li><b>Code</b> shows the Power Fx, form XML, FetchXML, scripts and page source of what you select. Underlined names are traced: click one to follow it.</li><li><b>Trace</b> lists every data source, collection, variable, named formula, flow and control that formulas use, and shows each place it is set and read, in order, with the line of code. The map outlines where it is set in orange and read in blue.</li><li><b>Focus</b>: double-click a card, or press <kbd>F</kbd>, to open a screen, table, form or page and see the parts inside it.</li><li><b>Move cards</b>: drag a card to place it where you like; hold <kbd>Ctrl</kbd> while dragging to line it up with the others. App Atlas remembers the places on this device; ↺ puts them back.</li></ul>
- <p>Your review decisions sync to your Google account when you sign in. Solution files stay on this device.</p>
+ <ul><li><b>Explorer</b> lists the apps and every part of the one you pick.</li><li><b>Preview</b> (top right, or <kbd>P</kbd>) draws what a screen, form or the site map looks like, with the part you select picked out. Click any control or field to select it. Colours, sizes and text come from the app’s own formulas; anything that needs live data shows as a grey placeholder.</li><li><b>Comments</b> can go on any part of an app, in Details. They’re kept with the review, sync with it, and go in the review and Markdown exports.</li><li><b>Checks</b> reviews them, including the App Checker results Power Apps saves in each canvas app. Mark each finding Fix, Accept or Not relevant, then sign off the version.</li><li><b>Compare</b> shows what changed between two versions of the solution. Every version you open is kept on this device.</li><li><b>Code</b> shows the Power Fx, form XML, FetchXML, scripts and page source of what you select. Underlined names are traced: click one to follow it.</li><li><b>Trace</b> lists every data source, collection, variable, named formula, flow and control that formulas use, and shows each place it is set and read, in order, with the line of code. The map outlines where it is set in orange and read in blue.</li><li><b>Focus</b>: double-click a card, or press <kbd>F</kbd>, to open a screen, table, form or page and see the parts inside it.</li><li><b>Move cards</b>: drag a card to place it where you like; hold <kbd>Ctrl</kbd> while dragging to line it up with the others. App Atlas remembers the places on this device; ↺ puts them back.</li></ul>
+ <p>Your review decisions and comments sync to your Google account when you sign in. Solution files stay on this device.</p>
  <p><kbd>0</kbd> fit the map · <kbd>+</kbd> <kbd>−</kbd> zoom · <kbd>Ctrl</kbd>+<kbd>F</kbd> search every app · <kbd>Esc</kbd> clear the selection</p>`,[{label:'Close',cls:'pri',v:1}])}
 
 /* ---------- exports ---------- */
@@ -777,13 +884,15 @@ function expMD(){if(!S.M)return;const M=S.M;const L=[`# ${M.sol.name} ${S.ver}: 
    const ds=a.nodes.filter(n=>n.kind==='ds');if(ds.length){L.push('','### Data sources','');for(const d of ds)L.push(`- ${d.name}${d.props.Table?` (\`${d.props.Table}\`)`:''}`)}
    const fl=a.nodes.filter(n=>n.kind==='flow');if(fl.length){L.push('','### Cloud flows it calls','');for(const f of fl)L.push(`- ${f.name}${f.flow?'':' (not in this solution)'}`)}}
   const sg=(r&&r.sign&&r.sign[a.key]||[]).find(s=>s.ver===S.ver);L.push('','### Review','',sg?`Signed off${sg.by?' by '+sg.by:''} on ${when(sg.when)}${sg.note?': '+sg.note:''}.`:'Not signed off yet.','');
-  if(a.findings.length){L.push('| Level | Where | Finding | Decision |','| --- | --- | --- | --- |');for(const f of a.findings){const n=nodeOf(a,f.node);const d=decOf(a.key,f);L.push(`| ${LVN[f.level]} | ${mdc(n?n.name:'')} | ${mdc(f.msg)} | ${d?mdc(DECN[d.d]+(d.note?': '+d.note:'')):''} |`)}}else L.push('No findings.');L.push('')}
+  if(a.findings.length){L.push('| Level | Where | Finding | Decision |','| --- | --- | --- | --- |');for(const f of a.findings){const n=nodeOf(a,f.node);const d=decOf(a.key,f);L.push(`| ${LVN[f.level]} | ${mdc(n?n.name:'')} | ${mdc(f.msg)} | ${d?mdc(DECN[d.d]+(d.note?': '+d.note:'')):''} |`)}}else L.push('No findings.');
+  const cms=Object.entries((r&&r.cm)||{}).filter(([k])=>k.startsWith(a.key+'|'));if(cms.length){L.push('','### Comments','');for(const [k,v] of cms){const id=k.slice(a.key.length+1);const n=nodeOf(a,id);for(const c of v)L.push(`- **${mdc(n?n.name:id==='app'?a.name:id)}**: ${mdc(c.text)} (${c.by?c.by+', ':''}${when(c.when)})`)}}L.push('')}
  download(`${fname(M.sol.name)} ${S.ver} apps.md`,L.join('\n'),'text/markdown')}
 function expReview(){if(!S.key)return;const r=review(S.key);download(`${fname(S.M?S.M.sol.name:'Solution')} review ${day()}.json`,JSON.stringify({kind:'appatlas-review',v:1,key:S.key,name:S.M&&S.M.sol.name,when:Date.now(),review:r},null,1),'application/json')}
 async function impReview(file){let j;try{j=JSON.parse(await file.text())}catch(e){toast(file.name+' isn’t a review file');return}if(!j||j.kind!=='appatlas-review'||!j.review){toast(file.name+' isn’t an App Atlas review file');return}
  const key=Suite.get(j.key)?j.key:S.key;if(!key){toast('Open the solution first');return}const r=review(key);const n=Object.keys(j.review.d||{}).length;
  for(const [k,v] of Object.entries(j.review.d||{})){const l=r.d[k];if(!l||(l.when||0)<(v.when||0))r.d[k]=v}
  for(const [k,v] of Object.entries(j.review.sign||{})){r.sign[k]=r.sign[k]||[];for(const s of v)if(!r.sign[k].some(x=>x.ver===s.ver&&x.when===s.when))r.sign[k].push(s)}
+ r.cm=r.cm||{};const gone=new Set([...(r.cmGone||[]),...(j.review.cmGone||[])]);for(const [k,v] of Object.entries(j.review.cm||{})){const L=r.cm[k]=r.cm[k]||[];for(const c of v)if(!gone.has(c.id)&&!L.some(x=>x.id===c.id))L.push(c);L.sort((x,y)=>x.when-y.when)}
  r.updated=Date.now();saveStore();queueCloud(key);renderAll();toast(`Loaded ${plural(n,'decision')}`)}
 
 /* ---------- Google sign-in: Firebase project Forge-Works Apps, one record per solution at appatlas/{uid}/reviews/{key} ---------- */
@@ -848,6 +957,9 @@ document.addEventListener('click',async e=>{const t=e.target;
  else if(A==='lpane')setPane('lp');else if(A==='rpane')setPane('rp');
  else if(A==='help')help();
  else if(A==='trace-back'){S.trace=null;S.traceKeep=false;traceUI();traceHi()}
+ else if(A==='view-pv'){togglePv(true)}else if(A==='view-map'){togglePv(false)}
+ else if(A==='cm-add'){const t=$('#cmt');const v=t&&t.value.trim();if(!v){t&&t.focus();return}const a=curApp();cmAdd(a.key,S.sel||'app',v);detailsUI();drawMap(false);const nt=$('#cmt');if(nt)nt.focus()}
+ else if(A==='cm-del'){const a=curApp();cmDel(a.key,S.sel||'app',act.dataset.cid);detailsUI();drawMap(false)}
  else if(A==='focus')setFocus(act.dataset.id);else if(A==='unfocus')setFocus(null);
  else if(A==='fit')fitMap();else if(A==='relayout')resetLayout();else if(A==='zin')zoomAt(1.2);else if(A==='zout')zoomAt(1/1.2);
  else if(A==='exp-img')expImg();else if(A==='exp-imgall')expImgAll();else if(A==='exp-copy')expCopy();else if(A==='exp-md')expMD();else if(A==='exp-csv')expCSV();else if(A==='exp-rev')expReview();else if(A==='imp-rev')$('#rfile').click();
@@ -869,6 +981,8 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='o-legend'){prefs().legend=t.checked;saveStore();drawMap(false);return}
  if(t.dataset.lv){S.lv[t.dataset.lv]=t.checked;checksUI();return}
  if(t.id==='hdec'){S.hideDecided=t.checked;checksUI();return}
+ if(t.id==='pvscr'){select(t.value);return}
+ if(t.id==='pvhid'){prefs().pvhid=t.checked;saveStore();pvUI(false);detailsUI();return}
  if(t.id==='csel'){S.codeIx=+t.value;codeUI();return}
  if(t.id==='cdiff'){S.codeDiff=t.checked;codeUI();return}
  if(t.id==='file'&&t.files[0]){importMain(t.files[0]);t.value=''}
@@ -877,7 +991,8 @@ document.addEventListener('change',e=>{const t=e.target;
 document.addEventListener('input',e=>{if(e.target.id==='tq'){S.tq=e.target.value;S.tqFocus=true;traceUI();S.tqFocus=false;return}if(e.target.id==='pq'){S.pq=e.target.value;S.pqFocus=true;explorerUI();S.pqFocus=false}if(e.target.id==='fq')findUI()});
 // map: click, pan and zoom
 const cv=$('#cv');let drag=null,lastUp=null;
-cv.addEventListener('pointerdown',e=>{if(e.button||e.target.closest('.chips,.zoom,.legend,.welcome'))return;const nd=e.target.closest('.nd');drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false,nd:nd&&nd.dataset.node};
+cv.addEventListener('pointerdown',e=>{if(e.button||e.target.closest('.chips,.zoom,.legend,.welcome,.vsw'))return;const nd=e.target.closest('.nd');drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false,nd:nd&&nd.dataset.node};
+ if(S.pv){const pc=e.target.closest('#pv [data-pc]');drag.nd=null;drag.pc=pc?pc.dataset.pc:null}
  const c=drag.nd&&layout&&layout.nodes.find(n=>n.id===drag.nd);if(c)drag.card={c,ox:c.x,oy:c.y};cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<4)return;drag.moved=true;drag.le=e;
  if(drag.card){moveCard(e);return}cv.classList.add('pan');cam.x=drag.cx+dx;cam.y=drag.cy+dy;applyCam()});
@@ -890,13 +1005,17 @@ Suite.align.onKey(down=>{if(drag&&drag.moved&&drag.card&&drag.le)moveCard({clien
 /* double-click is detected here, because selecting redraws the card and the browser then never fires dblclick */
 cv.addEventListener('pointerup',()=>{if(!drag)return;cv.classList.remove('pan','moving');
  if(drag.moved&&drag.card){const a=curApp(),c=drag.card.c;if(a){const k=posKey(a);(POS[k]=POS[k]||{})[c.id]=[Math.round(c.x),Math.round(c.y)];savePos()}drag=null;drawMap();return}
+ if(!drag.moved&&S.pv){const id=drag.pc;drag=null;if(id)select(id,{centre:false});return}
  if(!drag.moved){const now=Date.now(),dbl=drag.nd&&lastUp&&lastUp.nd===drag.nd&&now-lastUp.t<450;lastUp=dbl?null:{nd:drag.nd,t:now};
   if(dbl)focusOn(drag.nd);else if(drag.nd)select(drag.nd,{centre:false});else if(S.sel)select(null)}drag=null});
 function focusOn(id){const a=curApp();if(!a)return;if(S.focus&&!focusTarget(a,nodeOf(a,id)))return;if(id!==S.focus)setFocus(id)}
 Suite.img.key(()=>{if(S.M)expCopy()});
+cv.addEventListener('pointermove',e=>{if(S.pv&&!drag)pvHover(e)});
 cv.addEventListener('wheel',e=>{if(e.target.closest('.chips,.welcome'))return;e.preventDefault();const r=cv.getBoundingClientRect();if(e.ctrlKey||e.metaKey)zoomAt(Suite.wheelZoom(e,cv),e.clientX-r.left,e.clientY-r.top);else{cam.x-=e.deltaX;cam.y-=e.deltaY;applyCam()}},{passive:false});
 document.addEventListener('keydown',e=>{const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement&&document.activeElement.tagName||'');
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&S.M){e.preventDefault();S.tab='find';setPane('lp',true);leftUI();$('#fq').focus();$('#fq').select();return}
+ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&document.activeElement&&document.activeElement.id==='cmt'){e.preventDefault();$('[data-act=cm-add]').click();return}
+ if(!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&lc(e.key)==='p'&&S.M){togglePv();return}
  if(e.key==='Escape'){if(openMenu){closeMenus();return}if(typing)return;if(S.focus&&(!S.sel||S.sel===S.focus))setFocus(null);else if(S.sel)select(S.focus&&S.focus!=='app'?S.focus:null);return}
  if(typing)return;if(e.key==='f'&&!e.ctrlKey&&!e.metaKey&&S.M){setFocus(S.sel||'app');return}if(e.key==='0')fitMap();else if(e.key==='+'||e.key==='=')zoomAt(1.2);else if(e.key==='-')zoomAt(1/1.2)});
 // drop a zip anywhere

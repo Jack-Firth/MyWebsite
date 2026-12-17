@@ -64,7 +64,7 @@ function readEntity(E,M){const info=kid(kid(E,'EntityInfo'),'entity');const sche
   const subgrids=uniq(tags(form,'TargetEntityType').map(x=>lc(x.textContent.trim())).filter(Boolean));
   t.forms.push({id,table:ln,type:ty,name:lname(S)||FORMTYPE[ty]||'Form',on:txt(S,'FormActivationState')!=='0',tabs:tags(form,'tab').length,sections:tags(form,'section').length,fields,libs,handlers,subgrids,xml:form?new XMLSerializer().serializeToString(form):''})}}
  const sq=kid(kid(E,'SavedQueries'),'savedqueries');for(const Q of kids(sq,'savedquery')){const id=guid(txt(Q,'savedqueryid'));const lay=kid(Q,'layoutxml'),fx=kid(Q,'fetchxml');
-  t.views.push({id,table:ln,name:lname(Q)||'View',qt:+txt(Q,'querytype'),def:txt(Q,'isdefault')==='1',cols:tags(lay,'cell').map(c=>lc(attr(c,'name'))).filter(Boolean),
+  t.views.push({id,table:ln,name:lname(Q)||'View',qt:+txt(Q,'querytype'),def:txt(Q,'isdefault')==='1',cols:tags(lay,'cell').map(c=>lc(attr(c,'name'))).filter(Boolean),widths:tags(lay,'cell').filter(c=>attr(c,'name')).map(c=>+attr(c,'width')||100),
    filter:uniq(tags(fx,'condition').map(c=>lc(attr(c,'attribute'))).filter(Boolean)),fetch:fx&&fx.firstElementChild?new XMLSerializer().serializeToString(fx.firstElementChild):''})}
  const rd=kid(E,'RibbonDiffXml');t.ribbon=rd?tags(rd,'CustomAction').length:0;
  M.tables[ln]=t}
@@ -160,7 +160,9 @@ async function readCanvasApp(C,z,readZip,M,prog){prog=prog||(()=>{});const name=
  const yaml={};for(const n of mz.names){const m=/^src\/(?:components\/)?(.+)\.pa\.yaml$/i.exec(n);if(m&&!/^_/.test(m[1]))yaml[m[1]]=await mz.text(n)}
  const ctrl=[];const walk=(c,screen,parent,depth)=>{const rules={};for(const r of c.Rules||[])if(r.InvariantScript!=null&&r.InvariantScript!=='')rules[r.Property]=String(r.InvariantScript);
   const T=c.Template||{};const comp=/appmagic\/Component$/i.test(T.Id||'')&&!T.IsComponentDefinition&&T.ComponentDefinitionInfo?T.ComponentDefinitionInfo.Name:'';
-  const tpl=comp||T.Name||'';const o={name:c.Name,tpl,comp,variant:c.VariantName||'',rules,screen,parent,depth,kids:(c.Children||[]).map(k=>k.Name)};ctrl.push(o);for(const k of c.Children||[])walk(k,screen,c.Name,depth+1);return o};
+  const tpl=comp||T.Name||'';const o={name:c.Name,tpl,comp,variant:c.VariantName||'',rules,screen,parent,depth,kids:(c.Children||[]).map(k=>k.Name)};
+  // layout settings a parent container gives its children (FillPortions, AlignInContainer, LayoutMinWidth…), for screen previews
+  for(const d of c.DynamicProperties||[]){const r=d&&d.Rule;if(r&&r.InvariantScript!=null&&r.InvariantScript!=='')(o.dyn=o.dyn||{})[d.PropertyName||r.Property]=String(r.InvariantScript)}ctrl.push(o);for(const k of c.Children||[])walk(k,screen,c.Name,depth+1);return o};
  const appInfo=tops.find(t=>(t.Template&&t.Template.Name)==='appinfo');const screens=tops.filter(t=>(t.Template&&t.Template.Name)==='screen');const comps=tops.filter(t=>t!==appInfo&&!screens.includes(t));
  const appCtl=appInfo?walk(appInfo,'App',null,0):null;
  for(const s of screens)walk(s,s.Name,null,0);for(const c of comps)walk(c,c.Name,null,0);
@@ -215,7 +217,13 @@ async function readCanvasApp(C,z,readZip,M,prog){prog=prog||(()=>{});const name=
    app.findings.push({level:lv==='high'||lv==='error'?'error':lv==='medium'||lv==='warning'?'warn':'tip',rule:'ac:'+r.ruleId,src:'App Checker',cat:p.primaryCategory||'',node,prop:parts.length>1&&!byName.has(parts[parts.length-1])?parts[parts.length-1]:'',
     msg:msg+(fq?` (${fq})`:''),fix:[].concat(p.howToFix||[]).join(' ').replace(/\s+/g,' ').trim()+(p.whyFix?' Why: '+p.whyFix.trim():'')})}}
  app.meta.appChecker=!!sarif;
- app.cx={all,ds,sets,cols,ctx,reads,byName,screens:screens.map(s=>s.Name),start,appCtl,ctrl};
+ // for screen previews (Forge/screens.js): the design size and the app's own images
+ const media={};let mbytes=0;const res=(J(await mz.text(mz.find('References/Resources.json')))||{}).Resources||[];
+ for(const r of res){if(r.Content!=='Image'||r.ResourceKind!=='LocalFile'||!r.Path)continue;const p=mz.find(String(r.Path).replace(/\\/g,'/'));if(!p)continue;
+  try{const b=await mz.bytes(p);if(!b||mbytes+b.byteLength>24e6)continue;mbytes+=b.byteLength;const ext=lc(p.split('.').pop());
+   media[r.Name]=URL.createObjectURL(new Blob([b],{type:ext==='svg'?'image/svg+xml':ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/'+ext}))}catch(e){}}
+ const doc={w:+props.DocumentLayoutWidth||(type==='page'?1366:640),h:+props.DocumentLayoutHeight||(type==='page'?768:1136)};
+ app.cx={all,ds,sets,cols,ctx,reads,byName,screens:screens.map(s=>s.Name),comps:comps.map(c=>c.Name),start,appCtl,ctrl,doc,media};
  return app}
 /* Navigation people take: Navigate() inside a component counts for every screen the component sits on,
    and Navigate() to a screen held in a value (a menu gallery's ThisItem.Page, a variable, a named formula
