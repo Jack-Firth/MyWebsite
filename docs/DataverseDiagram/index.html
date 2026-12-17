@@ -273,7 +273,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
     <div class="zoom">
       <div class="swipe" role="group" aria-label="Two-finger swipe and scroll wheel">
         <span>Swipe to</span>
-        <button data-act="swipe" data-v="pan" title="Two-finger swipe moves around the diagram. Pinch, or hold Ctrl, to zoom."><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v14M1 8h14M8 1 5.8 3.2M8 1l2.2 2.2M8 15l-2.2-2.2M8 15l2.2-2.2M1 8l2.2-2.2M1 8l2.2 2.2M15 8l-2.2-2.2M15 8l-2.2 2.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Move</button>
+        <button data-act="swipe" data-v="pan" title="Two-finger swipe moves around the diagram. Pinch, or hold Ctrl, to zoom."><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v14M1 8h14M8 1 5.8 3.2M8 1l2.2 2.2M8 15l-2.2-2.2M8 15l2.2-2.2M1 8l2.2-2.2M1 8l2.2 2.2M15 8l-2.2-2.2M15 8l-2.2 2.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Pan</button>
         <button data-act="swipe" data-v="zoom" title="Two-finger swipe or the mouse wheel zooms. Hold Shift, or swipe sideways, to move."><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.2 10.2 14.5 14.5M4.4 6.5h4.2M6.5 4.4v4.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Zoom</button>
       </div><div class="sep"></div>
       <button data-act="map" id="mapb" title="Overview map (M)" aria-pressed="false">Map</button><div class="sep"></div>
@@ -397,7 +397,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="file" accept=".json,.txt,.dbml,.ppml,.zip,.xml,.sql,text/plain,application/json,application/zip,text/xml" hidden>
 
-<script src="../Forge/suite.js?v=2026121703"></script>
+<script src="../Forge/suite.js?v=2026121704"></script>
 <script src="../Forge/editor.js?v=2026121613"></script>
 <script>
 {
@@ -1097,22 +1097,14 @@ function endPtr(e){ptrs.delete(e.pointerId);if(!drag)return;const d=drag;if(d.k=
  else if(d.k==='pan'&&!d.moved&&e.type==='pointerup'){if(d.rid)select({k:'r',id:d.rid});else if(state.sel)select(null)}}
 svg.addEventListener('pointerup',endPtr);svg.addEventListener('pointercancel',endPtr);
 svg.addEventListener('pointerleave',()=>{if(!drag){hideTip();if(state.hover||state.hoverR){state.hover=state.hoverR=null;schedule()}}});
-/* Two-finger swipe / scroll wheel: "pan" moves (pinch or Ctrl zooms), "zoom" zooms (Shift or a sideways swipe moves). A device setting, not a diagram one. */
-let swipe=(()=>{try{return localStorage.getItem('dvdiagram.swipe')==='zoom'?'zoom':'pan'}catch(e){return 'pan'}})();
-function setSwipe(v){swipe=v==='zoom'?'zoom':'pan';try{localStorage.setItem('dvdiagram.swipe',swipe)}catch(e){}$$('[data-act=swipe]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===swipe)))}
-setSwipe(swipe);
+/* Scroll wheel, two-finger swipe, pinch, and middle/right/Space+drag to move: shared with every Forge app
+   (Suite.nav, Process Canvas's behaviour). "Swipe to" is one device setting across the apps. */
 function setSwipeVis(on){$('#stage').classList.toggle('noswipe',!on);const c=$('#swipevis');if(c)c.checked=on;try{localStorage.setItem('dvdiagram.swipevis',on?'1':'0')}catch(e){}}
 setSwipeVis((()=>{try{return localStorage.getItem('dvdiagram.swipevis')!=='0'}catch(e){return true}})());
 $('#swipevis').addEventListener('change',e=>setSwipeVis(e.target.checked));
-svg.addEventListener('wheel',e=>{e.preventDefault();hideTip();const p=pt(e);const u=e.deltaMode===1?16:e.deltaMode===2?svg.clientHeight:1;const dx=e.deltaX*u,dy=e.deltaY*u;
- if(e.ctrlKey||e.metaKey){zoomAt(p,Suite.wheelZoom(e,svg));return}
- if(swipe==='zoom'&&!e.shiftKey){
-  if(dy)zoomAt(p,Suite.wheelZoom(e,svg));if(dx){cam.x-=dx;applyCam()}return}
- if(e.shiftKey&&!dx)cam.x-=dy;else{cam.x-=dx;cam.y-=dy}applyCam()},{passive:false});
-// Safari trackpad pinch
-let gs=null;svg.addEventListener('gesturestart',e=>{e.preventDefault();gs={k:cam.k,p:pt(e)}});
-svg.addEventListener('gesturechange',e=>{if(!gs)return;e.preventDefault();zoomAt(gs.p,gs.k*e.scale/cam.k)});
-svg.addEventListener('gestureend',e=>{e.preventDefault();gs=null});
+Suite.nav.attach(svg,{pinch:false,cancel:()=>{drag=null;$('#lag').innerHTML=''},
+ zoom:(f,x,y)=>{hideTip();const r=svg.getBoundingClientRect();zoomAt({x:x-r.left,y:y-r.top},f)},
+ pan:(dx,dy)=>{hideTip();cam.x+=dx;cam.y+=dy;applyCam()}});
 function addBend(id,i){const rel=B.rels.find(x=>x.id===id);const ge=rel&&edgeGeom(rel);if(!ge)return;const c=ge.c.slice();const a=ge.pts[i+1],b=ge.pts[i+2];
  const m=i%2===0?snap((a[1]+b[1])/2):snap((a[0]+b[0])/2);c.splice(i,1,c[i],m,c[i]+40);lay().e[id]=c;touch();select({k:'r',id})}
 function dbl(el){const sg=el.closest('[data-seg]'),sr=el.closest('[data-r]');if(sg&&sr){addBend(sr.dataset.r,+sg.dataset.seg);return}const t=el.closest('[data-t]'),r=el.closest('[data-r]'),n=el.closest('[data-n]'),g=el.closest('[data-gh]');
@@ -1120,7 +1112,7 @@ function dbl(el){const sg=el.closest('[data-seg]'),sr=el.closest('[data-r]');if(
  else if(r){const x=B.rels.find(x=>x.id===r.dataset.r);if(x)gotoLine(x.ln)}else if(n){const x=B.notes.find(x=>x.id===n.dataset.n);if(x)gotoLine(x.ln)}else if(g)gotoLine(B.groups[+g.dataset.gh].ln)}
 let lastDown={k:'',t:0};
 svg.addEventListener('keydown',e=>{if(e.target!==svg)return;const s=state.sel;
- if(e.key==='+'||e.key==='='){zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},1.2)}else if(e.key==='-'){zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},1/1.2)}else if(e.key==='0'){fit()}else if(e.key==='1'){zoomTo(1)}else if(e.key==='m'||e.key==='M'){setMap(!mapOn)}
+ if(e.key==='+'||e.key==='='){zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},1.2)}else if(e.key==='-'){zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},1/1.2)}else if(e.key==='0'||(e.shiftKey&&(e.key==='!'||e.code==='Digit1'))){fit()}else if(e.key==='1'){zoomTo(1)}else if(e.key==='m'||e.key==='M'){setMap(!mapOn)}
  else if(e.key==='Escape'){select(null)}
  else if(s&&s.k==='t'&&e.key.startsWith('Arrow')){e.preventDefault();const p=lay().t[s.id];const st=e.shiftKey?50:10;if(e.key==='ArrowLeft')p.x-=st;if(e.key==='ArrowRight')p.x+=st;if(e.key==='ArrowUp')p.y-=st;if(e.key==='ArrowDown')p.y+=st;touch();render()}
  else if(e.key.startsWith('Arrow')){e.preventDefault();const st=e.shiftKey?240:80;if(e.key==='ArrowLeft')cam.x+=st;if(e.key==='ArrowRight')cam.x-=st;if(e.key==='ArrowUp')cam.y+=st;if(e.key==='ArrowDown')cam.y-=st;applyCam()}});
@@ -2034,7 +2026,7 @@ const ACT={
  resetline:()=>{delete lay().e[state.sel.id];touch();render();renderInspector()},
  resetlines:()=>{closeMenus();const vis=visible();for(const r of B.rels)if(vis.has(r.many)&&vis.has(r.one))delete lay().e[r.id];touch();render();toast('Lines reset')},
  arrange:el=>{closeMenus();doArrange(el.dataset.v||S().arrange||'lr')},
- fit:()=>fit(),z100:()=>zoomTo(1),swipe:el=>{setSwipe(el.dataset.v);toast(swipe==='zoom'?'Swipe or scroll now zooms. Hold Shift to move.':'Swipe or scroll now moves around. Pinch or hold Ctrl to zoom.')},zin:()=>zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},1.2),zout:()=>zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},1/1.2),
+ fit:()=>fit(),z100:()=>zoomTo(1),swipe:el=>{Suite.nav.setSwipe(el.dataset.v);toast(Suite.nav.swipeTip())},zin:()=>zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},1.2),zout:()=>zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},1/1.2),
  map:()=>setMap(!mapOn),
  legend:()=>{const l=$('#legend');l.hidden=!l.hidden;if(!l.hidden){const th=lastTh||theme();const line=(c,d,w)=>`<svg width="38" height="12"><path d="M2 6H36" stroke="${c}" stroke-width="${w}"${d?` stroke-dasharray="${d}"`:''}/></svg>`;
   l.innerHTML=`<div>${line(th.accent,'',2.2)} Parental</div><div>${line(th.edge,'',1.5)} Referential</div><div>${line(th.err,'',1.5)} Restrict delete</div><div>${line(th.warn,'6 4',1.5)} Custom</div><div>${line('#8764b8','7 4',1.6)} Many-to-many</div><div style="color:var(--muted);margin-top:4px">Crow’s foot = many side · ○ optional · ‖ required</div>`}},
@@ -2158,7 +2150,7 @@ Note longer [color: blue] {
 <h4>Colours</h4><p>blue, navy, teal, green, lime, gold, orange, red, pink, purple, brown, grey, or any #hex. Notes: yellow, blue, green, pink, purple, grey.</p>
 <h4>Your diagrams</h4><p>Project ▾ ▸ All diagrams (Ctrl + O) lists every diagram with search and sorting: open, rename, duplicate, download or delete them, one at a time or several at once. Deleting while signed in removes the diagram from your other devices too.</p>
 <h4>Importing a solution</h4><p>Import ▸ Power Platform solution reads an exported solution .zip (or its customizations.xml) and builds a new diagram: tables, columns, global and local choices, lookups with their cascade behaviour and relationship names, and many-to-many relationships. The publisher prefix and choice value prefix come from the solution. System columns are left out; anything else that couldn’t be brought across is listed at the end of the code.</p>
-<h4>Canvas</h4><p>The button at the top left (or Ctrl + \) hides the code to give the diagram the full width.</p><p><b>Line things up:</b> hold Ctrl while you drag a table, note or group and it snaps its edges or centre to the other tables and notes, with pink guides showing what it lines up with.</p><p><b>Swipe to: Move</b> (bottom right): two-finger swipe or scroll moves around, and pinch or Ctrl + scroll zooms. <b>Swipe to: Zoom</b>: swipe or the mouse wheel zooms, and Shift + scroll or a sideways swipe moves. Drag empty space to move in either mode. Keys: arrows move around, + and − zoom, 1 resets to 100%, 0 fits everything, M shows or hides the map. In the map (bottom left), click to jump, drag the blue box to move, or scroll to zoom. Click a table or line to inspect it, double-click a table to jump to its code. Lines are right-angled: drag any middle segment to move it, double-click a segment to add a bend, and use Reset line to straighten it again. Arrow keys nudge the selected table. Standard tables such as account and systemuser appear automatically when you look them up.</p>
+<h4>Canvas</h4><p>The button at the top left (or Ctrl + \) hides the code to give the diagram the full width.</p><p><b>Line things up:</b> hold Ctrl while you drag a table, note or group and it snaps its edges or centre to the other tables and notes, with pink guides showing what it lines up with.</p><p><b>Swipe to: Zoom</b> (bottom right, the default): swipe or the mouse wheel zooms, and Shift + scroll or a sideways swipe moves. <b>Swipe to: Pan</b>: two-finger swipe or scroll moves around. Pinch or Ctrl + scroll always zooms. The setting is shared by every Forge app on this device. Drag empty space, drag with the middle or right mouse button, or hold Space and drag to move. Keys: arrows move around, + and − zoom, 1 resets to 100%, 0 or Shift + 1 fits everything, M shows or hides the map. In the map (bottom left), click to jump, drag the blue box to move, or scroll to zoom. Click a table or line to inspect it, double-click a table to jump to its code. Lines are right-angled: drag any middle segment to move it, double-click a segment to add a bend, and use Reset line to straighten it again. Arrow keys nudge the selected table. Standard tables such as account and systemuser appear automatically when you look them up.</p>
 </div>`,[{label:'Done',pri:true}],true)}
 
 /* ---------- training mode ----------
@@ -2205,7 +2197,7 @@ function trInsertInto(t,line){const x=trT(t);if(!x||!x.end)return;trCodeOn();ins
 const LESSONS=[
 {id:'nav',title:'Find your way around',mins:2,blurb:'Move, zoom, fit, the overview map and the code panel.',steps:[
  {title:'Welcome',text:()=>`<p>This is a practice diagram, so experiment freely. It’s kept on this device only and never touches your own diagrams.</p><p>The idea behind the tool: <b>the code on the left draws the diagram on the right.</b> Every table, column and line comes from the code, and changes you make on the canvas are written back into it.</p>`},
- {title:'Move around',text:()=>trMob()?`<p>Drag an empty part of the diagram with one finger to move around.</p>`:`<p>Drag an empty part of the canvas to move around. On a trackpad, a two-finger swipe does the same. The arrow keys work too.</p>`,
+ {title:'Move around',text:()=>trMob()?`<p>Drag an empty part of the diagram with one finger to move around.</p>`:`<p>Drag an empty part of the canvas to move around. Dragging with the middle or right mouse button, or holding Space and dragging, does the same, and so does Shift + scroll. The arrow keys work too.</p>`,
   init:c=>{c.x=cam.x;c.y=cam.y},check:c=>Math.hypot(cam.x-c.x,cam.y-c.y)>60,demo:()=>{trDiagOn();cam.x+=140;cam.y+=40;applyCam()}},
  {title:'Zoom',text:()=>trMob()?`<p>Pinch to zoom, or use the <b>+</b> and <b>−</b> buttons at the bottom right.</p>`:`<p>Use <b>+</b> and <b>−</b> at the bottom right, pinch on a trackpad, or hold <b>Ctrl</b> and scroll. The <b>+</b> and <b>−</b> keys work too.</p>`,
   glow:'.zoom [data-act=zin]',init:c=>{c.k=cam.k},check:c=>Math.abs(cam.k-c.k)>.04,demo:()=>{trDiagOn();zoomTo(cam.k*1.25)}},

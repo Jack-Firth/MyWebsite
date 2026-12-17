@@ -382,7 +382,7 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 <div class="toast" id="toast" hidden></div>
 <aside class="trc" id="tr" hidden aria-label="Training mode"><div class="tr-hd" id="tr-hd" title="Drag to move. Double-click to put it back."><span class="k">Training</span><b id="tr-ti"></b><button data-tr="list" title="All lessons">Lessons</button><button data-tr="min" id="tr-mn" aria-label="Minimise">–</button><button data-tr="close" title="Leave training" aria-label="Leave training">×</button></div><div class="tr-dots" id="tr-dots"></div><div class="tr-bd" id="tr-bd" aria-live="polite"></div><div class="tr-st" id="tr-st" hidden></div><div class="tr-ft" id="tr-ft"></div></aside>
 <div class="pop" id="pop" hidden role="dialog" aria-label="Edit the plan"></div>
-<script src="../Forge/suite.js?v=2026121703"></script>
+<script src="../Forge/suite.js?v=2026121704"></script>
 <script src="../Forge/editor.js?v=2026121613"></script>
 <script>
 {
@@ -1337,6 +1337,7 @@ function helpDlg(){const b=document.createElement('div');b.className='dlgb';
  b.innerHTML=`<div class="dlg narrow" role="dialog" aria-modal="true" aria-label="About Project Planner"><h2>${logo('av',20)} Project Planner</h2>
  <p>Once processes are mapped in <b>Process Canvas</b> and tables are designed in <b>Dataverse Diagram</b>, Project Planner turns them into a delivery plan with a RACI.</p>
  <ul style="font-size:13.5px;padding-left:18px"><li><b>Start simple:</b> <code>Stream "Build" ~6w</code> is already a plan. Split it with tasks like <code>-> Forms 25%</code> as you learn more. Anything not split yet shows as a hatched “not broken down” bar.</li>
+ <li><b>Moving around the timeline</b> works like the other Forge apps: drag with the middle or right button, or hold <kbd>Space</kbd> and drag. Pinch or <kbd>Ctrl</kbd>+scroll steps between Days, Weeks and Months.</li>
  <li><b>Import</b> pulls processes and tables from the Forge project. Untick anything that’s only work product.</li>
  <li><b>Timeline:</b> counts working days only, so it skips weekends (unless the Plan says <code>weekends: yes</code>), bank holidays and each person’s leave. Drag a bar to move it, or drag its right edge to resize it. Both write back to the code. Hold <b>Ctrl</b> while dragging to line its start or end up with other bars (pink guides show which).</li>
  <li><b>Blockers</b> are red and hatched. A task waiting on an open blocker gets a red “!”.</li>
@@ -1540,6 +1541,11 @@ $$('.tabs [data-rt]').forEach(b=>b.onclick=()=>setRT(b.dataset.rt));
 $$('[data-v]').forEach(b=>b.onclick=()=>{closeM();setView(b.dataset.v)});
 $('#leftb').onclick=()=>showLeft($('#left').hidden);$('#sideb').onclick=()=>showSide($('#side').hidden);$('#sidex').onclick=()=>showSide(false);
 $$('[data-z]').forEach(b=>b.onclick=()=>{closeM();if(view!=='tl')setView('tl');const cv=$('#cv'),mid=RANGE[0]+(cv.scrollLeft+(cv.clientWidth-LW)/2)/ZOOM[zoom];zoom=b.dataset.z;$$('[data-z]').forEach(y=>y.classList.toggle('on',y===b));render();cv.scrollLeft=(mid-RANGE[0])*ZOOM[zoom]-(cv.clientWidth-LW)/2});
+/* Mouse, wheel and trackpad as in the other Forge apps (Suite.nav): middle/right/Space+drag moves the timeline,
+   Ctrl+scroll or pinch zooms. The timeline has three zoom steps, so a pinch or wheel adds up until it passes one. */
+{let acc=1;const steps=['month','week','day'];
+ Suite.nav.scroller($('#cv'),{skip:e=>view!=='tl'||(e.type==='pointerdown'&&e.button===0&&!!e.target.closest('.bar,.lbgrip,input,textarea,select,button')),zoom:f=>{acc*=f;if(acc>.8&&acc<1.25)return;const i=steps.indexOf(zoom)+(acc>1?1:-1);acc=1;
+  if(i<0||i>=steps.length)return;const b=$(`[data-z="${steps[i]}"]`);if(b)b.click()}})}
 function toStart(){$('#cv').scrollLeft=Math.max(0,(M.start-RANGE[0])*ZOOM[zoom]-60)}
 /* ---------- import: Excel template, Microsoft Project, Azure DevOps, Jira, Planner, CSV, PPML ---------- */
 function parseCSV(t){t=t.replace(/^﻿/,'');const rows=[];let row=[],f='',q=false;const sep=(t.split('\n')[0].match(/;/g)||[]).length>(t.split('\n')[0].match(/,/g)||[]).length?';':t.split('\n')[0].includes('\t')&&!t.split('\n')[0].includes(',')?'\t':',';

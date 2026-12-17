@@ -488,6 +488,74 @@ function wheelZoom(e,el){const u=e.deltaMode===1?100/3:e.deltaMode===2?((el&&el.
  if(e.deltaMode!==0||(Math.abs(e.deltaY)>=50&&!e.deltaX)){const n=Math.max(-3,Math.min(3,dy/100));return Math.pow(1.05,-n)}
  return Math.max(.8,Math.min(1.25,Math.exp(-dy*(e.ctrlKey||e.metaKey?.008:.002))))}
 
+/* Canvas navigation, shared so every canvas answers the mouse, scroll wheel and trackpad the way
+   Process Canvas does:
+   - wheel / two-finger swipe: "Swipe to Zoom" (default) zooms at the pointer, Shift+scroll or a
+     sideways swipe moves; "Swipe to Pan" moves. Ctrl/Cmd+scroll and pinch always zoom.
+     The choice is one device setting for every app (localStorage forge.swipe).
+   - drag with the middle or right button, or hold Space and drag, moves (a right click that doesn't
+     move still reaches the app; the browser's own menu never opens on the canvas).
+   - two fingers on a touch screen pinch-zoom, Safari trackpad pinch zooms.
+   attach(el,{zoom(f,clientX,clientY), pan(dx,dy), end(), skip(e), cancel(), pinch:true, buttons:true})
+   wires an element; apps with their own pointer code can use wheel(), space() and the swipe calls. */
+const NAV=(()=>{const K='forge.swipe';let mode='zoom';
+ try{mode=localStorage.getItem(K)||localStorage.getItem('pcanvas.swipe')||'zoom'}catch(e){}
+ if(mode!=='pan')mode='zoom';
+ const subs=new Set();
+ const mark=()=>document.querySelectorAll('[data-act=swipe][data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===mode)));
+ function setSwipe(v){mode=v==='pan'?'pan':'zoom';try{localStorage.setItem(K,mode)}catch(e){}mark();subs.forEach(f=>{try{f(mode)}catch(e){}})}
+ addEventListener('storage',e=>{if(e.key===K&&e.newValue&&e.newValue!==mode){mode=e.newValue==='pan'?'pan':'zoom';mark();subs.forEach(f=>{try{f(mode)}catch(_){}})}});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mark);else setTimeout(mark,0);
+ const swipeTip=()=>mode==='zoom'?'Swipe or scroll now zooms. Hold Shift, or swipe sideways, to move.':'Swipe or scroll now moves around. Pinch or hold Ctrl to zoom.';
+ /* Space held = hand. Ignored while typing; the class fx-space on <html> shows a grab cursor. */
+ let sp=false;const typing=t=>t&&(t.isContentEditable||/INPUT|TEXTAREA|SELECT|BUTTON/.test(t.tagName));
+ const setSp=v=>{sp=v;document.documentElement.classList.toggle('fx-space',v)};
+ document.addEventListener('keydown',e=>{if(e.key!==' '||e.ctrlKey||e.metaKey||e.altKey||typing(e.target))return;if(!sp)setSp(true);if(document.documentElement.classList.contains('fx-nav'))e.preventDefault()},true);
+ document.addEventListener('keyup',e=>{if(e.key===' '&&sp)setSp(false)},true);
+ addEventListener('blur',()=>{if(sp)setSp(false)});
+ /* One wheel event: o.zoom(factor,clientX,clientY) or o.pan(dx,dy) in screen pixels. */
+ function wheel(e,el,o){e.preventDefault();const side=Math.abs(e.deltaX)>Math.abs(e.deltaY);
+  if(e.ctrlKey||e.metaKey||(mode==='zoom'&&!e.shiftKey&&!side)){o.zoom(wheelZoom(e,el),e.clientX,e.clientY);return}
+  const f=e.deltaMode===1?30:e.deltaMode===2?((el&&el.clientHeight)||800):1;
+  o.pan(-(e.shiftKey&&!side?e.deltaY:e.deltaX)*f,-(e.shiftKey&&!side?0:e.deltaY)*f)}
+ /* Safari sends trackpad pinch as gesture events, not Ctrl+wheel */
+ function gesture(el,zoom){let g=null;el.addEventListener('gesturestart',e=>{e.preventDefault();g={s:1,x:e.clientX,y:e.clientY}});
+  el.addEventListener('gesturechange',e=>{if(!g)return;e.preventDefault();const f=e.scale/g.s;g.s=e.scale;if(f>0&&isFinite(f))zoom(f,g.x,g.y)});
+  el.addEventListener('gestureend',e=>{e.preventDefault();g=null})}
+ function css(){if(document.getElementById('fx-nav-css'))return;const st=document.createElement('style');st.id='fx-nav-css';
+  st.textContent='html.fx-space .fx-navel{cursor:grab}.fx-navel.fx-panning,.fx-navel.fx-panning *{cursor:grabbing!important}';(document.head||document.documentElement).appendChild(st)}
+ function attach(el,o){document.documentElement.classList.add('fx-nav');el.classList.add('fx-navel');css();const skip=e=>o.skip&&o.skip(e);
+  el.addEventListener('wheel',e=>{if(skip(e))return;wheel(e,el,o)},{passive:false});
+  gesture(el,(f,x,y)=>o.zoom(f,x,y));
+  let d=null,eatMenu=false;const tp=new Map();
+  el.addEventListener('pointerdown',e=>{if(skip(e))return;
+   if(o.pinch!==false&&e.pointerType==='touch'){tp.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(tp.size===2){const[a,b]=[...tp.values()];o.cancel&&o.cancel();d={pinch:true,dist:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2,my:(a.y+b.y)/2};e.stopImmediatePropagation();e.preventDefault();return}}
+   if(o.buttons===false||e.pointerType==='touch')return;
+   if(e.button===1||e.button===2||(e.button===0&&sp)){e.stopImmediatePropagation();e.preventDefault();o.cancel&&o.cancel();
+    d={sx:e.clientX,sy:e.clientY,lx:e.clientX,ly:e.clientY,moved:false,b:e.button};try{el.setPointerCapture(e.pointerId)}catch(_){}el.classList.add('fx-panning')}},true);
+  el.addEventListener('pointermove',e=>{if(tp.has(e.pointerId))tp.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!d)return;e.stopImmediatePropagation();
+   if(d.pinch){if(tp.size<2)return;const[a,b]=[...tp.values()],dist=Math.hypot(a.x-b.x,a.y-b.y)||1,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+    o.pan(mx-d.mx,my-d.my);o.zoom(dist/d.dist,mx,my);d.dist=dist;d.mx=mx;d.my=my;return}
+   if(!d.moved&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<4)return;d.moved=true;o.pan(e.clientX-d.lx,e.clientY-d.ly);d.lx=e.clientX;d.ly=e.clientY},true);
+  const up=e=>{tp.delete(e.pointerId);if(!d)return;e.stopImmediatePropagation();if(d.pinch){if(tp.size)return;d=null;o.end&&o.end();return}
+   if(d.b===2&&!d.moved&&o.rightClick)o.rightClick(e);d=null;el.classList.remove('fx-panning');o.end&&o.end()};
+  el.addEventListener('pointerup',up,true);el.addEventListener('pointercancel',up,true);
+  el.addEventListener('contextmenu',e=>{if(!skip(e)&&!e.target.closest('input,textarea,[contenteditable=true]'))e.preventDefault()});
+  el.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault()})}
+ /* For views that scroll natively (a timeline): middle/right/Space+drag scrolls, Ctrl/Cmd+scroll and
+    pinch call o.zoom(factor,clientX,clientY); plain scroll stays the browser's own. */
+ function scroller(el,o){document.documentElement.classList.add('fx-nav');el.classList.add('fx-navel');css();const skip=e=>o.skip&&o.skip(e);
+  el.addEventListener('wheel',e=>{if(skip(e)||!(e.ctrlKey||e.metaKey))return;e.preventDefault();o.zoom(wheelZoom(e,el),e.clientX,e.clientY)},{passive:false});
+  gesture(el,(f,x,y)=>o.zoom(f,x,y));let d=null,eat=false;
+  el.addEventListener('pointerdown',e=>{if(skip(e)||e.pointerType==='touch')return;if(!(e.button===1||e.button===2||(e.button===0&&sp)))return;
+   e.stopImmediatePropagation();e.preventDefault();d={sx:e.clientX,sy:e.clientY,l:el.scrollLeft,t:el.scrollTop,moved:false};try{el.setPointerCapture(e.pointerId)}catch(_){}el.classList.add('fx-panning')},true);
+  el.addEventListener('pointermove',e=>{if(!d)return;e.stopImmediatePropagation();const dx=e.clientX-d.sx,dy=e.clientY-d.sy;if(!d.moved&&Math.hypot(dx,dy)<4)return;d.moved=true;el.scrollLeft=d.l-dx;el.scrollTop=d.t-dy},true);
+  const up=e=>{if(!d)return;e.stopImmediatePropagation();eat=d.moved;d=null;el.classList.remove('fx-panning');setTimeout(()=>eat=false,400)};
+  el.addEventListener('pointerup',up,true);el.addEventListener('pointercancel',up,true);
+  el.addEventListener('contextmenu',e=>{if(eat){e.preventDefault();eat=false}});el.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault()})}
+ return{attach,scroller,wheel,gesture,space:()=>sp,swipe:()=>mode,setSwipe,swipeTip,onSwipe:f=>{subs.add(f);return()=>subs.delete(f)}}})();
+
 /* Ctrl+drag alignment, shared by every app with blocks you can drag (like PowerPoint's smart guides).
    Boxes are {x,y,w,h} in the app's own world units. While Ctrl (or Cmd) is held, snap() returns the
    smallest shift (within thr units) that lines one of the moving box's edges or centre up with another
@@ -654,6 +722,6 @@ function dock(o){dockCss();
  layout(false);
  return{layout:()=>layout(false),side:id=>{const p=panes.find(q=>q.id===id);return p?(active?S[id].pos:p.home):null},reset:()=>{for(const q of panes)S[q.id]={pos:q.home};save();layout(true)},active:()=>active}}
 
-window.Suite={dock,item,deleteItem,setOwner,workContents,deleteWorkAll,KIND,sampleWork,createSample,logo,wheelZoom,img:IMG,zip,align:ALIGN,works,work,workItems,plansFor,reqsFor,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
+window.Suite={nav:NAV,dock,item,deleteItem,setOwner,workContents,deleteWorkAll,KIND,sampleWork,createSample,logo,wheelZoom,img:IMG,zip,align:ALIGN,works,work,workItems,plansFor,reqsFor,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
  _test:{scanFlow,resolver,idents,exprRefs,normCol}};
 })();

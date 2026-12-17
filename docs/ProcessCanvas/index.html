@@ -431,7 +431,7 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
 <div class="dlg" id="dlg" hidden></div>
 <input type="file" id="file" multiple accept=".zip,.json,.bpnl,.txt,.bpmn,.xml,.vsdx,.drawio,.svg,.html,.htm,.pdf,.png,.jpg,.jpeg,.webp,application/zip,application/json,application/pdf,image/*,text/plain" hidden>
 <input type="file" id="bfile" accept=".json,application/json" hidden>
-<script src="../Forge/suite.js?v=2026121703"></script>
+<script src="../Forge/suite.js?v=2026121704"></script>
 <script src="../Forge/editor.js?v=2026121613"></script>
 <script>
 'use strict';
@@ -727,11 +727,8 @@ function hoverNear(e){const ov=$('#ov');if(sel.size!==1)return;const it=byId([..
 function onDbl(e){if(e.target.closest('.rail,.zoom,.ctx,[contenteditable=true]'))return;const hit=hitItem(e);
  if(hit){if(hit.g){if(hit.pool)codeGoto(1,hit.gp);else if(hit.ln)codeGoto(hit.ln,hit.gp);else if(hit.t==='line')toast('Label lines in the code: put |label| after the marker');return}if(hit.t==='line')editLabel(hit);else if(hit.t==='step'){sel=new Set([hit.id]);showSide('details')}else startEdit(hit.id);return}
  const w=toW(e.clientX,e.clientY);addItem(mk('sticky',w.x,w.y))}
-let swipe='zoom';try{swipe=localStorage.getItem('pcanvas.swipe')||'zoom'}catch(e){}
-function onWheel(e){e.preventDefault();const side=Math.abs(e.deltaX)>Math.abs(e.deltaY);
- if(e.ctrlKey||e.metaKey){zoomAt(cam.k*Suite.wheelZoom(e,e.currentTarget),e.clientX,e.clientY);return}
- if(swipe==='zoom'&&!e.shiftKey&&!side){zoomAt(cam.k*Suite.wheelZoom(e,e.currentTarget),e.clientX,e.clientY);return}
- const f=e.deltaMode?30:1;cam.x-=(e.shiftKey&&!side?e.deltaY:e.deltaX)*f;cam.y-=(e.shiftKey&&!side?0:e.deltaY)*f;applyCam();saveCam()}
+/* scroll wheel / swipe / pinch: shared with every Forge app (Suite.nav), so they all move the same way */
+function onWheel(e){Suite.nav.wheel(e,e.currentTarget,{zoom:(f,x,y)=>zoomAt(cam.k*f,x,y),pan:(dx,dy)=>{cam.x+=dx;cam.y+=dy;applyCam();saveCam()}})}
 
 /* ---------- selection ops ---------- */
 function selItems(){return[...sel].map(byId).filter(Boolean)}
@@ -809,10 +806,10 @@ function onKey(e){if(globalKey(e))return;const t=e.target;if(t.isContentEditable
  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();delSel();return}
  if(e.key==='Escape'){if(!sel.size&&B.view&&B.view!=='all'){setView('all');return}sel.clear();setTool('select');hidePop();closeMenus();drawOverlay();renderSide();return}
  if(e.key==='Enter'&&sel.size===1){const it=selItems()[0];if(it.t==='line')editLabel(it);else if(it.t!=='step'){e.preventDefault();startEdit(it.id)}return}
- const ar={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(ar&&sel.size){e.preventDefault();const s=e.shiftKey?20:2;nudge(ar[0]*s,ar[1]*s);return}
+ const ar={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(ar&&sel.size){e.preventDefault();const s=e.shiftKey?20:2;nudge(ar[0]*s,ar[1]*s);return}if(ar){e.preventDefault();const st=e.shiftKey?240:80;cam.x-=ar[0]*st;cam.y-=ar[1]*st;applyCam();saveCam();return}
  if(e.shiftKey&&(e.key==='!'||e.code==='Digit1')){fit();return}if(e.shiftKey&&(e.key==='@'||e.code==='Digit2')){if(sel.size)fit(selItems());return}
  const tk={v:'select',h:'hand',n:'sticky',r:'shape',t:'text',f:'frame',l:'line'}[k];if(tk&&!e.altKey){setTool(tk);return}
- if(k==='='||k==='+'){zoomAt(cam.k*1.2);return}if(k==='-'){zoomAt(cam.k/1.2);return}if(k==='0'){fit();return}
+ if(k==='='||k==='+'){zoomAt(cam.k*1.2);return}if(k==='-'){zoomAt(cam.k/1.2);return}if(k==='0'){fit();return}if(k==='1'&&!e.shiftKey){zoomAt(1);return}
  if(k==='?'){help();return}if(k==='m'){setMap(!mapOn);return}}
 </script>
 <script>
@@ -1700,7 +1697,7 @@ function initCode(){const ta=$('#src');
  sp.addEventListener('pointermove',e=>{if(!sp.classList.contains('on'))return;const w=clamp(sw+e.clientX-sx,260,Math.min(820,innerWidth*.6));document.documentElement.style.setProperty('--cw',w+'px')});
  sp.addEventListener('pointerup',()=>{sp.classList.remove('on');try{localStorage.setItem(LS+'.cw',$('#code').offsetWidth)}catch(e){}placeCtx();drawMap()});
  const mc=$('#mmc');let md=false;mc.addEventListener('pointerdown',e=>{md=true;mc.setPointerCapture(e.pointerId);mapTo(e)});mc.addEventListener('pointermove',e=>{if(md)mapTo(e)});mc.addEventListener('pointerup',()=>md=false);
- $$('.swipe [data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===swipe)));
+ 
  $('#follow').checked=follow;$('#follow').addEventListener('change',e=>{follow=e.target.checked;try{localStorage.setItem('pcanvas.follow',follow?'1':'0')}catch(_){}});
  let on=innerWidth>900,cw=null;try{const v=localStorage.getItem(LS+'.code');if(v)on=v==='1'&&innerWidth>820;cw=localStorage.getItem(LS+'.cw')}catch(e){}
  if(cw)document.documentElement.style.setProperty('--cw',cw+'px');toggleCode(on);setMap(mapOn);addEventListener('resize',drawMap)}
@@ -2471,7 +2468,7 @@ function help(){const d=$('#dlg');d.className='dlg wide';d.innerHTML=`<div role=
  <span><kbd>Ctrl</kbd>+drag</span><span>Line blocks up: while you hold Ctrl, a moved or resized block snaps its edges and centre to other blocks and pink guides show what it lines up with. Ctrl+click still adds to or removes from the selection.</span>
  <span><kbd>Ctrl</kbd>+<kbd>Z</kbd> <kbd>Y</kbd></span><span>Undo, redo</span><span><kbd>Shift</kbd>+drag</span><span>Add to the selection with a box</span>
  <span>Arrows</span><span>Nudge (with <kbd>Shift</kbd> for bigger steps)</span><span><kbd>0</kbd> <kbd>Shift</kbd>+<kbd>2</kbd></span><span>Fit board, zoom to selection</span>
- <span>Scroll</span><span>Pan with a trackpad, zoom with a mouse wheel or <kbd>Ctrl</kbd>+scroll</span></div>
+ <span>Scroll</span><span>Swipe to Zoom (default): scroll zooms, <kbd>Shift</kbd>+scroll or a sideways swipe moves. Swipe to Pan: scroll moves. Pinch or <kbd>Ctrl</kbd>+scroll always zooms. Shared by every Forge app on this device.</span><span>Drag</span><span>Middle or right mouse button, or hold <kbd>Space</kbd>, to move around</span><span>Arrows</span><span>Move around when nothing is selected</span><span><kbd>1</kbd></span><span>Zoom to 100%</span></div>
  <div class="bt"><button class="btn pri" data-dlg="no">Done</button></div></div>`;d.hidden=false}
 
 /* ---------- side panel ---------- */
@@ -2736,7 +2733,7 @@ async function act(a,el){const v=el&&el.dataset.v,s=el&&el.dataset.s,f=el&&el.da
   case'gtidy':snap();packGroup(v);render();renderViews();touch();selectGroup(v);break;case'gselp':sel=new Set(groupMembers(v).map(p=>poolOf(p.id)).filter(Boolean).map(f=>f.id));drawOverlay();renderSide();break;case'gun':ungroup([v]);break;
   case'ptagrm':{const pr=procById(el.dataset.p);if(pr)rmProcTag(pr,v);break}case'plinkrm':{const pr=procById(el.dataset.p);if(pr)rmProcLink(pr,v);break}case'tagf':setTagFilter(v);break;case'tagclr':setTagFilter(null);break;case'pview':setView(v);break;case'ltab':codeTab(v);break;
   case'xproc':focusProcess(v);break;case'xstep':selectStep(el.dataset.p,v);{const it=byId(v);if(it&&it.ln)codeGoto(it.ln,el.dataset.p)}break;case'ckgo':ckGo(el);break;
-  case'mmap':setMap(!mapOn);break;case'swipe':swipe=v;try{localStorage.setItem('pcanvas.swipe',v)}catch(_){}$$('.swipe [data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));break;
+  case'mmap':setMap(!mapOn);break;case'swipe':Suite.nav.setSwipe(v);toast(Suite.nav.swipeTip());break;
   case'csample':closeDlg();addProcess(CODE_SAMPLE);break;case'help':help();break;case'undo':undo();break;case'redo':redo();break;
   case'zin':zoomAt(cam.k*1.25);break;case'zout':zoomAt(cam.k/1.25);break;case'z100':zoomAt(1);break;case'fit':fit();break;
   case'side':sideOn=!sideOn;$('#side').hidden=!sideOn;$('#sideb').setAttribute('aria-pressed',String(sideOn));try{localStorage.setItem(LS+'.side',sideOn?'1':'0')}catch(e){}renderSide();setTimeout(placeCtx,0);break;
@@ -2758,7 +2755,7 @@ async function act(a,el){const v=el&&el.dataset.v,s=el&&el.dataset.s,f=el&&el.da
 /* ---------- wiring ---------- */
 function wire(){const cv=$('#cv');
  cv.addEventListener('pointerdown',onDown);addEventListener('pointermove',onMove);addEventListener('pointerup',onUp);addEventListener('pointercancel',onUp);
- cv.addEventListener('dblclick',onDbl);cv.addEventListener('wheel',onWheel,{passive:false});cv.addEventListener('contextmenu',e=>e.preventDefault());
+ cv.addEventListener('dblclick',onDbl);cv.addEventListener('wheel',onWheel,{passive:false});Suite.nav.gesture(cv,(f,x,y)=>zoomAt(cam.k*f,x,y));cv.addEventListener('contextmenu',e=>e.preventDefault());
  document.addEventListener('keydown',onKey);Suite.img.key(()=>{const ps=imgTargets();if(ps.length>1)return toast('Select one process to copy its image');procImage(ps[0],'copy')});document.addEventListener('keyup',e=>{if(e.key===' '){spaceDown=false;$('#cv').classList.remove('pan')}});
  Suite.align.onKey(down=>{if(drag&&(drag.move||drag.rs)&&drag.le)onMove({...drag.le,ctrlKey:down,metaKey:false})});
  document.addEventListener('click',e=>{const d=e.target.closest('[data-dlg]');if(d){closeDlg(d.dataset.dlg==='ok'?(($('#dlg-in')||{}).value??'').trim():null);return}
