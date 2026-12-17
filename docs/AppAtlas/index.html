@@ -145,6 +145,8 @@ body.resizing{cursor:col-resize;user-select:none}
 .chip .sd{width:7px;height:7px;border-radius:50%}
 .zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:2px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px;z-index:3;box-shadow:0 2px 8px rgba(0,0,0,.06)}
 .zoom button{border:0;background:none;height:28px;min-width:30px;border-radius:5px;cursor:pointer;font-size:15px}.zoom button:hover{background:var(--soft)}.zoom span{font:12px var(--mono);min-width:46px;text-align:center;color:var(--muted)}
+.zoom .swipe{display:flex;align-items:center;gap:2px;padding:0 2px 0 6px}.zoom .swipe span{font:12px var(--ui,inherit);min-width:0;margin-right:2px;white-space:nowrap}.zoom .swipe button{font-size:12.5px;padding:0 8px;color:var(--muted)}.zoom .swipe button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.zs{width:1px;height:20px;background:var(--line);margin:0 2px}@media (pointer:coarse){.zoom .swipe,.zoom .swipe+.zs{display:none}}@media (max-width:620px){.zoom .swipe span{display:none}}
 .legend[hidden]{display:none}.legend{position:absolute;left:12px;bottom:12px;display:flex;gap:12px;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;z-index:3;flex-wrap:wrap;max-width:60%}
 .legend i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:5px}
 .welcome{position:absolute;inset:0;display:grid;place-items:center;padding:20px;z-index:4;background:var(--canvas)}
@@ -307,7 +309,7 @@ html.suite-embedded .acct{display:none}
     <div class="pv" id="pv" hidden></div>
     <div class="vsw" id="vsw" hidden></div>
     <div class="legend" id="legend" hidden></div>
-    <div class="zoom"><button data-act="zout" aria-label="Zoom out">−</button><span id="zl">100%</span><button data-act="zin" aria-label="Zoom in">+</button><button data-act="fit" aria-label="Fit to screen" title="Fit (0)">⤢</button><button data-act="relayout" id="rlay" hidden aria-label="Put the cards back" title="Put the cards back where App Atlas placed them">↺</button></div>
+    <div class="zoom"><div class="swipe" role="group" aria-label="Two-finger swipe and scroll wheel"><span>Swipe to</span><button data-act="swipe" data-v="pan" title="Two-finger swipe moves around. Pinch, or hold Ctrl, to zoom.">Pan</button><button data-act="swipe" data-v="zoom" title="Two-finger swipe or the mouse wheel zooms. Hold Shift, or swipe sideways, to move.">Zoom</button></div><span class="zs"></span><button data-act="zout" aria-label="Zoom out">−</button><span id="zl">100%</span><button data-act="zin" aria-label="Zoom in">+</button><button data-act="fit" aria-label="Fit to screen" title="Fit (0)">⤢</button><button data-act="relayout" id="rlay" hidden aria-label="Put the cards back" title="Put the cards back where App Atlas placed them">↺</button></div>
     <div class="welcome" id="welcome"></div>
   </section>
   <aside class="rp" id="rp" aria-label="Details"><div class="rhd"><b>Details</b><button data-act="rpane" aria-label="Close panel">×</button></div><div class="rb" id="rb"></div></aside>
@@ -317,7 +319,7 @@ html.suite-embedded .acct{display:none}
 <input type="file" id="rfile" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="../Forge/suite.js?v=2026121703"></script>
+<script src="../Forge/suite.js?v=2026121704"></script>
 <script src="../Forge/screens.js?v=2026121703"></script>
 <script>
 {
@@ -859,7 +861,8 @@ async function askNote(title,label,ok){return dialog(title,`<p>${esc(label)}</p>
 function help(){dialog('App Atlas',`<p>App Atlas maps and reviews every app in a Power Platform solution: model-driven apps, canvas apps, custom pages, component libraries and generative pages. It reads the solution .zip in your browser, and nothing is uploaded.</p>
  <ul><li><b>Explorer</b> lists the apps and every part of the one you pick.</li><li><b>Preview</b> (top right, or <kbd>P</kbd>; close it with ✕ Close preview, <kbd>P</kbd> or <kbd>Esc</kbd>) draws what a screen, form or the site map looks like, with the part you select picked out. Click any control or field to select it. Colours, sizes and text come from the app’s own formulas; anything that needs live data shows as a grey placeholder.</li><li><b>Comments</b> can go on any part of an app, in Details. They’re kept with the review, sync with it, and go in the review and Markdown exports.</li><li><b>Checks</b> reviews them, including the App Checker results Power Apps saves in each canvas app. Mark each finding Fix, Accept or Not relevant, then sign off the version.</li><li><b>Compare</b> shows what changed between two versions of the solution. Every version you open is kept on this device.</li><li><b>Code</b> shows the Power Fx, form XML, FetchXML, scripts and page source of what you select. Underlined names are traced: click one to follow it.</li><li><b>Trace</b> lists every data source, collection, variable, named formula, flow and control that formulas use, and shows each place it is set and read, in order, with the line of code. The map outlines where it is set in orange and read in blue.</li><li><b>Focus</b>: double-click a card, or press <kbd>F</kbd>, to open a screen, table, form or page and see the parts inside it.</li><li><b>Move cards</b>: drag a card to place it where you like; hold <kbd>Ctrl</kbd> while dragging to line it up with the others. App Atlas remembers the places on this device; ↺ puts them back.</li></ul>
  <p>Your review decisions and comments sync to your Google account when you sign in. Solution files stay on this device.</p>
- <p><kbd>0</kbd> fit the map · <kbd>+</kbd> <kbd>−</kbd> zoom · <kbd>Ctrl</kbd>+<kbd>F</kbd> search every app · <kbd>Esc</kbd> clear the selection</p>`,[{label:'Close',cls:'pri',v:1}])}
+ <p><b>Moving around</b> works as in every Forge app: drag empty space, drag with the middle or right button, or hold <kbd>Space</kbd> and drag. Scroll zooms (Swipe to Zoom, bottom right) or moves (Swipe to Pan); <kbd>Shift</kbd>+scroll moves, pinch or <kbd>Ctrl</kbd>+scroll always zooms.</p>
+ <p><kbd>0</kbd> or <kbd>Shift</kbd>+<kbd>1</kbd> fit the map · <kbd>1</kbd> 100% · <kbd>+</kbd> <kbd>−</kbd> zoom · arrows move · <kbd>Ctrl</kbd>+<kbd>F</kbd> search every app · <kbd>Esc</kbd> clear the selection</p>`,[{label:'Close',cls:'pri',v:1}])}
 
 /* ---------- exports ---------- */
 function download(name,data,type){const blob=data instanceof Blob?data:new Blob([data],{type});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -962,7 +965,7 @@ document.addEventListener('click',async e=>{const t=e.target;
  else if(A==='cm-add'){const t=$('#cmt');const v=t&&t.value.trim();if(!v){t&&t.focus();return}const a=curApp();cmAdd(a.key,S.sel||'app',v);detailsUI();drawMap(false);const nt=$('#cmt');if(nt)nt.focus()}
  else if(A==='cm-del'){const a=curApp();cmDel(a.key,S.sel||'app',act.dataset.cid);detailsUI();drawMap(false)}
  else if(A==='focus')setFocus(act.dataset.id);else if(A==='unfocus')setFocus(null);
- else if(A==='fit')fitMap();else if(A==='relayout')resetLayout();else if(A==='zin')zoomAt(1.2);else if(A==='zout')zoomAt(1/1.2);
+ else if(A==='fit')fitMap();else if(A==='relayout')resetLayout();else if(A==='swipe'){Suite.nav.setSwipe(act.dataset.v);toast(Suite.nav.swipeTip())}else if(A==='zin')zoomAt(1.2);else if(A==='zout')zoomAt(1/1.2);
  else if(A==='exp-img')expImg();else if(A==='exp-imgall')expImgAll();else if(A==='exp-copy')expCopy();else if(A==='exp-md')expMD();else if(A==='exp-csv')expCSV();else if(A==='exp-rev')expReview();else if(A==='imp-rev')$('#rfile').click();
  else if(A==='forge')location.href=Suite.url('hub',{sol:S.key});
  else if(A==='forget'){const vs=(await versionsOf(S.key)).filter(v=>v!==S.ver&&v!==(Suite.get(S.key)||{}).ver);if(!vs.length){toast('Only the current version is stored');return}
@@ -1012,13 +1015,18 @@ cv.addEventListener('pointerup',()=>{if(!drag)return;cv.classList.remove('pan','
 function focusOn(id){const a=curApp();if(!a)return;if(S.focus&&!focusTarget(a,nodeOf(a,id)))return;if(id!==S.focus)setFocus(id)}
 Suite.img.key(()=>{if(S.M)expCopy()});
 cv.addEventListener('pointermove',e=>{if(S.pv&&!drag)pvHover(e)});
-cv.addEventListener('wheel',e=>{if(e.target.closest('.chips,.welcome'))return;e.preventDefault();const r=cv.getBoundingClientRect();if(e.ctrlKey||e.metaKey)zoomAt(Suite.wheelZoom(e,cv),e.clientX-r.left,e.clientY-r.top);else{cam.x-=e.deltaX;cam.y-=e.deltaY;applyCam()}},{passive:false});
+/* Scroll wheel, two-finger swipe, pinch, and middle/right/Space+drag to move: shared with every Forge app (Suite.nav) */
+Suite.nav.attach(cv,{skip:e=>!!e.target.closest('.chips,.welcome,.zoom,.legend,.vsw'),cancel:()=>{if(drag){cv.classList.remove('pan','moving');if(drag.card)drawMap()}drag=null},
+ zoom:(f,x,y)=>{const r=cv.getBoundingClientRect();zoomAt(f,x-r.left,y-r.top)},pan:(dx,dy)=>{cam.x+=dx;cam.y+=dy;applyCam()}});
 document.addEventListener('keydown',e=>{const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement&&document.activeElement.tagName||'');
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&S.M){e.preventDefault();S.tab='find';setPane('lp',true);leftUI();$('#fq').focus();$('#fq').select();return}
  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&document.activeElement&&document.activeElement.id==='cmt'){e.preventDefault();$('[data-act=cm-add]').click();return}
  if(!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&lc(e.key)==='p'&&S.M){togglePv();return}
  if(e.key==='Escape'){if(openMenu){closeMenus();return}if(typing)return;if(S.pv&&(!S.sel||(PV&&S.sel===PV.sub.id))){togglePv(false);return}if(S.focus&&(!S.sel||S.sel===S.focus))setFocus(null);else if(S.sel)select(S.focus&&S.focus!=='app'?S.focus:null);return}
- if(typing)return;if(e.key==='f'&&!e.ctrlKey&&!e.metaKey&&S.M){setFocus(S.sel||'app');return}if(e.key==='0')fitMap();else if(e.key==='+'||e.key==='=')zoomAt(1.2);else if(e.key==='-')zoomAt(1/1.2)});
+ if(typing)return;if(e.key==='f'&&!e.ctrlKey&&!e.metaKey&&S.M){setFocus(S.sel||'app');return}if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==='0'||(e.shiftKey&&(e.key==='!'||e.code==='Digit1')))fitMap();else if(e.key==='1')zoomAt(1/cam.k);else if(e.key==='+'||e.key==='=')zoomAt(1.2);else if(e.key==='-')zoomAt(1/1.2);
+ else if(e.key.startsWith('Arrow')&&!S.pv&&document.activeElement&&(document.activeElement===document.body||cv.contains(document.activeElement))){e.preventDefault();const st=e.shiftKey?240:80;
+  cam.x+=e.key==='ArrowLeft'?st:e.key==='ArrowRight'?-st:0;cam.y+=e.key==='ArrowUp'?st:e.key==='ArrowDown'?-st:0;applyCam()}});
 // drop a zip anywhere
 ['dragenter','dragover'].forEach(k=>document.addEventListener(k,e=>{if([...(e.dataTransfer&&e.dataTransfer.types||[])].includes('Files')){e.preventDefault();document.body.classList.add('dragging')}}));
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('dragging')});
