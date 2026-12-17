@@ -153,11 +153,14 @@ async function readCanvasApp(C,z,readZip,M,prog){prog=prog||(()=>{});const name=
   d.flow=/flow/i.test(x.Type)||!!(x.FlowNameId||x.WorkflowEntityId);d.flowId=guid(x.WorkflowEntityId||'');ds.push(d)}
  // controls
  const tops=[];const cf=mz.names.filter(n=>/^controls\/\d+\.json$/i.test(n));let ci=0;for(const n of cf){ci++;prog(`Reading ${display}: screen ${ci} of ${cf.length}`,ci/(cf.length+2));await tick();const j=J(await mz.text(n));if(j&&j.TopParent)tops.push(j.TopParent)}
+ // component definitions: newer .msapp files keep them in Components/, older ones with the screens
+ const seenTop=new Set(tops.map(t=>t.Name));for(const n of mz.names.filter(n=>/^components\/\d+\.json$/i.test(n))){const j=J(await mz.text(n));if(j&&j.TopParent&&!seenTop.has(j.TopParent.Name)){seenTop.add(j.TopParent.Name);tops.push(j.TopParent)}}
  prog(`Checking ${display}`,(cf.length+1)/(cf.length+2));await tick();
  tops.sort((a,b)=>(a.Index||0)-(b.Index||0));
- const yaml={};for(const n of mz.names){const m=/^src\/(.+)\.pa\.yaml$/i.exec(n);if(m&&!/^_/.test(m[1]))yaml[m[1]]=await mz.text(n)}
+ const yaml={};for(const n of mz.names){const m=/^src\/(?:components\/)?(.+)\.pa\.yaml$/i.exec(n);if(m&&!/^_/.test(m[1]))yaml[m[1]]=await mz.text(n)}
  const ctrl=[];const walk=(c,screen,parent,depth)=>{const rules={};for(const r of c.Rules||[])if(r.InvariantScript!=null&&r.InvariantScript!=='')rules[r.Property]=String(r.InvariantScript);
-  const tpl=(c.Template&&c.Template.Name)||'';const o={name:c.Name,tpl,variant:c.VariantName||'',rules,screen,parent,depth,kids:(c.Children||[]).map(k=>k.Name)};ctrl.push(o);for(const k of c.Children||[])walk(k,screen,c.Name,depth+1);return o};
+  const T=c.Template||{};const comp=/appmagic\/Component$/i.test(T.Id||'')&&!T.IsComponentDefinition&&T.ComponentDefinitionInfo?T.ComponentDefinitionInfo.Name:'';
+  const tpl=comp||T.Name||'';const o={name:c.Name,tpl,comp,variant:c.VariantName||'',rules,screen,parent,depth,kids:(c.Children||[]).map(k=>k.Name)};ctrl.push(o);for(const k of c.Children||[])walk(k,screen,c.Name,depth+1);return o};
  const appInfo=tops.find(t=>(t.Template&&t.Template.Name)==='appinfo');const screens=tops.filter(t=>(t.Template&&t.Template.Name)==='screen');const comps=tops.filter(t=>t!==appInfo&&!screens.includes(t));
  const appCtl=appInfo?walk(appInfo,'App',null,0):null;
  for(const s of screens)walk(s,s.Name,null,0);for(const c of comps)walk(c,c.Name,null,0);
@@ -175,7 +178,7 @@ async function readCanvasApp(C,z,readZip,M,prog){prog=prog||(()=>{});const name=
  const dsRx=ds.map(d=>({d,rx:idRx(d.name)}));const nodeOf=c=>app.nodes.find(n=>n.id===(c.screen==='App'?'app':c.name===c.screen?'scr:'+c.name:'ctl:'+c.name));
  const sets={},ctx={},cols={},reads={};
  for(const r of all){const node=nodeOf(r.c);if(!node)continue;const scrNode=r.c.screen==='App'?node:app.nodes.find(n=>n.id==='scr:'+r.c.screen);
-  for(const m of r.ns.matchAll(/\bNavigate\s*\(\s*('([^']+)'|[A-Za-z_]\w*)/g)){const tgt=m[2]||m[1];if(byName.has(tgt)&&scrNode&&scrNode.id!=='scr:'+tgt)app.edges.push({a:scrNode.id,b:'scr:'+tgt,kind:'nav',from:node.id,prop:r.p})}
+  for(const m of r.ns.matchAll(/\bNavigate\s*\(\s*('([^']+)'|[A-Za-z_]\w*)/g)){const tgt=m[2]||m[1];if(byName.has(tgt)&&scrNode&&scrNode.kind!=='comp'&&scrNode.id!=='scr:'+tgt)app.edges.push({a:scrNode.id,b:'scr:'+tgt,kind:'nav',from:node.id,prop:r.p})}
   for(const {d,rx} of dsRx)if(rx.test(r.ns)){const cs=[];if(d.table){for(const [c,dl] of Object.entries(d.cols)){if(new RegExp(`(^|[^\\w])${c}(?![\\w])`,'i').test(r.ns)||(dl&&r.ns.includes(`'${dl}'`)))cs.push(c)}node.uses.push({t:d.table,c:cs,ds:d.name,p:r.p})}
    if(scrNode&&scrNode!==node)scrNode.dsUse=(scrNode.dsUse||new Set()).add(d.name);node.dsUse=(node.dsUse||new Set()).add(d.name)}
   for(const m of r.ns.matchAll(/\b(Set)\s*\(\s*([A-Za-z_]\w*)(?![\w(])(?!\s*\()/g))(sets[m[2]]=sets[m[2]]||[]).push(node.id);
@@ -185,6 +188,7 @@ async function readCanvasApp(C,z,readZip,M,prog){prog=prog||(()=>{});const name=
   for(const m of r.ns.matchAll(/\b([A-Za-z_]\w*)\s*\.\s*Run\s*\(/g)){const fname=m[1];const d=ds.find(x=>x.name===fname);
    const fl=d&&d.flowId&&M.flows[d.flowId]||Object.values(M.flows).find(f=>lc(f.name).replace(/[^a-z0-9]/g,'')===lc(fname).replace(/[^a-z0-9]/g,''));
    node.calls=(node.calls||[]).concat({name:fname,flow:fl?fl.id:null});if(scrNode&&scrNode!==node)scrNode.calls=(scrNode.calls||[]).concat({name:fname,flow:fl?fl.id:null})}}
+ navLinks(app,{all,ctrl,byName,screens:screens.map(s=>s.Name),appCtl,comps:comps.map(c=>c.Name)});
  // reads: count where each variable or collection name appears outside its own Set/Collect target
  const allText=all.map(r=>r.ns).join('\n');
  const count=n=>(allText.match(new RegExp(`(^|[^\\w.'])${n}(?![\\w])`,'g'))||[]).length;
@@ -204,7 +208,7 @@ async function readCanvasApp(C,z,readZip,M,prog){prog=prog||(()=>{});const name=
  const sarif=J(await mz.text(mz.find('AppCheckerResult.sarif')));
  if(sarif&&sarif.runs)for(const run of sarif.runs){const rules=(run.tool&&run.tool.driver&&run.tool.driver.rules)||[];
   for(const r of run.results||[]){const rule=rules[r.ruleIndex]||rules.find(x=>x.id===r.ruleId)||{};const p=rule.properties||{};
-   const msg=(rule.messageStrings&&r.message&&rule.messageStrings[r.message.id]&&rule.messageStrings[r.message.id].text)||(r.message&&r.message.text)||r.ruleId;
+   const args=(r.message&&r.message.arguments)||[];const msg=((rule.messageStrings&&r.message&&rule.messageStrings[r.message.id]&&rule.messageStrings[r.message.id].text)||(r.message&&r.message.text)||r.ruleId).replace(/\{(\d+)\}/g,(x,i)=>args[i]!=null?args[i]:x);
    const loc=r.locations&&r.locations[0];const fq=(loc&&((loc.logicalLocations&&loc.logicalLocations[0]&&loc.logicalLocations[0].fullyQualifiedName)||(loc.physicalLocation&&loc.physicalLocation.address&&loc.physicalLocation.address.fullyQualifiedName)))||'';
    const parts=fq.split('.');let node='app';for(let i=parts.length-1;i>=0;i--){if(byName.has(parts[i])){const c=byName.get(parts[i]);node=c.screen==='App'?'app':c.name===c.screen?'scr:'+c.name:'ctl:'+c.name;break}}
    const lv=lc((r.properties&&r.properties.level)||p.level||'');
@@ -213,6 +217,30 @@ async function readCanvasApp(C,z,readZip,M,prog){prog=prog||(()=>{});const name=
  app.meta.appChecker=!!sarif;
  app.cx={all,ds,sets,cols,ctx,reads,byName,screens:screens.map(s=>s.Name),start,appCtl,ctrl};
  return app}
+/* Navigation people take: Navigate() inside a component counts for every screen the component sits on,
+   and Navigate() to a screen held in a value (a menu gallery's ThisItem.Page, a variable, a named formula
+   table of pages) is followed back to the screens that value can hold. */
+function navLinks(app,X){const scr=new Set(X.screens),compSet=new Set(X.comps);const scrId=n=>'scr:'+n;
+ const nf={};if(X.appCtl&&X.appCtl.rules.Formulas){const m=noStr(X.appCtl.rules.Formulas);let d=0,st=0;
+  for(let i=0;i<=m.length;i++){const c=m[i];if(c==='('||c==='{'||c==='[')d++;else if(c===')'||c==='}'||c===']')d--;else if((c===';'||i===m.length)&&!d){const seg=m.slice(st,i);const mm=/^\s*([A-Za-z_]\w*)\s*=([\s\S]*)$/.exec(seg);if(mm)nf[mm[1]]=mm[2];st=i+1}}}
+ const setv={};for(const r of X.all)for(const m of r.ns.matchAll(/\b(Set|UpdateContext)\s*\(/g)){const inner=argsAt(r.ns,r.ns.indexOf('(',m.index));
+  if(m[1]==='Set'){const a=splitTop(inner);if(a.length>1&&/^[A-Za-z_]\w*$/.test(a[0]))(setv[a[0]]=setv[a[0]]||[]).push(a.slice(1).join(','))}
+  else for(const k of splitTop(inner.trim().replace(/^\{|\}$/g,''))){const km=/^\s*([A-Za-z_]\w*)\s*:([\s\S]*)$/.exec(k);if(km)(setv[km[1]]=setv[km[1]]||[]).push(km[2])}}
+ const screensIn=(text,seen,out)=>{for(const m of String(text).matchAll(/(?<![\w.'])('([^']+)'|[A-Za-z_]\w*)(?![\w'])/g)){const nm=m[2]||m[1];
+   if(scr.has(nm))out.add(nm);else if(!seen.has(nm)&&(nf[nm]!=null||setv[nm])){seen.add(nm);if(nf[nm]!=null)screensIn(nf[nm],seen,out);for(const v of setv[nm]||[])screensIn(v,seen,out)}}return out};
+ const instances=name=>X.ctrl.filter(c=>c.comp===name);
+ const edges=[];const add=(from,to,node,prop,via)=>{if(from&&to&&from!==to)edges.push({a:scrId(from),b:scrId(to),kind:'nav',from:node,prop,via})};
+ const nodeId=c=>c.screen==='App'?'app':c.name===c.screen?(compSet.has(c.name)?'scr:'+c.name:scrId(c.name)):'ctl:'+c.name;
+ for(const r of X.all)for(const m of r.ns.matchAll(/\bNavigate\s*\(/g)){const arg=(splitTop(argsAt(r.ns,r.ns.indexOf('(',m.index)))[0]||'').trim().replace(/^\((.*)\)$/s,'$1').trim();
+  const lit=(/^'([^']+)'$|^([A-Za-z_]\w*)$/.exec(arg)||[]);const name=lit[1]||lit[2];const inComp=compSet.has(r.c.screen);
+  let targets;if(name&&scr.has(name))targets=new Set([name]);
+  else{// where the value comes from: the expression itself, and the Items of the galleries around the control
+   const src=[arg];for(let c=r.c;c;c=c.parent?X.byName.get(c.parent):null)if(c.rules.Items)src.push(noStr(c.rules.Items));
+   targets=new Set();screensIn(src.join('\n'),new Set(),targets);
+   if(inComp)for(const i of instances(r.c.screen)){const t=new Set();screensIn(Object.values(i.rules).map(noStr).join('\n'),new Set(),t);for(const s of t)add(i.screen,s,'ctl:'+i.name,r.p,r.c.screen)}}
+  if(inComp){const is=instances(r.c.screen);if(is.length){for(const i of is)for(const t of targets)add(i.screen,t,'ctl:'+i.name,r.p,r.c.screen)}else for(const t of targets)edges.push({a:'scr:'+r.c.screen,b:scrId(t),kind:'nav',from:nodeId(r.c),prop:r.p})}
+  else if(r.c.screen!=='App'&&!(name&&scr.has(name)))for(const t of targets)add(r.c.screen,t,nodeId(r.c),r.p,'value')}
+ app.edges.push(...edges)}
 function fxText(c){return Object.entries(c.rules).map(([p,s])=>`${p}: =${/\n/.test(s)?'\n'+s.replace(/^/gm,'    '):s}`).join('\n').replace(/^/,`// ${c.name} (${c.tpl})\n`)}
 function dedupeEdges(es){const seen=new Set();return es.filter(e=>{const k=e.a+'>'+e.b+'>'+e.kind;if(seen.has(k))return false;seen.add(k);return true})}
 

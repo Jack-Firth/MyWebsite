@@ -137,7 +137,7 @@ body.resizing{cursor:col-resize;user-select:none}
 .cv{position:relative;overflow:hidden;background-color:var(--canvas);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:20px 20px;cursor:grab;touch-action:none}
 .cv.pan{cursor:grabbing}
 .cv svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.cv .nd{cursor:pointer}
+.cv .nd{cursor:pointer}.cv.moving,.cv.moving .nd{cursor:move}
 .chips{position:absolute;top:0;left:0;right:0;display:flex;gap:6px;padding:8px 10px;align-items:center;overflow-x:auto;scrollbar-width:none;background:linear-gradient(var(--canvas) 70%,transparent);z-index:3}
 .chip{height:30px;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:0 10px;display:inline-flex;align-items:center;gap:7px;cursor:pointer;white-space:nowrap;font-size:13px;flex:none}
 .chip:hover{background:var(--soft)}.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:500}
@@ -221,6 +221,7 @@ html.suite-embedded .acct{display:none}
   <label><input type="checkbox" id="o-legend"> Map key</label>
   <div class="sep"></div>
   <button data-act="fit">Fit the map<small>0</small></button>
+  <button data-act="relayout">Put the cards back<small>after dragging</small></button>
 </div>
 <div class="menu" id="m-exp" hidden>
   <div class="hd">Image<span class="fx-imgsw"></span></div>
@@ -262,7 +263,7 @@ html.suite-embedded .acct{display:none}
     <div class="chips" id="chips"></div>
     <svg id="svg" role="img" aria-label="Map of the selected app"></svg>
     <div class="legend" id="legend" hidden></div>
-    <div class="zoom"><button data-act="zout" aria-label="Zoom out">−</button><span id="zl">100%</span><button data-act="zin" aria-label="Zoom in">+</button><button data-act="fit" aria-label="Fit to screen" title="Fit (0)">⤢</button></div>
+    <div class="zoom"><button data-act="zout" aria-label="Zoom out">−</button><span id="zl">100%</span><button data-act="zin" aria-label="Zoom in">+</button><button data-act="fit" aria-label="Fit to screen" title="Fit (0)">⤢</button><button data-act="relayout" id="rlay" hidden aria-label="Put the cards back" title="Put the cards back where App Atlas placed them">↺</button></div>
     <div class="welcome" id="welcome"></div>
   </section>
   <aside class="rp" id="rp" aria-label="Details"><div class="rhd"><b>Details</b><button data-act="rpane" aria-label="Close panel">×</button></div><div class="rb" id="rb"></div></aside>
@@ -272,7 +273,7 @@ html.suite-embedded .acct{display:none}
 <input type="file" id="rfile" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="../Forge/suite.js?v=2026121701"></script>
+<script src="../Forge/suite.js?v=2026121702"></script>
 <script>
 {
 'use strict';
@@ -519,7 +520,21 @@ function findUI(){const q=lc($('#fq').value.trim());const el=$('#fres');if(!S.M)
 /* ---------- the map ---------- */
 const CW=230,CH=58,GX=70,GY=16;
 let cam={x:40,y:60,k:1},layout=null;
-function layoutApp(a){const L={nodes:[],edges:[],frames:[]};if(!a)return L;const showData=prefs().data!==false;
+/* cards people moved, per solution, app and focus: {key:{cardId:[x,y]}} in localStorage appatlas.pos */
+const POSK='appatlas.pos';let POS=(()=>{try{return JSON.parse(localStorage.getItem(POSK)||'{}')||{}}catch(e){return{}}})();
+const posKey=a=>(S.key||'')+'|'+(a?a.key:'')+(S.focus?'|'+S.focus:'');
+function savePos(){try{localStorage.setItem(POSK,JSON.stringify(POS))}catch(e){}}
+function moved(a){const m=POS[posKey(a)];return!!(m&&Object.keys(m).length)}
+function layoutApp(a){const L=layoutBase(a);const m=a&&POS[posKey(a)];
+ // each frame keeps the cards that start inside it, and grows or shrinks around them when they move
+ for(const f of L.frames)f.ids=L.nodes.filter(c=>c.x>=f.x&&c.y>=f.y&&c.x+c.w<=f.x+f.w&&c.y+c.h<=f.y+f.h).map(c=>c.id);
+ if(m)for(const c of L.nodes){const p=m[c.id];if(p){c.x=p[0];c.y=p[1]}}
+ fitFrames(L);return L}
+function fitFrames(L){const by=new Map(L.nodes.map(c=>[c.id,c]));for(const f of L.frames){const cs=(f.ids||[]).map(i=>by.get(i)).filter(Boolean);if(!cs.length)continue;
+  let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;for(const c of cs){x1=Math.min(x1,c.x);y1=Math.min(y1,c.y);x2=Math.max(x2,c.x+c.w);y2=Math.max(y2,c.y+c.h)}
+  f.x=x1-14;f.y=y1-34;f.w=x2-x1+28;f.h=y2-y1+48}}
+function resetLayout(){const a=curApp();if(!a)return;delete POS[posKey(a)];savePos();drawMap();toast('Cards are back where App Atlas placed them')}
+function layoutBase(a){const L={nodes:[],edges:[],frames:[]};if(!a)return L;const showData=prefs().data!==false;
  const old=oldApp();const D=cmpApp();const removed=D&&D.state==='changed'?D.changes.filter(c=>c.state==='removed').map(c=>c.node):[];
  const nodes=[...a.nodes,...removed.filter(Boolean)];const get=id=>nodes.find(n=>n.id===id);
  const card=(n,x,y,sub,extra)=>{const c={id:n.id,x,y,w:CW,h:CH,n,title:n.name,sub,kind:n.kind,st:stateOf(n.id),...(extra||{})};if(!c.st&&D&&c.ids&&n.kind!=='app'){for(const i of c.ids)if(D.nodes[i]){c.st='changed';break}if(!c.st&&D.state==='changed')for(const ch of D.changes)if(ch.state==='removed'&&ch.node&&c.ids.has(ch.node.parent)){c.st='changed';break}}L.nodes.push(c);return c};
@@ -551,11 +566,15 @@ function layoutApp(a){const L={nodes:[],edges:[],frames:[]};if(!a)return L;const
  const nav=a.edges.filter(e=>e.kind==='nav');const lvl={};if(start){lvl['scr:'+start]=0;const q=['scr:'+start];while(q.length){const s=q.shift();for(const e of nav)if(e.a===s&&lvl[e.b]==null){lvl[e.b]=lvl[s]+1;q.push(e.b)}}}
  const maxL=Math.max(0,...Object.values(lvl));const cols={};for(const s of scr){const l=lvl[s.id]!=null?lvl[s.id]:maxL+1;(cols[l]=cols[l]||[]).push(s)}
  let x=0;card(get('app'),0,0,`${plural(scr.length,'screen')} · ${plural(nodes.filter(n=>n.kind==='control').length,'control')}`,{ids:new Set(['app']),accent:'#742774'});x=CW+GX;
+ // a menu component that sits on many screens is drawn once, with one line to each screen it opens
+ const viaNav=nav.filter(e=>e.via&&e.via!=='value'&&get('scr:'+e.via));const menus=[...new Set(viaNav.map(e=>'scr:'+e.via))].map(get);
+ if(menus.length){let y=CH+GY*3;for(const m of menus){const on=new Set(viaNav.filter(e=>'scr:'+e.via===m.id).map(e=>e.a));card(m,x,y,`Menu on ${plural(on.size,'screen')}`,{ids:desc(m.id),accent:'#8764b8'});y+=CH+GY*2}
+  for(const k of new Set(viaNav.map(e=>'scr:'+e.via+'>'+e.b))){const [a2,b2]=k.split('>');L.edges.push({a:a2,b:b2,kind:'nav'})}x+=CW+GX}
  const colKeys=Object.keys(cols).map(Number).sort((p,q)=>p-q);for(const l of colKeys){let y=0;for(const s of cols[l]){const ids=desc(s.id);const n=a.nodes.filter(z=>z.parent&&ids.has(z.id)&&z.kind==='control').length;
    card(s,x,y,`${plural(n,'control')}${s.id==='scr:'+start?' · start':''}${lvl[s.id]==null&&s.id!=='scr:'+start&&a.type==='canvas'?' · not reached':''}`,{ids,accent:lvl[s.id]==null&&a.type==='canvas'&&s.id!=='scr:'+start?'#8a8886':'#742774',faded:lvl[s.id]==null&&a.type==='canvas'&&s.id!=='scr:'+start});y+=CH+GY*2}x+=CW+GX}
  if(start&&get('scr:'+start))L.edges.push({a:'app',b:'scr:'+start,kind:'start'});
- for(const e of nav)L.edges.push({a:e.a,b:e.b,kind:'nav'});
- if(comps.length){let y=0;for(const c of comps){card(c,x,y,'Component',{ids:desc(c.id),accent:'#8764b8'});y+=CH+GY}L.frames.push({x:x-14,y:-34,w:CW+28,h:y+34,label:'Components',dashed:true});x+=CW+GX}
+ for(const e of nav)if(!viaNav.includes(e))L.edges.push({a:e.a,b:e.b,kind:'nav'});
+ const rest=comps.filter(c=>!menus.includes(c));if(rest.length){let y=0;for(const c of rest){card(c,x,y,'Component',{ids:desc(c.id),accent:'#8764b8'});y+=CH+GY}L.frames.push({x:x-14,y:-34,w:CW+28,h:y+34,label:'Components',dashed:true});x+=CW+GX}
  if(showData){const ds=nodes.filter(n=>n.kind==='ds'),fl=nodes.filter(n=>n.kind==='flow');x+=GX;let y=0;
   for(const d of ds){card(d,x,y,d.props.Table||d.props.Connector||d.props.Type,{ids:new Set([d.id]),accent:'#0f6cbd'});y+=CH+GY}
   for(const f of fl){card(f,x,y,f.props['In this solution']==='Yes'?'Cloud flow':'Not in this solution',{ids:new Set([f.id]),accent:'#ca5010'});y+=CH+GY}
@@ -590,7 +609,7 @@ function svgOf(L,C,forExport){const a=curApp();let g='';const pad=forExport?30:0
  return{defs,g,w:B.w+pad*2,h:B.h+pad*2}}
 function bbox(L){let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;for(const n of [...L.nodes,...L.frames]){x1=Math.min(x1,n.x);y1=Math.min(y1,n.y);x2=Math.max(x2,n.x+n.w);y2=Math.max(y2,n.y+n.h)}if(x1===Infinity)return{x:0,y:0,w:100,h:100};return{x:x1,y:y1-50,w:x2-x1+60,h:y2-y1+90}}
 function drawMap(fit){const a=curApp();layout=layoutApp(a);const C=colors();const r=svgOf(layout,C,false);
- $('#svg').innerHTML=`${r.defs}<g id="vp">${r.g}</g>`;traceHi();if(fit)fitMap();else applyCam();
+ $('#svg').innerHTML=`${r.defs}<g id="vp">${r.g}<g id="lag"></g></g>`;traceHi();$('#rlay').hidden=!moved(a);if(fit)fitMap();else applyCam();
  const lg=$('#legend');lg.hidden=!prefs().legend||!layout.legend;if(!lg.hidden)lg.innerHTML=layout.legend.map(([c,t,d])=>`<span><i style="border-color:${c};${d?'border-top-style:dashed':''}"></i>${esc(t)}</span>`).join('')+(S.cmp?`<span><i style="border-color:var(--add)"></i>New</span><span><i style="border-color:var(--chg)"></i>Changed</span><span><i style="border-color:var(--del);border-top-style:dashed"></i>Removed</span>`:'')}
 function applyCam(){const vp=$('#vp');if(vp)vp.setAttribute('transform',`translate(${cam.x} ${cam.y}) scale(${cam.k})`);$('#zl').textContent=Math.round(cam.k*100)+'%';const cv=$('#cv');cv.style.backgroundPosition=`${cam.x}px ${cam.y}px`;cv.style.backgroundSize=`${20*cam.k}px ${20*cam.k}px`}
 function fitMap(){if(!layout||!layout.nodes.length){cam={x:40,y:60,k:1};applyCam();return}const B=bbox(layout);const r=$('#cv').getBoundingClientRect();const k=Math.max(.25,Math.min(1.2,Math.min((r.width-60)/B.w,(r.height-90)/B.h)));cam={k,x:(r.width-B.w*k)/2-B.x*k,y:Math.max(50,(r.height-B.h*k)/2)-B.y*k+20};applyCam()}
@@ -730,7 +749,7 @@ function dialog(title,html,buttons){return new Promise(res=>{const b=document.cr
  b.onclick=e=>{if(e.target===b)return done(null);const x=e.target.closest('[data-i]');if(x){const bt=buttons[+x.dataset.i];done(bt.v&&bt.read?bt.read(b):bt.v)}};document.body.appendChild(b);const f=b.querySelector('textarea,input');(f||b.querySelector('.btn:last-child')).focus()})}
 async function askNote(title,label,ok){return dialog(title,`<p>${esc(label)}</p><textarea rows="3" id="dn" placeholder="Optional"></textarea>`,[{label:'Cancel',v:null},{label:ok,cls:'pri',v:1,read:b=>({note:b.querySelector('#dn').value.trim()})}])}
 function help(){dialog('App Atlas',`<p>App Atlas maps and reviews every app in a Power Platform solution: model-driven apps, canvas apps, custom pages, component libraries and generative pages. It reads the solution .zip in your browser, and nothing is uploaded.</p>
- <ul><li><b>Explorer</b> lists the apps and every part of the one you pick.</li><li><b>Checks</b> reviews them, including the App Checker results Power Apps saves in each canvas app. Mark each finding Fix, Accept or Not relevant, then sign off the version.</li><li><b>Compare</b> shows what changed between two versions of the solution. Every version you open is kept on this device.</li><li><b>Code</b> shows the Power Fx, form XML, FetchXML, scripts and page source of what you select. Underlined names are traced: click one to follow it.</li><li><b>Trace</b> lists every data source, collection, variable, named formula, flow and control that formulas use, and shows each place it is set and read, in order, with the line of code. The map outlines where it is set in orange and read in blue.</li><li><b>Focus</b>: double-click a card, or press <kbd>F</kbd>, to open a screen, table, form or page and see the parts inside it.</li></ul>
+ <ul><li><b>Explorer</b> lists the apps and every part of the one you pick.</li><li><b>Checks</b> reviews them, including the App Checker results Power Apps saves in each canvas app. Mark each finding Fix, Accept or Not relevant, then sign off the version.</li><li><b>Compare</b> shows what changed between two versions of the solution. Every version you open is kept on this device.</li><li><b>Code</b> shows the Power Fx, form XML, FetchXML, scripts and page source of what you select. Underlined names are traced: click one to follow it.</li><li><b>Trace</b> lists every data source, collection, variable, named formula, flow and control that formulas use, and shows each place it is set and read, in order, with the line of code. The map outlines where it is set in orange and read in blue.</li><li><b>Focus</b>: double-click a card, or press <kbd>F</kbd>, to open a screen, table, form or page and see the parts inside it.</li><li><b>Move cards</b>: drag a card to place it where you like; hold <kbd>Ctrl</kbd> while dragging to line it up with the others. App Atlas remembers the places on this device; ↺ puts them back.</li></ul>
  <p>Your review decisions sync to your Google account when you sign in. Solution files stay on this device.</p>
  <p><kbd>0</kbd> fit the map · <kbd>+</kbd> <kbd>−</kbd> zoom · <kbd>Ctrl</kbd>+<kbd>F</kbd> search every app · <kbd>Esc</kbd> clear the selection</p>`,[{label:'Close',cls:'pri',v:1}])}
 
@@ -830,7 +849,7 @@ document.addEventListener('click',async e=>{const t=e.target;
  else if(A==='help')help();
  else if(A==='trace-back'){S.trace=null;S.traceKeep=false;traceUI();traceHi()}
  else if(A==='focus')setFocus(act.dataset.id);else if(A==='unfocus')setFocus(null);
- else if(A==='fit')fitMap();else if(A==='zin')zoomAt(1.2);else if(A==='zout')zoomAt(1/1.2);
+ else if(A==='fit')fitMap();else if(A==='relayout')resetLayout();else if(A==='zin')zoomAt(1.2);else if(A==='zout')zoomAt(1/1.2);
  else if(A==='exp-img')expImg();else if(A==='exp-imgall')expImgAll();else if(A==='exp-copy')expCopy();else if(A==='exp-md')expMD();else if(A==='exp-csv')expCSV();else if(A==='exp-rev')expReview();else if(A==='imp-rev')$('#rfile').click();
  else if(A==='forge')location.href=Suite.url('hub',{sol:S.key});
  else if(A==='forget'){const vs=(await versionsOf(S.key)).filter(v=>v!==S.ver&&v!==(Suite.get(S.key)||{}).ver);if(!vs.length){toast('Only the current version is stored');return}
@@ -858,10 +877,19 @@ document.addEventListener('change',e=>{const t=e.target;
 document.addEventListener('input',e=>{if(e.target.id==='tq'){S.tq=e.target.value;S.tqFocus=true;traceUI();S.tqFocus=false;return}if(e.target.id==='pq'){S.pq=e.target.value;S.pqFocus=true;explorerUI();S.pqFocus=false}if(e.target.id==='fq')findUI()});
 // map: click, pan and zoom
 const cv=$('#cv');let drag=null,lastUp=null;
-cv.addEventListener('pointerdown',e=>{if(e.target.closest('.chips,.zoom,.legend,.welcome'))return;const nd=e.target.closest('.nd');drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false,nd:nd&&nd.dataset.node};cv.setPointerCapture(e.pointerId)});
-cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<4)return;drag.moved=true;cv.classList.add('pan');cam.x=drag.cx+dx;cam.y=drag.cy+dy;applyCam()});
+cv.addEventListener('pointerdown',e=>{if(e.button||e.target.closest('.chips,.zoom,.legend,.welcome'))return;const nd=e.target.closest('.nd');drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false,nd:nd&&nd.dataset.node};
+ const c=drag.nd&&layout&&layout.nodes.find(n=>n.id===drag.nd);if(c)drag.card={c,ox:c.x,oy:c.y};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<4)return;drag.moved=true;drag.le=e;
+ if(drag.card){moveCard(e);return}cv.classList.add('pan');cam.x=drag.cx+dx;cam.y=drag.cy+dy;applyCam()});
+/* dragging a card moves it (Ctrl lines it up with the other cards, shared Suite.align); the map redraws around it */
+function moveCard(e){const d=drag.card,c=d.c;let x=d.ox+(e.clientX-drag.x)/cam.k,y=d.oy+(e.clientY-drag.y)/cam.k;let gl='';const A=Suite.align;
+ if(A.key(e)){const cs=layout.nodes.filter(n=>n!==c);const b={x,y,w:c.w,h:c.h};const r=A.snap(b,cs,{thr:7/cam.k});x+=r.dx;y+=r.dy;b.x=x;b.y=y;const g=A.guides(b,cs),pd=6/cam.k;
+  const ln=(a,b2,c2,f)=>`<line x1="${a}" y1="${b2}" x2="${c2}" y2="${f}" stroke="${A.color}" stroke-width="1" vector-effect="non-scaling-stroke"/>`;gl=g.v.map(l=>ln(l.x,l.y1-pd,l.x,l.y2+pd)).join('')+g.h.map(l=>ln(l.x1-pd,l.y,l.x2+pd,l.y)).join('')}
+ c.x=x;c.y=y;fitFrames(layout);drag.C=drag.C||colors();const r=svgOf(layout,drag.C,false);$('#vp').innerHTML=r.g+`<g id="lag">${gl}</g>`;cv.classList.add('moving');traceHi()}
+Suite.align.onKey(down=>{if(drag&&drag.moved&&drag.card&&drag.le)moveCard({clientX:drag.le.clientX,clientY:drag.le.clientY,ctrlKey:down,metaKey:false})});
 /* double-click is detected here, because selecting redraws the card and the browser then never fires dblclick */
-cv.addEventListener('pointerup',()=>{if(!drag)return;cv.classList.remove('pan');
+cv.addEventListener('pointerup',()=>{if(!drag)return;cv.classList.remove('pan','moving');
+ if(drag.moved&&drag.card){const a=curApp(),c=drag.card.c;if(a){const k=posKey(a);(POS[k]=POS[k]||{})[c.id]=[Math.round(c.x),Math.round(c.y)];savePos()}drag=null;drawMap();return}
  if(!drag.moved){const now=Date.now(),dbl=drag.nd&&lastUp&&lastUp.nd===drag.nd&&now-lastUp.t<450;lastUp=dbl?null:{nd:drag.nd,t:now};
   if(dbl)focusOn(drag.nd);else if(drag.nd)select(drag.nd,{centre:false});else if(S.sel)select(null)}drag=null});
 function focusOn(id){const a=curApp();if(!a)return;if(S.focus&&!focusTarget(a,nodeOf(a,id)))return;if(id!==S.focus)setFocus(id)}
