@@ -201,23 +201,61 @@ let here=null,handler=null,pk=null;
 function appOf(href){let u;try{u=new URL(href,location.href)}catch(e){return null}if(u.origin!==location.origin)return null;
  for(const k of Object.keys(APPS)){const b=new URL(ROOT+APPS[k].path,location.href);if(u.pathname===b.pathname||u.pathname===b.pathname+'index.html')return k}return null}
 function peekStyle(){if(document.getElementById('suite-pk-css'))return;const st=document.createElement('style');st.id='suite-pk-css';
- st.textContent=`.suite-pk{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.38);display:grid;place-items:center;padding:3vh 3vw}
-.suite-pk>div{width:100%;height:100%;max-width:1500px;background:var(--panel);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 16px 48px rgba(0,0,0,.3)}
-.suite-pk header{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-bottom:1px solid var(--line);font:600 13.5px var(--ui);color:var(--ink)}
+ st.textContent=`.suite-pk{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.38)}
+.suite-pk>div{position:absolute;background:var(--panel);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 16px 48px rgba(0,0,0,.3)}
+.suite-pk header{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-bottom:1px solid var(--line);font:600 13.5px var(--ui);color:var(--ink);cursor:move;user-select:none;touch-action:none}
 .suite-pk header .suite-logo{flex:none}
-.suite-pk header span{flex:1;font-weight:400;color:var(--muted)}
-.suite-pk header button{height:30px;padding:0 10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer;font:13px var(--ui)}
-.suite-pk header button:hover{background:var(--soft)}.suite-pk header button.x{width:30px;padding:0;font-size:18px;line-height:1}
+.suite-pk header span{flex:1;font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.suite-pk header button{height:30px;padding:0 10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer;font:13px var(--ui);flex:none}
+.suite-pk header button:hover{background:var(--soft)}.suite-pk header button.x,.suite-pk header button.mx{width:30px;padding:0;font-size:18px;line-height:1}.suite-pk header button.mx{font-size:15px}
 .suite-pk iframe{flex:1;border:0;width:100%;background:var(--bg)}
-@media (max-width:700px){.suite-pk{padding:0}.suite-pk>div{border-radius:0}.suite-pk header span{display:none}}`;document.head.appendChild(st)}
-function closePeek(){if(pk){pk.el.remove();pk=null;document.removeEventListener('keydown',pkKey,true)}}
+.suite-pk.moving iframe{pointer-events:none}
+.suite-pk i[data-e]{position:absolute;z-index:2;touch-action:none}
+.suite-pk i[data-e=n],.suite-pk i[data-e=s]{left:12px;right:12px;height:7px;cursor:ns-resize}.suite-pk i[data-e=n]{top:0}.suite-pk i[data-e=s]{bottom:0}
+.suite-pk i[data-e=e],.suite-pk i[data-e=w]{top:12px;bottom:12px;width:7px;cursor:ew-resize}.suite-pk i[data-e=e]{right:0}.suite-pk i[data-e=w]{left:0}
+.suite-pk i[data-e=nw],.suite-pk i[data-e=ne],.suite-pk i[data-e=sw],.suite-pk i[data-e=se]{width:16px;height:16px}
+.suite-pk i[data-e=nw]{left:0;top:0;cursor:nwse-resize}.suite-pk i[data-e=se]{right:0;bottom:0;cursor:nwse-resize}
+.suite-pk i[data-e=ne]{right:0;top:0;cursor:nesw-resize}.suite-pk i[data-e=sw]{left:0;bottom:0;cursor:nesw-resize}
+.suite-pk i[data-e=se]::after{content:'';position:absolute;right:4px;bottom:4px;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);opacity:.55;border-bottom-right-radius:3px}
+.suite-pk.max>div{border-radius:0}.suite-pk.max i[data-e]{display:none}.suite-pk.max header{cursor:default}
+@media (max-width:700px){.suite-pk>div{inset:0!important;width:auto!important;height:auto!important;border-radius:0}.suite-pk header span{display:none}.suite-pk i[data-e],.suite-pk header .mx{display:none}.suite-pk header{cursor:default}}`;document.head.appendChild(st)}
+/* The pop-up is a window you can move and resize. Its box is kept as fractions of the browser window, so it holds its place when
+   the window changes size, and the last box is remembered (localStorage forge.peek). It opens at 80% x 85%, centred. */
+const PKK='forge.peek',PKD={x:.1,y:.075,w:.8,h:.85},PKMW=360,PKMH=240;
+function pkBox(){try{const b=JSON.parse(localStorage.getItem(PKK)||'null');if(b&&['x','y','w','h'].every(k=>typeof b[k]==='number'&&b[k]>=-1&&b[k]<=1))return b}catch(e){}return{...PKD}}
+function pkSave(){if(pk)try{localStorage.setItem(PKK,JSON.stringify(pk.box))}catch(e){}}
+function pkSet(x,y,w,h){const d=pk.el.firstElementChild;Object.assign(d.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'})}
+function pkPlace(){if(!pk)return;const W=innerWidth,H=innerHeight,b=pk.box;pk.el.classList.toggle('max',!!b.max);
+ const m=pk.el.querySelector('button.mx');if(m){m.textContent=b.max?'❐':'□';m.title=(b.max?'Restore size':'Fill the window')+' (double-click the title bar)';m.setAttribute('aria-label',b.max?'Restore size':'Fill the window')}
+ if(b.max)return pkSet(0,0,W,H);
+ const w=Math.min(W,Math.max(PKMW,b.w*W)),h=Math.min(H,Math.max(PKMH,b.h*H));pkSet(Math.min(Math.max(120-w,b.x*W),W-120),Math.min(Math.max(0,b.y*H),H-44),w,h)}
+function pkMax(){if(!pk)return;pk.box.max=!pk.box.max;pkPlace();pkSave()}
+/* drag the title bar to move (edge ''), or an edge/corner handle ('n','se',...) to resize */
+function pkDrag(e,edge){if(e.button!==0||!pk)return;e.preventDefault();const t=e.target,W=innerWidth,H=innerHeight,sx=e.clientX,sy=e.clientY;let r=pk.el.firstElementChild.getBoundingClientRect(),moved=false;
+ try{t.setPointerCapture(e.pointerId)}catch(_){}
+ const mv=ev=>{const dx=ev.clientX-sx,dy=ev.clientY-sy;
+  if(!moved){if(Math.abs(dx)+Math.abs(dy)<4)return;moved=true;pk.el.classList.add('moving');
+   if(pk.box.max){/* dragging a filled pop-up restores its size under the pointer */pk.box.max=false;const w=Math.max(PKMW,pk.box.w*W),f=(sx-r.left)/r.width;pk.box.x=(sx-w*f)/W;pk.box.y=0;pkPlace();r=pk.el.firstElementChild.getBoundingClientRect()}}
+  let x=r.left,y=r.top,w=r.width,h=r.height;
+  if(!edge){x=Math.min(Math.max(120-w,x+dx),W-120);y=Math.min(Math.max(0,y+dy),H-44)}
+  else{if(edge.includes('e'))w=Math.min(W-x,Math.max(PKMW,r.width+dx));if(edge.includes('s'))h=Math.min(H-y,Math.max(PKMH,r.height+dy));
+   if(edge.includes('w')){x=Math.min(Math.max(0,r.left+dx),r.right-PKMW);w=r.right-x}if(edge.includes('n')){y=Math.min(Math.max(0,r.top+dy),r.bottom-PKMH);h=r.bottom-y}}
+  pk.box={x:x/W,y:y/H,w:w/W,h:h/H};pkSet(x,y,w,h)};
+ const up=()=>{t.removeEventListener('pointermove',mv);t.removeEventListener('pointerup',up);t.removeEventListener('pointercancel',up);if(!pk)return;pk.el.classList.remove('moving');if(moved)pkSave()};
+ t.addEventListener('pointermove',mv);t.addEventListener('pointerup',up);t.addEventListener('pointercancel',up)}
+function closePeek(){if(pk){pk.el.remove();pk=null;document.removeEventListener('keydown',pkKey,true);removeEventListener('resize',pkPlace)}}
 function pkKey(e){if(e.key==='Escape'&&pk){e.stopPropagation();e.preventDefault();closePeek()}}
 function peek(app,params){if(EMBED){parent.postMessage({suite:'link',app,params},location.origin);return}
  peekStyle();const src=url(app,{...params,peek:1}),full=url(app,params);
  if(pk&&pk.app===app){pk.full=full;pk.el.querySelector('iframe').src=src;return}closePeek();
- const el=document.createElement('div');el.className='suite-pk';el.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${esc(APPS[app].name)}"><header>${logo(app,22)}${esc(APPS[app].name)}<span>Changes here save as usual</span><button type="button" data-k="tab">Open in new tab</button><button type="button" class="x" data-k="x" aria-label="Close" title="Close (Esc)">×</button></header><iframe title="${esc(APPS[app].name)}"></iframe></div>`;
- el.addEventListener('click',e=>{if(e.target===el)return closePeek();const b=e.target.closest('button[data-k]');if(!b)return;if(b.dataset.k==='tab')window.open(pk.full,'_blank');closePeek()});
- document.body.appendChild(el);el.querySelector('iframe').src=src;pk={app,el,full};document.addEventListener('keydown',pkKey,true);el.querySelector('button.x').focus()}
+ const el=document.createElement('div');el.className='suite-pk';el.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${esc(APPS[app].name)}"><header title="Drag to move. Drag an edge or corner to resize.">${logo(app,22)}${esc(APPS[app].name)}<span>Changes here save as usual</span><button type="button" data-k="tab">Open in new tab</button><button type="button" class="mx" data-k="max"></button><button type="button" class="x" data-k="x" aria-label="Close" title="Close (Esc)">×</button></header><iframe title="${esc(APPS[app].name)}"></iframe>${['n','s','e','w','nw','ne','sw','se'].map(k=>`<i data-e="${k}" aria-hidden="true"></i>`).join('')}</div>`;
+ /* close only on a click that starts on the backdrop, so a drag or resize that ends outside the box doesn't close it */
+ let downBg=false;el.addEventListener('pointerdown',e=>{downBg=e.target===el});
+ el.addEventListener('click',e=>{if(e.target===el){if(downBg)closePeek();return}const b=e.target.closest('button[data-k]');if(!b)return;if(b.dataset.k==='max')return pkMax();if(b.dataset.k==='tab')window.open(pk.full,'_blank');closePeek()});
+ const hd=el.querySelector('header'),small=()=>innerWidth<=700;
+ hd.addEventListener('pointerdown',e=>{if(!e.target.closest('button')&&!small())pkDrag(e,'')});hd.addEventListener('dblclick',e=>{if(!e.target.closest('button')&&!small())pkMax()});
+ el.querySelectorAll('i[data-e]').forEach(h=>h.addEventListener('pointerdown',e=>pkDrag(e,h.dataset.e)));
+ document.body.appendChild(el);el.querySelector('iframe').src=src;pk={app,el,full,box:pkBox()};pkPlace();addEventListener('resize',pkPlace);document.addEventListener('keydown',pkKey,true);el.querySelector('button.x').focus()}
 /* go: open a link to an app. The app you're in handles it in place; another app opens in a pop-up. */
 function go(app,params){if(EMBED){parent.postMessage({suite:'link',app,params},location.origin);return}
  if(app===here&&handler){closePeek();handler(params);return}if(app===here||app==='hub'){location.href=url(app,params);return}peek(app,params)}
