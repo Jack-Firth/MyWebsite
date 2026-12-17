@@ -34,7 +34,7 @@ async function readZip(buf){const dv=new DataView(buf),td=new TextDecoder();let 
   return out.replace(/^﻿/,'')},
   async bytes(name){const f=ents.get(name);if(!f)return null;const ln=dv.getUint16(f.lho+26,true),lx=dv.getUint16(f.lho+28,true);const data=new Uint8Array(buf,f.lho+30+ln+lx,f.cs);
   if(f.meth===0)return data.slice().buffer;if(f.meth===8){if(typeof DecompressionStream==='undefined')throw new Error('This browser can’t unzip files. Try a current Edge, Chrome, Firefox or Safari.');return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()}throw new Error('Unsupported zip compression')}}}
-const APPS_V='2026121702'; // bump when apps.js changes, so browsers don't keep an old copy
+const APPS_V='2026121703'; // bump when apps.js changes, so browsers don't keep an old copy
 /* ---------- apps (read by Forge/apps.js, loaded the first time it's needed) ---------- */
 let appsP=null;
 function loadApps(){if(window.ForgeApps)return Promise.resolve(window.ForgeApps);if(appsP)return appsP;
