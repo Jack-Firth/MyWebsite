@@ -1567,16 +1567,39 @@ const AF_VD=[['Attribute type','SingleLineTextFormat','Type Champ','boolean','Re
  ['Customer','Text area','Rollup','','Business required','Timezone','','Timezone independent','Use plural name','Service','Referential, restrict delete','Owner','Restrict','','Delete','Specific Precision'],
  ['Date and time','URL','Formula','','','Language code','','','','Marketing','Custom','None'],['Decimal number','Ticker symbol','','','','Locale'],['File','Phone'],['Float number','Phonetic guide'],['Image','Version number'],['Lookup'],['Lookup (Multi table)','Text'],['Money','Rich Text'],['Multiple lines of text'],['Single line of text'],['Two options'],['Whole number']];
 const AF_REL={text:['L','M','N'],multi:['L','M'],choice:['P','Q','R'],bool:['T','U'],int:['W','X','Y'],float:['AA','AB','AC'],dec:['AE','AF','AG'],money:['AI','AJ','AK','AL'],date:['AN','AO'],lookup:['AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BB','BC','BD','BE'],customer:['AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BB','BC','BD'],file:['BG'],image:['BI','BJ','BK']};
-function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],tables=[];
- const NP=opt.prefix&&P?opt.prefix+'_':P;const mp=n=>n&&P&&NP!==P&&String(n).toLowerCase().startsWith(P)?NP+String(n).slice(P.length):n;
+const singular=s=>{s=String(s||'');return /[^aeiou]ies$/i.test(s)?s.slice(0,-3)+'y':/(ss|x|z|ch|sh|us)es$/i.test(s)?s.slice(0,-2):/[^su]s$/i.test(s)?s.slice(0,-1):s};
+/* tables the workbook can hold: Dataverse tables as they are, SharePoint lists and SQL tables mapped to new Dataverse tables */
+const xrmCandidates=()=>[...B.tables.values()].filter(t=>t.defined).sort((a,b)=>a.display.localeCompare(b.display));
+const xrmDefault=t=>t.src!=='sql';
+function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],tables=[],map=[];
+ const NP=opt.prefix?opt.prefix+'_':P;const mp=n=>n&&P&&NP!==P&&String(n).toLowerCase().startsWith(P)?NP+String(n).slice(P.length):n;
  const ob=(parseInt(B.project.optionprefix,10)||10000)*10000,nb=opt.optionprefix?(+opt.optionprefix)*10000:ob;const mv=v=>v>=ob&&v<ob+10000?v-ob+nb:v;
  const lookupBeh={parental:'Parental',referential:'Referential',restrict:'Referential, restrict delete',custom:'Custom'};
- for(const t of [...B.tables.values()].filter(t=>t.defined&&t.src))notes.push(`${t.name} is a ${SRCL[t.src]} ${t.src==='sp'?'list':'table'}, so it was left out.`);
- for(const t of [...B.tables.values()].filter(t=>t.defined&&!t.src).sort((a,b)=>a.name.localeCompare(b.name))){
-  const prim=t.cols.find(c=>c.primary&&!c.implicit);
-  if(!t.std&&!t.ext)tables.push([mp(t.name),(t.own==='org'||t.own==='organization')?'Organization owned':'User owned',t.display,t.set.plural||plural(t.display),'No',prim?mp(prim.name):`${NP}name`,prim?prim.display:'Name',prim&&prim.arg?+prim.arg:100,prim?(prim.required?'Yes':'No'):'Yes',t.note||'']);
-  for(const c of t.cols){if(c.implicit||c.pk||c.sys||c.ext)continue;if(c.primary&&!t.std&&!t.ext)continue;
-   const v={...AF_DEF,A:'Process',B:c.display,C:mp(c.name),E:mp(t.name),F:c.note||'',G:c.required?'Business required':c.set.recommended?'Business recommended':'Optional',I:c.set.secured?'Yes':'No',J:c.set.audit?'Yes':'No'};let kind;
+ const sel=opt.tables?new Set(opt.tables):null;const inc=t=>!!t&&t.defined&&(sel?sel.has(t.key):!t.src);
+ const strip=s=>NP&&String(s).toLowerCase().startsWith(NP)?String(s).slice(NP.length):String(s);
+ const sch=s=>NP+safeId(s,'item').toLowerCase().replace(/_+/g,'');
+ // new schema names for the SharePoint lists and SQL tables that were picked
+ const tmap=new Map(),ttaken=new Set([...B.tables.values()].filter(t=>!t.src).map(t=>String(mp(t.name)).toLowerCase()));
+ for(const t of xrmCandidates())if(t.src&&inc(t)){const want=sch(singular(t.name)),got=uniqName(want,ttaken);tmap.set(t.key,got);if(got!==want)notes.push(`${t.display} became ${got}, because ${want} is already taken. Rename it in the workbook if you like.`)}
+ const tn=k=>tmap.get(k)||mp((B.tables.get(k)||{name:k}).name);
+ const exists=k=>{const t=B.tables.get(k);return !t||!t.defined||t.std||t.ext};// standard, from another solution, or not ours to create
+ const reach=k=>exists(k)&&!(B.tables.get(k)||{}).src||inc(B.tables.get(k));
+ const lost=new Set();const warnMissing=(t,c,k)=>{const o=B.tables.get(k);if(!o||!o.defined||o.std||o.ext||inc(o))return;const id=t.key+'>'+k;if(lost.has(id))return;lost.add(id);
+  notes.push(o.src?`${t.name}.${c.name} points at ${o.name}, a ${SRCL[o.src]} ${o.src==='sp'?'list':'table'} you didn’t pick, so the lookup was left out.`:`${t.name}.${c.name} points at ${o.name}, which isn’t in this workbook. Create ${mp(o.name)} first or the lookup will fail.`)};
+ for(const t of xrmCandidates())if(t.src&&!inc(t)&&!sel)notes.push(`${t.name} is a ${SRCL[t.src]} ${t.src==='sp'?'list':'table'}, so it was left out.`);
+ for(const t of xrmCandidates().filter(inc).sort((a,b)=>a.name.localeCompare(b.name))){
+  const conv=!!t.src,TS=tn(t.key),what=conv?(t.src==='sp'?'SharePoint list':'SQL table'):'';
+  let prim=t.cols.find(c=>c.primary&&!(c.implicit&&!conv));
+  if(conv&&!prim)prim=t.cols.find(c=>!c.pk&&!c.sys&&(c.type==='text'||c.type==='autonumber'));
+  const ctaken=new Set([NP+'name']);const cs=c=>uniqName(sch(c.name)+(['lookup','person'].includes(c.type)&&!/id$/i.test(c.name)?'id':''),ctaken);
+  if(conv){tables.push([TS,(t.own==='org'||t.own==='organization')?'Organization owned':'User owned',singular(t.display),t.set.plural||t.display,'No',NP+'name',prim?prim.display:'Name',prim&&+prim.arg?Math.min(+prim.arg,4000):100,prim?(prim.required||t.src==='sp'?'Yes':'No'):'No',[t.note,`From the ${what} “${t.display}”`].filter(Boolean).join('. ')]);
+   map.push([what,t.display,'','Table',TS,'','Table','']);if(prim)map.push([what,t.display,prim.name,TYPES[prim.type]?.[1]||prim.type,TS,NP+'name','Primary column','The table’s primary name column'])}
+  else if(!t.std&&!t.ext)tables.push([mp(t.name),(t.own==='org'||t.own==='organization')?'Organization owned':'User owned',t.display,t.set.plural||plural(t.display),'No',prim?mp(prim.name):`${NP}name`,prim?prim.display:'Name',prim&&prim.arg?+prim.arg:100,prim?(prim.required?'Yes':'No'):'Yes',t.note||'']);
+  const mark=(c,v,note)=>{if(conv)map.push([what,t.display,c.name,TYPES[c.type]?.[1]||c.type,TS,v?v.C:'',v?v.D+(v.D==='Lookup'?' to '+v.AQ:''):'Left out',note||''])};
+  for(const c of t.cols){if(c.implicit&&!(conv&&c.primary)||c.pk||c.sys||c.ext)continue;if(c===prim&&(conv||(!t.std&&!t.ext)))continue;if(c.primary&&!t.std&&!t.ext&&!conv)continue;
+   const v={...AF_DEF,A:'Process',B:c.display,C:conv?cs(c):mp(c.name),E:TS,F:c.note||'',G:c.required?'Business required':c.set.recommended?'Business recommended':'Optional',I:c.set.secured?'Yes':'No',J:c.set.audit?'Yes':'No'};let kind,mnote='';
+   const relSchema=(one,col)=>NP+`${strip(one)}_${strip(TS)}_${strip(col)}`.replace(/_+/g,'_');
+   const manyRow=(other,label)=>{const nm=(NP+`${strip(TS)}_${strip(other)}_${strip(v.C).replace(/id$/,'')}`).slice(0,100);nn.push(['Process',nm,'Yes',TS,'Use plural name','','Details',10000,other,'Use plural name','','Details',10000]);if(conv)map.push([what,t.display,c.name,TYPES[c.type]?.[1]||c.type,TS,nm,'Many-to-many with '+other,`Holds several ${label}, so it’s a relationship on the Many-to-many sheet`])};
    switch(c.type){
     case'text':case'email':case'phone':case'url':v.D='Single line of text';v.M={text:'Text',email:'Email',phone:'Phone',url:'URL'}[c.type];if(c.type==='text'&&c.arg)v.L=+c.arg||100;kind='text';break;
     case'autonumber':v.D='Single line of text';v.N=c.set.format||(/\{SEQNUM:\d+\}/.test(c.note)?c.note:`${(t.display.replace(/[^A-Za-z]/g,'').slice(0,3)||'REC').toUpperCase()}-{SEQNUM:5}`);v.F=c.set.format||!/\{SEQNUM/.test(c.note)?c.note:'';kind='text';break;
@@ -1588,37 +1611,58 @@ function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],t
     case'yesno':v.D='Two options';kind='bool';break;
     case'dateonly':v.D='Date and time';v.AN='Date only';v.AO='Date only';kind='date';break;
     case'datetime':v.D='Date and time';v.AN='User local time';v.AO='Date and time';kind='date';break;
+    case'guid':v.D='Single line of text';v.M='Text';v.L=100;kind='text';mnote='Unique identifier kept as text';break;
+    case'metadata':v.D='Single line of text';v.M='Text';v.L=255;kind='text';mnote='Managed metadata term kept as text';break;
+    case'person':{if(c.set.multi){manyRow('systemuser','people');continue}
+     Object.assign(v,{D:'Lookup',AQ:'systemuser',AX:'Referential',BE:relSchema('systemuser',v.C),AS:'No'});v._kind='lookup';rows.push(v);mark(c,v,'Person column: a lookup to User');continue}
     case'choice':case'choices':{v.D=c.type==='choice'?'Choice':'Choices';kind='choice';const ch=c.arg&&B.choices.get(c.arg.toLowerCase());const xc=!ch&&c.arg&&B.extChoices&&B.extChoices.get(c.arg.toLowerCase());
-     if(xc){v.Q=xc.name;v.P=''}else if(ch&&ch.local){v.Q='';v.P=ch.opts.map(o=>`${mv(o.value)}:${o.label}`).join('\n')}else if(ch){v.Q=mp(ch.name);v.P=ch.opts.map(o=>`${mv(o.value)}:${o.label}`).join('\n')}else{v.P=`${nb}:${c.display}`;notes.push(`${t.name}.${c.name}: no global choice, so a placeholder local option was added. Edit the Values cell before processing.`)}break}
+     if(conv&&ch){v.Q='';let n=nb;v.P=ch.opts.map(o=>`${ch.local?mv(o.value):n++}:${o.label}`).join('\n');mnote=`${ch.opts.length} option${ch.opts.length===1?'':'s'}`}
+     else if(xc){v.Q=xc.name;v.P=''}else if(ch&&ch.local){v.Q='';v.P=ch.opts.map(o=>`${mv(o.value)}:${o.label}`).join('\n')}else if(ch){v.Q=mp(ch.name);v.P=ch.opts.map(o=>`${mv(o.value)}:${o.label}`).join('\n')}else{v.P=`${nb}:${c.display}`;notes.push(`${t.name}.${c.name}: no ${conv?'options':'global choice'}, so a placeholder local option was added. Edit the Values cell before processing.`)}break}
     case'customer':{v.D='Customer';const cr=B.rels.filter(r=>r.many===t.key&&r.mcol===c.key);v.AX=lookupBeh[(cr[0]||{}).beh]||'Referential';if(new Set(cr.map(r=>r.beh)).size>1)notes.push(`${t.name}.${c.name}: the template takes one behaviour for a customer column, so ${v.AX} is used for both account and contact. Adjust the other in the maker portal.`);kind='customer';break}
-    case'lookup':{const rs=B.rels.filter(r=>r.kind==='N:1'&&r.many===t.key&&r.mcol===c.key);if(!rs.length)continue;
-     rs.forEach((r,i)=>{const o={...v,D:rs.length>1?'Lookup (Multi table)':'Lookup',AQ:mp(r.one),AX:lookupBeh[r.beh]||'Referential',BE:mp(r.schema),AS:r.many===r.one?'Yes':'No'};o._kind='lookup';rows.push(o)});continue}
+    case'lookup':{const all=B.rels.filter(r=>r.kind==='N:1'&&r.many===t.key&&r.mcol===c.key);all.forEach(r=>warnMissing(t,c,r.one));const rs=all.filter(r=>{const o=B.tables.get(r.one);return !(o&&o.src)||inc(o)});
+     if(!rs.length){mark(c,null,'Points at a list or table that isn’t in this workbook');continue}
+     if(conv&&c.set.multi&&rs.length===1){manyRow(tn(rs[0].one),'items');continue}
+     rs.forEach((r,i)=>{const one=tn(r.one);const o={...v,D:rs.length>1?'Lookup (Multi table)':'Lookup',AQ:one,AX:lookupBeh[r.beh]||'Referential',BE:conv||tmap.has(r.one)?relSchema(one,v.C):mp(r.schema),AS:r.many===r.one?'Yes':'No'};o._kind='lookup';rows.push(o);if(!i)mark(c,o,'')});continue}
     case'file':v.D='File';kind='file';break;
     case'image':v.D='Image';kind='image';break;
-    case'formula':v.D='Single line of text';v.K='Formula';v.BM=c.set.formula||'';kind='text';if(!v.BM){v.K='Simple';notes.push(`${t.name}.${c.name}: add the Power Fx formula in column BM and set Behavior to Formula, or it will be a plain text column.`)}break;
+    case'formula':if(conv){v.D='Single line of text';v.M='Text';v.L=255;kind='text';const fx=c.set.formula||'';mnote='Calculated column, made as text';notes.push(`${t.name}.${c.name}: a calculated ${SRCL[t.src]} column. It’s made as text${fx?`; rewrite ${fx} in Power Fx (column BM, Behavior Formula) if you want it calculated`:''}.`);break}
+     v.D='Single line of text';v.K='Formula';v.BM=c.set.formula||'';kind='text';if(!v.BM){v.K='Simple';notes.push(`${t.name}.${c.name}: add the Power Fx formula in column BM and set Behavior to Formula, or it will be a plain text column.`)}break;
     case'rollup':v.D='Decimal number';kind='dec';notes.push(`${t.name}.${c.name}: created as a decimal. Rollup definitions have to be set up in the maker portal.`);break;
-    default:notes.push(`${t.name}.${c.name}: ${c.type} columns can’t be created from this template and were left out.`);continue}
-   v._kind=kind;rows.push(v)}}
- {const used=new Set(rows.map(v=>String(v.Q||'').toLowerCase()).filter(Boolean));for(const c of B.choices.values())if(!c.local&&!used.has(String(mp(c.name)).toLowerCase()))notes.push(`Choice ${mp(c.name)} isn’t used by any column, so this file won’t create it. Add a column that uses it, or create it in the maker portal.`)}
- for(const r of B.rels)if(r.kind==='N:N')nn.push(['Process',mp(r.name||r.intersect),'Yes',mp(r.many),'Use plural name','','Details',10000,mp(r.one),'Use plural name','','Details',10000]);
- return{rows,notes,nn,tables}}
+    default:notes.push(`${t.name}.${c.name}: ${c.type} columns can’t be created from this template and were left out.`);mark(c,null,'No matching Dataverse column');continue}
+   v._kind=kind;rows.push(v);mark(c,v,mnote)}}
+ {const used=new Set(rows.map(v=>String(v.Q||'').toLowerCase()).filter(Boolean));const elsewhere=new Set();for(const t of B.tables.values())if(t.defined&&!inc(t))for(const c of t.cols)if(c.arg)elsewhere.add(c.arg.toLowerCase());
+  for(const c of B.choices.values())if(!c.local&&!used.has(String(mp(c.name)).toLowerCase())&&!elsewhere.has(c.key||c.name.toLowerCase()))notes.push(`Choice ${mp(c.name)} isn’t used by any column, so this file won’t create it. Add a column that uses it, or create it in the maker portal.`)}
+ for(const r of B.rels)if(r.kind==='N:N'){const a=B.tables.get(r.many),b=B.tables.get(r.one);const okA=reach(r.many),okB=reach(r.one);
+  if(!(sel?(inc(a)||inc(b)):true))continue;if(!okA||!okB){notes.push(`The many-to-many between ${r.many} and ${r.one} was left out: one side isn’t in this workbook.`);continue}
+  const conv=tmap.has(r.many)||tmap.has(r.one);nn.push(['Process',conv?(NP+`${strip(tn(r.many))}_${strip(tn(r.one))}`).slice(0,100):mp(r.name||r.intersect),'Yes',tn(r.many),'Use plural name','','Details',10000,tn(r.one),'Use plural name','','Details',10000])}
+ return{rows,notes,nn,tables,map}}
 
 function xrmOptions(){return new Promise(res=>{const P0=B.project.prefix||'';const op0=String(B.project.optionprefix||'10000');let done=false;
- if(!P0){res({});return}
- const md=modal('Excel for Attributes Factory',`<p style="margin:0">Names in the workbook start with the diagram's prefix <code>${esc(P0)}_</code>. If the solution you'll import into uses a different publisher, change the prefix here. Your diagram isn't changed.</p>
+ const ts=xrmCandidates();if(!ts.length){toast('There are no tables in this diagram yet');res(null);return}
+ const v=curView();const pr=proj();const on=new Set((pr.xrmPick||{}).on||[]),off=new Set((pr.xrmPick||{}).off||[]);const pre=t=>on.has(t.key)?true:off.has(t.key)?false:xrmDefault(t);
+ const kind=t=>t.src==='sp'?'SharePoint list, mapped':t.src==='sql'?'SQL table, mapped':t.std?'Standard, new columns':t.ext?'Referenced, new columns':'Dataverse';
+ const rows=ts.map((t,i)=>`<label><input type="checkbox" data-i="${i}"${pre(t)?' checked':''}> ${esc(t.display)}<code>${esc(kind(t))} · ${(n=>n+" column"+(n===1?"":"s"))(t.cols.filter(c=>!c.sys&&!c.pk&&!c.implicit).length)}</code></label>`).join('');
+ const anySrc=ts.some(t=>t.src);
+ const md=modal('Excel for Attributes Factory',`<p style="margin:0">Pick the tables to put in the workbook. ${anySrc?'SharePoint lists and SQL tables become new Dataverse tables: their columns are mapped to the nearest Dataverse type, and a “Source mapping” sheet shows what went where.':''}</p>
+ <div class="gbtns"><button class="btn sm" type="button" data-pk="all">All</button><button class="btn sm" type="button" data-pk="dv">Dataverse only</button>${ts.some(t=>t.src==='sp')?'<button class="btn sm" type="button" data-pk="sp">SharePoint only</button>':''}${v?`<button class="btn sm" type="button" data-pk="view">This view</button>`:''}<button class="btn sm" type="button" data-pk="none">None</button></div>
+ <div class="vlist">${rows}</div>
  <div class="two"><label>Prefix in the workbook<input id="xp" class="mono" value="${esc(P0)}" spellcheck="false"></label><label>Choice value prefix<input id="xo" inputmode="numeric" value="${esc(op0)}"></label></div>
- <p class="hint" id="xh" style="margin:0"></p><p class="err" id="xe"></p>`,[{label:'Cancel',fn:()=>{done=true;res(null)}},{label:'Export',pri:true,fn:m=>{const v=$('#xp',m).value.trim().toLowerCase().replace(/_+$/,''),o=$('#xo',m).value.trim();
-  const pe=prefixProblem(v);if(pe){$('#xe',m).textContent=pe;return false}if(!/^\d{5}$/.test(o)||+o<10000||+o>99999){$('#xe',m).textContent='The choice value prefix is a number from 10000 to 99999.';return false}
-  done=true;res({prefix:v,optionprefix:o})}}]);
- const upd=()=>{const v=$('#xp',md).value.trim().toLowerCase();const o=+$('#xo',md).value||0;$('#xh',md).textContent=`Example: ${v||'?'}_project, choice values from ${o?(o*10000).toLocaleString('en-GB'):'?'}. ${prefixHint(v)}`};
- $('#xp',md).addEventListener('input',upd);$('#xo',md).addEventListener('input',upd);upd();
+ <p class="hint" id="xh" style="margin:0"></p><p class="err" id="xe"></p>`,[{label:'Cancel',fn:()=>{done=true;res(null)}},{label:'Export',pri:true,fn:m=>{const pv=$('#xp',m).value.trim().toLowerCase().replace(/_+$/,''),o=$('#xo',m).value.trim();
+  const picked=$$('.vlist input:checked',m).map(x=>ts[+x.dataset.i]);if(!picked.length){$('#xe',m).textContent='Pick at least one table';return false}
+  if(pv||P0||picked.some(t=>t.src)){const pe=prefixProblem(pv);if(pe){$('#xe',m).textContent=(pv?'':'Lists and SQL tables need a prefix for their new names. ')+pe;return false}}
+  if(!/^\d{5}$/.test(o)||+o<10000||+o>99999){$('#xe',m).textContent='The choice value prefix is a number from 10000 to 99999.';return false}
+  pr.xrmPick={on:picked.map(t=>t.key),off:ts.filter(t=>!picked.includes(t)).map(t=>t.key)};touch();done=true;res({prefix:pv,optionprefix:o,tables:pr.xrmPick.on})}}],true);
+ const upd=()=>{const pv=$('#xp',md).value.trim().toLowerCase();const o=+$('#xo',md).value||0;const n=$$('.vlist input:checked',md).length;$('#xh',md).textContent=`${n} of ${ts.length} table${ts.length===1?'':'s'}. Example: ${pv||'?'}_project, choice values from ${o?(o*10000).toLocaleString('en-GB'):'?'}. ${prefixHint(pv)}${P0?' Your diagram isn’t changed.':''}`};
+ $$('[data-pk]',md).forEach(b=>b.onclick=()=>{const vs=v?new Set(v.tables):null;$$('.vlist input',md).forEach(x=>{const t=ts[+x.dataset.i];const k=b.dataset.pk;x.checked=k==='all'||(k==='dv'&&!t.src)||(k==='sp'&&t.src==='sp')||(k==='view'&&vs.has(t.key))});upd()});
+ $('.vlist',md).addEventListener('change',upd);$('#xp',md).addEventListener('input',upd);$('#xo',md).addEventListener('input',upd);upd();
  new MutationObserver((_,ob)=>{if(!md.isConnected){ob.disconnect();if(!done)res(null)}}).observe(document.body,{childList:true})})}
-async function xrmWorkbook(opt){opt=opt||{};const ExcelJS=await loadExcelJS();const {rows,notes,nn,tables}=xrmRows(opt);const wb=new ExcelJS.Workbook();wb.creator='Dataverse Diagram';wb.created=new Date();
+async function xrmWorkbook(opt){opt=opt||{};const ExcelJS=await loadExcelJS();const {rows,notes,nn,tables,map}=xrmRows(opt);const wb=new ExcelJS.Workbook();wb.creator='Dataverse Diagram';wb.created=new Date();
  const blue={type:'pattern',pattern:'solid',fgColor:{argb:'FF0F6CBD'}},pale={type:'pattern',pattern:'solid',fgColor:{argb:'FFDEECF9'}},grey={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9D9D9'}};
  const A=wb.addWorksheet('Attributes',{views:[{state:'frozen',xSplit:5,ySplit:2}]});
  const N=wb.addWorksheet('Many-to-many',{views:[{state:'frozen',ySplit:2}]});
  const V=wb.addWorksheet('VD',{state:'hidden'});
  const T=wb.addWorksheet('Tables to create',{views:[{state:'frozen',ySplit:1}]});
+ const S2=map.length?wb.addWorksheet('Source mapping',{views:[{state:'frozen',ySplit:1}]}):null;
  const R=wb.addWorksheet('Read me');
  AF_VD.forEach((r,i)=>r.forEach((x,j)=>{if(x!=='')V.getCell(i+1,j+1).value=x}));
  for(const [k,x] of Object.entries(AF_H1)){const c=A.getCell(1,cn(k));c.value=x}
@@ -1644,13 +1688,16 @@ async function xrmWorkbook(opt){opt=opt||{};const ExcelJS=await loadExcelJS();co
  const th=['Table Schema Name','Ownership type','Display name','Plural display name','Is Activity','Primary Column Schema name','Primary Column Display name','Primary Column Length','Primary Column Required','Description'];
  th.forEach((x,j)=>{const c=T.getCell(1,j+1);c.value=x;c.fill=blue;c.font={bold:true,color:{argb:'FFFFFFFF'}};T.getColumn(j+1).width=j===9?44:24});
  tables.forEach((row,i)=>row.forEach((x,j)=>T.getCell(2+i,j+1).value=x));
+ if(S2){['From','List or table','Column','Type there','Dataverse table','Dataverse column','Dataverse type','Note'].forEach((x,j)=>{const c=S2.getCell(1,j+1);c.value=x;c.fill=blue;c.font={bold:true,color:{argb:'FFFFFFFF'}};S2.getColumn(j+1).width=[16,24,24,18,26,28,26,60][j]});
+  map.forEach((row,i)=>{row.forEach((x,j)=>{const c=S2.getCell(2+i,j+1);c.value=x;if(j===7)c.alignment={wrapText:true,vertical:'top'}});if(row[3]==='Table')for(let j=1;j<=8;j++){const c=S2.getCell(2+i,j);c.fill=pale;c.font={bold:true}}else if(!row[5])for(let j=1;j<=8;j++)S2.getCell(2+i,j).font={color:{argb:'FF808080'}}});
+  S2.autoFilter={from:{row:1,column:1},to:{row:1+map.length,column:8}}}
  const pre=opt.prefix||B.project.prefix;
  const read=[['Building these tables with XrmToolBox'],[''],['Made for the Attributes Factory tool (by Tanguy Touzard and Javista) in XrmToolBox, from the diagram “'+(B.project.name||proj().name)+'”.'],[''],
   ['1.','Open Attributes Factory, connect to your environment and pick the solution'+(pre?` whose publisher prefix is “${pre}”.`:'.')],
   ['2.','Untick “Add \"Id\" suffix to Lookup schema name” and “Add \"Code\" suffix to OptionSet schema name”. The names in this file are already final.'],
   ['3.','Load this file and process it. Attributes Factory first lists any tables that don’t exist yet.'],
   ['4.','Fill that list from the “Tables to create” sheet: display name, plural name, ownership and primary column. Then let it create the tables.'],
-  ['5.','It then creates the columns, choices and lookups from “Attributes”, and the many-to-many relationships from “Many-to-many”.'],[''],
+  ['5.','It then creates the columns, choices and lookups from “Attributes”, and the many-to-many relationships from “Many-to-many”.'],...(S2?[['6.','“Source mapping” shows where each SharePoint list or SQL column went, to help when you move the data across.']]:[]),[''],
   ['Counts',`${tables.length} table${tables.length===1?'':'s'} to create · ${rows.length} column row${rows.length===1?'':'s'} · ${nn.length} many-to-many relationship${nn.length===1?'':'s'}`],
   ['Left out','Primary keys, primary name columns (made with the table), system columns and owner lookups.'],
   ...((B.sols||[]).filter(s=>s.ok).length?[['References',`Tables and choices from ${(B.sols||[]).filter(s=>s.ok).map(s=>'“'+s.name+'”').join(', ')} are left out because they already exist. Install those solutions in the environment first. New columns you added to their tables are included.`]]:[]),[''],...(notes.length?[['Check these before processing'],...notes.map(n=>['•',n])]:[['No warnings']])];
@@ -2367,7 +2414,7 @@ const LESSONS=[
   glow:'.pbtn',check:()=>trSeen('menu:m-proj'),demo:()=>openMenu('m-proj',$('.pbtn'))},
  {title:'Project settings',text:()=>`<p>In the drop-down, open <b>Project settings and prefix…</b>. Changing the publisher prefix there renames every table and column that uses it.</p>`,
   glow:'#m-proj [data-act=psettings]',check:()=>trSeen('act:psettings'),demo:()=>{closeMenus();projectSettingsModal();trHook('act:psettings')}},
- {title:'Export',text:()=>`<p>Open <b>Export ▾</b>. The Image section saves pictures as PNG or SVG (pick with the switch), one per view in a .zip, or copies one with Ctrl+Shift+C. The data dictionary and Mermaid ER suit a DevOps wiki. <b>Excel for XrmToolBox</b> lets Attributes Factory create the columns for you. <b>Project file</b> keeps everything, layout and views included.</p>`,
+ {title:'Export',text:()=>`<p>Open <b>Export ▾</b>. The Image section saves pictures as PNG or SVG (pick with the switch), one per view in a .zip, or copies one with Ctrl+Shift+C. The data dictionary and Mermaid ER suit a DevOps wiki. <b>Excel for XrmToolBox</b> lets Attributes Factory create the columns for you: pick which tables go in, and SharePoint lists or SQL tables are mapped to new Dataverse tables, with a sheet showing where each column went. <b>Project file</b> keeps everything, layout and views included.</p>`,
   glow:'.top [data-menu=m-exp]',check:()=>trSeen('menu:m-exp'),demo:()=>openMenu('m-exp',$('.top [data-menu=m-exp]'))},
  {title:'Import',text:()=>`<p>Open <b>Import ▾</b>. <b>Power Platform solution</b> reads an exported solution .zip and draws it as a new diagram, so you can document what’s already built. DBML from dbdiagram.io works too.</p>`,
   glow:'.top [data-menu=m-imp]',check:()=>trSeen('menu:m-imp'),demo:()=>openMenu('m-imp',$('.top [data-menu=m-imp]'))},
