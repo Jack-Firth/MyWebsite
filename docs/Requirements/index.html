@@ -189,7 +189,13 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 .rt th{font-size:12px;color:var(--muted);text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--panel)}
 .rt td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .rt tr.it{cursor:pointer}.rt tr.it:hover td{background:color-mix(in srgb,var(--accent-soft) 60%,transparent)}.rt tr.on td{background:var(--accent-soft)}
-.rt tr.off td{opacity:.55}.rt tr.off td .tt{text-decoration:line-through}
+.rt tr.off td{opacity:.55}.rt tr.off td .tt,.rt tr.dn td .tt,.kc2.dn .tx,.tm tr.dn td .tx,#det h2.dn .tx{text-decoration:line-through;text-decoration-thickness:1.5px}
+.rt tr.dn td .tt,.kc2.dn .tx,.tm tr.dn td .tx,#det h2.dn .tx{color:var(--muted)}
+.dck{appearance:none;-webkit-appearance:none;width:16px;height:16px;margin:1px 0 0;border:1.5px solid var(--muted);border-radius:4px;background:var(--panel);cursor:pointer;display:inline-grid;place-content:center;vertical-align:-3px;flex:none}
+.dck:hover{border-color:var(--rq,#498205)}.dck:checked{background:var(--rq,#498205);border-color:var(--rq,#498205)}.dck:checked::after{content:"";width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.rt td.ck{width:1%;padding-right:0}
+.kc2 .h .dck{width:14px;height:14px}
+.dnrow{display:flex;align-items:center;gap:8px;margin:2px 0 4px;font-size:13px;cursor:pointer}
 .rt td.id{font:500 12px var(--mono);white-space:nowrap;color:var(--muted);width:1%}
 .rt td .tt{font-weight:500}.rt td .nt{color:var(--muted);font-size:12px;margin-top:2px}
 .rt tr.ep td{background:var(--soft);font-weight:600;cursor:pointer}.rt tr.ep td small{font-weight:400;color:var(--muted);margin-left:8px}
@@ -369,11 +375,11 @@ const KN={R:'Requirement',U:'User story',N:'Non-functional',Q:'Question',A:'Assu
 const REQK=new Set(['R','U','N']);
 const PRI=['must','should','could','wont'],PRIL={must:'Must',should:'Should',could:'Could',wont:'Won’t',none:'No priority'};
 const PRIC={must:'#c50f1f',should:'#bc4b09',could:'#0f6cbd',wont:'#8a8886',none:'#c8c6c4'};
-const ST={R:['draft','review','agreed','building','built','tested','rejected','parked'],Q:['open','answered','closed'],A:['open','confirmed','wrong'],D:['proposed','agreed','reversed']};
+const ST={R:['draft','review','agreed','building','built','tested','done','rejected','parked'],Q:['open','answered','closed'],A:['open','confirmed','wrong'],D:['proposed','agreed','reversed']};
 ST.U=ST.R;ST.N=ST.R;
 const DEFST={R:'draft',U:'draft',N:'draft',Q:'open',A:'open',D:'agreed'};
-const STL={draft:'Draft',review:'In review',agreed:'Agreed',building:'In build',built:'Built',tested:'Tested',rejected:'Rejected',parked:'Parked',open:'Open',answered:'Answered',closed:'Closed',confirmed:'Confirmed',wrong:'Proved wrong',proposed:'Proposed',reversed:'Reversed'};
-const STC={draft:'#8a8886',review:'#ca5010',agreed:'#0f6cbd',building:'#8764b8',built:'#038387',tested:'#107c10',rejected:'#c50f1f',parked:'#a19f9d',open:'#ca5010',answered:'#107c10',closed:'#8a8886',confirmed:'#107c10',wrong:'#c50f1f',proposed:'#ca5010',reversed:'#8a8886'};
+const STL={draft:'Draft',review:'In review',agreed:'Agreed',building:'In build',built:'Built',tested:'Tested',done:'Done',rejected:'Rejected',parked:'Parked',open:'Open',answered:'Answered',closed:'Closed',confirmed:'Confirmed',wrong:'Proved wrong',proposed:'Proposed',reversed:'Reversed'};
+const STC={draft:'#8a8886',review:'#ca5010',agreed:'#0f6cbd',building:'#8764b8',built:'#038387',tested:'#107c10',done:'#498205',rejected:'#c50f1f',parked:'#a19f9d',open:'#ca5010',answered:'#107c10',closed:'#8a8886',confirmed:'#107c10',wrong:'#c50f1f',proposed:'#ca5010',reversed:'#8a8886'};
 const OFF=new Set(['rejected','parked']);
 const ALLST=new Set(Object.values(ST).flat());
 const TRA={pc:'Process Canvas',dd:'Dataverse Diagram',pp:'Project Planner',aa:'App Atlas'};
@@ -450,7 +456,7 @@ function parse(src){const L=src.replace(/\r/g,'').split('\n');
  for(const x of m.items){if(!REQK.has(x.kind)||x.off)continue;const rank=ST.R.indexOf(x.st);
   if(rank>=2&&!x.ac.length)err(x.ln,'warn',`${x.id||'This requirement'} is ${STL[x.st].toLowerCase()} but has no acceptance criteria`);
   if(rank>=1&&!x.pri)err(x.ln,'info',`${x.id||'This requirement'} has no priority (must, should, could or wont)`);
-  if(x.st==='tested'&&x.ac.some(a=>a.res!=='pass'))err(x.ln,'warn',`${x.id||'This requirement'} is marked tested, but not every acceptance criterion has passed`);
+  if((x.st==='tested'||x.st==='done')&&x.ac.some(a=>a.res!=='pass'))err(x.ln,'warn',`${x.id||'This requirement'} is marked ${STL[x.st].toLowerCase()}, but not every acceptance criterion has passed`);
   if(x.ac.some(a=>a.res==='fail')&&x.st!=='building')err(x.ln,'info',`${x.id||'This requirement'} has a failed acceptance criterion`)}
  const titles=new Map();for(const x of m.items){if(!REQK.has(x.kind))continue;const t=lcs(x.title);if(titles.has(t))err(x.ln,'warn',`Same text as ${titles.get(t)}`);else titles.set(t,x.id||'line '+(x.ln+1))}
  const act=m.items.filter(x=>REQK.has(x.kind)&&!x.off&&x.pri&&x.pri!=='wont');const must=act.filter(x=>x.pri==='must').length;
@@ -695,7 +701,7 @@ const ini=n=>String(n||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUppe
 const AVC=['#0f6cbd','#038387','#8764b8','#ca5010','#498205','#c239b3','#986f0b','#4f6bed'];
 const avc=c=>AVC[[...String(c)].reduce((n,ch)=>n+ch.charCodeAt(0),0)%AVC.length];
 const av=c=>{const p=who(c);return `<i class="av" style="background:${avc(c)}" title="${esc(p?`${p.name}${p.role?' · '+p.role:''}`:c)}">${esc(c.slice(0,3))}</i>`};
-const TOK=/(\/\/.*$)|((?:pc|dd|pp|aa):(?:"[^"]*"|[^\s"]+))|("(?:[^"\\]|\\.)*")|(\{.*\}\s*$)|\b(Requirements|People|Sources|Epic)\b|^(\s*)(R>|U>|N>|\?>|A>|D>|AC>)|\b([A-Z][A-Za-z0-9]*-\d+[a-z]?)\b|(#[\w-]+)|(@[\w.-]+)|(\d{4}-\d{2}-\d{2})|(\[[^\]]*\])|\b(must|should|could|wont)\b(?=\s|$)|\b(draft|review|agreed|building|built|tested|rejected|parked|open|answered|closed|confirmed|wrong|proposed|reversed|pass|fail)\s*(?=$|\s(?:from|needs|pc:|dd:|pp:|aa:|#|\d{4}-|\{|\[|must|should|could|wont))|\b(from|needs)(?=\s+@)|^(\s*)(\w+)(?=\s*:)/g;
+const TOK=/(\/\/.*$)|((?:pc|dd|pp|aa):(?:"[^"]*"|[^\s"]+))|("(?:[^"\\]|\\.)*")|(\{.*\}\s*$)|\b(Requirements|People|Sources|Epic)\b|^(\s*)(R>|U>|N>|\?>|A>|D>|AC>)|\b([A-Z][A-Za-z0-9]*-\d+[a-z]?)\b|(#[\w-]+)|(@[\w.-]+)|(\d{4}-\d{2}-\d{2})|(\[[^\]]*\])|\b(must|should|could|wont)\b(?=\s|$)|\b(draft|review|agreed|building|built|tested|done|rejected|parked|open|answered|closed|confirmed|wrong|proposed|reversed|pass|fail)\s*(?=$|\s(?:from|needs|pc:|dd:|pp:|aa:|#|\d{4}-|\{|\[|must|should|could|wont))|\b(from|needs)(?=\s+@)|^(\s*)(\w+)(?=\s*:)/g;
 function hiLine(l){let out='',i=0,r;TOK.lastIndex=0;
  while((r=TOK.exec(l))){if(r[0]===''){TOK.lastIndex++;continue}out+=esc(l.slice(i,r.index));let h;
   if(r[1])h=`<span class="kc">${esc(r[1])}</span>`;else if(r[2])h=`<span class="kf">${esc(r[2])}</span>`;else if(r[3])h=`<span class="kq">${esc(r[3])}</span>`;else if(r[4])h=`<span class="kl">${esc(r[4])}</span>`;
@@ -740,6 +746,9 @@ function fmtItem(x,indent){const t=String(x.title||'').trim();const q=x.quoted||
 function rewrite(x,fn){editLine(x.ln,l=>{const ind=/^\s*/.exec(l)[0],c=stripC(l),cm=l.slice(c.length);const y=readItem(x.kind,c.trim().replace(/^\S+/,''),x.ln);if(fn(y)===false)return l;return fmtItem(y,ind)+(cm?' '+cm.trim():'')})}
 const setPri=(x,p)=>rewrite(x,y=>{y.pri=y.pri===p?'':p});
 const setSt=(x,s)=>rewrite(x,y=>{y.st=s});
+/* ticking a requirement marks it done (struck out); unticking puts back the status it had before, or tested */
+const preDone=new Map();
+function toggleDone(x){if(x.st==='done'){const s=preDone.get(x.key)||'tested';preDone.delete(x.key);setSt(x,s);toast(`${x.id||'Requirement'} is open again (${STL[s].toLowerCase()})`)}else{preDone.set(x.key,x.st);setSt(x,'done');toast(`${x.id||'Requirement'} is done`)}}
 function cycleAC(x,i){const a=x.ac[i];if(!a)return;const nx=a.res===''?'pass':a.res==='pass'?'fail':'';editLine(a.ln,l=>{const c=stripC(l),cm=l.slice(c.length);return c.replace(/\s+(pass|fail)\s*$/i,'').replace(/\s+$/,'')+(nx?' '+nx:'')+cm})}
 function addTrace(x,t){if(x.tr.some(r=>trKey(r)===trKey(t))){toast(`${x.id||'It'} already traces to ${t.ref}`);return}rewrite(x,y=>{y.tr.push(t)});toast(`${x.id||'The requirement'} now traces to ${trLabel(t)}`)}
 function dropTrace(x,i){rewrite(x,y=>{y.tr.splice(i,1)})}
@@ -796,6 +805,7 @@ const EDX=ForgeEditor.attach(ed,{indent:'\t',strip:stripC,suggest:c=>sugItems(c.
 /* ---------- views ---------- */
 const priChip=p=>`<span class="pri ${p||'none'}">${PRIL[p||'none']}</span>`;
 const stChip=s=>`<span class="st" style="--c:${STC[s]||'#8a8886'}">${STL[s]||s}</span>`;
+const dck=x=>REQK.has(x.kind)?`<input type="checkbox" class="dck" data-dn="${esc(x.key)}"${x.st==='done'?' checked':''} title="${x.st==='done'?'Done. Click to reopen it':'Mark it done'}" aria-label="${esc((x.id||'Requirement')+' done')}">`:'';
 const kindB=k=>`<span class="kd2 ${k}" title="${KN[k]}">${k==='Q'?'?':k}</span>`;
 const acBar=x=>x.ac.length?`<span class="acb" title="${x.ac.filter(a=>a.res==='pass').length} of ${x.ac.length} acceptance criteria passed">${x.ac.map(a=>`<i class="${a.res==='pass'?'p':a.res==='fail'?'f':''}"></i>`).join('')}</span><span class="acn">${x.ac.filter(a=>a.res==='pass').length}/${x.ac.length}</span>`:'<span class="acn">—</span>';
 const trChips=x=>`<span class="trs">${x.tr.map((t,i)=>{const r=M.forge?resolve(t):null;return `<button class="tq${M.forge&&!r?' miss':''}" data-tr="${esc(x.key)}|${i}" title="${esc(`${TRA[t.a]}: ${t.ref}${M.forge&&!r?' (not in the Forge project)':''}`)}">${logo(t.a,14)}${esc(r?r.label:t.ref)}</button>`}).join('')}</span>`;
@@ -814,17 +824,17 @@ function list(){const g=$('#g');if(!M.items.length){g.innerHTML=emptyState();ret
  if(groupBy==='status'){const order=[...ST.R,...ST.Q.filter(s=>!ST.R.includes(s)),...ST.A.filter(s=>!ST.R.includes(s)&&!ST.Q.includes(s)),...ST.D.filter(s=>!ST.R.includes(s))];groups=[...new Set(order)].map(s=>({name:STL[s],items:xs.filter(x=>x.st===s),c:STC[s]})).filter(g=>g.items.length)}
  else if(groupBy==='pri')groups=[...PRI,'none'].map(p=>({name:PRIL[p],items:xs.filter(x=>REQK.has(x.kind)&&(x.pri||'none')===p),c:PRIC[p]})).filter(g=>g.items.length).concat(xs.some(x=>!REQK.has(x.kind))?[{name:'Questions, assumptions and decisions',items:xs.filter(x=>!REQK.has(x.kind))}]:[]);
  else{groups=M.epics.map(e=>({name:e.name,ep:e,items:e.items.filter(shown)}));const loose=xs.filter(x=>!x.epic);if(loose.length)groups.unshift({name:'Not in an epic',items:loose})}
- let h=`<div class="sheet">${fbar(true)}<div class="card" style="padding:6px 8px 10px"><table class="rt"><thead><tr><th>ID</th><th>Requirement</th><th>Priority</th><th>Status</th><th>Acceptance</th><th>Traces to</th><th>Raised by</th></tr></thead><tbody>`;
+ let h=`<div class="sheet">${fbar(true)}<div class="card" style="padding:6px 8px 10px"><table class="rt"><thead><tr><th class="ck" title="Done"></th><th>ID</th><th>Requirement</th><th>Priority</th><th>Status</th><th>Acceptance</th><th>Traces to</th><th>Raised by</th></tr></thead><tbody>`;
  for(const G of groups){if(!G.items.length&&(filt.q||filt.k||filt.p||filt.s))continue;const reqs=G.items.filter(x=>REQK.has(x.kind));
-  h+=`<tr class="ep"${G.ep?` data-ln="${G.ep.ln}"`:''}><td colspan="7">${G.c?`<span class="st" style="--c:${G.c}"></span> `:''}${esc(G.name)}<small>${pl(G.items.length,'item')}${reqs.length?` · ${reqs.filter(x=>x.pri==='must').length} must`:''}</small>${G.ep?`<button class="ladd" data-addto="${esc(G.ep.name)}" title="Add a requirement to this epic" style="float:right;opacity:.8">+</button>`:''}</td></tr>`;
-  for(const x of G.items){h+=`<tr class="it${x.key===sel?' on':''}${x.off?' off':''}" data-k="${esc(x.key)}"><td class="id">${esc(x.id||'—')}</td><td>${kindB(x.kind)}<span class="tt">${esc(x.title)}</span>${x.needs.length?`<div class="nt">Needs ${x.needs.map(esc).join(', ')}</div>`:''}${x.answer?`<div class="nt">Answer: ${esc(x.answer)}</div>`:''}${showAC&&x.ac.length?`<div class="nt">${x.ac.map(a=>`${a.res==='pass'?'✓':a.res==='fail'?'✗':'○'} ${esc(a.text)}`).join('<br>')}</div>`:''}</td>
+  h+=`<tr class="ep"${G.ep?` data-ln="${G.ep.ln}"`:''}><td colspan="8">${G.c?`<span class="st" style="--c:${G.c}"></span> `:''}${esc(G.name)}<small>${pl(G.items.length,'item')}${reqs.length?` · ${reqs.filter(x=>x.pri==='must').length} must`:''}</small>${G.ep?`<button class="ladd" data-addto="${esc(G.ep.name)}" title="Add a requirement to this epic" style="float:right;opacity:.8">+</button>`:''}</td></tr>`;
+  for(const x of G.items){h+=`<tr class="it${x.key===sel?' on':''}${x.off?' off':''}${x.st==='done'?' dn':''}" data-k="${esc(x.key)}"><td class="ck">${dck(x)}</td><td class="id">${esc(x.id||'—')}</td><td>${kindB(x.kind)}<span class="tt">${esc(x.title)}</span>${x.needs.length?`<div class="nt">Needs ${x.needs.map(esc).join(', ')}</div>`:''}${x.answer?`<div class="nt">Answer: ${esc(x.answer)}</div>`:''}${showAC&&x.ac.length?`<div class="nt">${x.ac.map(a=>`${a.res==='pass'?'✓':a.res==='fail'?'✗':'○'} ${esc(a.text)}`).join('<br>')}</div>`:''}</td>
    <td>${REQK.has(x.kind)?priChip(x.pri):''}</td><td>${stChip(x.st)}</td><td>${REQK.has(x.kind)?acBar(x):''}</td><td>${trChips(x)}</td><td><span class="ppl">${x.by.map(av).join('')}</span></td></tr>`}}
  h+='</tbody></table></div></div>';g.innerHTML=h;bindFilters()}
 function bindFilters(){const q=$('#fq');if(!q)return;q.oninput=()=>{filt.q=q.value;clearTimeout(bindFilters.t);bindFilters.t=setTimeout(()=>{const p=q.selectionStart;render();const n=$('#fq');if(n){n.focus();n.setSelectionRange(p,p)}},200)};
  for(const [id,k] of [['#fk','k'],['#fp','p'],['#fs','s']]){const s=$(id);if(s)s.onchange=()=>{filt[k]=s.value;render()}}}
-const BCOLS=['draft','review','agreed','building','built','tested'];
+const BCOLS=['draft','review','agreed','building','built','tested','done'];
 function board(){const g=$('#g');const xs=M.items.filter(x=>REQK.has(x.kind)&&shown(x));if(!M.reqs.length){g.innerHTML=emptyState();return}
- const card=x=>`<div class="kc2${x.key===sel?' on':''}" draggable="true" data-k="${esc(x.key)}" style="--kc:${PRIC[x.pri||'none']}"><div class="h">${kindB(x.kind)}${esc(x.id||'—')}${priChip(x.pri)}</div><div>${esc(x.title)}</div><div class="f">${acBar(x)}${x.tr.length?`<span title="${esc(x.tr.map(trLabel).join('\n'))}">${logo(x.tr[0].a,13)} ${x.tr.length}</span>`:''}<span class="ppl">${(x.owner?[x.owner]:x.by).slice(0,3).map(av).join('')}</span></div></div>`;
+ const card=x=>`<div class="kc2${x.key===sel?' on':''}${x.st==='done'?' dn':''}" draggable="true" data-k="${esc(x.key)}" style="--kc:${PRIC[x.pri||'none']}"><div class="h">${dck(x)}${kindB(x.kind)}${esc(x.id||'—')}${priChip(x.pri)}</div><div class="tx">${esc(x.title)}</div><div class="f">${acBar(x)}${x.tr.length?`<span title="${esc(x.tr.map(trLabel).join('\n'))}">${logo(x.tr[0].a,13)} ${x.tr.length}</span>`:''}<span class="ppl">${(x.owner?[x.owner]:x.by).slice(0,3).map(av).join('')}</span></div></div>`;
  let h=`<div class="sheet">${fbar(false)}<div class="bd">`;
  for(const s of BCOLS){const cs=xs.filter(x=>x.st===s);h+=`<div class="col" data-st="${s}"><header>${stChip(s)}<small>${cs.length}</small></header>${cs.map(card).join('')}</div>`}
  if(!hideOff){const cs=xs.filter(x=>OFF.has(x.st));h+=`<div class="col side2" data-st="parked"><header>${stChip('parked')} and ${stChip('rejected')}<small>${cs.length}</small></header>${cs.map(card).join('')}</div>`}
@@ -850,7 +860,7 @@ function trace(){const g=$('#g');const xs=M.reqs.filter(shown);const cols=traceC
  if(!cols.length){g.innerHTML=h+`<div class="card"><p class="hint">Nothing to trace to yet. ${M.forge?'This Forge project has no boards, diagrams or plans.':'Add <code>forge: "Project name"</code> to the Requirements block, then trace with <code>pc:"Process"</code>, <code>dd:table</code>, <code>pp:#task</code> or <code>aa:"App"</code>.'}</p></div></div>`;bindFilters();return}
  const grps=[];for(const c of cols){const l=grps[grps.length-1];if(l&&l.n===c.grp)l.c++;else grps.push({n:c.grp,c:1})}
  h+=`<div class="card" style="width:max-content;padding:8px 10px"><table class="tm"><thead><tr class="grp"><th></th>${grps.map(x=>`<th colspan="${x.c}">${esc(x.n)}</th>`).join('')}</tr><tr><th style="vertical-align:bottom">Requirement</th>${cols.map((c,i)=>`<th class="rot${i===0||cols[i-1].grp!==c.grp?' g0':''}${!c.miss&&!colN[i]?' gap':''}" title="${esc(`${TRA[c.a]}: ${c.label}${!colN[i]?' (no requirement traces here)':''}`)}"><div data-col="${i}">${esc(c.label)}</div></th>`).join('')}</tr></thead><tbody>`;
- for(const x of xs){h+=`<tr class="it${x.tr.length||x.off?'':' none'}${x.key===sel?' on':''}" data-k="${esc(x.key)}"><td title="${esc(x.title)}">${kindB(x.kind)}<b style="font:500 12px var(--mono)">${esc(x.id||'—')}</b> ${esc(x.title)}</td>${cols.map((c,i)=>`<td class="${hits(x,c)?'y':''}${i===0||cols[i-1].grp!==c.grp?' g0':''}${!c.miss&&!colN[i]?' gap':''}"></td>`).join('')}</tr>`}
+ for(const x of xs){h+=`<tr class="it${x.tr.length||x.off?'':' none'}${x.key===sel?' on':''}${x.st==='done'?' dn':''}" data-k="${esc(x.key)}"><td title="${esc(x.title)}">${kindB(x.kind)}<b style="font:500 12px var(--mono)">${esc(x.id||'—')}</b> <span class="tx">${esc(x.title)}</span></td>${cols.map((c,i)=>`<td class="${hits(x,c)?'y':''}${i===0||cols[i-1].grp!==c.grp?' g0':''}${!c.miss&&!colN[i]?' gap':''}"></td>`).join('')}</tr>`}
  h+=`</tbody><tfoot><tr><td>Requirements per column</td>${colN.map((n,i)=>`<td class="${n?'':'z'}${i===0||cols[i-1].grp!==cols[i].grp?' g0':''}">${n}</td>`).join('')}</tr></tfoot></table></div>`;
  if(gaps.length)h+=`<p class="hint" style="max-width:760px">Shaded columns have no requirement: ${gaps.slice(0,8).map(c=>esc(c.label)).join(', ')}${gaps.length>8?` and ${gaps.length-8} more`:''}. Rows with an orange edge trace to nothing. Select a requirement, then use Sources ▸ + to trace it.</p>`;
  g.innerHTML=h+'</div>';bindFilters();
@@ -865,7 +875,8 @@ function details(){const d=$('#det');const x=sel&&M.byId.get(sel);
  if(!x){d.innerHTML=`<p class="kind">${logo('rq',16)} Requirements</p><h2>${esc(M.name)}</h2><p class="hint">Select a requirement to see it here: its priority, status, acceptance criteria and what it traces to. Change them here or in the code.</p>
   <div class="acts"><button class="btn sm pri" data-act="add">+ Requirement</button><button class="btn sm" data-act="syntax">RQML syntax</button></div>`;return}
  const isR=REQK.has(x.kind);const src=x.from.map(s=>M.srcs.find(o=>o.id===s)).filter(Boolean);
- let h=`<p class="kind">${kindB(x.kind)}${KN[x.kind]}${x.epic?` · ${esc(x.epic.name)}`:''}</p><h2>${x.id?`<span style="font:500 14px var(--mono);color:var(--muted)">${esc(x.id)}</span> `:''}${esc(x.title)}</h2>`;
+ let h=`<p class="kind">${kindB(x.kind)}${KN[x.kind]}${x.epic?` · ${esc(x.epic.name)}`:''}</p><h2${x.st==='done'?' class="dn"':''}>${x.id?`<span style="font:500 14px var(--mono);color:var(--muted)">${esc(x.id)}</span> `:''}<span class="tx">${esc(x.title)}</span></h2>`;
+ if(isR)h+=`<label class="dnrow">${dck(x)}${x.st==='done'?'Done':'Mark it done'}</label>`;
  if(isR)h+=`<h3>Priority</h3><div class="segs" data-seg="pri">${PRI.map(p=>`<button data-sv="${p}" class="${x.pri===p?'on':''}">${PRIL[p]}</button>`).join('')}</div>`;
  h+=`<h3>Status</h3><div class="segs" data-seg="st">${ST[x.kind].map(s=>`<button data-sv="${s}" class="${x.st===s?'on':''}"><span class="st" style="--c:${STC[s]}"></span>${STL[s]}</button>`).join('')}</div>`;
  if(isR){h+=`<h3>Acceptance criteria <span style="font-weight:400;text-transform:none;letter-spacing:0">${x.ac.length?`· ${x.ac.filter(a=>a.res==='pass').length} of ${x.ac.length} passed`:''}</span></h3>`;
@@ -888,7 +899,7 @@ function summary(){const s=$('#sum');const R=M.reqs,act=R.filter(x=>!x.off);
  const bar=(lab,n,tot,c)=>`<div class="br"><span>${lab}</span><div><i style="width:${tot?n/tot*100:0}%;background:${c}"></i></div><b>${n}</b></div>`;
  const mos=[...PRI,'none'].map(p=>[p,act.filter(x=>(x.pri||'none')===p).length]);const acs=act.flatMap(x=>x.ac),qo=M.items.filter(x=>x.kind==='Q'&&x.st==='open'),ao=M.items.filter(x=>x.kind==='A'&&x.st==='open');
  s.innerHTML=`<p class="kind">${logo('rq',16)} Summary</p><h2>${esc(M.name)}</h2>${M.version?`<p class="hint">Version ${esc(M.version)}</p>`:''}
- <div class="facts"><div><b>${act.length}</b><span>requirements</span></div><div><b>${act.filter(x=>['agreed','building','built','tested'].includes(x.st)).length}</b><span>agreed or later</span></div><div><b>${qo.length}</b><span>open questions</span></div></div>
+ <div class="facts"><div><b>${act.length}</b><span>requirements</span></div><div><b>${act.filter(x=>['agreed','building','built','tested','done'].includes(x.st)).length}</b><span>agreed or later</span></div><div><b>${qo.length}</b><span>open questions</span></div></div>
  <h3>MoSCoW</h3><div class="mosc">${mos.map(([p,n])=>n?`<i style="width:${n/act.length*100}%;background:${PRIC[p]}" title="${PRIL[p]}: ${n}"></i>`:'').join('')}</div><div class="bars">${mos.map(([p,n])=>bar(PRIL[p],n,act.length,PRIC[p])).join('')}</div>
  <h3>Status</h3><div class="bars">${ST.R.map(st=>bar(STL[st],R.filter(x=>x.st===st).length,R.length,STC[st])).join('')}</div>
  <h3>Acceptance criteria</h3><div class="bars">${bar('Passed',acs.filter(a=>a.res==='pass').length,acs.length,'var(--ok)')}${bar('Failed',acs.filter(a=>a.res==='fail').length,acs.length,'var(--err)')}${bar('Not tested',acs.filter(a=>!a.res).length,acs.length,'#a19f9d')}</div>
@@ -972,6 +983,7 @@ document.addEventListener('click',e=>{const mb=e.target.closest('[data-menu]');i
  if(openM&&!e.target.closest('.menu'))closeM();
  if(!POP.hidden&&!e.target.closest('#pop')&&!e.target.closest('[data-act=add],[data-addto],[data-addk],[data-act=edit]'))popClose();
  const t=e.target;let b;
+ if(b=t.closest('[data-dn]')){e.stopPropagation();const x=M.byId.get(b.dataset.dn);if(x)toggleDone(x);return}
  if(b=t.closest('#det [data-seg] button')){const x=M.byId.get(sel);if(!x)return;const v=b.dataset.sv;if(b.parentNode.dataset.seg==='pri')setPri(x,v);else setSt(x,v);return}
  if(b=t.closest('[data-v]')){setView(b.dataset.v);return}
  if(b=t.closest('[data-gb]')){groupBy=b.dataset.gb;$$('[data-gb]').forEach(x=>x.classList.toggle('on',x===b));if(view!=='list')setView('list');else render();return}
@@ -989,7 +1001,7 @@ document.addEventListener('click',e=>{const mb=e.target.closest('[data-menu]');i
  if(b=t.closest('#sources [data-ln],#g tr.ep[data-ln]')){if(t.closest('button'))return;goLine(+b.dataset.ln,true);return}
  if(b=t.closest('#g [data-k],#sum [data-k]')){if(t.closest('button,a,select,input'))return;if(e.detail>1)return;select(b.dataset.k);return}
  if(b=t.closest('[data-act]'))act(b.dataset.act,b,e)});
-document.addEventListener('dblclick',e=>{const r=e.target.closest('#g tr.it[data-k],#g .kc2');if(r){const x=M.byId.get(r.dataset.k);if(x)editDlg(x)}});
+document.addEventListener('dblclick',e=>{if(e.target.closest('[data-dn]'))return;const r=e.target.closest('#g tr.it[data-k],#g .kc2');if(r){const x=M.byId.get(r.dataset.k);if(x)editDlg(x)}});
 async function act(a,b,e){closeM();const x=sel&&M.byId.get(sel);
  switch(a){
  case'sw':e.preventDefault();toast('Open Requirements from Forge to switch between the apps');break;
@@ -1112,7 +1124,7 @@ function rowsModel(rows){const hdr=rows[0].map(h=>String(h).toLowerCase().trim()
  const KT=v=>{v=v.toLowerCase();return /question/.test(v)?'Q':/assum/.test(v)?'A':/decision/.test(v)?'D':/story/.test(v)?'U':/non|nfr|quality/.test(v)?'N':'R'};
  const PR=v=>{v=v.toLowerCase();return /^(must|1|highest|critical|m)\b/.test(v)?'must':/^(should|2|high|s)\b/.test(v)?'should':/^(could|3|medium|c)\b/.test(v)?'could':/^(won|4|low|lowest|w)/.test(v)?'wont':''};
  const SM=(v,k)=>{v=v.toLowerCase().trim();if(!v)return'';const all=ST[k];const hit=all.find(s=>s===v||STL[s].toLowerCase()===v);if(hit)return hit;if(k==='Q')return /answer|resolv|done|closed/.test(v)?'answered':'open';if(k==='A')return /confirm/.test(v)?'confirmed':'open';if(k==='D')return'';
-  return /new|to do|backlog|proposed/.test(v)?'draft':/review/.test(v)?'review':/approv|ready|committed/.test(v)?'agreed':/active|progress|doing/.test(v)?'building':/resolv/.test(v)?'built':/done|closed|complete/.test(v)?'tested':/remov|reject|won/.test(v)?'rejected':''};
+  return /new|to do|backlog|proposed/.test(v)?'draft':/review/.test(v)?'review':/approv|ready|committed/.test(v)?'agreed':/active|progress|doing/.test(v)?'building':/resolv/.test(v)?'built':/done|closed|complete/.test(v)?'done':/test/.test(v)?'tested':/remov|reject|won/.test(v)?'rejected':''};
  const groups=new Map(),ppl=new Set();const nid2=idMaker();const used=new Set(M.items.map(x=>x.id));
  for(const r of rows.slice(1)){const t=g(r,c.t);if(!t)continue;const k=KT(g(r,c.ty)||'R');let id=g(r,c.id).replace(/\s+/g,'-');if(!ID_RE.test(id)||used.has(id))id=nid2(k);used.add(id);
   const code=s=>{const p=M.people.find(q=>q.code.toLowerCase()===s.toLowerCase()||lcs(q.name)===lcs(s));return p?p.code:s.length<=4&&/^[A-Za-z]+$/.test(s)?s.toUpperCase():ini(s)};
@@ -1145,12 +1157,12 @@ const nameOf=c=>{const p=who(c);return p?p.name:c};
 function rowsOf(){return[COLS,...M.items.map(x=>[x.id,KN[x.kind],x.epic?x.epic.name:'',x.title,REQK.has(x.kind)?PRIL[x.pri||'none']:'',STL[x.st],x.by.map(nameOf).join(', '),x.owner?nameOf(x.owner):'',x.from.map(s=>(M.srcs.find(o=>o.id===s)||{name:s}).name).join(', '),x.needs.join(', '),x.ac.map(a=>(a.res==='pass'?'[passed] ':a.res==='fail'?'[failed] ':'')+a.text).join('\n'),x.tr.map(t=>`${t.a}:${/\s/.test(t.ref)?`"${t.ref}"`:t.ref}`).join('\n'),x.tags.join(', '),[...x.notes.map(n=>n.text),x.answer?'Answer: '+x.answer:''].filter(Boolean).join('\n')])]}
 function traceRows(){const cols=traceCols();return[['ID','Requirement','Status',...cols.map(c=>`${c.grp}: ${c.label}`)],...M.reqs.map(x=>[x.id,x.title,STL[x.st],...cols.map(c=>hits(x,c)?'x':'')])]}
 function exportXlsx(){return xlsxBook([['Requirements',rowsOf(),[10,14,18,60,10,11,16,14,18,10,50,30,12,30]],['Trace matrix',traceRows(),[10,50,11,...traceCols().map(()=>14)]],['People',[['Code','Name','Role'],...M.people.map(p=>[p.code,p.name,p.role])],[8,28,24]]])}
-const ADOST={draft:'New',review:'New',agreed:'New',building:'Active',built:'Resolved',tested:'Closed',rejected:'Removed',parked:'Removed'};
+const ADOST={draft:'New',review:'New',agreed:'New',building:'Active',built:'Resolved',tested:'Closed',done:'Closed',rejected:'Removed',parked:'Removed'};
 function adoRows(){return[['Work Item Type','Title','Description','Acceptance Criteria','Priority','State','Tags'],...M.reqs.map(x=>['User Story',`${x.id?x.id+' ':''}${x.title}`.slice(0,255),[x.notes.map(n=>n.text).join(' '),x.tr.length?'Traces to: '+x.tr.map(trLabel).join('; '):''].filter(Boolean).join('\n'),x.ac.map(a=>'- '+a.text).join('\n'),{must:1,should:2,could:3,wont:4}[x.pri]||3,ADOST[x.st],[x.epic?x.epic.name:'',x.kind==='N'?'Non-functional':'',PRIL[x.pri||'none'],...x.tags].filter(Boolean).join('; ')])]}
 function jiraRows(){return[['Issue Type','Summary','Description','Priority','Labels','Epic Name'],...M.reqs.map(x=>['Story',`${x.id?x.id+' ':''}${x.title}`.slice(0,255),[x.notes.map(n=>n.text).join(' '),x.ac.length?'Acceptance criteria:\n'+x.ac.map(a=>'* '+a.text).join('\n'):'',x.tr.length?'Traces to: '+x.tr.map(trLabel).join('; '):''].filter(Boolean).join('\n\n'),{must:'Highest',should:'High',could:'Medium',wont:'Low'}[x.pri]||'Medium',[x.kind==='N'?'non-functional':'',...x.tags].filter(Boolean).join(' '),x.epic?x.epic.name:''])]}
 function specMd(){const o=[];const R=M.reqs.filter(x=>!x.off);
  o.push(`# ${M.name}: requirements`,'');o.push(`${M.version?`Version ${M.version} · `:''}${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}${M.owner?` · Owner: ${nameOf(M.owner)}`:''}${M.forge?` · Forge project: ${M.forge}`:''}`,'');
- o.push(`${pl(R.length,'requirement')}: ${PRI.map(p=>`${R.filter(x=>x.pri===p).length} ${PRIL[p]}`).join(', ')}. ${R.filter(x=>['agreed','building','built','tested'].includes(x.st)).length} agreed or later. ${M.items.filter(x=>x.kind==='Q'&&x.st==='open').length} open questions.`,'');
+ o.push(`${pl(R.length,'requirement')}: ${PRI.map(p=>`${R.filter(x=>x.pri===p).length} ${PRIL[p]}`).join(', ')}. ${R.filter(x=>['agreed','building','built','tested','done'].includes(x.st)).length} agreed or later. ${M.items.filter(x=>x.kind==='Q'&&x.st==='open').length} open questions.`,'');
  const one=x=>{o.push(`### ${x.id?x.id+' ':''}${x.title}`,'');const f=[`**${KN[x.kind]}**`,`Priority: ${PRIL[x.pri||'none']}`,`Status: ${STL[x.st]}`];if(x.by.length)f.push(`Raised by: ${x.by.map(nameOf).join(', ')}`);if(x.owner)f.push(`Owner: ${nameOf(x.owner)}`);
   if(x.from.length)f.push(`Source: ${x.from.map(s=>(M.srcs.find(q=>q.id===s)||{name:s}).name).join(', ')}`);o.push(f.join(' · '),'');for(const n of x.notes)o.push(n.text,'');
   if(x.ac.length){o.push('Acceptance criteria:','');for(const a of x.ac)o.push(`- [${a.res==='pass'?'x':' '}] ${a.text}${a.res==='fail'?' (failed)':''}`);o.push('')}
@@ -1180,7 +1192,7 @@ function syntaxDlg(){const row=(c,t)=>`<code>${hiLine(c)}</code><span>${t}</span
  ${row('\tAC> Every mandatory field is checked pass','An acceptance criterion for the item above. End with pass or fail once tested.')}
  ${row('\tnote: Replaces the email and spreadsheet','A note on the item above.')}
  ${row('… must','Priority: must, should, could or wont (MoSCoW).')}
- ${row('… agreed','Status: draft (the default), review, agreed, building, built, tested, rejected or parked.')}
+ ${row('… agreed','Status: draft (the default), review, agreed, building, built, tested, done (struck out), rejected or parked.')}
  ${row('… [PT, owner: JF]','Who raised it, and who owns it.')}
  ${row('… from @ws1 needs @OR-001','Where it came from, and what it depends on.')}
  ${row('… pc:"Initiation" pc:"Initiation/Submit the request"','Traces to a process, or one step of it, in Process Canvas.')}
