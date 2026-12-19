@@ -340,6 +340,8 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 .vlist{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px}
 .vlist label{display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink);padding:4px 6px}
 .vlist label code{color:var(--muted);font-size:11.5px;margin-left:auto}
+.rnr{display:grid;grid-template-columns:auto minmax(0,1.1fr) minmax(0,.9fr) auto minmax(0,1.2fr);align-items:center;gap:8px;padding:3px 6px}
+.rnr span,.rnr code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rnr code{color:var(--muted);font-size:11.5px}.rnr i{color:var(--muted);font-style:normal}.rnr input.mono{min-width:0;padding:3px 6px;font-size:12px}
 .gbtns{display:flex;flex-wrap:wrap;gap:6px}
 .md.fm{width:min(880px,100%)}.fmbar{display:flex;gap:8px}.fmbar input{flex:1;height:38px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--panel);font-size:16px}.fmbar select{width:auto!important;height:38px!important}
 .fmacts{display:flex;flex-wrap:wrap;gap:6px}
@@ -1311,7 +1313,7 @@ const swatches=(act,cur)=>`<div class="sw">${SWATCH.map(c=>`<button data-act="${
 function renderInspector(){const el=$('#insp');const s=state.sel;if(!s||!B){el.hidden=true;return}const th=lastTh||theme();let h='';const vw=curView();const views=proj().views||[];
  if(s.k==='t'){const t=B.tables.get(s.id);if(!t){el.hidden=true;return}const hc=t.ghost?th.err:t.ext?col(t.color,'#5b6b7f'):(!t.defined)?th.std:col(t.color,SRCC[t.src]||th.accent);
   h+=`<div class="ih" style="--hc:${hc}"><div><b>${esc(t.display)}</b><code>${esc(t.name)}</code></div><button class="x" data-act="close" aria-label="Close">×</button></div><div class="isec"><div class="chips"><span class="chip">${t.ghost?'Not defined':t.src==='sp'?'SharePoint list':t.src==='sql'?'SQL table'+(t.set.schema&&t.set.schema!==true?` in ${esc(t.set.schema)}`:''):t.ext?`From “${esc(t.sol)}”${t.defined?', extended':''}`:t.std?(t.defined?'Standard, extended':'Standard table'):'Custom table'}</span>${B.excluded.has(t.key)?'<span class="chip">Not checked</span>':''}${t.src==='sp'&&/^https:\/\//.test(String(t.set.site||''))?`<a class="chip" href="${esc(String(t.set.site).replace(/\/+$/,'')+'/_layouts/15/viewlsts.aspx')}" target="_blank" rel="noopener">Site contents ↗</a>`:''}${t.defined&&!t.src?`<span class="chip">${t.own==='org'||t.own==='organization'?'Organisation owned':'User or team owned'}</span>`:''}<span class="chip">${t.cols.filter(c=>!c.sys).length} columns</span></div></div>`;
-  if(t.defined)h+=`<div class="isec"><h4>Header colour</h4>${swatches('tcolor',t.color)}</div><div class="isec acts"><button class="btn sm" data-act="addcol">+ Column</button><button class="btn sm" data-act="goto" data-ln="${t.ln}">Go to code</button><button class="btn sm" data-act="collapse">${lay().c[t.key]?'Show all columns':'Keys only'}</button></div>`;
+  if(t.defined)h+=`<div class="isec"><h4>Header colour</h4>${swatches('tcolor',t.color)}</div><div class="isec acts"><button class="btn sm" data-act="addcol">+ Column</button><button class="btn sm" data-act="goto" data-ln="${t.ln}">Go to code</button><button class="btn sm" data-act="collapse">${lay().c[t.key]?'Show all columns':'Keys only'}</button>${t.src?'':'<button class="btn sm" data-act="regen" title="Rename columns from their display names">Names from display names</button>'}</div>`;
   else if(t.ext){const so=(B.sols||[]).find(x=>x.name===t.sol);h+=`<div class="isec"><p class="hint" style="margin-top:0">This table already exists in “${esc(t.sol)}”. It isn’t checked or exported. Add columns here to extend it from this solution.</p>${t.note?`<p class="nt" style="margin-top:8px">${esc(t.note)}</p>`:''}<div class="acts" style="margin-top:8px"><button class="btn sm pri" data-act="define">Add columns in this solution</button>${so&&so.id?`<button class="btn sm" data-act="popen" data-v="${esc(so.id)}">Open “${esc(t.sol)}”</button>`:''}</div></div>`}
   else h+=`<div class="isec"><p class="hint" style="margin-top:0">${esc(t.note)}</p><div class="acts" style="margin-top:8px"><button class="btn sm pri" data-act="define">${t.ghost?'Define this table':'Define custom columns'}</button></div></div>`;
   if(t.defined&&!t.ext){const ing=B.groups.find(g=>g.nocheck&&g.tables.includes(t.key));h+=`<div class="isec"><label class="chk"><input type="checkbox" data-act="tcheck"${B.excluded.has(t.key)?' checked':''}${ing?' disabled':''}> Exclude from checks${ing?` (via group “${esc(ing.name)}”)`:''}</label></div>`}
@@ -1443,6 +1445,60 @@ const SNIP={table:()=>{const P=prefixOf();return `Table ${P}_newtable "New Table
  note:()=>{const v=curView();return `Note note_${uid().slice(0,4)} 'Write your note here' [color: yellow${v?', view: '+fmtVal(v.name):''}]`}};
 
 /* ---------- modal, toast, menus ---------- */
+// schema names from display names: renames a table's columns in the code, and keeps Refs, the choices made for them and moved lines in step
+const reQ=s=>String(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const isLkCol=c=>c.type==='lookup'||c.type==='customer'||c.type==='owner';
+function nameFromDisplay(c,pv){let s=slug(String(c.display||'').trim());if(!s)return '';if(/^\d/.test(s))s='n'+s;if(isLkCol(c)&&!s.endsWith('id'))s+='id';return ((pv?pv+'_':'')+s).slice(0,50)}
+function regenNames(t){clearTimeout(parseT);reparse();t=t&&B.tables.get(t.key);if(!t||!t.defined||t.src){toast('Only Dataverse tables can be renamed here');return}
+ const own=t.cols.filter(c=>c.ln&&!c.implicit&&!c.ext&&!c.sys&&!c.implied&&!c.pk);
+ if(!own.length){toast(`${t.display} has no columns in the code to rename`);return}
+ const P0=prefixOf();const manual=new Set();
+ const rows=own.map((c,i)=>`<div class="rnr"><input type="checkbox" data-i="${i}" aria-label="Rename ${esc(c.display)}"><span title="${esc(c.display)}">${esc(c.display)}</span><code title="${esc(c.name)}">${esc(c.name)}</code><i aria-hidden="true">→</i><input class="mono" data-n="${i}" spellcheck="false" aria-label="New name for ${esc(c.display)}"></div>`).join('');
+ const md=modal(`Schema names in ${t.display}`,`<p style="margin:0">New names are made from each column’s display name, the way the Power Apps maker portal does it: the prefix, then the display name in lowercase with spaces and symbols taken out. Lookups end in <code>id</code>. Refs, the choices made for these columns and any lines you moved follow the new names. You can edit any name before renaming.</p>
+ <div class="two"><label>Prefix<input id="rp" class="mono" value="${esc(P0)}" spellcheck="false"></label><label class="chk" style="align-self:end"><input type="checkbox" id="rc" checked> Rename the choices made for these columns</label></div>
+ <div class="gbtns"><button class="btn sm" type="button" data-pk="diff">Every name that changes</button><button class="btn sm" type="button" data-pk="gen">Only field_1 style names</button><button class="btn sm" type="button" data-pk="none">None</button></div>
+ <div class="vlist rnl">${rows}</div><p class="hint" id="rh" style="margin:0"></p><p class="err" id="re"></p>`,[{label:'Cancel'},{label:'Rename',pri:true,fn:m=>{
+  const pv=$('#rp',m).value.trim().toLowerCase().replace(/_+$/,'');if(pv){const pe=prefixProblem(pv);if(pe){$('#re',m).textContent=pe;return false}}
+  const pick=$$('.rnl input[type=checkbox]:checked',m).map(x=>+x.dataset.i);if(!pick.length){$('#re',m).textContent='Tick at least one column';return false}
+  const taken=new Set(t.cols.filter(c=>!pick.includes(own.indexOf(c))).map(c=>c.key));const ren=new Map();
+  for(const i of pick){const c=own[i];const v=$(`[data-n="${i}"]`,m).value.trim();if(!/^[a-z_][a-z0-9_]*$/i.test(v)||v.endsWith('_')){$('#re',m).textContent=`“${v||c.display}” isn’t a valid name. Use letters, numbers and underscores.`;return false}
+   if(v.length>50){$('#re',m).textContent=`${v} is longer than 50 characters.`;return false}
+   if(v.toLowerCase()===c.key){taken.add(c.key);continue}ren.set(c,uniqName(v,taken))}
+  if(!ren.size){toast('Those columns already have those names');return}
+  applyRenames(t,ren,$('#rc',m).checked,pv)}}],true);
+ const gen=c=>/^(field|column|col|f)_?\d+$/i.test(c.name)||/_x[0-9a-f]{4}_/i.test(c.name);
+ const fill=()=>{const pv=$('#rp',md).value.trim().toLowerCase().replace(/_+$/,'');own.forEach((c,i)=>{if(manual.has(i))return;$(`[data-n="${i}"]`,md).value=nameFromDisplay(c,pv)||c.name});upd()};
+ const upd=()=>{const n=$$('.rnl input[type=checkbox]:checked',md).length;$('#rh',md).textContent=`${n} of ${own.length} column${own.length===1?'':'s'} will be renamed. ${prefixHint($('#rp',md).value.trim().toLowerCase())}`};
+ const tick=k=>{own.forEach((c,i)=>{const v=$(`[data-n="${i}"]`,md).value.trim().toLowerCase();$(`[data-i="${i}"]`,md).checked=k==='diff'?v!==c.key:k==='gen'?gen(c)&&v!==c.key:false});upd()};
+ $$('[data-pk]',md).forEach(b=>b.onclick=()=>tick(b.dataset.pk));
+ $('.rnl',md).addEventListener('input',e=>{const i=e.target.dataset.n;if(i!=null){manual.add(+i);$(`[data-i="${i}"]`,md).checked=e.target.value.trim().toLowerCase()!==own[+i].key}upd()});
+ $('.rnl',md).addEventListener('change',upd);$('#rp',md).addEventListener('input',fill);
+ fill();tick(own.some(gen)?'gen':'diff')}
+function applyRenames(t,ren,doChoices,pv){
+ const L=ed.value.split('\n');const tn=reQ(t.name);const byKey=new Map([...ren].map(([c,nn])=>[c.key,nn]));
+ // a choice made for one of these columns is named <something>_<old column name> and used by nothing else
+ const chRen=new Map();if(doChoices){const usedBy=new Map();for(const x of B.tables.values())for(const c of x.cols)if((c.type==='choice'||c.type==='choices')&&c.arg&&!c.ext){const k=c.arg.toLowerCase();usedBy.set(k,(usedBy.get(k)||0)+1)}
+  const ctaken=new Set([...M.choices.keys(),...(B.extChoices||new Map()).keys()]);
+  for(const [c,nn] of ren){if(c.type!=='choice'&&c.type!=='choices')continue;const a=String(c.arg||'');const ch=M.choices.get(a.toLowerCase());
+   if(!ch||usedBy.get(ch.key)!==1||!ch.key.endsWith('_'+c.key))continue;
+   const short=pv&&nn.toLowerCase().startsWith(pv+'_')?nn.slice(pv.length+1):nn;ctaken.delete(ch.key);chRen.set(ch.key,{ch,to:uniqName(ch.name.slice(0,ch.name.length-c.key.length)+short,ctaken)})}}
+ for(const [c,nn] of ren)L[c.ln-1]=L[c.ln-1].replace(new RegExp('^(\\s*)'+reQ(c.name)+'(?=[\\s"]|$)'),'$1'+nn);
+ // keep the column list lined up if it was before
+ {const O=ed.value.split('\n'),re=/^(\s*)([\w]+)(\s+)(\S.*)$/,body=[];for(let ln=t.ln+1;ln<t.end;ln++){const m=O[ln-1].match(re);if(m&&!/^\s*\/\//.test(O[ln-1]))body.push(ln)}
+  const at=new Set(body.map(ln=>{const m=O[ln-1].match(re);return m[1].length+m[2].length+m[3].length}));
+  if(body.length>1&&at.size===1){const ms=body.map(ln=>L[ln-1].match(re)).filter(Boolean);const w=Math.max(...ms.map(m=>m[1].length+m[2].length))+1;
+   for(const ln of body){const m=L[ln-1].match(re);if(m)L[ln-1]=(m[1]+m[2]).padEnd(w)+m[4]}}}
+ const cols=[...ren.keys()].map(c=>reQ(c.name)).join('|');
+ for(const r of M.refs)L[r.ln-1]=L[r.ln-1].replace(new RegExp(`(^|[\\s:<>-])(${tn})\\.(${cols})(?![\\w])`,'gi'),(m0,a,b,col)=>a+b+'.'+byKey.get(col.toLowerCase()));
+ for(const {ch,to} of chRen.values()){L[ch.ln-1]=L[ch.ln-1].replace(new RegExp(`^(\\s*(?:choice|enum|optionset)\\s+)${reQ(ch.name)}(?![\\w])`,'i'),'$1'+to);
+  const re=new RegExp(`(\\bchoices?\\(\\s*)${reQ(ch.name)}(\\s*\\))`,'gi');for(let i=0;i<L.length;i++)L[i]=L[i].replace(re,'$1'+to+'$2')}
+ // lines moved by hand are kept under the relationship id, which holds the column name
+ const p=proj();const outs=[p.layout,...(p.views||[]).map(v=>v.layout)].filter(Boolean);let moved=false;
+ for(const o of outs)if(o.e)for(const k of Object.keys(o.e))for(const [c,nn] of ren){const pre=`${t.key}.${c.key}>`;if(k.startsWith(pre)){o.e[`${t.key}.${nn.toLowerCase()}>`+k.slice(pre.length)]=o.e[k];delete o.e[k];moved=true}}
+ if(state.sel&&state.sel.row&&byKey.has(state.sel.row))state.sel.row=byKey.get(state.sel.row).toLowerCase();
+ const text=L.join('\n');if(text===ed.value)return;
+ replaceRange(0,ed.value.length,text);if(moved)touch();reparse();
+ toast(`Renamed ${ren.size} column${ren.size===1?'':'s'}${chRen.size?` and ${chRen.size} choice${chRen.size===1?'':'s'}`:''}. Ctrl+Z in the code undoes it.`)}
 function modal(title,body,buttons,wide){const back=document.createElement('div');back.className='mb';back.innerHTML=`<div class="md${wide?' wide':''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><h3>${esc(title)}</h3><button class="x" aria-label="Close">×</button></header><div class="mbody">${body}</div><footer></footer></div>`;
  const f=$('footer',back);const close=()=>back.remove();
  for(const b of buttons){const el=document.createElement('button');el.className='btn'+(b.pri?' pri':'')+(b.danger?' danger':'');el.textContent=b.label;if(b.left)el.style.marginRight='auto';el.onclick=()=>{if(b.fn&&b.fn(back)===false)return;close()};f.appendChild(el)}
@@ -1591,7 +1647,7 @@ function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],t
   const conv=!!t.src,TS=tn(t.key),what=conv?(t.src==='sp'?'SharePoint list':'SQL table'):'';
   let prim=t.cols.find(c=>c.primary&&!(c.implicit&&!conv));
   if(conv&&!prim)prim=t.cols.find(c=>!c.pk&&!c.sys&&(c.type==='text'||c.type==='autonumber'));
-  const ctaken=new Set([NP+'name']);const cs=c=>uniqName(sch(c.name)+(['lookup','person'].includes(c.type)&&!/id$/i.test(c.name)?'id':''),ctaken);
+  const ctaken=new Set([NP+'name']);const cs=c=>{const n=sch(String(c.display||'').trim()||c.name);return uniqName(n+(['lookup','person'].includes(c.type)&&!/id$/i.test(n)?'id':''),ctaken)};
   if(conv){tables.push([TS,(t.own==='org'||t.own==='organization')?'Organization owned':'User owned',singular(t.display),t.set.plural||t.display,'No',NP+'name',prim?prim.display:'Name',prim&&+prim.arg?Math.min(+prim.arg,4000):100,prim?(prim.required||t.src==='sp'?'Yes':'No'):'No',[t.note,`From the ${what} “${t.display}”`].filter(Boolean).join('. ')]);
    map.push([what,t.display,'','Table',TS,'','Table','']);if(prim)map.push([what,t.display,prim.name,TYPES[prim.type]?.[1]||prim.type,TS,NP+'name','Primary column','The table’s primary name column'])}
   else if(!t.std&&!t.ext)tables.push([mp(t.name),(t.own==='org'||t.own==='organization')?'Organization owned':'User owned',t.display,t.set.plural||plural(t.display),'No',prim?mp(prim.name):`${NP}name`,prim?prim.display:'Name',prim&&prim.arg?+prim.arg:100,prim?(prim.required?'Yes':'No'):'Yes',t.note||'']);
@@ -2158,7 +2214,7 @@ const ACT={
  gcolor:el=>{const g=B.groups[state.sel.id];setLineSetting(g.ln,['color'],el.dataset.v)},
  ncolor:el=>{const n=B.notes.find(x=>x.id===state.sel.id);setLineSetting(n.ln,['color'],el.dataset.v)},
  nwide:el=>{const n=B.notes.find(x=>x.id===state.sel.id);const p=lay().n[n.id];p.w=clamp((n.width||p.w||230)+(+el.dataset.v),140,520);if(n.width)setLineSetting(n.ln,['width'],p.w);touch();render()},
- addcol:()=>addColModal(B.tables.get(state.sel.id)),define:()=>defineTable(B.tables.get(state.sel.id)),
+ addcol:()=>addColModal(B.tables.get(state.sel.id)),regen:()=>regenNames(B.tables.get(state.sel.id)),define:()=>defineTable(B.tables.get(state.sel.id)),
  collapse:()=>{const k=state.sel.id;const c=lay().c;if(c[k])delete c[k];else c[k]=1;touch();render();renderInspector()},
  unview:()=>{const v=curView();v.tables=v.tables.filter(k=>k!==state.sel.id);state.sel=null;touch();renderViewbar();render();renderInspector()},
  gview:()=>{const g=B.groups[state.sel.id];const p=proj();p.views=p.views||[];const v={id:'v'+uid(),name:g.name,tables:[...g.tables],layout:emptyLayout()};p.views.push(v);setView(v.id)},
