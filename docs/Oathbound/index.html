@@ -5415,11 +5415,15 @@ const pRem=()=>P.running?Math.max(0,P.endAt-Date.now()):P.rem;
 const pSave=()=>store.set("flk2.pomo",P);
 let actx=null;
 function chime(){if(!PS.chime||!actx)return;try{const t=actx.currentTime;[659,784,988].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.22);g.gain.linearRampToValueAtTime(.25,t+i*.22+.03);g.gain.exponentialRampToValueAtTime(.001,t+i*.22+.9);o.connect(g).connect(actx.destination);o.start(t+i*.22);o.stop(t+i*.22+1)})}catch(e){}}
-function pAward(){const st=store.get("flk2.pomoStats",{c:0,m:0,by:{}}),dk=dkey(new Date());st.c=(st.c||0)+1;st.m=(st.m||0)+PS.w;st.by=st.by||{};st.by[P.sub]=(st.by[P.sub]||0)+PS.w;if(!st.today||st.today.k!==dk)st.today={k:dk,c:0};st.today.c++;store.set("flk2.pomoStats",st);bump({f:1});logSession({ty:"Focus",txt:PS.w+" min · "+subName(P.sub)});if(P.idx>=PS.n)setTimeout(()=>addFreeze("completing a full focus set"),3500);
- addTime(PS.w*60);let got=gain(P.sub,Math.round(PS.w*2));const full=P.idx>=PS.n;if(full)got+=gain(P.sub,25);logDay();checkMs();
- toast(full?"Full set complete!":"Focus session complete","+"+got+" XP · "+subName(P.sub));setTimeout(showArrival,900)}
-function pAdvance(done){if(P.phase==="work"){if(done)pAward();P.phase=P.idx>=PS.n?"long":"short"}else if(P.phase==="short"){P.phase="work";P.idx++}else{P.phase="work";P.idx=1}
- P.rem=durOf(P.phase);P.running=false;if(done&&PS.auto){P.endAt=Date.now()+P.rem;P.running=true}if(done)chime();pSave();pRender()}
+function pAward(sub,idx){const st=store.get("flk2.pomoStats",{c:0,m:0,by:{}}),dk=dkey(new Date());st.c=(st.c||0)+1;st.m=(st.m||0)+PS.w;st.by=st.by||{};st.by[sub]=(st.by[sub]||0)+PS.w;if(!st.today||st.today.k!==dk)st.today={k:dk,c:0};st.today.c++;store.set("flk2.pomoStats",st);bump({f:1});logSession({ty:"Focus",txt:PS.w+" min · "+subName(sub)});if(idx>=PS.n)setTimeout(()=>addFreeze("completing a full focus set"),3500);
+ addTime(PS.w*60);let got=gain(sub,Math.round(PS.w*2));const full=idx>=PS.n;if(full)got+=gain(sub,25);logDay();checkMs();
+ toast(full?"Full set complete!":"Focus session complete","+"+got+" XP · "+subName(sub));setTimeout(showArrival,900)}
+// Advance and save the timer state first, then award: if anything in the award path throws, the finished session is still recorded as advanced and can't be re-awarded on every tick.
+function pAdvance(done){const award=done&&P.phase==="work",sub=P.sub,idx=P.idx;
+ if(P.phase==="work"){P.phase=P.idx>=PS.n?"long":"short"}else if(P.phase==="short"){P.phase="work";P.idx++}else{P.phase="work";P.idx=1}
+ P.rem=durOf(P.phase);P.running=false;if(done&&PS.auto){P.endAt=Date.now()+P.rem;P.running=true}pSave();
+ if(award){try{pAward(sub,idx)}catch(e){console.error("Focus award failed",e)}}
+ if(done)chime();pRender()}
 function pToggle(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(actx&&actx.state==="suspended")actx.resume();
  if(P.running){P.rem=pRem();P.running=false}else{P.endAt=Date.now()+P.rem;P.running=true}pSave();pRender()}
 const PMSG={work:k=>"Focus on "+subName(k)+". Phone face down, notes out.",short:()=>"Short rest. Stretch, drink some water, look away from the screen.",long:()=>"Long rest. A full set done, so step outside or put the kettle on."};
@@ -5482,7 +5486,8 @@ function pSet(){PS={w:Math.min(90,Math.max(1,+$("#fs_w").value||20)),s:Math.min(
 $("#fPresets").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const [w,s,l,n]=b.dataset.p.split(",").map(Number);$("#fs_w").value=w;$("#fs_s").value=s;$("#fs_l").value=l;$("#fs_n").value=n;pSet()});
 setInterval(()=>{if(P.running&&Date.now()>=P.endAt)pAdvance(true);else if(P.running)pFace()},500);
 MS.push({id:"pass1",l:"Passed FLK1",f:()=>exStat(1)==="passed"},{id:"pass2",l:"Passed FLK2",f:()=>exStat(2)==="passed"});MS.push(...[1,10,25,50,100].map(k=>({id:"p"+k,l:k===1?"First focus session":k+" focus sessions",f:()=>pomoCount()>=k})));
-if(P.running&&Date.now()>=P.endAt)pAdvance(true);
+// Deferred so a session that ended while the app was closed is awarded after the whole script (bosses, quests, boons) has initialised.
+setTimeout(()=>{if(P.running&&Date.now()>=P.endAt)pAdvance(true)},0);
 {const t=store.get("flk2.time",null);if(!t){const pm=(store.get("flk2.pomoStats",{m:0}).m||0)*60;if(pm)store.set("flk2.time",{s:pm})}}
 // ---------- study rewards: every completed session unlocks something ----------
 let rewardQueue=[];
