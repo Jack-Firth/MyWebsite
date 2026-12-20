@@ -79,7 +79,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 <style>
 /* ---------- Forms & views designer ---------- */
 #fvb[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent);font-weight:500}
-@media (max-width:820px){#fvb .fvbt{display:none}}
+@media (max-width:1280px){#fvb .fvbt{display:none}}@media (max-width:1180px){.brand .bn{display:none}}
 #right.fvon>.vbar,#right.fvon>.stage{display:none}
 .fv{flex:1;min-height:0;display:grid;grid-template-columns:240px minmax(0,1fr) 290px;background:var(--bg)}
 .fv[hidden]{display:none}
@@ -153,7 +153,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 .fvgr .ck,.fvgh .ck{width:32px;flex:none;color:var(--muted);padding:9px 8px;font-weight:400}
 .fvsec2{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px;font-size:13px}
 .fvsec2 h4{margin:0;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;display:flex;align-items:center;gap:6px}
-.fvsec2 h4 button{margin-left:auto}
+.fvsec2 h4>button{margin-left:auto}.fvsec2 .ico{width:30px;padding:0;justify-content:center}
 .fvsec2 label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
 .fvsec2 label.ck{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
 .fvsec2 input:not([type=checkbox]):not([type=radio]),.fvsec2 select{height:32px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px}
@@ -172,7 +172,11 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 .mb .fvopt label{display:flex;gap:8px;align-items:center;flex-direction:row;font-size:13px;margin:0}.fvopt .in{padding-left:24px;display:grid;gap:6px}
 .fvopt select,.fvopt input[type=number]{height:30px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px;padding:0 6px}
 .fvopt small{color:var(--muted)}
-@media (max-width:900px){.fv{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(320px,1fr) auto;overflow:auto}.fvl{max-height:200px;border-right:0;border-bottom:1px solid var(--line)}.fvr{border-left:0;border-top:1px solid var(--line);overflow:visible}}
+.right{container-type:inline-size}
+.fvpick{display:none;height:32px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px;padding:0 6px;max-width:220px}
+.fvnarrow{display:none}.fvbar .ico{width:32px;padding:0;justify-content:center;font-size:16px}
+@container (max-width:1050px){.fv{grid-template-columns:200px minmax(0,1fr) 250px}}
+@container (max-width:860px){.fv{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(360px,1fr) auto;overflow:auto}.fvl{display:none}.fvpick,.fvnarrow{display:flex}.fvpick{display:block;flex:1 1 160px}.fvbar .fvname{flex:1 1 140px;min-width:100px}.fvr{border-left:0;border-top:1px solid var(--line);overflow:visible}.fvcanvas{padding:10px}}
 </style>
 <style>
 .fvrule{max-width:860px;margin:0 auto;display:grid;gap:12px}
@@ -187,7 +191,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 </style>
 
 <header class="top">
-  <div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="2.5" width="9" height="8" rx="2" fill="#0f6cbd"/><rect x="13.5" y="13.5" width="9" height="8" rx="2" fill="#038387"/><path d="M10.5 6.5h4a2 2 0 0 1 2 2v5" fill="none" stroke="#8764b8" stroke-width="1.8"/></svg>Dataverse Diagram</div>
+  <div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="2.5" width="9" height="8" rx="2" fill="#0f6cbd"/><rect x="13.5" y="13.5" width="9" height="8" rx="2" fill="#038387"/><path d="M10.5 6.5h4a2 2 0 0 1 2 2v5" fill="none" stroke="#8764b8" stroke-width="1.8"/></svg><span class="bn">Dataverse Diagram</span></div>
   <button class="btn ico" id="codeb" data-act="codepanel" aria-pressed="true" title="Show or hide the code (Ctrl+\\)" aria-label="Show or hide the code"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 3v14" stroke="currentColor" stroke-width="1.5"/><path class="fillp" d="M3 4h4v12H3z" fill="currentColor" opacity=".35"/></svg></button>
   <button class="btn pbtn" data-menu="m-proj" aria-haspopup="true"><span id="pname">Project</span> ▾</button>
   <span class="st" id="st">On this device</span>
@@ -204,6 +208,8 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 </header>
 <div class="menu" id="m-acct" hidden></div>
 <div class="menu" id="m-proj" hidden></div>
+<div class="menu" id="m-tmore" hidden></div>
+<div class="menu" id="m-fv" hidden></div>
 <div class="menu" id="m-ins" hidden>
   <button data-act="new-table">Table…<small>form</small></button>
   <button data-act="snip" data-v="table">Table snippet</button>
@@ -583,13 +589,16 @@ function findSet(body){let q=null,dp=0,st=-1,last=null,brace=-1;for(let i=0;i<bo
  return{last,brace}}
 
 function parse(src){
- const M={project:{name:'',prefix:'',optionprefix:'10000',note:''},tables:new Map(),choices:new Map(),groups:[],refs:[],notes:[],references:[],issues:[]};
+ const M={fvraw:[],project:{name:'',prefix:'',optionprefix:'10000',note:''},tables:new Map(),choices:new Map(),groups:[],refs:[],notes:[],references:[],issues:[]};
  const issue=(ln,msg,sev='error')=>M.issues.push({ln,msg,sev});
  const L=src.split('\n');let blk=null;
  for(let i=0;i<L.length;i++){
   const ln=i+1;
   if(blk&&blk.kind==='note'){const raw=L[i].trim();if(raw==='}'){blk.end=ln;blk=null}else blk.text+=(blk.text?'\n':'')+raw;continue}
   let s=stripComment(L[i]).trim();if(!s)continue;
+  if(!blk&&/^(form|view|rule)\b/i.test(s)){let d=0,j=i,opened=false;for(;j<L.length;j++){for(const ch of fvBraces(stripComment(L[j]))){if(ch==='{'){d++;opened=true}else d--}if(opened&&d<=0)break;if(!opened)break}
+   if(!opened){issue(ln,`Expected { to open the ${s.split(/\s/)[0]}`);continue}if(j>=L.length){issue(ln,`Missing closing } for ${s.split(/\s/)[0]} ${(s.match(/"[^"]*"/)||[''])[0]}`);j=L.length-1}
+   M.fvraw.push({lines:L.slice(i,j+1).map(x=>({t:stripComment(x)})),ln,end:j+1});i=j;continue}
   if(blk){
    if(blk.skip){if(s.endsWith('}'))blk.skip=false;continue}
    if(s==='}'){blk.end=ln;blk=null;continue}
@@ -628,8 +637,9 @@ function parse(src){
    let st={};if(hdr[k]?.k==='set')st=parseSettings(hdr[k].v);
    const n={kind:'note',id,text,color:st.color||'yellow',width:+st.width||0,view:String(st.view||'').trim(),ln,end:ln};M.notes.push(n);
    if(oi>=0&&inlineBody===null)blk=n;continue}
-  issue(ln,`Unknown statement “${head.v}”. Expected Table, Choice, Group, Ref, Note, Reference or Project`)}
+  issue(ln,`Unknown statement “${head.v}”. Expected Table, Choice, Group, Ref, Note, Reference, Project, Form, View or Rule`)}
  if(blk&&blk.kind!=='note')issue(blk.ln,`Missing closing } for ${blk.kind} ${blk.name||''}`);
+ M.fv=M.fvraw.map(r=>{r.lines.forEach((x,k)=>x.ln=r.ln+k);return fvParseRaw(r,issue)}).filter(Boolean);
  // option values
  const base=(parseInt(M.project.optionprefix,10)||10000)*10000;
  for(const c of M.choices.values()){let next=base;for(const o of c.opts){if(o.value==null)o.value=next;next=o.value+1}}
@@ -1291,8 +1301,8 @@ function boxHits(b){if(b.w+b.h<6)return[];const out=[];for(const k of visible())
 
 /* ---------- editor ---------- */
 const ed=$('#ed'),hl=$('#hl'),gut=$('#gutin');
-const KW=new Set(['table','choice','enum','group','tablegroup','ref','note','project','reference','uses']);
-const FL=new Set(['pk','primary','required','req','pn','searchable','audit','recommended','unique','nocheck','new','secured']);
+const KW=new Set(['table','choice','enum','group','tablegroup','ref','note','project','reference','uses','form','view','rule','tab','section','if','then','else','subgrid','timeline','header','sort','find']);
+const FL=new Set(['pk','primary','required','req','pn','searchable','audit','recommended','unique','nocheck','new','secured','readonly','nolabel','hidden','default','auto','off','asc','desc','and','or','show','hide','require','optional','lock','unlock','set']);
 function hiLine(l){let out='',m,first=true;const re=/(\/\/.*$)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|(#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b)|(-?\d+(?:\.\d+)?\b)|([A-Za-z_][\w]*)|(\s+)|([^\sA-Za-z_"'#\d]+|.)/g;
  while((m=re.exec(l))){const [tk,com,str,hex,num,word,ws]=m;if(!tk){re.lastIndex++;continue}
   if(com)out+=`<i class="c">${esc(com)}</i>`;else if(str)out+=`<i class="s">${esc(str)}</i>`;else if(hex)out+=`<i class="hx" style="--sw:${hex}">${hex}</i>`;else if(num)out+=`<i class="n">${num}</i>`;
@@ -1390,7 +1400,7 @@ function resolveRefs(M){const X={tables:new Map(),choices:new Map(),sols:[]};con
   for(const c of M2.choices.values())if(!X.choices.has(c.key))X.choices.set(c.key,{...c,sol:rf.name})}
  for(const k of Object.keys(p.refs))if(!M.references.some(r=>nm(r.name)===k)){delete p.refs[k];changed=true}
  if(changed)touch();return X}
-function reparse(){const p=proj();M=parse(p.dsl);B=build(M,S(),resolveRefs(M));
+function reparse(){const p=proj();M=parse(p.dsl);B=build(M,S(),resolveRefs(M));fvB=null;fvSt=null;B.issues.push(...fvLint());
  for(const n of B.notes)if(n.view&&!(p.views||[]).some(v=>sameView(v.name,n.view)))B.issues.push({ln:n.ln,msg:`Note ${n.id} is for view “${n.view}”, which doesn’t exist, so it shows in All tables`,sev:'warning'});
  issueMap={};const rk={error:3,warning:2,info:1};for(const i of B.issues)if(i.ln&&(rk[i.sev]>(rk[issueMap[i.ln]]||0)))issueMap[i.ln]=i.sev;
  paintCode();renderChecks();renderExplorer();fvB=null;if(fvOn)fvRender();else render();if(state.sel&&!selValid())state.sel=null;renderInspector();renderFoot();onCaret()}
@@ -1424,7 +1434,7 @@ const swatches=(act,cur)=>`<div class="sw">${SWATCH.map(c=>`<button data-act="${
 function renderInspector(){const el=$('#insp');const s=state.sel;if(!s||!B){el.hidden=true;return}const th=lastTh||theme();let h='';const vw=curView();const views=proj().views||[];
  if(s.k==='t'){const t=B.tables.get(s.id);if(!t){el.hidden=true;return}const hc=t.ghost?th.err:t.ext?col(t.color,'#5b6b7f'):(!t.defined)?th.std:col(t.color,SRCC[t.src]||th.accent);
   h+=`<div class="ih" style="--hc:${hc}"><div><b>${esc(t.display)}</b><code>${esc(t.name)}</code></div><button class="x" data-act="close" aria-label="Close">×</button></div><div class="isec"><div class="chips"><span class="chip">${t.ghost?'Not defined':t.src==='sp'?'SharePoint list':t.src==='sql'?'SQL table'+(t.set.schema&&t.set.schema!==true?` in ${esc(t.set.schema)}`:''):t.ext?`From “${esc(t.sol)}”${t.defined?', extended':''}`:t.std?(t.defined?'Standard, extended':'Standard table'):'Custom table'}</span>${B.excluded.has(t.key)?'<span class="chip">Not checked</span>':''}${t.src==='sp'&&/^https:\/\//.test(String(t.set.site||''))?`<a class="chip" href="${esc(String(t.set.site).replace(/\/+$/,'')+'/_layouts/15/viewlsts.aspx')}" target="_blank" rel="noopener">Site contents ↗</a>`:''}${t.defined&&!t.src?`<span class="chip">${t.own==='org'||t.own==='organization'?'Organisation owned':'User or team owned'}</span>`:''}<span class="chip">${t.cols.filter(c=>!c.sys).length} columns</span></div></div>`;
-  if(t.defined)h+=`<div class="isec"><h4>Header colour</h4>${swatches('tcolor',t.color)}</div><div class="isec acts"><button class="btn sm" data-act="addcol">+ Column</button><button class="btn sm" data-act="goto" data-ln="${t.ln}">Go to code</button><button class="btn sm" data-act="collapse">${lay().c[t.key]?'Show all columns':'Keys only'}</button>${t.src?'':`<button class="btn sm" data-act="fvtable" data-v="${esc(t.key)}">Forms &amp; views</button>`}</div>`;
+  if(t.defined)h+=`<div class="isec"><h4>Header colour</h4>${swatches('tcolor',t.color)}</div><div class="isec acts"><button class="btn sm" data-act="addcol">+ Column</button><button class="btn sm" data-act="goto" data-ln="${t.ln}">Go to code</button><button class="btn sm ico" data-act="tmore" aria-label="More actions" title="More">⋯</button></div>`;
   else if(t.ext){const so=(B.sols||[]).find(x=>x.name===t.sol);h+=`<div class="isec"><p class="hint" style="margin-top:0">This table already exists in “${esc(t.sol)}”. It isn’t checked or exported. Add columns here to extend it from this solution.</p>${t.note?`<p class="nt" style="margin-top:8px">${esc(t.note)}</p>`:''}<div class="acts" style="margin-top:8px"><button class="btn sm pri" data-act="define">Add columns in this solution</button>${so&&so.id?`<button class="btn sm" data-act="popen" data-v="${esc(so.id)}">Open “${esc(t.sol)}”</button>`:''}</div></div>`}
   else h+=`<div class="isec"><p class="hint" style="margin-top:0">${esc(t.note)}</p><div class="acts" style="margin-top:8px"><button class="btn sm pri" data-act="define">${t.ghost?'Define this table':'Define custom columns'}</button></div></div>`;
   if(t.defined&&!t.ext){const ing=B.groups.find(g=>g.nocheck&&g.tables.includes(t.key));h+=`<div class="isec"><label class="chk"><input type="checkbox" data-act="tcheck"${B.excluded.has(t.key)?' checked':''}${ing?' disabled':''}> Exclude from checks${ing?` (via group “${esc(ing.name)}”)`:''}</label></div>`}
@@ -1828,12 +1838,12 @@ async function doExport(k){closeMenus();if(!B)return;
  else if(k==='fv')fvExportModal();
  else if(k==='mmd')deliver(fname('md').replace(/\.md$/,' mermaid.md'),toMermaid());
  else if(k==='code')deliver(fname('txt'),proj().dsl);
- else if(k==='json'){const p=proj();deliver(fname('json'),JSON.stringify({format:'dataverse-diagram',version:1,name:p.name,dsl:p.dsl,layout:p.layout,views:p.views,s:p.s,fv:p.fv||undefined},null,2))}}
+ else if(k==='json'){const p=proj();deliver(fname('json'),JSON.stringify({format:'dataverse-diagram',version:1,name:p.name,dsl:p.dsl,layout:p.layout,views:p.views,s:p.s,fvids:p.fvids||undefined},null,2))}}
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  if(/\.(zip|xml)$/i.test(f.name)){toast('Reading the solution…');try{await importSolution(f)}catch(err){toast(err.message||'Couldn’t import that solution')}return}
  const text=await f.text();let p;
  if(/\.sql$/i.test(f.name)||(!/^\s*[\[{]/.test(text)&&/\bcreate\s+table\b/i.test(text)&&!/^\s*table\s+\S+\s*(\"[^\"]*\"\s*)?(\[[^\]]*\]\s*)?\{/im.test(text))){sqlImport(text,f.name.replace(/\.\w+$/,''));return}
- try{const j=JSON.parse(text);if(j&&typeof j.dsl==='string')p=newProject(j.name||f.name.replace(/\.\w+$/,''),j.dsl,{layout:j.layout||{},views:j.views||[],s:{...DEF,...(j.s||{})},...(j.fv?{fv:j.fv}:{})})}catch(_){}
+ try{const j=JSON.parse(text);if(j&&typeof j.dsl==='string')p=newProject(j.name||f.name.replace(/\.\w+$/,''),j.dsl,{layout:j.layout||{},views:j.views||[],s:{...DEF,...(j.s||{})},...(j.fv?{fv:j.fv}:{}),...(j.fvids?{fvids:j.fvids}:{})})}catch(_){}
  if(!p)p=newProject(f.name.replace(/\.\w+$/,''),text);store.projects[p.id]=p;openProject(p.id);touch();toast('Imported '+f.name)});
 
 /* ---------- import a Power Platform solution export (.zip or customizations.xml) ---------- */
@@ -2244,7 +2254,7 @@ function deleteDiagrams(ids){store.deleted=store.deleted||{};const now=Date.now(
  saveLocal();toast(ids.length>1?`Deleted ${ids.length} diagrams`:'Diagram deleted')}
 
 /* ---------- projects ---------- */
-function openProject(id){store.cur=id;const p=proj();state={sel:null,hover:null,hoverR:null,cursor:null};$('#pname').textContent=p.name;if(window.Suite)setTimeout(Suite.refreshChip,0);ed.value=p.dsl;ed.scrollTop=0;saveLocal();renderViewbar();reparse();if(!loadCam())requestAnimationFrame(()=>{render();fit()})}
+function openProject(id){store.cur=id;const p=proj();state={sel:null,hover:null,hoverR:null,cursor:null};$('#pname').textContent=p.name;if(window.Suite)setTimeout(Suite.refreshChip,0);ed.value=p.dsl;ed.scrollTop=0;saveLocal();renderViewbar();reparse();fvMigrate();if(!loadCam())requestAnimationFrame(()=>{render();fit()})}
 function renameModal(){const p=proj();modal('Rename diagram',`<label>Name<input id="rn" value="${esc(p.name)}"></label>`,[{label:'Cancel'},{label:'Rename',pri:true,fn:m=>{const v=$('#rn',m).value.trim();if(!v)return false;p.name=v;$('#pname').textContent=v;touch()}}])}
 function deleteModal(){confirmDelete([store.cur])}
 
@@ -2381,6 +2391,25 @@ Note longer [color: blue] {
   Several lines
   of text
 }</pre>
+<h4>Forms, views and business rules</h4><p>The Forms &amp; views designer writes these blocks into the code, and you can edit either one. Export ▸ Forms, views and business rules turns them into a solution .zip.</p><pre>Form rdp_project "Main form" [type: main] {
+  header: ownerid, statuscode
+  Tab "General" {
+    Section "General" [fields: 2] {
+      rdp_name, rdp_code [readonly]
+      subgrid rdp_task.rdp_projectid "Tasks" [view: "Active Tasks"]
+    }
+  }
+}
+View rdp_project "Active Projects" [filter: active, default] {
+  rdp_name 240
+  rdp_rag 100
+  sort: rdp_name asc
+}
+Rule rdp_project "Reason when Red" {
+  if rdp_rag = "Red"
+  then show rdp_reason, require rdp_reason
+  else hide rdp_reason, optional rdp_reason
+}</pre><p>Form types: main, quick create, quick view. Views: public, quick find, lookup, associated, advanced find; filter active, inactive, mine or all. Rule actions: show, hide, require, optional, lock, unlock, set <i>column</i> = <i>value</i>; join conditions with and / or.</p>
 <h4>Editing keys</h4><p>The code pane works like VS Code, the same as in the other Forge apps. Suggestions appear as you type keywords, column types, settings in [ ], tables in lookup( ) and Ref lines, and choices in choice( ).</p><div class="fekeys">${ForgeEditor.KEYS.map(([k,d])=>`<kbd>${esc(k)}</kbd><span>${esc(k.startsWith('F12')?'Go to the table or choice a name points at':d)}</span>`).join('')}<kbd>Ctrl+S</kbd><span>Save now</span></div>
 <h4>Colours</h4><p>blue, navy, teal, green, lime, gold, orange, red, pink, purple, brown, grey, or any #hex. Notes: yellow, blue, green, pink, purple, grey.</p>
 <h4>Your diagrams</h4><p>Project ▾ ▸ All diagrams (Ctrl + O) lists every diagram with search and sorting: open, rename, duplicate, download or delete them, one at a time or several at once. Deleting while signed in removes the diagram from your other devices too.</p>
@@ -2611,10 +2640,8 @@ const fvCtl=ty=>({text:'text',autonumber:'text',formula:'text',multiline:'memo',
 const FV_ICO={text:'Aa',memo:'¶',int:'12',decimal:'1.5',float:'1.5',money:'$',choice:'⌄',choices:'⌄⌄',bool:'◐',date:'▦',lookup:'⌕',email:'@',url:'↗',phone:'☎',duration:'⏱',language:'文',timezone:'◷'};
 const fvGid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
 const fvGuid=s=>{const m=String(s||'').trim().match(/^\{?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\}?$/i);return m?m[1].toLowerCase():''};
-var fvOn=false,fvB=null,fvCur=null,fvSel=null,fvTab=0,fvDrag=null,fvPq='';const fvOpenT=new Set();
+var fvOn=false,fvB=null,fvSt0=null,fvCur=null,fvSel=null,fvTab=0,fvDrag=null,fvPq='';const fvOpenT=new Set();
 function fvModel(){if(!fvB&&M)fvB=build(M,{...S(),system:true},resolveRefs(M));return fvB||B}
-function fvStore(){const p=proj();if(!p.fv||typeof p.fv!=='object')p.fv={};return p.fv}
-function fvT(k){const s=fvStore();if(!s[k])s[k]={forms:[],views:[]};s[k].forms=s[k].forms||[];s[k].views=s[k].views||[];s[k].rules=s[k].rules||[];return s[k]}
 function fvTables(){const BB=fvModel();if(!BB)return[];return[...BB.tables.values()].filter(t=>!t.ghost&&!t.src&&(t.defined||t.ext)).sort((a,b)=>a.display.localeCompare(b.display))}
 function fvTable(k){const t=fvModel()&&fvModel().tables.get(k);return t&&!t.ghost&&!t.src&&(t.defined||t.ext)?t:null}
 /* the columns a form or view can show: no key, plus the primary name column the Attributes Factory adds when the code has none */
@@ -2630,6 +2657,143 @@ function fvItem(){if(!fvCur||!fvCur.id)return null;const s=fvStore()[fvCur.t];if
 const fvSec=(label,cols,col)=>({id:fvGid(),label,show:true,cols:cols||1,col:col||0,cells:[]});
 const fvCell=f=>({id:fvGid(),f});
 
+/* ---------- Forms, views and business rules live in the diagram code:
+   Form <table> "Name" [type: main|quick create|quick view, replaces: <form id>, description: "…", auto] { header: a, b  Tab "General" [columns: 67/33] { Section "General" [fields: 2, column: 2, nolabel, hidden] { a, b "Label" [readonly], subgrid child.lookup [view: "Active x"], timeline, spacer } } }
+   View <table> "Name" [type: public|quick find|lookup|associated|advanced find, filter: active|inactive|mine|all, default, replaces: <view id>, auto] { col 150   sort: a asc, b desc   find: a, b }
+   Rule <table> "Name" [off, description: "…", auto] { if a = "Blocked" and b is empty   then show c, require c   else hide c, optional c } ---------- */
+const FV_FT_CODE={main:'main',quickCreate:'quick create',quick:'quick view'};
+const FV_QT_CODE={0:'public',4:'quick find',64:'lookup',2:'associated',1:'advanced find'};
+const FV_TL_CODE={'1':'100','2':'50/50','21':'67/33','12':'33/67','3':'33/34/33'};
+const FV_AK_CODE={show:'show',hide:'hide',req:'require',opt:'optional',lock:'lock',unlock:'unlock',set:'set'};
+const FV_OP_CODE={eq:'=',ne:'!=',gt:'>',lt:'<',ge:'>=',le:'<='};
+function fvHashId(s){let h1=1779033703,h2=3144134277,h3=1013904242,h4=2773480762;for(let i=0;i<s.length;i++){const k=s.charCodeAt(i);h1=h2^Math.imul(h1^k,597399067);h2=h3^Math.imul(h2^k,2869860233);h3=h4^Math.imul(h3^k,951274213);h4=h1^Math.imul(h4^k,2716044179)}
+ h1=Math.imul(h3^(h1>>>18),597399067);h2=Math.imul(h4^(h2>>>22),2869860233);h3=Math.imul(h1^(h3>>>17),951274213);h4=Math.imul(h2^(h4>>>19),2716044179);
+ const x=[h1^h2^h3^h4,h2^h1,h3^h1,h4^h1].map(n=>(n>>>0).toString(16).padStart(8,'0')).join('');return`${x.slice(0,8)}-${x.slice(8,12)}-4${x.slice(13,16)}-${'89ab'[parseInt(x[16],16)&3]}${x.slice(17,20)}-${x.slice(20,32)}`}
+const fvKey=(kind,t,name)=>`${kind}|${String(t).toLowerCase()}|${String(name).toLowerCase()}`;
+function fvIdOf(kind,t,name){const p=proj();const k=fvKey(kind,t,name);return(p.fvids&&p.fvids[k])||fvHashId((p.id||'')+'|'+k)}
+const fvQ=s=>'"'+String(s??'').replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
+const fvSet=a=>{a=a.filter(Boolean);return a.length?` [${a.join(', ')}]`:''};
+function fvBraces(s){const o=[];let q=null;for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c==='\\'){i++;continue}if(c===q)q=null;continue}if(c==='"'||c==="'"){q=c;continue}if(c==='{'||c==='}')o.push(c)}return o}
+/* one raw block (lines) → an item; issues go to the list */
+function fvParseRaw(raw,issue){const L=raw.lines;const head=L[0].t.trim();const hb=head.indexOf('{')>=0?head.slice(0,fvBraceAt(head)):head;const T=tokens(hb);const kw=T[0].v.toLowerCase();
+ const kind=kw==='form'?'f':kw==='view'?'v':'r';const what={f:'Form',v:'View',r:'Rule'}[kind];
+ if(!T[1]||T[1].k!=='w'){issue(raw.ln,`${what} needs a table and a name, e.g. ${what} rdp_project "${kind==='f'?'Main form':kind==='v'?'Active projects':'Show reason when blocked'}" {`);return null}
+ const tkey=T[1].v.toLowerCase();const name=T[2]&&T[2].k==='str'?T[2].v:'';if(!name){issue(raw.ln,`${what} needs a name in quotes after the table`);return null}
+ const st=parseSettings((T.find(x=>x.k==='set')||{}).v||'');
+ const it={kind,t:tkey,name,oname:name,ln:raw.ln,end:raw.end,auto:!!st.auto,rid:st.replaces&&st.replaces!==true?String(st.replaces):'',desc:st.description&&st.description!==true?String(st.description):''};
+ it.id=fvIdOf(kind,tkey,name);
+ // body lines between the header and the last }
+ const body=[];let first=head.slice(fvBraceAt(head)+1).trim();if(first)body.push({t:first,ln:raw.ln});for(let i=1;i<L.length;i++)body.push({t:L[i].t.trim(),ln:L[i].ln});
+ // the closing brace of the block itself
+ for(let i=body.length-1;i>=0;i--){if(!body[i].t)continue;if(body[i].t.endsWith('}')){body[i].t=body[i].t.slice(0,-1).trim()}break}
+ const lines=body.filter(x=>x.t);
+ if(kind==='f'){const ty=String(st.type||'main').toLowerCase().replace(/[\s_-]/g,'');it.type=ty==='quickcreate'?'quickCreate':ty==='quickview'||ty==='quick'?'quick':'main';if(!['main','quickcreate','quickview','quick'].includes(ty))issue(raw.ln,`Form type is main, quick create or quick view`,'warning');
+  it.tabs=[];it.hdr=[];let tab=null,sec=null;const tid=n=>fvHashId(it.id+'|'+n);
+  const open=(l)=>{const a=fvBraceAt(l.t);const T2=tokens(l.t.slice(0,a));const k=(T2[0]&&T2[0].v||'').toLowerCase();const lb=T2[1]&&T2[1].k==='str'?T2[1].v:'';const s2=parseSettings((T2.find(x=>x.k==='set')||{}).v||'');const rest=l.t.slice(a+1).trim();return{k,lb,s2,rest}};
+  for(const l of lines){let t=l.t;
+   if(/^header\s*:/i.test(t)){it.hdr=fvCellsParse(t.replace(/^header\s*:/i,''),l.ln,issue,it,'h');continue}
+   if(t==='}'){if(sec)sec=null;else if(tab)tab=null;else issue(l.ln,'Unexpected }','warning');continue}
+   if(/^(tab|section)\b/i.test(t)&&t.includes('{')){const o=open(l);
+    if(o.k==='tab'){if(sec)issue(l.ln,'Close the section before the next tab');sec=null;const cols=String(o.s2.columns||'100');const ws=cols.split(/[\/\s]+/).map(Number).filter(n=>n>0);
+     const layout=ws.length>=3?'3':ws.length===2?(ws[0]>ws[1]?'21':ws[0]<ws[1]?'12':'2'):'1';tab={id:tid('t'+it.tabs.length),label:o.lb||'Tab',layout,hidden:!!o.s2.hidden,secs:[],ln:l.ln};it.tabs.push(tab)}
+    else{if(!tab){tab={id:tid('t'+it.tabs.length),label:'General',layout:'1',secs:[],ln:l.ln};it.tabs.push(tab)}const n=tab.secs.length;
+     sec={id:tid('s'+it.tabs.length+'.'+n),label:o.lb,show:!o.s2.nolabel,hidden:!!o.s2.hidden,cols:clamp(+o.s2.fields||1,1,3),col:clamp((+o.s2.column||1)-1,0,2),cells:[],ln:l.ln};tab.secs.push(sec)}
+    let rest=o.rest;if(rest.endsWith('}')){rest=rest.slice(0,-1).trim();if(rest&&sec)sec.cells.push(...fvCellsParse(rest,l.ln,issue,it,sec));if(o.k==='section')sec=null;else tab=null}else if(rest&&sec)sec.cells.push(...fvCellsParse(rest,l.ln,issue,it,sec));continue}
+   let closing=false;if(t.endsWith('}')&&!t.includes('{')){t=t.slice(0,-1).trim();closing=true}
+   if(t){if(!sec)issue(l.ln,'Fields go inside a Section { … }');else sec.cells.push(...fvCellsParse(t,l.ln,issue,it,sec))}
+   if(closing){if(sec)sec=null;else if(tab)tab=null}}
+  it.tabs.forEach((tb,ti)=>tb.secs.forEach((s,si)=>s.cells.forEach((c,ci)=>c.id=fvHashId(it.id+'|c'+ti+'.'+si+'.'+ci))));it.hdr.forEach((c,ci)=>c.id=fvHashId(it.id+'|h'+ci));
+  if(!it.tabs.length)issue(raw.ln,`Form “${name}” has no tabs yet`,'info')}
+ else if(kind==='v'){const ty=String(st.type||'public').toLowerCase().replace(/[\s_-]/g,'');const QT={public:0,quickfind:4,lookup:64,associated:2,advancedfind:1};it.qt=QT[ty]??0;if(QT[ty]==null)issue(raw.ln,'View type is public, quick find, lookup, associated or advanced find','warning');
+  const fl=String(st.filter||'active').toLowerCase();it.flt=['active','inactive','mine','all'].includes(fl)?fl:'active';if(st.filter&&it.flt!==fl)issue(raw.ln,'Filter is active, inactive, mine or all','warning');it.def=!!st.default;it.cols=[];it.sort=[];it.find=[];
+  for(const l of lines){if(/^sort\s*:/i.test(l.t)){for(const p of splitTop(l.t.replace(/^sort\s*:/i,''))){const m=p.trim().match(/^([\w]+)(?:\s+(asc|desc|ascending|descending))?$/i);if(m)it.sort.push({f:m[1].toLowerCase(),d:/^desc/i.test(m[2]||'')});else issue(l.ln,'Sort looks like  sort: rdp_name asc, createdon desc','warning')}continue}
+   if(/^find\s*:/i.test(l.t)){it.find=splitTop(l.t.replace(/^find\s*:/i,'')).map(x=>x.trim().toLowerCase()).filter(Boolean);continue}
+   for(const p of splitTop(l.t)){const m=p.trim().match(/^([\w]+)(?:\s+(\d+))?$/);if(m)it.cols.push({f:m[1].toLowerCase(),w:m[2]?clamp(+m[2],25,600):150});else issue(l.ln,'View columns look like  rdp_name 200','warning')}}}
+ else{it.on=!st.off;it.join='and';it.conds=[];it.then=[];it.els=[];
+  for(const l of lines){const m=l.t.match(/^(if|then|else|otherwise)\b\s*([\s\S]*)$/i);if(!m){issue(l.ln,'Rules have an if line, a then line and an optional else line');continue}const k=m[1].toLowerCase();
+   if(k==='if'){const parts=fvSplitWords(m[2],/^(and|or)$/i);const joins=new Set(parts.j.map(x=>x.toLowerCase()));if(joins.size>1)issue(l.ln,'Use only and, or only or, in one rule','warning');it.join=joins.has('or')&&!joins.has('and')?'or':'and';
+    for(const c of parts.p){const r=fvCondParse(c);if(r)it.conds.push(r);else issue(l.ln,`Can’t read “${c}”. Conditions look like  rdp_status = "Blocked",  rdp_amount > 100,  rdp_reason is empty`)}}
+   else for(const a of splitTop(m[2])){const r=fvActParse(a);if(r)(k==='then'?it.then:it.els).push(r);else issue(l.ln,`Can’t read “${a}”. Actions are show, hide, require, optional, lock, unlock or set x = value`)}}
+  if(!it.conds.length)issue(raw.ln,`Rule “${name}” needs an if line`,'warning')}
+ return it}
+function fvBraceAt(s){let q=null;for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c==='\\'){i++;continue}if(c===q)q=null;continue}if(c==='"'||c==="'"){q=c;continue}if(c==='{')return i}return s.length}
+function fvSplitWords(s,re){const out=[],j=[];let cur='',q=null;const w=String(s).split(/(\s+)/);let buf=[];
+ // split on and/or outside quotes
+ const toks=[];let i=0;const str=String(s);let tok='';for(;i<str.length;i++){const c=str[i];if(q){tok+=c;if(c==='\\'){tok+=str[++i]||'';continue}if(c===q)q=null;continue}if(c==='"'||c==="'"){q=c;tok+=c;continue}if(/\s/.test(c)){if(tok)toks.push(tok);tok='';continue}tok+=c}if(tok)toks.push(tok);
+ for(const t of toks){if(re.test(t)){out.push(buf.join(' '));buf=[];j.push(t)}else buf.push(t)}out.push(buf.join(' '));return{p:out.map(x=>x.trim()).filter(Boolean),j}}
+function fvCondParse(s){s=s.trim();let m=s.match(/^([\w]+)\s+(?:is\s+empty|has\s+no\s+data|does\s+not\s+contain\s+data|is\s+blank)$/i);if(m)return{f:m[1].toLowerCase(),op:'empty',v:''};
+ m=s.match(/^([\w]+)\s+(?:has\s+data|contains\s+data|is\s+not\s+empty|is\s+set)$/i);if(m)return{f:m[1].toLowerCase(),op:'has',v:''};
+ m=s.match(/^([\w]+)\s*(!=|<>|>=|<=|=|==|>|<)\s*(.+)$/);if(!m)return null;const op={'=':'eq','==':'eq','!=':'ne','<>':'ne','>':'gt','<':'lt','>=':'ge','<=':'le'}[m[2]];return{f:m[1].toLowerCase(),op,raw:unq(m[3].trim()),v:''}}
+function fvActParse(s){s=s.trim();let m=s.match(/^set\s+([\w]+)\s*(?:=|to)\s*(.+)$/i);if(m)return{k:'set',f:m[1].toLowerCase(),raw:unq(m[2].trim()),v:''};
+ m=s.match(/^(show|hide|require|required|optional|lock|unlock)\s+([\w]+)$/i);if(!m)return null;const k={show:'show',hide:'hide',require:'req',required:'req',optional:'opt',lock:'lock',unlock:'unlock'}[m[1].toLowerCase()];return{k,f:m[2].toLowerCase()}}
+function fvCellsParse(s,ln,issue,it,where){const out=[];for(const p of splitTop(s)){const T=tokens(p.trim());if(!T[0]||T[0].k!=='w'){issue(ln,`Can’t read “${p}” as a field`,'warning');continue}const w=T[0].v.toLowerCase();const st=parseSettings((T.find(x=>x.k==='set')||{}).v||'');const lb=(T.find(x=>x.k==='str')||{}).v||'';
+  if(w==='timeline'){out.push({k:'timeline',hidden:!!st.hidden});continue}if(w==='spacer'){out.push({k:'spacer'});continue}
+  if(w==='subgrid'){const ref=T[1]&&T[1].k==='w'?T[1].v.toLowerCase():'';if(!/^\w+\.\w+$/.test(ref)){issue(ln,'Subgrids look like  subgrid rdp_task.rdp_projectid "Tasks"','warning');continue}out.push({k:'subgrid',ref,label:lb,view:st.view&&st.view!==true?String(st.view):'',hidden:!!st.hidden});continue}
+  const c={f:w};if(lb)c.label=lb;if(st.readonly||st['read-only']||st.locked)c.ro=true;if(st.hidden)c.hidden=true;if(st.nolabel)c.nolabel=true;out.push(c)}return out}
+/* item → code */
+function fvValCode(col,v){const k=fvVk(col);if(k==='bool')return v==='1'||v===true?'yes':'no';if(k==='choice'){const o=fvOpts(col).find(o=>String(o.v)===String(v));return o?fvQ(o.l):String(v)}return String(v)}
+function fvCellCode(c,cm){if(c.k==='timeline')return'timeline'+fvSet([c.hidden&&'hidden']);if(c.k==='spacer')return'spacer';
+ if(c.k==='subgrid'){const r=fvRelOf(c);const ref=r?`${r.many}.${r.mcol}`:c.ref;return`subgrid ${ref}${c.label?' '+fvQ(c.label):''}${fvSet([c.view&&'view: '+fvQ(c.view),c.hidden&&'hidden'])}`}
+ return c.f+(c.label?' '+fvQ(c.label):'')+fvSet([c.ro&&'readonly',c.hidden&&'hidden',c.nolabel&&'nolabel'])}
+function fvCode(it){const t=fvModel().tables.get(it.t);const tn=t?t.name:it.t;const cm=t?fvColMap(t):new Map();
+ if(it.kind==='f'){let o=`Form ${tn} ${fvQ(it.name)}${fvSet([it.type!=='main'&&'type: '+FV_FT_CODE[it.type],it.rid&&'replaces: '+it.rid,it.desc&&'description: '+fvQ(it.desc),it.auto&&'auto'])} {\n`;
+  if((it.hdr||[]).length)o+=`  header: ${it.hdr.map(c=>fvCellCode(c,cm)).join(', ')}\n`;
+  for(const tb of it.tabs){o+=`  Tab ${fvQ(tb.label||'Tab')}${fvSet([tb.layout!=='1'&&'columns: '+FV_TL_CODE[tb.layout],tb.hidden&&'hidden'])} {\n`;const n=(FV_TL[tb.layout]||[1]).length;
+   for(const s of tb.secs){const cols=clamp(s.cols||1,1,3);o+=`    Section ${fvQ(s.label||'')}${fvSet([cols>1&&'fields: '+cols,n>1&&(s.col||0)>0&&'column: '+(clamp(s.col,0,n-1)+1),s.show===false&&'nolabel',s.hidden&&'hidden'])} {\n`;
+    let row=[];const flush=()=>{if(row.length)o+=`      ${row.join(', ')}\n`;row=[]};for(const c of s.cells){if(c.k==='subgrid'||c.k==='timeline'){flush();o+=`      ${fvCellCode(c,cm)}\n`;continue}row.push(fvCellCode(c,cm));if(row.length>=cols)flush()}flush();o+='    }\n'}
+   o+='  }\n'}return o+'}'}
+ if(it.kind==='v'){let o=`View ${tn} ${fvQ(it.name)}${fvSet([+it.qt!==0&&'type: '+FV_QT_CODE[it.qt],it.flt!=='active'&&'filter: '+it.flt,it.def&&+it.qt===0&&'default',it.rid&&'replaces: '+it.rid,it.auto&&'auto'])} {\n`;
+  for(const c of it.cols)o+=`  ${c.f} ${Math.round(c.w||150)}\n`;if(it.sort.length)o+=`  sort: ${it.sort.map(s=>s.f+(s.d?' desc':' asc')).join(', ')}\n`;if(+it.qt===4&&(it.find||[]).length)o+=`  find: ${it.find.join(', ')}\n`;return o+'}'}
+ const cond=c=>c.op==='has'?`${c.f} has data`:c.op==='empty'?`${c.f} is empty`:`${c.f} ${FV_OP_CODE[c.op]||'='} ${fvValCode(cm.get(c.f),c.v!==''&&c.v!=null?c.v:c.raw||'')}`;
+ const act=a=>a.k==='set'?`set ${a.f} = ${fvValCode(cm.get(a.f),a.v!==''&&a.v!=null?a.v:a.raw||'')}`:`${FV_AK_CODE[a.k]} ${a.f}`;
+ let o=`Rule ${tn} ${fvQ(it.name)}${fvSet([it.on===false&&'off',it.desc&&'description: '+fvQ(it.desc),it.auto&&'auto'])} {\n  if ${it.conds.map(cond).join(it.join==='or'?' or ':' and ')||'…'}\n`;
+ if(it.then.length)o+=`  then ${it.then.map(act).join(', ')}\n`;if((it.els||[]).length)o+=`  else ${it.els.map(act).join(', ')}\n`;return o+'}'}
+/* the parsed store, resolved against the model: rule values to option values, subgrid refs to relationships */
+var fvSt=null;
+function fvStore(){if(fvSt)return fvSt;const st={};const items=(M&&M.fv)||[];const BB=fvModel();
+ for(const it0 of items){const it=it0;const s=st[it.t]||(st[it.t]={forms:[],views:[],rules:[]});const t=BB&&BB.tables.get(it.t);
+  if(it.kind==='r'&&t){const cm=fvColMap(t);const res=(x)=>{if(x.raw==null)return;const col=cm.get(x.f);const k=fvVk(col);const r=String(x.raw);
+    if(k==='bool')x.v=/^(yes|true|1|on)$/i.test(r)?'1':'0';else if(k==='choice'){const o=fvOpts(col).find(o=>String(o.v)===r||String(o.l).toLowerCase()===r.toLowerCase());x.v=o?String(o.v):''}else if(k==='num')x.v=isFinite(+r)?r:'';else x.v=r};
+   it.conds.forEach(res);it.then.forEach(res);it.els.forEach(res)}
+  if(it.kind==='f'&&t)for(const c of fvAllCells(it))if(c.k==='subgrid'){const r=fvRelOf(c,it.t);c.rel=r?r.id:''}
+  (it.kind==='f'?s.forms:it.kind==='v'?s.views:s.rules).push(it)}
+ return fvSt=st}
+const fvAllCells=f=>[...(f.hdr||[]),...f.tabs.flatMap(tb=>tb.secs.flatMap(s=>s.cells))];
+function fvRelOf(c,tk){const BB=fvModel();if(c.rel){const r=BB.rels.find(x=>x.id===c.rel);if(r)return r}if(!c.ref)return null;const [m,col]=c.ref.split('.');tk=tk||(fvCur&&fvCur.t);return BB.rels.find(r=>r.kind==='N:1'&&r.many===m&&r.mcol===col&&(!tk||r.one===tk))||null}
+function fvT(k){return fvStore()[k]||{forms:[],views:[],rules:[]}}
+/* checks that need the tables: unknown tables and columns, duplicate names */
+function fvLint(){const out=[];if(!M||!M.fv)return out;const BB=fvModel();const seen=new Set();
+ for(const it of M.fv){const t=BB.tables.get(it.t);const what={f:'Form',v:'View',r:'Rule'}[it.kind];
+  if(!t||t.ghost){out.push({ln:it.ln,msg:`${what} “${it.name}” is for ${it.t}, which isn’t a table in this diagram`,sev:'error'});continue}
+  if(t.src){out.push({ln:it.ln,msg:`${what} “${it.name}”: ${t.display} is a ${SRCL[t.src]} ${t.src==='sp'?'list':'table'}, so it has no model-driven ${it.kind==='r'?'business rules':it.kind==='f'?'forms':'views'}`,sev:'warning'});continue}
+  const k=fvKey(it.kind,it.t,it.name);if(seen.has(k))out.push({ln:it.ln,msg:`There are two ${what.toLowerCase()}s called “${it.name}” for ${t.display}`,sev:'error'});seen.add(k);
+  const cm=fvColMap(t);const bad=new Set();const chk=f=>{if(f&&!cm.has(f))bad.add(f)};
+  if(it.kind==='f')for(const c of fvAllCells(it)){chk(c.f);if(c.k==='subgrid'&&!fvRelOf(c,it.t))out.push({ln:it.ln,msg:`Form “${it.name}”: no lookup ${c.ref} points at ${t.name}, so that subgrid can’t be shown`,sev:'warning'})}
+  if(it.kind==='v'){it.cols.forEach(c=>chk(c.f));it.sort.forEach(s=>chk(s.f));(it.find||[]).forEach(chk)}
+  if(it.kind==='r'){it.conds.forEach(c=>chk(c.f));it.then.forEach(a=>chk(a.f));it.els.forEach(a=>chk(a.f))}
+  if(bad.size)out.push({ln:it.ln,msg:`${what} “${it.name}”: ${[...bad].join(', ')} ${bad.size>1?'aren’t columns':'isn’t a column'} of ${t.display}`,sev:'warning'})}
+ return out}
+/* write code changes as one edit: only the part that changed is replaced, so Ctrl+Z undoes it in one step */
+function fvSetCode(next){const cur=ed.value;if(next===cur)return;let a=0;const n=Math.min(cur.length,next.length);while(a<n&&cur[a]===next[a])a++;let b=0;while(b<n-a&&cur[cur.length-1-b]===next[next.length-1-b])b++;
+ const had=document.activeElement;replaceRange(a,cur.length-b,next.slice(a,next.length-b));if(had!==ed&&document.activeElement===ed)ed.blur();clearTimeout(parseT);reparse()}
+/* lines → text with these items replaced (null removes), plus new blocks at the end */
+function fvEdit(repl,add){const L=ed.value.split('\n');const rs=[...repl].sort((x,y)=>y.it.ln-x.it.ln);
+ for(const r of rs){let a=r.it.ln-1,n=r.it.end-r.it.ln+1;if(r.text==null){if(L[a+n]!==undefined&&!L[a+n].trim()&&(a===0||!L[a-1].trim()))n++;L.splice(a,n)}else L.splice(a,n,...r.text.split('\n'))}
+ let v=L.join('\n');if(add&&add.length){v=v.replace(/\s*$/,'');v+=(v?'\n\n':'')+add.join('\n\n')+'\n'}fvSetCode(v)}
+function fvSave(keepAuto){const it=fvItem();if(!it){fvRender();return}if(!keepAuto)it.auto=false;
+ if(it.name!==it.oname){const s=fvT(it.t);const list=it.kind==='f'?s.forms:it.kind==='v'?s.views:s.rules;if(list.some(x=>x!==it&&x.name.toLowerCase()===it.name.toLowerCase())){toast(`There’s already one called “${it.name}”`);fvRender();return}
+  const p=proj();p.fvids=p.fvids||{};p.fvids[fvKey(it.kind,it.t,it.name)]=it.id}
+ fvEdit([{it,text:fvCode(it)}]);fvRender()}
+function fvAdd(items,open){const p=proj();p.fvids=p.fvids||{};for(const it of items){if(it.id&&!p.fvids[fvKey(it.kind,it.t,it.name)]&&it.id!==fvIdOf(it.kind,it.t,it.name))p.fvids[fvKey(it.kind,it.t,it.name)]=it.id}
+ fvEdit([],items.map(fvCode));if(open){fvCur={t:open.t,k:open.kind,id:fvIdOf(open.kind,open.t,open.name)};fvOpenT.add(open.t);fvSel=null;fvTab=0}fvRender()}
+function fvUniqueName(k,kind,base){const s=fvT(k);const list=kind==='f'?s.forms:kind==='v'?s.views:s.rules;let n=base,i=2;while(list.some(x=>x.name.toLowerCase()===n.toLowerCase()))n=`${base} ${i++}`;return n}
+/* designs made before they were kept in the code: write them into the code once */
+function fvMigrate(){const p=proj();if(!p||!p.fv||typeof p.fv!=='object')return;const old=p.fv;delete p.fv;const items=[];p.fvids=p.fvids||{};
+ for(const [k,s] of Object.entries(old))for(const [kind,list] of [['f',s.forms||[]],['v',s.views||[]],['r',s.rules||[]]])for(const it of list){if(fvT(k)&&[...fvT(k).forms,...fvT(k).views,...fvT(k).rules].some(x=>x.kind===kind&&x.name===it.name))continue;
+  const c={...JSON.parse(JSON.stringify(it)),kind,t:k};if(kind==='r'){c.els=c.els||[]}if(kind==='f')for(const cell of fvAllCells(c))if(cell.k==='subgrid'&&cell.rel){const r=fvModel().rels.find(x=>x.id===cell.rel);if(r)cell.ref=`${r.many}.${r.mcol}`;cell.view=''}
+  p.fvids[fvKey(kind,k,it.name)]=it.id;items.push(c)}
+ if(items.length){fvEdit([],items.map(fvCode));toast(`Your ${items.length} form${items.length===1?'':'s'}, view${items.length===1?'':'s'} and rule${items.length===1?'':'s'} are now in the code`)}else touch()}
+
 /* ---------- auto-design ---------- */
 const FV_AO_DEF={scope:'one',main:true,fcols:2,group:'type',related:'tab',subgrids:true,timeline:false,header:true,qc:true,qcMax:6,qv:false,active:true,inactive:true,mine:true,sysv:false,vmax:6,lookups:true,created:true,br:true,brShow:true,brReq:true,brElse:true,mode:'auto'};
 function fvAO(){let o={};try{o=JSON.parse(localStorage.getItem('dvdiagram.fvauto')||'{}')||{}}catch(e){}return{...FV_AO_DEF,...o}}
@@ -2644,7 +2808,7 @@ function fvAutoForm(t,type,o){const cs=fvCols(t),prim=cs.find(c=>c.primary);cons
  const used=new Set();const secs=[];const pool=body.slice();if(prim){pool.splice(pool.indexOf(prim),1);pool.unshift(prim)}
  for(const [lb,fn] of groups){const fs=pool.filter(c=>!used.has(c.key)&&(c===prim&&lb==='General'||c!==prim&&fn(c)));if(!fs.length)continue;fs.forEach(c=>used.add(c.key));const s=fvSec(lb,lb==='Notes'?1:fc,0);s.cells=fs.map(c=>fvCell(c.key));secs.push(s)}
  if(!secs.length)secs.push(fvSec('General',fc,0));
- const kids=o.subgrids?fvKids(t):[];const sg=kids.map(k=>{const s=fvSec(k.label,1,0);s.cells=[{id:fvGid(),k:'subgrid',rel:k.r.id,label:k.label}];return s});
+ const kids=o.subgrids?fvKids(t):[];const sg=kids.map(k=>{const s=fvSec(k.label,1,0);s.cells=[{id:fvGid(),k:'subgrid',rel:k.r.id,ref:`${k.r.many}.${k.r.mcol}`,label:k.label}];return s});
  const tl=()=>{const s=fvSec('Timeline',1,0);s.show=false;s.cells=[{id:fvGid(),k:'timeline'}];return s};
  const tab={id:fvGid(),label:'General',layout:'1',secs};const tabs=[tab];
  if(o.related==='side'&&(sg.length||o.timeline)){tab.layout='21';for(const s of [...(o.timeline?[tl()]:[]),...sg]){s.col=1;secs.push(s)}}
@@ -2667,19 +2831,20 @@ function fvAutoViews(t,o){const cs=fvCols(t),prim=cs.find(c=>c.primary);const pl
   out.push(V(`${t.display} Associated View`,2,'active',pick));out.push(V(`${t.display} Advanced Find View`,1,'active',pick))}
  return out}
 /* put auto-made items in, keeping the ID of an item with the same name and kind so a second import updates it */
-function fvApplyAuto(k,o){const t=fvTable(k);if(!t)return 0;const s=fvT(k);let n=0;
- const forms=[];if(o.main)forms.push(fvAutoForm(t,'main',o));if(o.qc)forms.push(fvAutoForm(t,'quickCreate',o));if(o.qv)forms.push(fvAutoForm(t,'quick',o));
- const views=fvAutoViews(t,o);const rules=o.br?fvAutoRules(t,o):[];
- const merge=(list,made,same)=>{for(const x of made){const i=list.findIndex(y=>same(x,y));
-   if(i>=0){const y=list[i];if(o.mode==='missing'||(o.mode==='auto'&&!y.auto))continue;x.id=y.id;x.rid=y.rid||'';list[i]=x;n++}
-   else{list.push(x);n++}}};
+function fvApplyAuto(k,o,acc){const t=fvTable(k);if(!t)return acc;const s=fvT(k);acc=acc||{repl:[],add:[],n:0,kids:new Set()};
+ const tag=(x,kind)=>Object.assign(x,{kind,t:k});
+ const forms=[];if(o.main)forms.push(fvAutoForm(t,'main',o));if(o.qc)forms.push(fvAutoForm(t,'quickCreate',o));if(o.qv)forms.push(fvAutoForm(t,'quick',o));forms.forEach(x=>tag(x,'f'));
+ const views=fvAutoViews(t,o).map(x=>tag(x,'v'));const rules=(o.br?fvAutoRules(t,o):[]).map(x=>tag(x,'r'));const kept=new Set();
+ const merge=(list,made,same)=>{for(const x of made){const y=list.find(y=>!kept.has(y)&&same(x,y));
+   if(y){kept.add(y);if(o.mode==='missing'||(o.mode==='auto'&&!y.auto))continue;x.name=y.name;x.rid=y.rid||'';acc.repl.push({it:y,text:fvCode(x)});acc.n++}
+   else{x.name=fvUniqueName(k,x.kind,x.name);acc.add.push(fvCode(x));acc.n++}}};
  merge(s.forms,forms,(x,y)=>x.type===y.type&&(x.type!=='main'||x.name===y.name||y.auto));
  merge(s.views,views,(x,y)=>x.qt===y.qt&&(x.qt!==0?true:x.name.toLowerCase()===y.name.toLowerCase()));
  merge(s.rules,rules,(x,y)=>x.name.toLowerCase()===y.name.toLowerCase());
+ if(o.mode==='all')for(const y of [...s.forms,...s.views,...s.rules])if(!kept.has(y)){acc.repl.push({it:y,text:null})}
  // a subgrid needs a view of the child table: give children with none an Active view
- if(o.main&&o.subgrids)for(const k2 of new Set(fvKids(t).map(x=>x.r.many))){const ct=fvTable(k2);if(!ct)continue;const cs=fvT(k2);if(cs.views.some(v=>v.qt===0))continue;const v=fvAutoViews(ct,{...o,active:true,inactive:false,mine:false,sysv:false})[0];if(v){cs.views.push(v);n++}}
- if(o.mode==='all'){/* replace everything: drop the rest too */const fk=new Set(forms.map(x=>x.id)),vk=new Set(views.map(x=>x.id)),rk=new Set(rules.map(x=>x.id));s.forms=s.forms.filter(x=>fk.has(x.id));s.views=s.views.filter(x=>vk.has(x.id));s.rules=s.rules.filter(x=>rk.has(x.id))}
- return n}
+ if(o.main&&o.subgrids)for(const k2 of new Set(fvKids(t).map(x=>x.r.many))){if(acc.kids.has(k2)||(acc.keys&&acc.keys.has(k2)&&o.active))continue;const ct=fvTable(k2);if(!ct)continue;if(fvT(k2).views.some(v=>v.qt===0))continue;const v=fvAutoViews(ct,{...o,active:true,inactive:false,mine:false,sysv:false})[0];if(v){acc.kids.add(k2);acc.add.push(fvCode(tag(v,'v')).replace(/^View \S+/,'View '+ct.name));acc.n++}}
+ return acc}
 function fvAutoModal(only){const ts=fvTables();if(!ts.length){toast('Add a Dataverse table first');return}const o=fvAO();const cur=only||(fvCur&&fvCur.t)||ts[0].key;const ct=fvTable(cur);
  const ck=(k,l,x)=>`<label><input type="checkbox" data-o="${k}"${o[k]?' checked':''}> ${l}${x?` <small>${x}</small>`:''}</label>`;
  const sel=(k,opts)=>`<select data-o="${k}">${opts.map(([v,l])=>`<option value="${v}"${String(o[k])===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
@@ -2695,7 +2860,7 @@ function fvAutoModal(only){const ts=fvTables();if(!ts.length){toast('Add a Datav
   <fieldset><legend>Forms and views already there</legend><label><input type="radio" name="fvmode" value="auto"${o.mode==='auto'?' checked':''}> Remake the ones auto-design made, keep ones you made or changed</label><label><input type="radio" name="fvmode" value="missing"${o.mode==='missing'?' checked':''}> Only add what’s missing</label><label><input type="radio" name="fvmode" value="all"${o.mode==='all'?' checked':''}> Replace everything</label></fieldset>
   </div>`,[{label:'Cancel'},{label:'Design them',pri:true,fn:m=>{const r={...o};$$('[data-o]',m).forEach(el=>{r[el.dataset.o]=el.type==='checkbox'?el.checked:el.type==='number'?+el.value:el.value});
    r.scope=$('[name=fvsc]:checked',m).value;r.mode=$('[name=fvmode]:checked',m).value;try{localStorage.setItem('dvdiagram.fvauto',JSON.stringify(r))}catch(e){}
-   const keys=r.scope==='all'?ts.map(t=>t.key):[cur];let n=0;for(const k of keys)n+=fvApplyAuto(k,r);touch();
+   const keys=r.scope==='all'?ts.map(t=>t.key):[cur];let acc={repl:[],add:[],n:0,kids:new Set(),keys:new Set(keys)};for(const k of keys)acc=fvApplyAuto(k,r,acc);const n=acc?acc.n:0;if(acc)fvEdit(acc.repl,acc.add);
    {const s=fvT(cur);fvOpenT.add(cur);const f=s.forms.find(x=>x.type==='main')||s.forms[0];fvCur=f?{t:cur,k:'f',id:f.id}:s.views[0]?{t:cur,k:'v',id:s.views[0].id}:{t:cur};fvSel=null;fvTab=0}
    fvRender();toast(n?`Made or remade ${n} form${n===1?'':'s'}, view${n===1?'':'s'} and rule${n===1?'':'s'}`:'Nothing to add: everything was already there')}}],true)}
 
@@ -2720,9 +2885,17 @@ function fvRenderList(ts){ts=ts||fvTables();const q=($('#fvq').value||'').trim()
    h+='</div>'}h+='</div>'}
  $('#fvlist').innerHTML=h}
 function fvRenderMain(){const it=fvItem();const t=fvCur&&fvTable(fvCur.t);
- if(!t){$('#fvc').innerHTML=`<div class="fvcanvas"><div class="fvempty"><span><b>Forms, views and business rules</b>Design them for your tables, then Export ▸ Forms, views and business rules.</span></div></div>`;$('#fvr').innerHTML='';return}
- if(!it){const s=fvT(t.key);$('#fvc').innerHTML=`<div class="fvcanvas"><div class="fvempty"><span><b>${esc(t.display)}</b>${s.forms.length} form${s.forms.length===1?'':'s'}, ${s.views.length} view${s.views.length===1?'':'s'} and ${s.rules.length} business rule${s.rules.length===1?'':'s'}. Pick one on the left, or start some.</span><div><button class="btn pri" data-fv="autot">Auto-design this table…</button><button class="btn" data-fv="addform" data-t="${esc(t.key)}">+ Form</button><button class="btn" data-fv="addview" data-t="${esc(t.key)}">+ View</button><button class="btn" data-fv="addrule" data-t="${esc(t.key)}">+ Business rule</button></div></div></div>`;$('#fvr').innerHTML=fvTableSide(t);return}
+ if(!t){$('#fvc').innerHTML=`<div class="fvbar fvnarrow">${fvPicker()}<span class="sp"></span><button class="btn sm pri" data-fv="auto">Auto-design…</button></div><div class="fvcanvas"><div class="fvempty"><span><b>Forms, views and business rules</b>Design them for your tables, then Export ▸ Forms, views and business rules.</span></div></div>`;$('#fvr').innerHTML='';return}
+ if(!it){const s=fvT(t.key);$('#fvc').innerHTML=`<div class="fvbar fvnarrow">${fvPicker()}<span class="sp"></span>${'<button class="btn sm ico" data-fv="more" aria-label="More actions" title="More">⋯</button>'}</div><div class="fvcanvas"><div class="fvempty"><span><b>${esc(t.display)}</b>${s.forms.length} form${s.forms.length===1?'':'s'}, ${s.views.length} view${s.views.length===1?'':'s'} and ${s.rules.length} business rule${s.rules.length===1?'':'s'}. Pick one on the left, or start some.</span><div><button class="btn pri" data-fv="autot">Auto-design this table…</button><button class="btn" data-fv="addform" data-t="${esc(t.key)}">+ Form</button><button class="btn" data-fv="addview" data-t="${esc(t.key)}">+ View</button><button class="btn" data-fv="addrule" data-t="${esc(t.key)}">+ Business rule</button></div></div></div>`;$('#fvr').innerHTML=fvTableSide(t);return}
  if(fvCur.k==='f'){$('#fvc').innerHTML=fvFormHTML(t,it);$('#fvr').innerHTML=fvFormSide(t,it)}else if(fvCur.k==='r'){$('#fvc').innerHTML=fvRuleHTML(t,it);$('#fvr').innerHTML=fvRuleSide(t,it)}else{$('#fvc').innerHTML=fvViewHTML(t,it);$('#fvr').innerHTML=fvViewSide(t,it)}}
+function fvPicker(){const ts=fvTables();if(!ts.length)return'';const cur=fvCur?(fvCur.id?`o|${fvCur.t}|${fvCur.k}|${fvCur.id}`:`t|${fvCur.t}`):'';
+ return`<select class="fvpick" data-fvpick aria-label="Table, form, view or rule">${ts.map(t=>{const s=fvT(t.key);const o=(k,l,list)=>list.map(x=>`<option value="o|${esc(t.key)}|${k}|${x.id}"${cur===`o|${t.key}|${k}|${x.id}`?' selected':''}>${l}: ${esc(x.name)}</option>`).join('');
+  return`<optgroup label="${esc(t.display)}"><option value="t|${esc(t.key)}"${cur===`t|${t.key}`?' selected':''}>${esc(t.display)}</option>${o('f','Form',s.forms)}${o('v','View',s.views)}${o('r','Rule',s.rules)}</optgroup>`}).join('')}</select>`}
+function fvMoreMenu(btn){const it=fvItem();const k=fvCur&&fvCur.k;const m=$('#m-fv');let h='';
+ if(it){if(k!=='r')h+=`<button data-fv="autoone">Auto-fill from the columns</button>`;h+=k==='f'?`<button data-fv="copyxml">Copy FormXml</button>`:k==='v'?`<button data-fv="copyfetch">Copy FetchXML</button><button data-fv="copylayout">Copy LayoutXML</button>`:'';
+  h+=`<button data-fv="goto">Go to code<small>line ${it.ln}</small></button><button data-fv="dup">Duplicate</button><button data-fv="del" style="color:var(--err)">Delete</button><div class="sep"></div>`}
+ if(fvCur)h+=`<div class="hd">${esc((fvTable(fvCur.t)||{}).display||'')}</div><button data-fv="addform" data-t="${esc(fvCur.t)}">New form</button><button data-fv="addview" data-t="${esc(fvCur.t)}">New view</button><button data-fv="addrule" data-t="${esc(fvCur.t)}">New business rule</button><div class="sep"></div>`;
+ h+=`<button data-fv="auto">Auto-design…</button><button data-fv="export">Export as a solution…<small>.zip</small></button>`;m.innerHTML=h;openMenu('m-fv',btn)}
 function fvTableSide(t){return`<div class="fvsec2"><h4>${esc(t.display)}</h4><p class="hint"><code>${esc(t.name)}</code>${t.std?' · standard table':t.ext?' · from another solution':''}</p><p class="hint">Forms, views and business rules are saved with this diagram. They go to Power Platform as a solution you import into an environment where the table already exists.</p></div>`}
 /* -- forms -- */
 function fvCellHTML(t,cm,c,s,i,sel){const id=`data-fv="cell" data-s="${s}" data-c="${i}" draggable="true"`;const on=sel?' sel':'';const hid=c.hidden?' hid':'';
@@ -2733,8 +2906,7 @@ function fvCellHTML(t,cm,c,s,i,sel){const id=`data-fv="cell" data-s="${s}" data-
  if(s==='h')return`<div class="fvcell${on}${col?'':' bad'}" ${id} title="${esc(c.f)}"><label>${esc(lb)}</label><b>---</b></div>`;
  return`<div class="fvcell${on}${hid}${col?'':' bad'}" ${id} title="${esc(col?c.f:c.f+' is no longer in the table')}"><label class="${col&&col.required?'req':''}">${c.nolabel?'':esc(lb)}</label><span class="fvin${ctl==='memo'?' memo':''}">${ctl==='bool'?'<i class="tg"></i>':ctl==='lookup'?'⌕':ctl==='choice'||ctl==='choices'?'⌄':ctl==='date'?'▦':''}${c.ro?' 🔒':''}</span></div>`}
 function fvFormHTML(t,f){const cm=fvColMap(t);fvTab=clamp(fvTab,0,Math.max(0,f.tabs.length-1));const tab=f.tabs[fvTab];const S_=fvSel||{};
- let h=`<div class="fvbar"><input class="fvname" data-fvp="name" value="${esc(f.name)}" aria-label="Form name"><select data-fvp="type" aria-label="Form type">${Object.entries(FV_FT).map(([k,l])=>`<option value="${k}"${f.type===k?' selected':''}>${l}</option>`).join('')}</select><span class="sp"></span>
-  <button class="btn sm" data-fv="autoone" title="Remake this form from the table’s columns">Auto-fill</button><button class="btn sm" data-fv="copyxml">Copy FormXml</button><button class="btn sm" data-fv="dup">Duplicate</button><button class="btn sm danger" data-fv="del">Delete</button></div>
+ let h=`<div class="fvbar">${fvPicker()}<input class="fvname" data-fvp="name" value="${esc(f.name)}" aria-label="Form name"><select data-fvp="type" aria-label="Form type">${Object.entries(FV_FT).map(([k,l])=>`<option value="${k}"${f.type===k?' selected':''}>${l}</option>`).join('')}</select><span class="sp"></span><button class="btn sm ico" data-fv="more" aria-label="More actions" title="More">⋯</button></div>
   <div class="fvcanvas"><div class="fvform"><div class="fvfh"><div><div class="fvtt">New ${esc(t.display)}</div><div class="fvst">${esc(t.display)} · ${esc(f.name)} ⌄</div></div>`;
  if(f.type==='main')h+=`<div class="fvhdr${S_.s==='h'&&S_.k==='hdr'?' sel':''}" data-dz="h" title="Header: drop up to 4 fields here">${(f.hdr||[]).map((c,i)=>fvCellHTML(t,cm,c,'h',i,S_.k==='cell'&&S_.s==='h'&&S_.c===i)).join('')||'<span class="fvhint">Header: drop fields here</span>'}</div>`;
  h+=`</div><div class="fvtabs">${f.tabs.map((x,i)=>`<button class="fvtab${i===fvTab?' on':''}${S_.k==='tab'&&i===fvTab?' sel':''}${x.hidden?' hid':''}" data-fv="tab" data-i="${i}">${esc(x.label||'Tab')}</button>`).join('')}<button class="fvtab add" data-fv="addtab">+ Tab</button></div>`;
@@ -2755,26 +2927,23 @@ function fvFormSide(t,f){const S_=fvSel||{};const tab=f.tabs[fvTab];let h='';con
    if(c.f)h+=`<p class="hint">${col?`<code>${esc(c.f)}</code> · ${esc(TYPES[col.type]?TYPES[col.type][1]:col.type)}${col.required?' · required':''}`:`<b style="color:var(--err)">${esc(c.f)} isn’t in the table any more.</b> It’s left out of the export.`}</p>`;
    if(c.k!=='spacer'&&c.k!=='timeline')h+=`<label>Label<input data-fvc="label" value="${esc(c.label||'')}" placeholder="${esc(col?col.display:c.k==='subgrid'?'Subgrid':'')}"></label>`;
    if(c.k==='subgrid'){const BB=fvModel();const r=BB.rels.find(x=>x.id===c.rel);const ch=r&&fvT(r.many);const vs=ch?ch.views.filter(v=>v.qt===0||v.qt===2):[];
-    h+=r?`<p class="hint">Rows of ${esc(BB.tables.get(r.many).display)} through <code>${esc(r.schema)}</code></p><label>View<select data-fvc="view"><option value="">Its default view</option>${vs.map(v=>`<option value="${v.id}"${c.view===v.id?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label>${vs.length?'':`<p class="hint" style="color:var(--warn)">${esc(BB.tables.get(r.many).display)} has no views here yet. A subgrid needs one, so add a view to it or the subgrid is left out of the export.</p>`}`:'<p class="hint" style="color:var(--err)">That relationship isn’t in the diagram any more.</p>'}
+    h+=r?`<p class="hint">Rows of ${esc(BB.tables.get(r.many).display)} through <code>${esc(r.schema)}</code></p><label>View<select data-fvc="view"><option value="">Its default view</option>${vs.map(v=>`<option value="${esc(v.name)}"${c.view===v.name?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label>${vs.length?'':`<p class="hint" style="color:var(--warn)">${esc(BB.tables.get(r.many).display)} has no views here yet. A subgrid needs one, so add a view to it or the subgrid is left out of the export.</p>`}`:'<p class="hint" style="color:var(--err)">That relationship isn’t in the diagram any more.</p>'}
    if(c.k==='timeline')h+='<p class="hint">Shows notes and activities. Turn on notes (and activities, if you want them) for the table first.</p>';
    if(c.f&&S_.s!=='h')h+=`<label class="ck"><input type="checkbox" data-fvc="nolabel"${c.nolabel?' checked':''}> Hide the label</label>`;
    if(c.f)h+=`<label class="ck"><input type="checkbox" data-fvc="ro"${c.ro?' checked':''}> Read-only</label>`;
    if(S_.s!=='h'&&c.k!=='spacer')h+=`<label class="ck"><input type="checkbox" data-fvc="hidden"${c.hidden?' checked':''}> Hidden</label>`;
    h+='</div>'}}
  else if(S_.k==='sec'&&tab&&tab.secs[S_.s]){const s=tab.secs[S_.s];const ws=FV_TL[tab.layout]||[100];
-  h+=`<div class="fvsec2"><h4>Section<button class="btn sm danger" data-fv="rmsel">Delete</button></h4><label>Label<input data-fvs="label" value="${esc(s.label||'')}"></label><label class="ck"><input type="checkbox" data-fvs="show"${s.show!==false?' checked':''}> Show the label</label><label class="ck"><input type="checkbox" data-fvs="hidden"${s.hidden?' checked':''}> Hidden</label>
+  h+=`<div class="fvsec2"><h4>Section<span style="margin-left:auto;display:flex;gap:4px"><button class="btn sm ico" data-fv="secmove" data-v="-1" aria-label="Move up" title="Move up">↑</button><button class="btn sm ico" data-fv="secmove" data-v="1" aria-label="Move down" title="Move down">↓</button><button class="btn sm danger" data-fv="rmsel">Delete</button></span></h4><label>Label<input data-fvs="label" value="${esc(s.label||'')}"></label><label class="ck"><input type="checkbox" data-fvs="show"${s.show!==false?' checked':''}> Show the label</label><label class="ck"><input type="checkbox" data-fvs="hidden"${s.hidden?' checked':''}> Hidden</label>
    <label>Fields per row<div class="fvseg">${[1,2,3].map(n=>`<button data-fv="seccols" data-v="${n}" class="${(s.cols||1)===n?'on':''}">${n}</button>`).join('')}</div></label>
-   ${ws.length>1?`<label>Tab column<div class="fvseg">${ws.map((w,i)=>`<button data-fv="seccol" data-v="${i}" class="${clamp(s.col||0,0,ws.length-1)===i?'on':''}">${i+1}</button>`).join('')}</div></label>`:''}
-   <div class="row"><button class="btn sm" data-fv="secmove" data-v="-1">Move up</button><button class="btn sm" data-fv="secmove" data-v="1">Move down</button></div><p class="hint">Deleting a section takes its fields off the form too.</p></div>`}
- else if(S_.k==='tab'&&tab){h+=`<div class="fvsec2"><h4>Tab<button class="btn sm danger" data-fv="rmsel"${f.tabs.length<2?' disabled':''}>Delete</button></h4><label>Label<input data-fvt="label" value="${esc(tab.label||'')}"></label><label class="ck"><input type="checkbox" data-fvt="hidden"${tab.hidden?' checked':''}> Hidden</label>
-  <label>Layout<select data-fvt="layout">${Object.entries(FV_TLN).map(([k,l])=>`<option value="${k}"${tab.layout===k?' selected':''}>${l} (${FV_TL[k].join('/')})</option>`).join('')}</select></label>
-  <div class="row"><button class="btn sm" data-fv="tabmove" data-v="-1">Move left</button><button class="btn sm" data-fv="tabmove" data-v="1">Move right</button></div></div>`}
+   ${ws.length>1?`<label>Tab column<div class="fvseg">${ws.map((w,i)=>`<button data-fv="seccol" data-v="${i}" class="${clamp(s.col||0,0,ws.length-1)===i?'on':''}">${i+1}</button>`).join('')}</div></label>`:''}</div>`}
+ else if(S_.k==='tab'&&tab){h+=`<div class="fvsec2"><h4>Tab<span style="margin-left:auto;display:flex;gap:4px"><button class="btn sm ico" data-fv="tabmove" data-v="-1" aria-label="Move left" title="Move left">←</button><button class="btn sm ico" data-fv="tabmove" data-v="1" aria-label="Move right" title="Move right">→</button><button class="btn sm danger" data-fv="rmsel"${f.tabs.length<2?' disabled':''}>Delete</button></span></h4><label>Label<input data-fvt="label" value="${esc(tab.label||'')}"></label><label class="ck"><input type="checkbox" data-fvt="hidden"${tab.hidden?' checked':''}> Hidden</label>
+  <label>Layout<select data-fvt="layout">${Object.entries(FV_TLN).map(([k,l])=>`<option value="${k}"${tab.layout===k?' selected':''}>${l} (${FV_TL[k].join('/')})</option>`).join('')}</select></label></div>`}
  else h+=`<div class="fvsec2"><h4>Form</h4><label>Description<input data-fvp="desc" value="${esc(f.desc||'')}"></label><label>Replace an existing form<input data-fvp="rid" value="${esc(f.rid||'')}" placeholder="Form ID (optional)"></label><p class="hint">Leave empty to add a new form. Paste the ID of a form already in Dataverse (the default “Information” form, say) to overwrite it on import.${f.rid&&!fvGuid(f.rid)?' <b style="color:var(--err)">That isn’t a valid ID.</b>':''}</p><p class="hint">Click a tab, section or field to change it. Delete removes the selected one.</p></div>`;
  h+=`<div class="fvsec2"><h4>Add to the form</h4><input type="search" id="fvpq" placeholder="Find a column" value="${esc(fvPq)}"><div class="fvpal" id="fvpal">${fvPalette(t,f)}</div></div>`;return h}
 /* -- views -- */
 function fvViewHTML(t,v){const cm=fvColMap(t);const S_=fvSel||{};
- let h=`<div class="fvbar"><input class="fvname" data-fvp="name" value="${esc(v.name)}" aria-label="View name"><select data-fvp="qt" aria-label="View type">${Object.entries(FV_QT).map(([k,l])=>`<option value="${k}"${+v.qt===+k?' selected':''}>${l}</option>`).join('')}</select>${+v.qt===0?`<label><input type="checkbox" data-fvp="def"${v.def?' checked':''}> Default</label>`:''}<span class="sp"></span>
-  <button class="btn sm" data-fv="autoone">Auto-fill</button><button class="btn sm" data-fv="copyfetch">Copy FetchXML</button><button class="btn sm" data-fv="copylayout">Copy LayoutXML</button><button class="btn sm" data-fv="dup">Duplicate</button><button class="btn sm danger" data-fv="del">Delete</button></div>
+ let h=`<div class="fvbar">${fvPicker()}<input class="fvname" data-fvp="name" value="${esc(v.name)}" aria-label="View name"><select data-fvp="qt" aria-label="View type">${Object.entries(FV_QT).map(([k,l])=>`<option value="${k}"${+v.qt===+k?' selected':''}>${l}</option>`).join('')}</select>${+v.qt===0?`<label><input type="checkbox" data-fvp="def"${v.def?' checked':''}> Default</label>`:''}<span class="sp"></span><button class="btn sm ico" data-fv="more" aria-label="More actions" title="More">⋯</button></div>
   <div class="fvcanvas"><div class="fvview"><div class="fvvh"><b>${esc(v.name)} ⌄</b><small>${esc(FV_FLT[v.flt]||'')}${v.sort.length?' · sorted by '+v.sort.map(s=>esc((cm.get(s.f)||{display:s.f}).display)+(s.d?' ↓':' ↑')).join(', '):''}</small><span>🔍 Filter by keyword</span></div><div class="fvgrid"><div class="fvgh" data-dz="v"><span class="ck">○</span>`;
  v.cols.forEach((c,i)=>{const col=cm.get(c.f);const so=v.sort.find(s=>s.f===c.f);h+=`<div class="fvgc${S_.k==='vcol'&&S_.c===i?' sel':''}${col?'':' bad'}" data-fv="vcol" data-c="${i}" draggable="true" style="width:${Math.max(60,c.w||100)}px" title="${esc(c.f)}"><span>${esc(col?col.display:c.f)}</span>${so?(so.d?'↓':'↑'):''}<i class="fvrs" data-rs="${i}"></i></div>`});
  h+=`<div class="fvgadd">${v.cols.length?'':'Drop or click columns to add them'}</div></div>`;
@@ -2782,8 +2951,8 @@ function fvViewHTML(t,v){const cm=fvColMap(t);const S_=fvSel||{};
  return h+'</div></div></div>'}
 function fvViewSide(t,v){const cm=fvColMap(t);const S_=fvSel||{};let h='';
  if(S_.k==='vcol'&&v.cols[S_.c]){const c=v.cols[S_.c],col=cm.get(c.f);const so=v.sort.find(s=>s.f===c.f);
-  h+=`<div class="fvsec2"><h4>Column<button class="btn sm danger" data-fv="rmsel">Remove</button></h4><p class="hint">${col?`${esc(col.display)} · <code>${esc(c.f)}</code>`:`<b style="color:var(--err)">${esc(c.f)} isn’t in the table any more.</b>`}</p><label>Width (px)<input type="number" min="25" max="600" data-fvv="w" value="${c.w||100}"></label>
-   <label>Sort<select data-fvv="sort"><option value="">Not sorted</option><option value="asc"${so&&!so.d?' selected':''}>A to Z, smallest first</option><option value="desc"${so&&so.d?' selected':''}>Z to A, largest first</option></select></label><div class="row"><button class="btn sm" data-fv="vmove" data-v="-1">Move left</button><button class="btn sm" data-fv="vmove" data-v="1">Move right</button></div></div>`}
+  h+=`<div class="fvsec2"><h4>Column<span style="margin-left:auto;display:flex;gap:4px"><button class="btn sm ico" data-fv="vmove" data-v="-1" aria-label="Move left" title="Move left">←</button><button class="btn sm ico" data-fv="vmove" data-v="1" aria-label="Move right" title="Move right">→</button><button class="btn sm danger" data-fv="rmsel">Remove</button></span></h4><p class="hint">${col?`${esc(col.display)} · <code>${esc(c.f)}</code>`:`<b style="color:var(--err)">${esc(c.f)} isn’t in the table any more.</b>`}</p><label>Width (px)<input type="number" min="25" max="600" data-fvv="w" value="${c.w||100}"></label>
+   <label>Sort<select data-fvv="sort"><option value="">Not sorted</option><option value="asc"${so&&!so.d?' selected':''}>A to Z, smallest first</option><option value="desc"${so&&so.d?' selected':''}>Z to A, largest first</option></select></label></div>`}
  h+=`<div class="fvsec2"><h4>Rows</h4><label>Show<select data-fvp="flt">${Object.entries(FV_FLT).map(([k,l])=>`<option value="${k}"${v.flt===k?' selected':''}>${l}</option>`).join('')}</select></label>
   <label>Sorted by</label>${v.sort.map((s,i)=>`<div class="fvsort"><span>${i+1}. ${esc((cm.get(s.f)||{display:s.f}).display)}</span><button class="btn sm" data-fv="sortdir" data-i="${i}">${s.d?'Descending':'Ascending'}</button><button class="btn sm" data-fv="sortrm" data-i="${i}" aria-label="Remove sort">×</button></div>`).join('')||'<p class="hint">Not sorted</p>'}
   <select data-fvp="sortadd"><option value="">+ Sort by…</option>${[...cm.values()].filter(c=>!v.sort.some(s=>s.f===c.key)&&!['multiline','richtext','choices'].includes(c.type)).map(c=>`<option value="${esc(c.key)}">${esc(c.display)}</option>`).join('')}</select></div>`;
@@ -2795,7 +2964,6 @@ function fvViewSide(t,v){const cm=fvColMap(t);const S_=fvSel||{};let h='';
 function fvVPalette(t,v){const q=fvPq.trim().toLowerCase();const on=new Set(v.cols.map(c=>c.f));
  return[...fvColMap(t).values()].filter(c=>!['multiline','richtext'].includes(c.type)&&(!q||(c.display+' '+c.key).toLowerCase().includes(q))).sort((a,b)=>(on.has(a.key)-on.has(b.key))||(a.sys?1:0)-(b.sys?1:0)).map(c=>`<div class="fvp${on.has(c.key)?' used':''}" draggable="true" data-fv="vpadd" data-f="${esc(c.key)}"><i>${FV_ICO[fvCtl(c.type)]||'·'}</i><span>${esc(c.display)}</span><code>${esc(c.key)}</code></div>`).join('')||'<p class="hint">No columns match.</p>'}
 /* -- edits -- */
-function fvSave(keepAuto){const it=fvItem();if(it&&!keepAuto)it.auto=false;touch();fvRender()}
 function fvCellsOf(f,s){return s==='h'?(f.hdr=f.hdr||[]):f.tabs[fvTab]&&f.tabs[fvTab].secs[s]?f.tabs[fvTab].secs[s].cells:null}
 function fvNewCellFrom(d){return d.src==='pal'?fvCell(d.f):d.v==='subgrid'?{id:fvGid(),k:'subgrid',rel:d.r,label:d.l}:{id:fvGid(),k:d.v}}
 function fvTarget(f){const S_=fvSel||{};const tab=f.tabs[fvTab];if(S_.k==='cell')return{s:S_.s,at:S_.c+1};if(S_.k==='sec')return{s:S_.s,at:tab.secs[S_.s].cells.length};
@@ -2811,28 +2979,32 @@ function fvRemoveSel(){const it=fvItem();const S_=fvSel;if(!it||!S_)return;
  const tab=it.tabs[fvTab];if(S_.k==='cell'){const a=fvCellsOf(it,S_.s);if(a){a.splice(S_.c,1);fvSel=null;fvSave()}}
  else if(S_.k==='sec'&&tab){tab.secs.splice(S_.s,1);fvSel=null;fvSave()}
  else if(S_.k==='tab'&&it.tabs.length>1){it.tabs.splice(fvTab,1);fvTab=Math.max(0,fvTab-1);fvSel=null;fvSave()}}
-function fvNewItem(k,kind){const t=fvTable(k);if(!t)return;const s=fvT(k);let it;
- if(kind==='f'){const n=s.forms.filter(f=>f.type==='main').length;it={id:fvGid(),name:n?`Main form ${n+1}`:'Main form',type:'main',tabs:[{id:fvGid(),label:'General',layout:'1',secs:[fvSec('General',2,0)]}],hdr:[]};const p=fvPrim(t);if(p)it.tabs[0].secs[0].cells.push(fvCell(p.key));s.forms.push(it)}
- else{const p=fvPrim(t);it={id:fvGid(),name:`New ${fvPlural(t).toLowerCase()} view`,qt:0,flt:'active',cols:p?[{f:p.key,w:240}]:[],sort:p?[{f:p.key,d:false}]:[],find:[],def:!s.views.some(v=>v.qt===0),rid:''};s.views.push(it)}
- touch();fvPick(k,kind,it.id)}
+function fvNewItem(k,kind){const t=fvTable(k);if(!t)return;const s=fvT(k);let it;const p=fvPrim(t);
+ if(kind==='f'){it={kind:'f',t:k,name:fvUniqueName(k,'f','Main form'),type:'main',tabs:[{label:'General',layout:'1',secs:[fvSec('General',2,0)]}],hdr:[]};if(p)it.tabs[0].secs[0].cells.push(fvCell(p.key))}
+ else it={kind:'v',t:k,name:fvUniqueName(k,'v',`New ${fvPlural(t).toLowerCase()} view`),qt:0,flt:'active',cols:p?[{f:p.key,w:240}]:[],sort:p?[{f:p.key,d:false}]:[],find:[],def:!s.views.some(v=>v.qt===0),rid:''};
+ fvAdd([it],it)}
 /* -- events -- */
 function fvSetupEvents(){const root=$('#fv');
  $('#fvq').addEventListener('input',()=>fvRenderList());
  root.addEventListener('input',e=>{if(e.target.id==='fvpq'){fvPq=e.target.value;const it=fvItem(),t=fvCur&&fvTable(fvCur.t);if(it&&t)$('#fvpal').innerHTML=fvCur.k==='f'?fvPalette(t,it):fvVPalette(t,it)}});
- root.addEventListener('change',e=>{const el=e.target;const it=fvItem();if(!it)return;const t=fvTable(fvCur.t);const val=el.type==='checkbox'?el.checked:el.value;
+ root.addEventListener('change',e=>{const el=e.target;
+  if(el.dataset.fvpick!==undefined){const [w,t,k,id]=el.value.split('|');if(w==='t'){fvOpenT.add(t);fvCur={t};fvSel=null;fvRender()}else fvPick(t,k,id);return}
+  const it=fvItem();if(!it)return;const t=fvTable(fvCur.t);const val=el.type==='checkbox'?el.checked:el.value;
   if(el.dataset.fvp){const k=el.dataset.fvp;
    if(k==='name'){if(!String(val).trim())return fvRender();it.name=String(val).trim()}else if(k==='qt'){it.qt=+val;if(it.qt!==0)it.def=false}
-   else if(k==='def'){if(val)fvT(fvCur.t).views.forEach(v=>{if(v.qt===0)v.def=false});it.def=!!val}
+   else if(k==='def'){it.def=!!val;it.auto=false;if(val){const others=fvT(fvCur.t).views.filter(v=>v!==it&&v.def);others.forEach(v=>v.def=false);fvEdit([it,...others].map(x=>({it:x,text:fvCode(x)})));fvRender();return}}
    else if(k==='sortadd'){if(val)it.sort.push({f:val,d:false})}else it[k]=val;return fvSave()}
   if(el.dataset.fvc){const S_=fvSel;const a=S_&&fvCellsOf(it,S_.s);const c=a&&a[S_.c];if(!c)return;const k=el.dataset.fvc;if(typeof val==='string'&&!val.trim())delete c[k];else c[k]=val;if(c[k]===false)delete c[k];return fvSave()}
   if(el.dataset.fvs){const s=it.tabs[fvTab].secs[fvSel.s];const k=el.dataset.fvs;s[k]=k==='label'?String(val):val;return fvSave()}
   if(el.dataset.fvt){const tb=it.tabs[fvTab];const k=el.dataset.fvt;tb[k]=val;if(k==='layout'){const n=FV_TL[val].length;tb.secs.forEach(s=>{if((s.col||0)>=n)s.col=n-1})}return fvSave()}
   if(el.dataset.fvv){const c=it.cols[fvSel.c];if(!c)return;if(el.dataset.fvv==='w')c.w=clamp(+val||100,25,600);else{it.sort=it.sort.filter(s=>s.f!==c.f);if(val)it.sort.unshift({f:c.f,d:val==='desc'})}return fvSave()}
   if(el.dataset.fvr){const k=el.dataset.fvr,i=+el.dataset.i;
-   if(k==='f'||k==='op'||k==='v'){const c=it.conds[i];if(!c)return;c[k]=String(val);if(k==='f'){const col=fvColMap(t).get(c.f);const vk=fvVk(col);c.v=vk==='bool'?'1':'';if(!vk||(vk!=='num'&&!['eq','ne','has','empty'].includes(c.op)))c.op=vk?'eq':'has'}return fvSave()}
-   const a=(it[el.dataset.b]||[])[i];if(!a)return;if(k==='ak')a.k=val;else if(k==='af'){a.f=val;a.v=fvVk(fvColMap(t).get(val))==='bool'?'1':''}else if(k==='av')a.v=String(val);if(a.k!=='set')delete a.v;else if(a.v==null)a.v=fvVk(fvColMap(t).get(a.f))==='bool'?'1':'';return fvSave()}
+   if(k==='f'||k==='op'||k==='v'){const c=it.conds[i];if(!c)return;c[k]=String(val);delete c.raw;if(k==='f'){const col=fvColMap(t).get(c.f);const vk=fvVk(col);c.v=vk==='bool'?'1':'';if(!vk||(vk!=='num'&&!['eq','ne','has','empty'].includes(c.op)))c.op=vk?'eq':'has'}return fvSave()}
+   const a=(it[el.dataset.b]||[])[i];if(!a)return;delete a.raw;if(k==='ak')a.k=val;else if(k==='af'){a.f=val;a.v=fvVk(fvColMap(t).get(val))==='bool'?'1':''}else if(k==='av')a.v=String(val);if(a.k!=='set')delete a.v;else if(a.v==null)a.v=fvVk(fvColMap(t).get(a.f))==='bool'?'1':'';return fvSave()}
   if(el.dataset.fvfind){const f=el.dataset.fvfind;it.find=(it.find||[]).filter(x=>x!==f);if(val)it.find.push(f);return fvSave()}});
- root.addEventListener('click',e=>{const a=e.target.closest('[data-fv]');if(!a||!root.contains(a))return;const k=a.dataset.fv;const it=fvItem();
+ const fvClick=e=>{const a=e.target.closest('[data-fv]');if(!a||!(root.contains(a)||a.closest('#m-fv')))return;const k=a.dataset.fv;const it=fvItem();
+  if(a.closest('#m-fv'))closeMenus();
+  if(k==='more'){e.stopPropagation();fvMoreMenu(a);return}if(k==='export'){fvExportModal();return}
   if(k==='auto'){fvAutoModal(null);return}if(k==='autot'){fvAutoModal(fvCur.t);return}
   if(k==='table'){const tk=a.dataset.t;if(fvOpenT.has(tk)&&fvCur&&fvCur.t===tk&&!fvCur.id)fvOpenT.delete(tk);else fvOpenT.add(tk);fvCur={t:tk};fvSel=null;fvRender();return}
   if(k==='open'){fvPick(a.dataset.t,a.dataset.k,a.dataset.id);return}
@@ -2861,9 +3033,11 @@ function fvSetupEvents(){const root=$('#fv');
   if(k==='vpadd'){it.cols.push({f:a.dataset.f,w:150});fvSel={k:'vcol',c:it.cols.length-1};return fvSave()}
   if(k==='autoone'){const o=fvAO();const n=fvCur.k==='f'?fvAutoForm(t,it.type,o):fvAutoViews(t,{...o,active:true,sysv:true}).find(v=>v.qt===it.qt)||fvAutoViews(t,{...o,active:true})[0];if(!n)return;
    if(fvCur.k==='f'){it.tabs=n.tabs;it.hdr=n.hdr}else{it.cols=n.cols;it.sort=n.sort;if(it.qt===4)it.find=n.find}fvSel=null;fvTab=0;fvSave();toast('Filled from the table’s columns');return}
+  if(k==='goto'){gotoLine(it.ln);return}
   if(k==='copyxml'){copyText(fvFormXml(t,it,[]));return}if(k==='copyfetch'){copyText(fvFetch(t,it));return}if(k==='copylayout'){copyText(fvLayout(t,it));return}
-  if(k==='dup'){const c=JSON.parse(JSON.stringify(it));c.id=fvGid();c.name=it.name+' copy';c.rid='';c.auto=false;if(c.def)c.def=false;const s=fvT(fvCur.t);(fvCur.k==='f'?s.forms:fvCur.k==='r'?s.rules:s.views).push(c);touch();fvPick(fvCur.t,fvCur.k,c.id);return}
-  if(k==='del'){modal('Delete “'+it.name+'”?','<p style="margin:0">It’s removed from this diagram. A copy you already imported into Dataverse stays there.</p>',[{label:'Cancel'},{label:'Delete',danger:true,fn:()=>{const s=fvT(fvCur.t);s.forms=s.forms.filter(x=>x!==it);s.views=s.views.filter(x=>x!==it);s.rules=s.rules.filter(x=>x!==it);fvCur={t:fvCur.t};touch();fvRender()}}]);return}});
+  if(k==='dup'){const c=JSON.parse(JSON.stringify(it));c.name=fvUniqueName(it.t,it.kind,it.name+' copy');c.rid='';c.auto=false;c.def=false;delete c.id;fvAdd([c],c);return}
+  if(k==='del'){modal('Delete “'+it.name+'”?','<p style="margin:0">It’s removed from this diagram. A copy you already imported into Dataverse stays there.</p>',[{label:'Cancel'},{label:'Delete',danger:true,fn:()=>{fvCur={t:fvCur.t};fvEdit([{it,text:null}]);fvRender()}}]);return}};
+ root.addEventListener('click',fvClick);$('#m-fv').addEventListener('click',fvClick);
  // click on empty canvas clears the selection
  root.addEventListener('click',e=>{if(e.target.classList.contains('fvcanvas')&&fvSel){fvSel=null;fvRender()}});
  // drag and drop
@@ -2898,7 +3072,7 @@ function fvFormXml(t,f,notes,ctx){notes=notes||[];const cm=fvColMap(t);const BB=
   if(c.k==='spacer')return{x:`<cell id="${fvB_(c.id)}" showlabel="false" userspacer="true"${sp}>${fvLbl('')}</cell>`};
   if(c.k==='timeline')return{x:`<cell id="${fvB_(c.id)}" showlabel="false" rowspan="12"${sp}${c.hidden?' visible="false"':''}>${fvLbl('Timeline')}<control id="${cid('notescontrol')}" classid="${FV_CLS.timeline}" /></cell>`,rows:12};
   if(c.k==='subgrid'){const r=BB.rels.find(x=>x.id===c.rel);if(!r){notes.push(`${t.display} · ${f.name}: a subgrid’s relationship is gone, so it was left out.`);return null}
-   const ch=fvStore()[r.many];const vs=ch?(ch.views||[]):[];const v=vs.find(x=>x.id===c.view)||vs.find(x=>x.qt===0&&x.def)||vs.find(x=>x.qt===0)||vs.find(x=>x.qt===2&&fvGuid(x.rid));
+   const ch=fvStore()[r.many];const vs=ch?(ch.views||[]):[];const v=(c.view&&vs.find(x=>x.name.toLowerCase()===String(c.view).toLowerCase()))||vs.find(x=>x.qt===0&&x.def)||vs.find(x=>x.qt===0)||vs.find(x=>x.qt===2&&fvGuid(x.rid));
    if(!v){notes.push(`${t.display} · ${f.name}: the ${c.label||r.many} subgrid needs a view of ${BB.tables.get(r.many).display}. Add one, then export again. Left out for now.`);return null}
    if(ctx&&ctx.tables&&!ctx.tables.has(r.many))notes.push(`${t.display} · ${f.name}: the ${c.label||r.many} subgrid uses the “${v.name}” view of ${BB.tables.get(r.many).display}, which isn’t in this export. Import it before or with this one.`);
    const vid=fvGuid(v.rid)||v.id;const nm=String(c.label||r.many).replace(/[^\w]/g,'')||'Subgrid';
@@ -2971,7 +3145,9 @@ async function fvDownload(o,off){const r=fvSolution(o);if(!r.count){toast('Nothi
  if(r.notes.length)setTimeout(()=>fvNotes(r.notes),400)}
 function fvNotes(notes){if(!notes.length)return;modal('Check before you import',`<p class="hint" style="margin:0 0 8px">The zip is ready. ${notes.length} thing${notes.length===1?'':'s'} to know:</p><ul class="fvnotes">${notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`,[{label:'OK',pri:true}],true)}
 ACT.fvmode=()=>fvMode(!fvOn);
-ACT.fvtable=el=>{fvMode(true);fvPick(el.dataset.v)};
+ACT.fvtable=el=>{closeMenus();fvMode(true);fvPick(el.dataset.v)};
+ACT.tmore=el=>{const s=state.sel;const t=s&&s.k==='t'&&B.tables.get(s.id);if(!t)return;const m=$('#m-tmore');
+ m.innerHTML=`<button data-act="collapse">${lay().c[t.key]?'Show all columns':'Show keys and lookups only'}</button>${t.src?'':`<button data-act="fvtable" data-v="${esc(t.key)}">Forms, views and business rules</button>`}`;openMenu('m-tmore',el)};
 fvSetupEvents();
 
 const FV_XHEAD="<Activity x:Class=\"XrmWorkflow00000000000000000000000000000000\" xmlns=\"http://schemas.microsoft.com/netfx/2009/xaml/activities\" xmlns:mcwc=\"clr-namespace:Microsoft.Crm.Workflow.ClientActivities;assembly=Microsoft.Crm.Workflow, Version=9.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35\" xmlns:mva=\"clr-namespace:Microsoft.VisualBasic.Activities;assembly=System.Activities, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35\" xmlns:mxs=\"clr-namespace:Microsoft.Xrm.Sdk;assembly=Microsoft.Xrm.Sdk, Version=9.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35\" xmlns:mxsq=\"clr-namespace:Microsoft.Xrm.Sdk.Query;assembly=Microsoft.Xrm.Sdk, Version=9.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35\" xmlns:mxswa=\"clr-namespace:Microsoft.Xrm.Sdk.Workflow.Activities;assembly=Microsoft.Xrm.Sdk.Workflow, Version=9.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35\" xmlns:s=\"clr-namespace:System;assembly=mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089\" xmlns:scg=\"clr-namespace:System.Collections.Generic;assembly=mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089\" xmlns:sco=\"clr-namespace:System.Collections.ObjectModel;assembly=mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089\" xmlns:srs=\"clr-namespace:System.Runtime.Serialization;assembly=System.Runtime.Serialization, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089\" xmlns:this=\"clr-namespace:\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"><x:Members><x:Property Name=\"InputEntities\" Type=\"InArgument(scg:IDictionary(x:String, mxs:Entity))\" /><x:Property Name=\"CreatedEntities\" Type=\"InArgument(scg:IDictionary(x:String, mxs:Entity))\" /></x:Members><this:XrmWorkflow00000000000000000000000000000000.InputEntities><InArgument x:TypeArguments=\"scg:IDictionary(x:String, mxs:Entity)\" /></this:XrmWorkflow00000000000000000000000000000000.InputEntities><this:XrmWorkflow00000000000000000000000000000000.CreatedEntities><InArgument x:TypeArguments=\"scg:IDictionary(x:String, mxs:Entity)\" /></this:XrmWorkflow00000000000000000000000000000000.CreatedEntities><mva:VisualBasic.Settings>Assembly references and imported namespaces for internal implementation</mva:VisualBasic.Settings>\n  ";
@@ -2983,8 +3159,8 @@ const FV_ACT={show:'Show',hide:'Hide',req:'Make required',opt:'Make optional',lo
 const fvVk=c=>!c?'':['choice'].includes(c.type)?'choice':c.type==='yesno'?'bool':['int','decimal','float','duration'].includes(c.type)?'num':'';
 function fvOpts(c){if(!c||c.type!=='choice'||!c.arg)return[];const k=String(c.arg).toLowerCase();const ch=(fvModel().choices&&fvModel().choices.get(k))||(fvModel().extChoices&&fvModel().extChoices.get(k));return ch?(ch.opts||[]).filter(o=>o.value!=null).map(o=>({v:o.value,l:o.label||o.name})):[]}
 function fvValText(c,v){const k=fvVk(c);if(v==null||v==='')return'…';if(k==='bool')return v==='1'||v===true||v==='true'?'Yes':'No';if(k==='choice'){const o=fvOpts(c).find(o=>String(o.v)===String(v));return o?o.l:String(v)}return String(v)}
-function fvNewRule(k){const t=fvTable(k);if(!t)return;const s=fvT(k);s.rules=s.rules||[];const c0=fvCols(t).find(c=>fvVk(c))||fvPrim(t);
- const r={id:fvGid(),name:'New business rule',desc:'',on:true,join:'and',conds:[{f:c0?c0.key:'',op:fvVk(c0)?'eq':'has',v:''}],then:[],els:[]};s.rules.push(r);touch();fvPick(k,'r',r.id)}
+function fvNewRule(k){const t=fvTable(k);if(!t)return;const c0=fvCols(t).find(c=>fvVk(c)&&!c.virt);
+ const r={kind:'r',t:k,name:fvUniqueName(k,'r','New business rule'),desc:'',on:true,join:'and',conds:[{f:c0?c0.key:(fvPrim(t)||{}).key||'',op:c0?'eq':'has',v:c0&&fvVk(c0)==='bool'?'1':(c0&&fvVk(c0)==='choice'&&fvOpts(c0)[0]?String(fvOpts(c0)[0].v):'')}],then:[],els:[]};fvAdd([r],r)}
 /* auto: a follow-up field shows and becomes required when a choice or yes/no column says so (Status = Blocked → Blocked reason) */
 function fvAutoRules(t,o){const cs=fvCols(t).filter(c=>!c.sys&&!c.virt);const out=[];const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
  const stem=s=>norm(s).replace(/^(is|has|was|are|does) /,'');const used=new Set();
@@ -3005,7 +3181,7 @@ function fvActHTML(t,cm,a,i,b){const col=cm.get(a.f);const vk=fvVk(col);
  const val=a.k!=='set'?'':vk==='choice'?`<select data-fvr="av" data-i="${i}" data-b="${b}"><option value="">Pick…</option>${fvOpts(col).map(o=>`<option value="${o.v}"${String(a.v)===String(o.v)?' selected':''}>${esc(o.l)}</option>`).join('')}</select>`:vk==='bool'?`<select data-fvr="av" data-i="${i}" data-b="${b}"><option value="1"${a.v==='1'?' selected':''}>Yes</option><option value="0"${a.v==='0'?' selected':''}>No</option></select>`:vk==='num'?`<input type="number" data-fvr="av" data-i="${i}" data-b="${b}" value="${esc(a.v)}" style="width:110px">`:'<b class="fvbad">pick a choice, yes/no or number column</b>';
  return`<div class="fvact"><select data-fvr="ak" data-i="${i}" data-b="${b}">${Object.entries(FV_ACT).map(([k,l])=>`<option value="${k}"${a.k===k?' selected':''}>${l}</option>`).join('')}</select>${fvFieldSel(t,'af',i,a.f,false,b)}${val}<button class="btn sm" data-fv="rarm" data-i="${i}" data-b="${b}" aria-label="Remove action">×</button></div>`}
 function fvRuleHTML(t,r){const cm=fvColMap(t);
- let h=`<div class="fvbar"><input class="fvname" data-fvp="name" value="${esc(r.name)}" aria-label="Rule name"><label><input type="checkbox" data-fvp="on"${r.on!==false?' checked':''}> Active</label><span class="sp"></span><button class="btn sm" data-fv="dup">Duplicate</button><button class="btn sm danger" data-fv="del">Delete</button></div><div class="fvcanvas"><div class="fvrule">`;
+ let h=`<div class="fvbar">${fvPicker()}<input class="fvname" data-fvp="name" value="${esc(r.name)}" aria-label="Rule name"><label><input type="checkbox" data-fvp="on"${r.on!==false?' checked':''}> Active</label><span class="sp"></span><button class="btn sm ico" data-fv="more" aria-label="More actions" title="More">⋯</button></div><div class="fvcanvas"><div class="fvrule">`;
  h+=`<div class="fvrb fvif"><h5>If</h5>${r.conds.map((c,i)=>(i?`<div class="fvjoin"><button data-fv="rjoin" class="${r.join==='and'?'on':''}" data-v="and">AND</button><button data-fv="rjoin" class="${r.join==='or'?'on':''}" data-v="or">OR</button></div>`:'')+fvCondHTML(t,cm,c,i)).join('')}<button class="btn sm" data-fv="rcadd">+ Condition</button></div>`;
  h+=`<div class="fvrb fvthen"><h5>Then</h5>${r.then.map((a,i)=>fvActHTML(t,cm,a,i,'then')).join('')||'<p class="hint">Nothing happens yet.</p>'}<button class="btn sm" data-fv="raadd" data-b="then">+ Action</button></div>`;
  h+=`<div class="fvrb fvelse"><h5>Otherwise</h5>${(r.els||[]).map((a,i)=>fvActHTML(t,cm,a,i,'els')).join('')||'<p class="hint">Nothing.</p>'}<div class="row" style="display:flex;gap:6px"><button class="btn sm" data-fv="raadd" data-b="els">+ Action</button><button class="btn sm" data-fv="rmirror" title="Undo each Then action when the condition isn’t met">Undo the Then actions</button></div></div>`;
