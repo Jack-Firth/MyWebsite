@@ -1802,13 +1802,13 @@ function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],t
  const NP=opt.prefix?opt.prefix+'_':P;const mp=n=>n&&P&&NP!==P&&String(n).toLowerCase().startsWith(P)?NP+String(n).slice(P.length):n;
  const ob=(parseInt(B.project.optionprefix,10)||10000)*10000,nb=opt.optionprefix?(+opt.optionprefix)*10000:ob;const mv=v=>v>=ob&&v<ob+10000?v-ob+nb:v;
  const lookupBeh={parental:'Parental',referential:'Referential',restrict:'Referential, restrict delete',custom:'Custom'};
- const sel=opt.tables?new Set(opt.tables):null;const inc=t=>!!t&&t.defined&&(sel?sel.has(t.key):!t.src);
+ const sel=opt.tables?new Set(opt.tables):null;const inc=t=>!!t&&t.defined&&(sel?sel.has(t.key):!t.src)&&!ontoOf(t);
  const strip=s=>NP&&String(s).toLowerCase().startsWith(NP)?String(s).slice(NP.length):String(s);
  const sch=s=>NP+safeId(s,'item').toLowerCase().replace(/_+/g,'');
  // new schema names for the SharePoint lists and SQL tables that were picked
  const tmap=new Map(),ttaken=new Set([...B.tables.values()].filter(t=>!t.src).map(t=>String(mp(t.name)).toLowerCase()));
  for(const t of xrmCandidates())if(t.src&&inc(t)){const want=t.set.dv?String(t.set.dv).trim().toLowerCase():sch(singular(t.name)),got=uniqName(want,ttaken);tmap.set(t.key,got);if(got!==want)notes.push(`${t.display} became ${got}, because ${want} is already taken. Rename it in the workbook if you like.`)}
- const tn=k=>tmap.get(k)||mp((B.tables.get(k)||{name:k}).name);
+ const tn=k=>tmap.get(k)||(ontoOf(B.tables.get(k))?ontoOf(B.tables.get(k)).name.toLowerCase():mp((B.tables.get(k)||{name:k}).name));
  // global choices: reuse one whose options match, or make one (opt.globals)
  const gkey=ls=>ls.map(l=>String(l).trim().toLowerCase()).join('\u0001');const gl=new Map(),gnames=new Set(),gmade=[];let greused=0;
  if(opt.globals){for(const ch of B.choices.values())if(!ch.local&&ch.opts.length){const nm=mp(ch.name);gnames.add(String(nm).toLowerCase());const k=gkey(ch.opts.map(o=>o.label));if(!gl.has(k))gl.set(k,{name:nm,P:ch.opts.map(o=>`${mv(o.value)}:${o.label}`).join('\n'),vals:ch.opts.map(o=>mv(o.value))})}
@@ -1819,9 +1819,10 @@ function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],t
   v.Q=g.name;v.P=g.P;if(g.uses)g.uses.push(`${TS}.${v.C}`)};
  const exists=k=>{const t=B.tables.get(k);return !t||!t.defined||t.std||t.ext};// standard, from another solution, or not ours to create
  const reach=k=>exists(k)&&!(B.tables.get(k)||{}).src||inc(B.tables.get(k));
- const lost=new Set();const warnMissing=(t,c,k)=>{const o=B.tables.get(k);if(!o||!o.defined||o.std||o.ext||inc(o))return;const id=t.key+'>'+k;if(lost.has(id))return;lost.add(id);
+ const lost=new Set();const warnMissing=(t,c,k)=>{const o=B.tables.get(k);if(!o||!o.defined||o.std||o.ext||inc(o)||ontoOf(o))return;const id=t.key+'>'+k;if(lost.has(id))return;lost.add(id);
   notes.push(o.src?`${t.name}.${c.name} points at ${o.name}, a ${SRCL[o.src]} ${o.src==='sp'?'list':'table'} you didn’t pick, so the lookup was left out.`:`${t.name}.${c.name} points at ${o.name}, which isn’t in this workbook. Create ${mp(o.name)} first or the lookup will fail.`)};
- for(const t of xrmCandidates())if(t.src&&!inc(t)&&!sel)notes.push(`${t.name} is a ${SRCL[t.src]} ${t.src==='sp'?'list':'table'}, so it was left out.`);
+ for(const t of xrmCandidates())if(t.src&&ontoOf(t)&&(!sel||sel.has(t.key)))notes.push(`${t.display} goes into the existing table ${ontoOf(t).name}, so it isn’t created here. Add any columns it’s missing in the maker portal.`);
+ for(const t of xrmCandidates())if(t.src&&!inc(t)&&!sel&&!ontoOf(t))notes.push(`${t.name} is a ${SRCL[t.src]} ${t.src==='sp'?'list':'table'}, so it was left out.`);
  for(const t of xrmCandidates().filter(inc).sort((a,b)=>a.name.localeCompare(b.name))){
   const conv=!!t.src,TS=tn(t.key),what=conv?(t.src==='sp'?'SharePoint list':'SQL table'):'';
   let prim=t.cols.find(c=>c.primary&&!(c.implicit&&!conv));
@@ -1858,7 +1859,7 @@ function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],t
      else if(xc){v.Q=xc.name;v.P=''}else if(ch&&ch.local){v.Q='';v.P=ch.opts.map(o=>`${mv(o.value)}:${o.label}`).join('\n')}else if(ch){v.Q=mp(ch.name);v.P=ch.opts.map(o=>`${mv(o.value)}:${o.label}`).join('\n')}else{v.P=`${nb}:${c.display}`;notes.push(`${t.name}.${c.name}: no ${conv?'options':'global choice'}, so a placeholder local option was added. Edit the Values cell before processing.`)}
      if(opt.globals&&(conv&&ch||ch&&ch.local))globalise(v,c,t,TS,vmap.get(t.key+'|'+c.key));break}
     case'customer':{v.D='Customer';const cr=B.rels.filter(r=>r.many===t.key&&r.mcol===c.key);v.AX=lookupBeh[(cr[0]||{}).beh]||'Referential';if(new Set(cr.map(r=>r.beh)).size>1)notes.push(`${t.name}.${c.name}: the template takes one behaviour for a customer column, so ${v.AX} is used for both account and contact. Adjust the other in the maker portal.`);kind='customer';break}
-    case'lookup':{const all=B.rels.filter(r=>r.kind==='N:1'&&r.many===t.key&&r.mcol===c.key);all.forEach(r=>warnMissing(t,c,r.one));const rs=all.filter(r=>{const o=B.tables.get(r.one);return !(o&&o.src)||inc(o)});
+    case'lookup':{const all=B.rels.filter(r=>r.kind==='N:1'&&r.many===t.key&&r.mcol===c.key);all.forEach(r=>warnMissing(t,c,r.one));const rs=all.filter(r=>{const o=B.tables.get(r.one);return !(o&&o.src)||inc(o)||ontoOf(o)});
      if(!rs.length){cm.delete(c.key);mark(c,null,'Points at a list or table that isn’t in this workbook');continue}
      if(conv&&c.set.multi&&rs.length===1){manyRow(tn(rs[0].one),'items');continue}
      rs.forEach((r,i)=>{const one=tn(r.one);const o={...v,D:rs.length>1?'Lookup (Multi table)':'Lookup',AQ:one,AX:lookupBeh[r.beh]||'Referential',BE:conv||tmap.has(r.one)?relSchema(one,v.C):mp(r.schema),AS:r.many===r.one?'Yes':'No'};o._kind='lookup';rows.push(o);if(conv||tmap.has(r.one))rmap.set(`${t.key}|${c.key}|${r.one}`,o.BE);if(!i)mark(c,o,'')});continue}
@@ -1881,6 +1882,26 @@ function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],t
    makes from it. Saved for the other Forge apps whenever the diagram changes: Process Canvas converts flows
    with it, App Atlas checks canvas apps against it, and Forge tracks the migration. */
 let migT=0;
+/* a SharePoint list whose dv: names a Dataverse table already in the diagram: it moves into that table */
+function ontoOf(t){if(!t||!t.src||!t.set||!t.set.dv)return null;const o=B.tables.get(String(t.set.dv).trim().toLowerCase());return o&&o.defined&&!o.src?o:null}
+const MIG_DDK={text:'text',email:'text',phone:'text',url:'text',autonumber:'text',guid:'text',metadata:'text',formula:'text',multiline:'multi',richtext:'multi',int:'int',duration:'int',language:'int',timezone:'int',bigint:'int',float:'float',decimal:'dec',rollup:'dec',currency:'money',yesno:'bool',dateonly:'date',datetime:'date',choice:'choice',choices:'choices',lookup:'lookup',customer:'lookup',owner:'lookup',file:'file',image:'image'};
+const migBare=n=>String(n||'').replace(/^[a-z0-9]+_/i,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+/* the column of an existing table a list column goes into: dv: first, then the same name or display name */
+function migMatch(c,o){const own=o.cols.filter(x=>!x.sys&&!x.pk&&!x.implicit||x.primary);if(c.set.dv){const k=String(c.set.dv).trim().toLowerCase();return o.cols.find(x=>x.key===k)||null}
+ const n=String(c.name).toLowerCase().replace(/[^a-z0-9]/g,''),d=String(c.display||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ return own.find(x=>migBare(x.name)===n)||own.find(x=>migBare(x.name)===d)||own.find(x=>String(x.display||'').toLowerCase().replace(/[^a-z0-9]/g,'')===d)||(String(c.name).toLowerCase()==='title'?own.find(x=>x.primary):null)||null}
+function migOnto(t,o,FM){const cols=[];const tn=o.name.toLowerCase();const used=new Set();
+ for(const c of t.cols){if(c.sys||c.pk)continue;const m=migMatch(c,o);const x={sp:c.name,title:c.display,type:c.type};
+  if(!m||used.has(m.key)){if(c.implicit)continue;x.kind='none';x.note=m?`${m.name} is already used by another column`:`No column in ${o.name} matches: pick one, or add it in the maker portal`;cols.push(x);continue}
+  used.add(m.key);x.dv=m.name.toLowerCase();x.dvType=(TYPES[m.type]||[])[1]||m.type;x.kind=MIG_DDK[m.type]||'text';
+  if(x.kind==='lookup'){const r=B.rels.find(r=>r.kind==='N:1'&&r.many===o.key&&r.mcol===m.key);if(r){const ot=B.tables.get(r.one);x.target=String(ot?ot.name:r.one).toLowerCase();x.targetSet=FM.entitySet(x.target)}if(x.target==='systemuser'&&c.type==='person')x.kind='person'}
+  if(c.type==='person'&&x.kind==='text')x.note='A person column going into a text column: flows write the email (or name) there';
+  if(c.type==='lookup'&&x.kind!=='lookup')x.note='A lookup going into a '+x.dvType.toLowerCase()+' column: flows write the related item’s title or ID there';
+  if((x.kind==='choice'||x.kind==='choices')&&m.arg){const ch=B.choices.get(String(m.arg).toLowerCase())||(B.extChoices&&B.extChoices.get(String(m.arg).toLowerCase()));if(ch&&ch.opts&&ch.opts.length){x.values={};for(const op of ch.opts)x.values[op.label]=+op.value}}
+  if((x.kind==='choice'||x.kind==='choices')&&!x.values)x.note='Options unknown: import the solution that defines this choice';
+  cols.push(x)}
+ const prim=o.cols.find(c=>c.primary);const spid=o.cols.find(c=>t.set.spid?c.key===String(t.set.spid).toLowerCase():/(spitemid|sharepointid|spid)$/i.test(c.name));
+ return{table:tn,set:o.set&&o.set.entityset?String(o.set.entityset):FM.entitySet(tn),primary:prim?prim.name.toLowerCase():'',primaryTitle:prim?prim.display:'Name',spid:spid?spid.name.toLowerCase():'',spidTitle:spid?spid.display:'',existing:true,cols}}
 const MIG_KIND={'Single line of text':'text','Multiple lines of text':'multi','Whole number':'int','Float number':'float','Decimal number':'dec','Money':'money','Two options':'bool','Date and time':'date','Choice':'choice','Choices':'choices','Lookup':'lookup','Lookup (Multi table)':'lookup','Customer':'lookup','File':'file','Image':'image'};
 function migMap(){if(!B||!window.ForgeMigrate)return null;const sps=xrmCandidates().filter(t=>t.src==='sp');if(!sps.length)return null;const pr=proj();const FM=window.ForgeMigrate;
  const X=xrmRows({tables:[...new Set([...sps.map(t=>t.key),...((pr.xrmPick||{}).on||[])])],globals:!!pr.xrmGlobals});const P=B.P||'';
@@ -1895,6 +1916,7 @@ function migMap(){if(!B||!window.ForgeMigrate)return null;const sps=xrmCandidate
    else{if(c.implicit)continue;o.kind='none';o.note=(x&&x.note)||'Not moved: no matching Dataverse column'}
    cols.push(o)}
   const al=t.set.alias?String(t.set.alias).split('|').map(s=>s.trim()).filter(Boolean):[];
+  const on=ontoOf(t);if(on)return{key:t.key,title:t.display,name:t.name,site:t.set.site||'',listid:t.set.listid||'',alias:al,...migOnto(t,on,FM)};
   return{key:t.key,title:t.display,name:t.name,site:t.set.site||'',listid:t.set.listid||'',alias:al,table:tn,set:FM.entitySet(tn),primary:P+'name',primaryTitle:primTitle,spid:X.spids.get(t.key)||'',spidTitle:'SharePoint ID',cols}});
  return{id:pr.id,name:pr.name,prefix:P,work:window.Suite&&Suite.worksFor?Suite.worksFor('dd',pr.id).map(w=>w.id):[],lists}}
 function migPublish(){if(!window.ForgeMigrate||!B)return;const pr=proj();if(!pr||pr.training)return;let m=null;try{m=migMap()}catch(e){console.warn('Migration map',e);return}
@@ -1907,14 +1929,16 @@ function migModal(){closeMenus();if(!window.ForgeMigrate){toast('The migration m
  const ty=x=>esc(TYPES[x]?.[1]||x);
  const body=()=>{const m=migMap();let n=0,out=0;
   const lists=m.lists.map(l=>{const t=B.tables.get(l.key);const rows=l.cols.map(c=>{n++;if(c.kind==='none')out++;const col=t&&t.cols.find(x=>x.name===c.sp);
-    const dvCell=c.kind==='nn'?`<code>${esc(c.nn)}</code>`:c.kind==='none'?'—':`<input data-t="${esc(l.key)}" data-c="${esc(col?col.key:'')}" value="${esc(c.dv)}" spellcheck="false"${c.dv===l.primary?' disabled title="The primary name column is always prefix_name"':''}>`;
+    const dvCell=c.kind==='nn'?`<code>${esc(c.nn)}</code>`:c.kind==='none'&&!l.existing?'—':`<input${l.existing?` list="migc-${esc(l.key)}" placeholder="Pick a column"`:''} data-t="${esc(l.key)}" data-c="${esc(col?col.key:'')}" value="${esc(c.dv||'')}" spellcheck="false"${c.dv===l.primary&&!l.existing?' disabled title="The primary name column is always prefix_name"':''}>`;
     const what=c.kind==='lookup'||c.kind==='person'||c.kind==='nn'?`${KS[c.kind]} → <code>${esc(c.target||'')}</code>`:KS[c.kind]||esc(c.dvType||'');
     const extra=c.values?Object.entries(c.values).map(([k,v])=>`${esc(k)} = ${v}`).join(', '):c.note?esc(c.note):'';
     return`<tr class="${c.kind==='none'?'none':''}"><td>${esc(c.title)}<br><code>${esc(c.sp)}</code></td><td>${ty(c.type)}</td><td>${dvCell}</td><td>${what}</td><td>${extra}</td></tr>`}).join('');
    const sysr=['id','created','modified','author','editor'].map(k=>ForgeMigrate.col(l,k)).filter(Boolean).map(c=>`<tr class="sys"><td>${esc(c.title)}<br><code>${esc(c.sp)}</code></td><td>${ty(c.type)}</td><td><code>${esc(c.dv||'')}</code></td><td>${KS[c.kind]||''}</td><td>${esc(c.note||'')}</td></tr>`).join('');
-   return`<details open><summary>${esc(l.title)} → <input data-t="${esc(l.key)}" data-tbl="1" value="${esc(l.table)}" spellcheck="false"><small>${l.cols.length} columns${l.alias.length?' · apps call it '+l.alias.map(esc).join(', '):''}</small></summary>
-    <table><tr><th>SharePoint column</th><th>Type</th><th>Dataverse column</th><th>Becomes</th><th>Notes</th></tr>${rows}${sysr}</table></details>`}).join('');
-  return`${m.prefix?'':`<p class="iwarn" style="margin:0">This diagram has no publisher prefix, so the names below have none. Set it in <a href="#" data-mig="prefix">Diagram settings</a> first: Dataverse needs one, and the converted flows and data use these names.</p>`}<p style="margin:0">${m.lists.length} SharePoint list${m.lists.length===1?'':'s'} move to Dataverse with the names below, the same ones Export ▸ Excel for Attributes Factory creates. Process Canvas converts flows with this map, App Atlas checks canvas apps against it, and Forge tracks the move.${out?` ${out} of ${n} columns aren’t moved.`:''} Change a Dataverse name in its box: it’s saved in the code as <code>dv: '…'</code>.</p><div class="mig">${lists}</div>`};
+   const on=l.existing&&B.tables.get(l.table);const dl=on?`<datalist id="migc-${esc(l.key)}">${on.cols.filter(x=>!x.sys&&!x.pk).map(x=>`<option value="${esc(x.name.toLowerCase())}">${esc(x.display)}</option>`).join('')}</datalist>`:'';
+   return`<details open><summary>${esc(l.title)} → <input list="mig-tables" data-t="${esc(l.key)}" data-tbl="1" value="${esc(l.table)}" spellcheck="false" title="A new table name, or pick a Dataverse table in this diagram"><small>${l.existing?'existing table · ':'new table · '}${l.cols.length} columns${l.alias.length?' · apps call it '+l.alias.map(esc).join(', '):''}</small></summary>
+    <table><tr><th>SharePoint column</th><th>Type</th><th>Dataverse column</th><th>Becomes</th><th>Notes</th></tr>${rows}${sysr}</table>${dl}</details>`}).join('');
+  const dts=[...B.tables.values()].filter(t=>t.defined&&!t.src&&!t.std).map(t=>`<option value="${esc(t.name.toLowerCase())}">${esc(t.display)}</option>`).join('');
+  return`${m.prefix?'':`<p class="iwarn" style="margin:0">This diagram has no publisher prefix, so the names below have none. Set it in <a href="#" data-mig="prefix">Diagram settings</a> first: Dataverse needs one, and the converted flows and data use these names.</p>`}<p style="margin:0">${m.lists.length} SharePoint list${m.lists.length===1?'':'s'} move to Dataverse with the names below, the same ones Export ▸ Excel for Attributes Factory creates. Process Canvas converts flows with this map, App Atlas checks canvas apps against it, and Forge tracks the move.${out?` ${out} of ${n} columns aren’t moved.`:''} Change a Dataverse name in its box: it’s saved in the code as <code>dv: '…'</code>. To move a list into a Dataverse table that already exists, import that table into this diagram and pick it as the list’s table: its columns are matched by name.</p><div class="mig">${lists}</div><datalist id="mig-tables">${dts}</datalist>`};
  const md=modal('Migration map: SharePoint to Dataverse',body(),[
   {label:'For migrate-to-dataverse (.md)',left:true,fn:()=>{deliver(fname('md').replace(/\.md$/,' migrate-to-dataverse.md'),ForgeMigrate.forSkill(migMap()));return false}},
   {label:'Copy for migrate-to-dataverse',fn:()=>{copyText(ForgeMigrate.forSkill(migMap()));return false}},
