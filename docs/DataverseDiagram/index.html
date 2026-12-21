@@ -1773,6 +1773,14 @@ function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],t
  const tmap=new Map(),ttaken=new Set([...B.tables.values()].filter(t=>!t.src).map(t=>String(mp(t.name)).toLowerCase()));
  for(const t of xrmCandidates())if(t.src&&inc(t)){const want=sch(singular(t.name)),got=uniqName(want,ttaken);tmap.set(t.key,got);if(got!==want)notes.push(`${t.display} became ${got}, because ${want} is already taken. Rename it in the workbook if you like.`)}
  const tn=k=>tmap.get(k)||mp((B.tables.get(k)||{name:k}).name);
+ // global choices: reuse one whose options match, or make one (opt.globals)
+ const gkey=ls=>ls.map(l=>String(l).trim().toLowerCase()).join('\u0001');const gl=new Map(),gnames=new Set(),gmade=[];let greused=0;
+ if(opt.globals){for(const ch of B.choices.values())if(!ch.local&&ch.opts.length){const nm=mp(ch.name);gnames.add(String(nm).toLowerCase());const k=gkey(ch.opts.map(o=>o.label));if(!gl.has(k))gl.set(k,{name:nm,P:ch.opts.map(o=>`${mv(o.value)}:${o.label}`).join('\n'),vals:ch.opts.map(o=>mv(o.value))})}
+  if(B.extChoices)for(const ch of B.extChoices.values()){gnames.add(String(ch.name).toLowerCase());if(ch.opts&&ch.opts.length){const k=gkey(ch.opts.map(o=>o.label));if(!gl.has(k))gl.set(k,{name:ch.name,P:'',vals:ch.opts.map(o=>o.value)})}}}
+ const globalise=(v,c,t,TS,vm)=>{if(v.Q||!v.P)return;const opts=v.P.split('\n').map(x=>{const i=x.indexOf(':');return{v:+x.slice(0,i),l:x.slice(i+1)}});const k=gkey(opts.map(o=>o.l));let g=gl.get(k);
+  if(g)greused++;else{let base=sch(c.display||c.name);if(gnames.has(base))base=sch(singular(t.display)+' '+(c.display||c.name));g={name:uniqName(base,gnames),P:v.P,vals:opts.map(o=>o.v),uses:[]};gl.set(k,g);gmade.push(g)}
+  if(vm)for(const [sv,nv] of vm){const ix=opts.findIndex(o=>o.v===nv);if(ix>=0&&g.vals[ix]!=null)vm.set(sv,g.vals[ix])}
+  v.Q=g.name;v.P=g.P;if(g.uses)g.uses.push(`${TS}.${v.C}`)};
  const exists=k=>{const t=B.tables.get(k);return !t||!t.defined||t.std||t.ext};// standard, from another solution, or not ours to create
  const reach=k=>exists(k)&&!(B.tables.get(k)||{}).src||inc(B.tables.get(k));
  const lost=new Set();const warnMissing=(t,c,k)=>{const o=B.tables.get(k);if(!o||!o.defined||o.std||o.ext||inc(o))return;const id=t.key+'>'+k;if(lost.has(id))return;lost.add(id);
@@ -1809,7 +1817,8 @@ function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],t
      Object.assign(v,{D:'Lookup',AQ:'systemuser',AX:'Referential',BE:relSchema('systemuser',v.C),AS:'No'});v._kind='lookup';rows.push(v);mark(c,v,'Person column: a lookup to User');continue}
     case'choice':case'choices':{v.D=c.type==='choice'?'Choice':'Choices';kind='choice';const ch=c.arg&&B.choices.get(c.arg.toLowerCase());const xc=!ch&&c.arg&&B.extChoices&&B.extChoices.get(c.arg.toLowerCase());
      if(conv&&ch){v.Q='';let n=nb;const vm=new Map();v.P=ch.opts.map(o=>{const nv=ch.local?mv(o.value):n++;vm.set(String(o.value),nv);return`${nv}:${o.label}`}).join('\n');vmap.set(t.key+'|'+c.key,vm);mnote=`${ch.opts.length} option${ch.opts.length===1?'':'s'}`}
-     else if(xc){v.Q=xc.name;v.P=''}else if(ch&&ch.local){v.Q='';v.P=ch.opts.map(o=>`${mv(o.value)}:${o.label}`).join('\n')}else if(ch){v.Q=mp(ch.name);v.P=ch.opts.map(o=>`${mv(o.value)}:${o.label}`).join('\n')}else{v.P=`${nb}:${c.display}`;notes.push(`${t.name}.${c.name}: no ${conv?'options':'global choice'}, so a placeholder local option was added. Edit the Values cell before processing.`)}break}
+     else if(xc){v.Q=xc.name;v.P=''}else if(ch&&ch.local){v.Q='';v.P=ch.opts.map(o=>`${mv(o.value)}:${o.label}`).join('\n')}else if(ch){v.Q=mp(ch.name);v.P=ch.opts.map(o=>`${mv(o.value)}:${o.label}`).join('\n')}else{v.P=`${nb}:${c.display}`;notes.push(`${t.name}.${c.name}: no ${conv?'options':'global choice'}, so a placeholder local option was added. Edit the Values cell before processing.`)}
+     if(opt.globals&&(conv&&ch||ch&&ch.local))globalise(v,c,t,TS,vmap.get(t.key+'|'+c.key));break}
     case'customer':{v.D='Customer';const cr=B.rels.filter(r=>r.many===t.key&&r.mcol===c.key);v.AX=lookupBeh[(cr[0]||{}).beh]||'Referential';if(new Set(cr.map(r=>r.beh)).size>1)notes.push(`${t.name}.${c.name}: the template takes one behaviour for a customer column, so ${v.AX} is used for both account and contact. Adjust the other in the maker portal.`);kind='customer';break}
     case'lookup':{const all=B.rels.filter(r=>r.kind==='N:1'&&r.many===t.key&&r.mcol===c.key);all.forEach(r=>warnMissing(t,c,r.one));const rs=all.filter(r=>{const o=B.tables.get(r.one);return !(o&&o.src)||inc(o)});
      if(!rs.length){cm.delete(c.key);mark(c,null,'Points at a list or table that isn’t in this workbook');continue}
@@ -1827,7 +1836,7 @@ function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],t
  for(const r of B.rels)if(r.kind==='N:N'){const a=B.tables.get(r.many),b=B.tables.get(r.one);const okA=reach(r.many),okB=reach(r.one);
   if(!(sel?(inc(a)||inc(b)):true))continue;if(!okA||!okB){notes.push(`The many-to-many between ${r.many} and ${r.one} was left out: one side isn’t in this workbook.`);continue}
   const conv=tmap.has(r.many)||tmap.has(r.one);nn.push(['Process',conv?(NP+`${strip(tn(r.many))}_${strip(tn(r.one))}`).slice(0,100):mp(r.name||r.intersect),'Yes',tn(r.many),'Use plural name','','Details',10000,tn(r.one),'Use plural name','','Details',10000])}
- return{rows,notes,nn,tables,map,cmap,rmap,vmap}}
+ return{rows,notes,nn,tables,map,cmap,rmap,vmap,globals:opt.globals?{made:gmade,reused:greused}:null}}
 
 function xrmOptions(){return new Promise(res=>{const P0=B.project.prefix||'';const op0=String(B.project.optionprefix||'10000');let done=false;
  const ts=xrmCandidates();if(!ts.length){toast('There are no tables in this diagram yet');res(null);return}
@@ -1839,16 +1848,17 @@ function xrmOptions(){return new Promise(res=>{const P0=B.project.prefix||'';con
  <div class="gbtns"><button class="btn sm" type="button" data-pk="all">All</button><button class="btn sm" type="button" data-pk="dv">Dataverse only</button>${ts.some(t=>t.src==='sp')?'<button class="btn sm" type="button" data-pk="sp">SharePoint only</button>':''}${v?`<button class="btn sm" type="button" data-pk="view">This view</button>`:''}<button class="btn sm" type="button" data-pk="none">None</button></div>
  <div class="vlist">${rows}</div>
  <div class="two"><label>Prefix in the workbook<input id="xp" class="mono" value="${esc(P0)}" spellcheck="false"></label><label>Choice value prefix<input id="xo" inputmode="numeric" value="${esc(op0)}"></label></div>
+ <label class="chk"><input type="checkbox" id="xg"${pr.xrmGlobals?' checked':''}> Use global choices where possible: reuse one with the same options, or create one</label>
  <p class="hint" id="xh" style="margin:0"></p><p class="err" id="xe"></p>`,[{label:'Cancel',fn:()=>{done=true;res(null)}},{label:'Export',pri:true,fn:m=>{const pv=$('#xp',m).value.trim().toLowerCase().replace(/_+$/,''),o=$('#xo',m).value.trim();
   const picked=$$('.vlist input:checked',m).map(x=>ts[+x.dataset.i]);if(!picked.length){$('#xe',m).textContent='Pick at least one table';return false}
   if(pv||P0||picked.some(t=>t.src)){const pe=prefixProblem(pv);if(pe){$('#xe',m).textContent=(pv?'':'Lists and SQL tables need a prefix for their new names. ')+pe;return false}}
   if(!/^\d{5}$/.test(o)||+o<10000||+o>99999){$('#xe',m).textContent='The choice value prefix is a number from 10000 to 99999.';return false}
-  pr.xrmPick={on:picked.map(t=>t.key),off:ts.filter(t=>!picked.includes(t)).map(t=>t.key)};touch();done=true;res({prefix:pv,optionprefix:o,tables:pr.xrmPick.on})}}],true);
+  pr.xrmPick={on:picked.map(t=>t.key),off:ts.filter(t=>!picked.includes(t)).map(t=>t.key)};pr.xrmGlobals=$('#xg',m).checked;touch();done=true;res({prefix:pv,optionprefix:o,tables:pr.xrmPick.on,globals:pr.xrmGlobals})}}],true);
  const upd=()=>{const pv=$('#xp',md).value.trim().toLowerCase();const o=+$('#xo',md).value||0;const n=$$('.vlist input:checked',md).length;$('#xh',md).textContent=`${n} of ${ts.length} table${ts.length===1?'':'s'}. Example: ${pv||'?'}_project, choice values from ${o?(o*10000).toLocaleString('en-GB'):'?'}. ${prefixHint(pv)}${P0?' Your diagram isn’t changed.':''}`};
  $$('[data-pk]',md).forEach(b=>b.onclick=()=>{const vs=v?new Set(v.tables):null;$$('.vlist input',md).forEach(x=>{const t=ts[+x.dataset.i];const k=b.dataset.pk;x.checked=k==='all'||(k==='dv'&&!t.src)||(k==='sp'&&t.src==='sp')||(k==='view'&&vs.has(t.key))});upd()});
  $('.vlist',md).addEventListener('change',upd);$('#xp',md).addEventListener('input',upd);$('#xo',md).addEventListener('input',upd);upd();
  new MutationObserver((_,ob)=>{if(!md.isConnected){ob.disconnect();if(!done)res(null)}}).observe(document.body,{childList:true})})}
-async function xrmWorkbook(opt){opt=opt||{};const ExcelJS=await loadExcelJS();const {rows,notes,nn,tables,map}=xrmRows(opt);const wb=new ExcelJS.Workbook();wb.creator='Dataverse Diagram';wb.created=new Date();
+async function xrmWorkbook(opt){opt=opt||{};const ExcelJS=await loadExcelJS();const {rows,notes,nn,tables,map,globals}=xrmRows(opt);const wb=new ExcelJS.Workbook();wb.creator='Dataverse Diagram';wb.created=new Date();
  const blue={type:'pattern',pattern:'solid',fgColor:{argb:'FF0F6CBD'}},pale={type:'pattern',pattern:'solid',fgColor:{argb:'FFDEECF9'}},grey={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9D9D9'}};
  const A=wb.addWorksheet('Attributes',{views:[{state:'frozen',xSplit:5,ySplit:2}]});
  const N=wb.addWorksheet('Many-to-many',{views:[{state:'frozen',ySplit:2}]});
@@ -1891,6 +1901,7 @@ async function xrmWorkbook(opt){opt=opt||{};const ExcelJS=await loadExcelJS();co
   ['4.','Fill that list from the “Tables to create” sheet: display name, plural name, ownership and primary column. Then let it create the tables.'],
   ['5.','It then creates the columns, choices and lookups from “Attributes”, and the many-to-many relationships from “Many-to-many”.'],...(S2?[['6.','“Source mapping” shows where each SharePoint list or SQL column went, to help when you move the data across.']]:[]),[''],
   ['Counts',`${tables.length} table${tables.length===1?'':'s'} to create · ${rows.length} column row${rows.length===1?'':'s'} · ${nn.length} many-to-many relationship${nn.length===1?'':'s'}`],
+  ...(globals?[['Global choices',globals.made.length||globals.reused?`${globals.made.length} new global choice${globals.made.length===1?'':'s'}${globals.made.length?' ('+globals.made.map(g=>g.name).join(', ')+')':''}, created by Attributes Factory from the first column that uses each. ${globals.reused} column${globals.reused===1?'':'s'} reuse${globals.reused===1?'s':''} a global choice with the same options.`:'No local choices to turn into global ones.']]:[]),
   ['Left out','Primary keys, primary name columns (made with the table), system columns and owner lookups.'],
   ...((B.sols||[]).filter(s=>s.ok).length?[['References',`Tables and choices from ${(B.sols||[]).filter(s=>s.ok).map(s=>'“'+s.name+'”').join(', ')} are left out because they already exist. Install those solutions in the environment first. New columns you added to their tables are included.`]]:[]),[''],...(notes.length?[['Check these before processing'],...notes.map(n=>['•',n])]:[['No warnings']])];
  read.forEach((row,i)=>row.forEach((x,j)=>R.getCell(i+1,j+1).value=x));R.getCell(1,1).font={bold:true,size:14};R.getColumn(1).width=14;R.getColumn(2).width=110;
