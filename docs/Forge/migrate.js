@@ -325,5 +325,54 @@ function reportMd(items){let o='# Flows moved from SharePoint to Dataverse\n\nIm
   const lv={manual:'By hand',check:'Check',ok:'Done'};for(const lev of ['manual','check','ok'])for(const r of f.report.filter(r=>r.level===lev))o+=`- **${lv[lev]}**${r.step?` · ${r.step.replace(/_/g,' ')}`:''}: ${r.msg}\n`}
  return o}
 
-window.ForgeMigrate={KEY,load,put,drop,get,maps,entitySet,SYS,findList,col,choiceValue,DVT,toFile,fromFile,forSkill,norm,SPOP,listRef,paramName,walkActions,spSteps,scan,resolve,refName,convertFlow,flowSolution,reportMd};
+/* ---------- the data: one Power Query per list, for Dataflows ----------
+   Each query reads a list with SharePoint.Tables (columns found by internal or display name, so it works
+   whichever names the connector gives), turns choice labels into values and people into emails, and keeps
+   the SharePoint ID so lookups can find their rows through the alternate key. Lists load in lookup order. */
+const mq=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"';
+const mid=s=>/^[A-Za-z_][A-Za-z0-9_]*$/.test(s)?s:'#'+mq(s);
+function loadOrder(lists){const by=new Map(lists.map(l=>[lc(l.table),l]));const out=[],seen=new Set(),on=new Set();
+ const go=l=>{if(seen.has(l))return;if(on.has(l))return;on.add(l);for(const c of l.cols||[])if(c.kind==='lookup'){const t=by.get(lc(c.target));if(t&&t!==l)go(t)}on.delete(l);seen.add(l);out.push(l)};
+ for(const l of lists)go(l);return out}
+function dataflowM(map,only){const lists=(map.lists||[]).filter(l=>l.table&&(!only||only.includes(l.key)));const ord=loadOrder(lists);const byT=new Map(lists.map(l=>[lc(l.table),l]));
+ const helpers=`    // a column by its internal name or its display name
+    F = (row as record, names as list) => let n = List.First(List.Select(names, each Record.HasFields(row, _)), null) in if n = null then null else Record.Field(row, n),
+    // a field of a person or lookup value, whether it comes as a record, a list of them, or plain
+    Part = (v, keys as list) => if v = null then null
+        else if Value.Is(v, type list) then (if List.IsEmpty(v) then null else @Part(List.First(v), keys))
+        else if Value.Is(v, type record) then let k = List.First(List.Select(Record.FieldNames(v), (f) => List.Contains(keys, Text.Lower(f))), null) in if k = null then null else Record.Field(v, k)
+        else v,
+    Email = (v) => Part(v, {"email", "mail", "useremail"}),
+    ItemId = (v) => let x = Part(v, {"id", "lookupid"}) in if x = null then null else Number.From(x),
+    Label = (v) => if v = null then null else if Value.Is(v, type list) then Text.Combine(List.Transform(v, (x) => Text.From(if Value.Is(x, type record) then Part(x, {"value", "label", "title"}) else x)), "; ") else if Value.Is(v, type record) then Part(v, {"value", "label", "title"}) else Text.From(v),
+    Choice = (v, values as record) => let t = Label(v) in if t = null then null else Record.FieldOrDefault(values, t, null),
+    Choices = (v, values as record) => if v = null then null else Text.Combine(List.Transform(List.RemoveNulls(List.Transform(if Value.Is(v, type list) then v else Text.Split(Text.From(v), ";#"), (x) => Record.FieldOrDefault(values, Text.Trim(Text.From(x)), null))), Text.From), ","),`;
+ const TY={text:'type text',multi:'type text',int:'Int64.Type',float:'type number',dec:'type number',money:'Currency.Type',bool:'type logical',choice:'Int64.Type',choices:'type text'};
+ const queries=[],notes=[];
+ for(const l of ord){const fields=[],types=[],lnotes=[];const names=c=>`{${[...new Set([c.sp,c.title].filter(Boolean))].map(mq).join(', ')}}`;
+  const add=(dv,expr,ty)=>{fields.push(`        ${mid(dv)} = ${expr}`);if(ty)types.push(`{${mq(dv)}, ${ty}}`)};
+  if(l.spid)add(l.spid,'F(_, {"ID", "Id"})','Int64.Type');else lnotes.push('No SharePoint ID column on this table, so rows can’t be matched on a re-run and lookups to it need another key.');
+  add('overriddencreatedon','F(_, {"Created"})','type datetimezone');
+  for(const c of l.cols||[]){if(!c.dv||c.sys)continue;const v=`F(_, ${names(c)})`;const rec=c.values?`[${Object.entries(c.values).map(([k,x])=>`${mid(k)} = ${x}`).join(', ')}]`:'[]';
+   switch(c.kind){
+    case'none':lnotes.push(`${c.title||c.sp}: not moved${c.note?' ('+c.note+')':''}.`);break;
+    case'choice':add(c.dv,`Choice(${v}, ${rec})`,'Int64.Type');if(!c.values)lnotes.push(`${c.title}: its options aren’t known, so it loads empty. List them in a Choice block in Dataverse Diagram and export again.`);break;
+    case'choices':add(c.dv,`Choices(${v}, ${rec})`,'type text');lnotes.push(`${c.title}: a multi-select choice loads as values separated by commas. Check it on a few rows.`);break;
+    case'date':add(c.dv,v,/dateonly/i.test(c.type||'')?'type date':'type datetimezone');break;
+    case'lookup':{const t=byT.get(lc(c.target));const key=t&&t.spid;add(`${c.dv}.${key||'id'}`,`ItemId(${v})`,'Int64.Type');
+     lnotes.push(key?`${c.title}: maps to ${c.dv} through ${t.table}’s SharePoint ID key (${key}). Load ${t.title} first.`:`${c.title}: ${c.target} has no SharePoint ID key, so map ${c.dv} by hand or fill it later with a flow.`);break}
+    case'person':add(`${c.dv}.email`,`Email(${v})`,'type text');lnotes.push(`${c.title}: Dataflows can only set a User lookup through an alternate key on systemuser. Without one, load this column empty and fill it with a flow that finds each user by email (kept here as ${c.dv}.email).`);break;
+    case'nn':lnotes.push(`${c.title}: several people or items become a many-to-many relationship, which Dataflows can’t load. Fill it with a flow afterwards.`);break;
+    case'file':case'image':lnotes.push(`${c.title}: files and images don’t move in a Dataflow. Copy them with a flow.`);break;
+    default:{const sp=lc(c.type||'');const ex=sp==='person'?`Email(${v})`:sp==='lookup'?`Label(${v})`:/choice/.test(sp)?`Label(${v})`:v;add(c.dv,ex,TY[c.kind]||'type text')}}}
+  const src=l.listid?`Source{[Id = ${mq(l.listid)}]}[Items]`:`Source{[Title = ${mq(l.title)}]}[Items]`;
+  const m=`// ${l.title} → ${l.table}\nlet\n    Source = SharePoint.Tables(${mq(l.site||'https://YOURTENANT.sharepoint.com/sites/YOURSITE')}, [Implementation = "2.0", ViewMode = "All"]),\n    Items = ${src},\n${helpers}\n    Rows = Table.FromRecords(List.Transform(Table.ToRecords(Items), each [\n${fields.join(',\n')}\n    ])),\n    Typed = Table.TransformColumnTypes(Rows, {${types.join(', ')}})\nin\n    Typed\n`;
+  queries.push({list:l.title,table:l.table,set:l.set,key:l.spid,name:String(l.title).replace(/[^A-Za-z0-9]+/g,' ').trim().replace(/ /g,'_')||l.table,m,notes:lnotes})}
+ return queries}
+function dataflowReadme(map,qs){let o=`# Moving the rows: ${map.name||'SharePoint lists'} to Dataverse\n\nOne Power Query per list, for a Dataflow (Power Apps ▸ Dataflows ▸ New dataflow ▸ Blank query, paste the query). Load them in this order, so lookups find their rows:\n\n`;
+ qs.forEach((q,i)=>o+=`${i+1}. **${q.list}** → \`${q.table}\`${q.key?` (key: \`${q.key}\`)`:''}\n`);
+ o+=`\n## Before you load\n\n- Make the tables first (Dataverse Diagram ▸ Export ▸ Excel for Attributes Factory).\n- On each table, add an **alternate key** on its SharePoint ID column. In the Dataflow's *Map tables* step, choose *Load to existing table* and pick that key, so a second run updates rows instead of adding them twice.\n- Columns named \`lookup.key\` map to the lookup through the other table's key. Columns named \`person.email\` hold the email of a person; see the notes.\n- \`overriddencreatedon\` keeps the original Created date. Created By and Modified By can't be set: Dataverse shows whoever runs the Dataflow.\n- The queries find each column by its internal or its display name, because the SharePoint connector's 2.0 implementation uses display names. Check a few rows after the first load.\n`;
+ for(const q of qs)if(q.notes.length)o+=`\n## ${q.list}\n\n${q.notes.map(n=>'- '+n).join('\n')}\n`;
+ return o}
+window.ForgeMigrate={KEY,load,put,drop,get,maps,entitySet,SYS,findList,col,choiceValue,DVT,toFile,fromFile,forSkill,norm,SPOP,listRef,paramName,walkActions,spSteps,scan,resolve,refName,convertFlow,flowSolution,reportMd,loadOrder,dataflowM,dataflowReadme};
 })();

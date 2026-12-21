@@ -266,6 +266,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
   <button data-act="exp" data-v="xrm">Excel for XrmToolBox Attributes Factory<small>.xlsx</small></button>
   <button data-act="exp" data-v="fv">Forms, views and business rules (solution)<small>.zip</small></button>
   <button data-act="exp" data-v="mig" id="exp-mig">Migration map: SharePoint to Dataverse…</button>
+  <button data-act="exp" data-v="migdata" id="exp-migdata">Data move for Dataflows<small>.zip</small></button>
   <button data-act="exp" data-v="csv">Column list for Excel<small>.csv</small></button>
   <button data-act="exp" data-v="mmd">Mermaid ER for DevOps wiki<small>.md</small></button>
   <button data-act="exp" data-v="sql">SQL script (CREATE TABLE)<small>.sql</small></button>
@@ -541,7 +542,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 
 <script src="../Forge/suite.js?v=2026122102"></script>
 <script src="../Forge/editor.js?v=2026122101"></script>
-<script src="../Forge/migrate.js?v=2026122103"></script>
+<script src="../Forge/migrate.js?v=2026122104"></script>
 <script>
 {
 'use strict';
@@ -1923,6 +1924,10 @@ function migPublish(){if(!window.ForgeMigrate||!B)return;const pr=proj();if(!pr|
  if(m)ForgeMigrate.put(m);else if(ForgeMigrate.get(pr.id))ForgeMigrate.drop(pr.id)}
 /* Export ▸ Migration map: the SharePoint lists, the Dataverse tables and columns they become, and the
    files the other steps use. A Dataverse name typed here is saved in the code as dv: '…'. */
+/* the rows: one Power Query per list for Dataflows, in lookup order, with a read-me */
+async function migData(){if(!window.ForgeMigrate)return toast('The migration map didn’t load');const m=migMap();if(!m||!(m.lists||[]).length)return toast('No SharePoint lists in this diagram');
+ const qs=ForgeMigrate.dataflowM(m);const files=[['Read me.md',ForgeMigrate.dataflowReadme(m,qs)],...qs.map((q,i)=>[`${String(i+1).padStart(2,'0')} ${q.name}.pq`,q.m])];
+ try{await deliver(fname('zip').replace(/\.zip$/,' data move.zip'),await Suite.zip(files))}catch(e){toast('Couldn’t build the zip')}}
 function migModal(){closeMenus();if(!window.ForgeMigrate){toast('The migration map didn’t load');return}migPublish();const m0=migMap();
  if(!m0){modal('Migration map',`<p style="margin:0">This diagram has no SharePoint lists yet. Use Import ▸ SharePoint lists… to bring them in, from the site or from a solution’s canvas apps, then come back here.</p>`,[{label:'Close',pri:true}]);return}
  const KS={text:'Text',multi:'Multiple lines',int:'Whole number',float:'Float',dec:'Decimal',money:'Currency',bool:'Yes/No',date:'Date and time',choice:'Choice',choices:'Choices',lookup:'Lookup',person:'User lookup',nn:'Many-to-many',file:'File',image:'Image',none:'Not moved'};
@@ -1943,6 +1948,7 @@ function migModal(){closeMenus();if(!window.ForgeMigrate){toast('The migration m
   {label:'For migrate-to-dataverse (.md)',left:true,fn:()=>{deliver(fname('md').replace(/\.md$/,' migrate-to-dataverse.md'),ForgeMigrate.forSkill(migMap()));return false}},
   {label:'Copy for migrate-to-dataverse',fn:()=>{copyText(ForgeMigrate.forSkill(migMap()));return false}},
   {label:'Map (.json)',fn:()=>{deliver(fname('json').replace(/\.json$/,' migration map.json'),ForgeMigrate.toFile(migMap()));return false}},
+  {label:'Data move for Dataflows (.zip)',fn:()=>{migData();return false}},
   {label:'Close',pri:true}],true);
  md.addEventListener('click',e=>{if(e.target.closest('summary input'))e.preventDefault();if(e.target.closest('[data-mig=prefix]')){e.preventDefault();md.close();projectSettingsModal()}});
  md.addEventListener('change',e=>{const i=e.target.closest('input[data-t]');if(!i)return;const t=B.tables.get(i.dataset.t);if(!t)return;const v=i.value.trim().toLowerCase();
@@ -2029,6 +2035,7 @@ async function doExport(k){closeMenus();if(!B)return;
  else if(k==='sql')sqlExportModal();
  else if(k==='fv')fvExportModal();
  else if(k==='mig')migModal();
+ else if(k==='migdata')migData();
  else if(k==='mmd')deliver(fname('md').replace(/\.md$/,' mermaid.md'),toMermaid());
  else if(k==='code')deliver(fname('txt'),proj().dsl);
  else if(k==='json'){const p=proj();deliver(fname('json'),JSON.stringify({format:'dataverse-diagram',version:1,name:p.name,dsl:p.dsl,layout:p.layout,views:p.views,s:p.s,fvids:p.fvids||undefined},null,2))}}
@@ -2592,7 +2599,7 @@ Table Invoice "Invoice" [sql, schema: 'dbo'] {
   ProjectId "Project" lookup(Projects)
 }</pre>
 <p><code>sharepoint</code> marks a list: it gets the ID and Title columns, and Created, Modified, Created By and Modified By as system columns. <code>sql</code> marks a database table: only the columns you write are shown, and <code>pk</code> marks the key (more than one for a composite key). Both skip the Dataverse naming checks, and lookups work between all three kinds. Extra types: person, metadata. Import ▾ reads a site’s lists or a CREATE TABLE script, and Export ▾ ▸ SQL script writes one.</p>
-<p><b>Moving lists to Dataverse:</b> Export ▾ ▸ Migration map shows the Dataverse table and column each list and column becomes, and Process Canvas, App Atlas and Forge use the same map. <code>dv: 'tba_week'</code> on a list or column sets its Dataverse name; <code>listid</code> and <code>alias: 'Name in the app | Other name'</code> (added when lists come from a solution’s canvas apps) help flows and apps find the list. Each list also gets a <code>prefix_spitemid</code> column that keeps the SharePoint ID.</p>
+<p><b>Moving lists to Dataverse:</b> Export ▾ ▸ Migration map shows the Dataverse table and column each list and column becomes, and Process Canvas, App Atlas and Forge use the same map. <code>dv: 'tba_week'</code> on a list or column sets its Dataverse name; <code>listid</code> and <code>alias: 'Name in the app | Other name'</code> (added when lists come from a solution’s canvas apps) help flows and apps find the list. Each list also gets a <code>prefix_spitemid</code> column that keeps the SharePoint ID. Export ▾ ▸ Data move for Dataflows gives one Power Query per list, in lookup order, to paste into a Dataflow that loads the rows.</p>
 <h4>Relationships</h4><p>A lookup column draws a one-to-many line on its own. <code>lookup(account|contact|rdp_project)</code> makes a multi-table (polymorphic) lookup with one line per target, and <code>customer</code> is the built-in account-or-contact lookup. Each target has its own behaviour: add a Ref for a single target to override it. Use Ref for extra ones and for many-to-many:</p><pre>Ref: rdp_task.rdp_ownerid > systemuser [behaviour: referential]
 Ref rdp_project_resource: rdp_project &lt;&gt; rdp_resource [intersect: rdp_project_resource]</pre>
 <h4>Choices</h4><pre>Choice rdp_ragstatus "RAG Status" {
