@@ -105,6 +105,7 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 .pop input,.pop select{height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--panel);color:var(--ink);font:inherit;min-width:0;width:100%}
 .pop input:focus,.pop select:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
 .pop .kseg{display:flex;margin:0 0 10px}.pop .kseg button{flex:1;height:30px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font:inherit;color:var(--muted)}.pop .kseg button+button{border-left:0}.pop .kseg button:first-child{border-radius:6px 0 0 6px}.pop .kseg button:last-child{border-radius:0 6px 6px 0}.pop .kseg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.pop label.chk{display:flex;gap:8px;color:var(--ink)}.pop label.chk input{width:auto;height:auto}
 .pop .acts{display:flex;gap:8px;margin-top:12px}.pop .acts .sp{flex:1}.pop .hint{color:var(--muted);font-size:12px;margin:2px 0 0}
 .btn.del{color:var(--err)}
 .cvw{position:relative;display:grid;min-height:0;min-width:0}.cvw>#cv{min-height:0}
@@ -177,28 +178,39 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 /* the views share one sheet on the dotted canvas */
 .sheet{padding:18px 22px 70px;min-width:min-content}
 .fbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px;position:sticky;left:22px;max-width:calc(100vw - 60px)}
-.fbar input[type=search]{height:32px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--panel);color:var(--ink);width:240px}
-.fbar select{height:32px;border:1px solid var(--line);border-radius:6px;padding:0 6px;background:var(--panel);color:var(--ink)}
+.fbar input[type=search]{height:32px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--panel);color:var(--ink);flex:1 1 160px;min-width:130px;max-width:280px}
+.fbar select{max-width:180px;height:32px;border:1px solid var(--line);border-radius:6px;padding:0 6px;background:var(--panel);color:var(--ink)}
 .fbar .n{color:var(--muted);font-size:12.5px;margin-left:4px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.06);padding:14px 16px;margin-bottom:14px;width:auto;max-width:none}
 .card h1{font-size:19px;margin:0 0 2px}.card .sub{color:var(--muted);font-size:13px;margin:0 0 10px}
 .card>h2{font-size:14px;margin:0 0 8px;display:flex;align-items:center;gap:8px}.card>h2 small{font-weight:400;color:var(--muted);font-size:12.5px}
 .card>h2 .btn{margin-left:auto}
 /* list */
-.rt{border-collapse:collapse;font-size:13px;width:100%;min-width:760px}
-.rt th{font-size:12px;color:var(--muted);text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--panel)}
-.rt td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.rt{border-collapse:separate;border-spacing:0;font-size:13px;width:100%}
+.rt th{font-size:12px;color:var(--muted);text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;z-index:1;background:var(--panel);vertical-align:bottom}
+.rt td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top;line-height:20px}
+.rt th.dk,.rt td.dk{width:18px;padding-right:2px}.rt td.dk .dck{vertical-align:-3px}
+.rt .c-id{width:1%}.rt .c-pr{width:64px}.rt .c-st{width:96px}.rt .c-ac{width:82px}.rt .c-tr{width:26%;max-width:300px}.rt .c-by{width:72px}
+.rt td.rq{min-width:220px}.rqw{display:flex;gap:8px;align-items:flex-start}.rqw .kd2{margin:0;vertical-align:0}.rqw>div{min-width:0;flex:1}
+.rt .mt{display:none;gap:8px;align-items:center;margin-top:4px;color:var(--muted);font-size:12px}.rt .mt .ppl{display:none}
+.rt tr.ep:not(:first-child) td{border-top:6px solid var(--panel)}
+.eph{display:flex;align-items:center;gap:8px;min-width:0}.eph small{font-weight:400;color:var(--muted)}.eph .sp{flex:1}
+.pfx{font:500 11px var(--mono);color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0 5px;line-height:17px}
+.eph .epb{border:0;background:none;color:var(--muted);cursor:pointer;font:inherit;font-size:12px;padding:1px 6px;border-radius:5px}.eph .epb:hover{background:var(--panel);color:var(--accent)}
+#cv{container-type:inline-size}
+@container (max-width:900px){.rt .c-tr{display:none}.rt .mt:has(span[title]){display:flex}}
+@container (max-width:660px){.rt .mt{display:flex}}
+@container (max-width:660px){.rt .c-by,.rt .c-ac{display:none}.rt .mt .ppl{display:flex}}
 .rt tr.it{cursor:pointer}.rt tr.it:hover td{background:color-mix(in srgb,var(--accent-soft) 60%,transparent)}.rt tr.on td{background:var(--accent-soft)}
 .rt tr.off td{opacity:.55}.rt tr.off td .tt,.rt tr.dn td .tt,.kc2.dn .tx,.tm tr.dn td .tx,#det h2.dn .tx{text-decoration:line-through;text-decoration-thickness:1.5px}
 .rt tr.dn td .tt,.kc2.dn .tx,.tm tr.dn td .tx,#det h2.dn .tx{color:var(--muted)}
 .dck{appearance:none;-webkit-appearance:none;width:16px;height:16px;margin:1px 0 0;border:1.5px solid var(--muted);border-radius:4px;background:var(--panel);cursor:pointer;display:inline-grid;place-content:center;vertical-align:-3px;flex:none}
 .dck:hover{border-color:var(--rq,#498205)}.dck:checked{background:var(--rq,#498205);border-color:var(--rq,#498205)}.dck:checked::after{content:"";width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
-.rt td.ck{width:1%;padding-right:0}
 .kc2 .h .dck{width:14px;height:14px}
 .dnrow{display:flex;align-items:center;gap:8px;margin:2px 0 4px;font-size:13px;cursor:pointer}
 .rt td.id{font:500 12px var(--mono);white-space:nowrap;color:var(--muted);width:1%}
 .rt td .tt{font-weight:500}.rt td .nt{color:var(--muted);font-size:12px;margin-top:2px}
-.rt tr.ep td{background:var(--soft);font-weight:600;cursor:pointer}.rt tr.ep td small{font-weight:400;color:var(--muted);margin-left:8px}
+.rt tr.ep td{background:var(--soft);font-weight:600;cursor:pointer;padding:6px 8px}
 .rt tr.ep .ladd{opacity:.7}
 .kd2{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;font:700 10.5px var(--mono);color:#fff;flex:none;vertical-align:-5px;margin-right:6px}
 .kd2.R{background:var(--accent)}.kd2.U{background:var(--rq)}.kd2.N{background:var(--pp)}.kd2.Q{background:var(--pc)}.kd2.A{background:#8a8886}.kd2.D{background:var(--aa)}
@@ -208,7 +220,7 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 .st{display:inline-flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap}.st::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c,var(--muted))}
 .acb{display:inline-flex;gap:2px;vertical-align:middle}.acb i{width:7px;height:12px;border-radius:2px;background:var(--line)}.acb i.p{background:var(--ok)}.acb i.f{background:var(--err)}
 .acn{font:12px var(--mono);color:var(--muted);margin-left:5px}
-.trs{display:flex;gap:4px;flex-wrap:wrap}.trs .tq{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:1px 6px 1px 3px;border-radius:5px;background:var(--soft);white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis;border:0;color:inherit;cursor:pointer}
+.trs{display:flex;gap:4px;flex-wrap:wrap}.trs .tq{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:1px 6px 1px 3px;border-radius:5px;background:var(--soft);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;border:0;color:inherit;cursor:pointer;line-height:18px}
 .trs .tq:hover{background:var(--accent-soft);color:var(--accent)}.trs .tq.miss{background:color-mix(in srgb,var(--warn) 14%,var(--panel));color:var(--warn)}
 .ppl{display:flex;gap:2px}
 .av{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font:700 9px var(--ui);font-style:normal;flex:none}
@@ -421,7 +433,7 @@ function parse(src){const L=src.replace(/\r/g,'').split('\n');
   if(!blk&&(k=/^Requirements\s*(?:"([^"]*)")?\s*\{$/.exec(s))){blk='head';m.head=ln;m.blocks.head={ln};if(k[1])m.name=k[1];continue}
   if(!blk&&/^People\s*\{$/.test(s)){blk='people';m.blocks.people={ln};continue}
   if(!blk&&/^Sources\s*\{$/.test(s)){blk='sources';m.blocks.sources={ln};continue}
-  if(!blk&&(k=/^Epic\s+(?:#([\w-]+)\s+)?"([^"]*)"\s*(?:\[([^\]]*)\])?\s*\{$/.exec(s))){blk='epic';epic={name:k[2],key:k[1]||'',owner:(k[3]||'').trim(),ln,end:-1,items:[]};m.epics.push(epic);last=null;continue}
+  if(!blk&&(k=/^Epic\s+(?:#([\w-]+)\s+)?"([^"]*)"\s*(?:\[([^\]]*)\])?\s*\{$/.exec(s))){blk='epic';epic={name:k[2],key:k[1]||'',owner:(k[3]||'').trim(),prefix:'',pln:-1,ln,end:-1,items:[]};m.epics.push(epic);last=null;continue}
   if(!blk&&/^(Requirements|People|Sources|Epic)\b/.test(s)){err(ln,'error',/^Epic/.test(s)?'Write an epic as Epic "Name" {':'Open the block with {');continue}
   if(blk==='head'){const kv=/^(\w+)\s*:\s*(.*)$/.exec(s);if(!kv){err(ln,'error','Settings here look like key: value');continue}const key=kv[1].toLowerCase(),v=unq(kv[2]);
    if(key==='forge')m.forge=v;else if(key==='prefix')m.prefix=v.replace(/[^A-Za-z0-9]/g,'')||'REQ';else if(key==='owner')m.owner=v;else if(key==='plan')m.plan=v;else if(key==='version')m.version=v;else if(key==='name')m.name=v;else err(ln,'warn',`“${kv[1]}” isn’t a setting. Use forge, prefix, owner, plan or version`);continue}
@@ -431,6 +443,7 @@ function parse(src){const L=src.replace(/\r/g,'').split('\n');
    const x={id:p[1],name:p[2],date:'',by:[],json:null,ln};let r=p[3];const j=/\s*(\{[\s\S]*\})\s*$/.exec(r);if(j){try{x.json=JSON.parse(j[1])}catch(e){err(ln,'warn','The {JSON} isn’t valid')}r=r.slice(0,j.index)}
    const pp=/\[([^\]]*)\]/.exec(r);if(pp){x.by=pp[1].split(',').map(t=>t.trim()).filter(Boolean);r=r.replace(pp[0],'')}const d=/\d{4}-\d{2}-\d{2}/.exec(r);if(d)x.date=d[0];
    if(m.srcs.some(o=>o.id===x.id))err(ln,'error',`#${x.id} is already a source`);m.srcs.push(x);continue}
+  if(blk==='epic'&&(k=/^prefix\s*:\s*(.*)$/i.exec(s))){const v=unq(k[1]).replace(/[^A-Za-z0-9]/g,'');if(!v)err(ln,'warn','Give the prefix some letters, like prefix: RAISE');else if(!/^[A-Za-z]/.test(v))err(ln,'warn','A prefix starts with a letter');else{epic.prefix=v;epic.pln=ln}continue}
   /* item lines, inside an epic or on their own */
   const mk=/^(R>|U>|N>|\?>|A>|D>)(?=\s|$)(.*)$/.exec(s);
   if(mk){const x=readItem(MKR[mk[1]],mk[2],ln);x.epic=epic;for(const b of x.bad)err(ln,'warn',b);delete x.bad;m.items.push(x);if(epic)epic.items.push(x);last=x;continue}
@@ -452,6 +465,8 @@ function parse(src){const L=src.replace(/\r/g,'').split('\n');
   for(const c of [...x.by,x.owner].filter(Boolean))if(!pcodes.has(c)&&!ex.has(x.ln+c)){ex.add(x.ln+c);err(x.ln,'warn',`${c} isn’t in People`,'person:'+c)}
   for(const s of x.from)if(!sids.has(s))err(x.ln,'warn',`@${s} isn’t a source. Add it to the Sources block`,'source:'+s);
   for(const n of x.needs)if(!m.byId.has(n))err(x.ln,'error',`@${n} isn’t an item in this set`)}
+ m.epics.forEach((e,i)=>{if(!e.prefix)return;const re=new RegExp('^'+e.prefix+'-\\d','i');const n=e.items.filter(x=>REQK.has(x.kind)&&x.id&&!re.test(x.id)).length;if(n)err(e.ln,'info',`${pl(n,'requirement')} in “${e.name}” ${n===1?'doesn’t':'don’t'} start with ${e.prefix}-`,'renum:'+i)});
+ for(const p of m.people)if(!p.name||p.name===p.code)err(p.ln,'info',`${p.code} has no name yet`,'pname:'+p.code);
  for(const x of m.items)for(const n of x.needs){const y=m.byId.get(n);if(y){y.neededBy.push(x.key);if(y.off&&!x.off)err(x.ln,'warn',`Needs ${n}, which is ${STL[y.st].toLowerCase()}`)}}
  for(const x of m.items){if(!REQK.has(x.kind)||x.off)continue;const rank=ST.R.indexOf(x.st);
   if(rank>=2&&!x.ac.length)err(x.ln,'warn',`${x.id||'This requirement'} is ${STL[x.st].toLowerCase()} but has no acceptance criteria`);
@@ -725,8 +740,9 @@ function reparse(keepScroll){M_SRC=ed.value;try{M=parse(ed.value)}catch(e){conso
 ed.addEventListener('input',()=>{paint();clearTimeout(pt);pt=setTimeout(reparse,250)});
 function caretLine(){return ed.value.slice(0,ed.selectionStart).split('\n').length-1}
 function itemAtLine(ln){if(!M)return null;return M.items.find(x=>x.ln===ln||x.ac.some(a=>a.ln===ln)||x.notes.some(n=>n.ln===ln)||x.ansLn===ln)||null}
-function onCaret(){const ln=caretLine();$('#cpos').textContent='Ln '+(ln+1);if(ln===curLn)return;curLn=ln;paint();const x=itemAtLine(ln);if(x&&x.key!==sel){sel=x.key;render();scrollToSel()}}
+function onCaret(){const ln=caretLine();$('#cpos').textContent='Ln '+(ln+1);if(ln===curLn)return;const was=curLn;curLn=ln;if(was>=0&&!autoBusy)setTimeout(()=>{if(document.activeElement===ed)autoPeople(caretLine())},0);paint();const x=itemAtLine(ln);if(x&&x.key!==sel){sel=x.key;render();scrollToSel()}}
 ['click','keyup'].forEach(ev=>ed.addEventListener(ev,onCaret));
+ed.addEventListener('blur',()=>{if(autoBusy)return;setTimeout(()=>{if(document.activeElement!==ed&&!autoBusy)autoPeople(-1)},400)});
 function goLine(ln,focus){const L=ed.value.split('\n');let p=0;for(let i=0;i<ln&&i<L.length;i++)p+=L[i].length+1;
  if(focus){showLeft(true);setLT('code');ed.focus({preventScroll:true});ed.setSelectionRange(p,p+(L[ln]||'').length)}curLn=ln;paint();const e=$('#ed');const y=ForgeEditor.viewLine(ed,ln)*20;if(y<e.scrollTop+20||y>e.scrollTop+e.clientHeight-60)e.scrollTop=y-e.clientHeight/3;$('#cpos').textContent='Ln '+(ln+1)}
 /* edits from the views go through the textarea, so Ctrl+Z undoes them */
@@ -754,21 +770,25 @@ function addTrace(x,t){if(x.tr.some(r=>trKey(r)===trKey(t))){toast(`${x.id||'It'
 function dropTrace(x,i){rewrite(x,y=>{y.tr.splice(i,1)})}
 /* where new lines for an epic go: before its closing } */
 function epicEnd(ep){if(!ep)return ed.value.split('\n').length;return ep.end>=0?ep.end:ed.value.split('\n').length}
-function insertItem(kind,epicName,fields){const L=ed.value.split('\n');let ep=M.epics.find(e=>lcs(e.name)===lcs(epicName||''));const x={kind,id:fields.id||nextId(kind),title:fields.title||'',quoted:false,pri:fields.pri||'',st:fields.st||'',by:fields.by||[],owner:fields.owner||'',from:fields.from||[],needs:[],tr:fields.tr||[],tags:[],date:fields.date||'',jsonRaw:''};
+function insertItem(kind,epicName,fields){const L=ed.value.split('\n');let ep=M.epics.find(e=>lcs(e.name)===lcs(epicName||''));const x={kind,id:fields.id||nextId(kind,ep||epicName),title:fields.title||'',quoted:false,pri:fields.pri||'',st:fields.st||'',by:fields.by||[],owner:fields.owner||'',from:fields.from||[],needs:[],tr:fields.tr||[],tags:[],date:fields.date||'',jsonRaw:''};
  const lines=[fmtItem(x,ep||epicName?'\t':'')];for(const a of fields.ac||[])lines.push((ep||epicName?'\t\t':'\t')+'AC> '+a);if(fields.note)lines.push((ep||epicName?'\t\t':'\t')+'note: '+fields.note);
  if(!ep&&epicName){spliceLines(L.length,0,['',`Epic "${epicName.replace(/"/g,'”')}" {`,...lines,'}']);}
  else spliceLines(epicEnd(ep),0,lines);sel=x.id;render();scrollToSel();return x.id}
-function nextId(kind){const fam=REQK.has(kind)?M.prefix:kind;let max=0,w=REQK.has(kind)?3:1;const re=new RegExp('^'+fam+'-(\\d+)','i');
+/* an epic by object or name; requirement IDs use the epic's prefix when it has one, else the set's */
+function epicOf(e){return !e?null:typeof e==='string'?M.epics.find(x=>lcs(x.name)===lcs(e))||null:e}
+function famOf(kind,ep){if(!REQK.has(kind))return kind;ep=epicOf(ep);return ep&&ep.prefix||M.prefix}
+function epicAt(ln){return M?M.epics.find(e=>e.ln<ln&&(e.end<0||ln<=e.end))||null:null}
+function nextId(kind,ep){const fam=famOf(kind,ep);let max=0,w=REQK.has(kind)?3:1;const re=new RegExp('^'+fam+'-(\\d+)','i');
  for(const x of M.items){const m=re.exec(x.id||'');if(m){max=Math.max(max,+m[1]);w=Math.max(w,m[1].length)}}
  if(REQK.has(kind)&&kind!=='R'){} return fam+'-'+String(max+1).padStart(w,'0')}
 function numberAll(){const L=ed.value.split('\n');const taken=new Set(M.items.map(x=>x.id).filter(Boolean));const cnt={};
- const next=k=>{const fam=REQK.has(k)?M.prefix:k;let n=cnt[fam]||0,id;const w=REQK.has(k)?3:1;do{n++;id=fam+'-'+String(n).padStart(w,'0')}while(taken.has(id));cnt[fam]=n;taken.add(id);return id};
- let n=0;for(const x of M.items){if(x.id)continue;L[x.ln]=L[x.ln].replace(/^(\s*\S+)\s*/,(m,a)=>a+' '+next(x.kind)+' ');n++}replaceAll(L.join('\n'));toast(`Numbered ${pl(n,'item')}`)}
+ const next=(k,ep)=>{const fam=famOf(k,ep);let n=cnt[fam]||0,id;const w=REQK.has(k)?3:1;do{n++;id=fam+'-'+String(n).padStart(w,'0')}while(taken.has(id));cnt[fam]=n;taken.add(id);return id};
+ let n=0;for(const x of M.items){if(x.id)continue;L[x.ln]=L[x.ln].replace(/^(\s*\S+)\s*/,(m,a)=>a+' '+next(x.kind,x.epic)+' ');n++}replaceAll(L.join('\n'));toast(`Numbered ${pl(n,'item')}`)}
 
 /* ---------- autocomplete ---------- */
 /* snippets: every part filled with an example; Tab moves through the ${n:…} fields. $ME is the first person's code */
 const SNIP={top:[['Epic','A group of requirements','Epic "${1:Raise a request}" {\n\tR> $NEXT ${2:Planners raise an outage request from one form} [${3:$ME}] ${4:must}$0\n}'],['People','Codes for stakeholders and the team','People {\n\t${1:JS}: "${2:John Smith}" [${3:Business analyst}]$0\n}'],['Sources','Workshops, documents and interviews','Sources {\n\t#${1:ws1} "${2:Discovery workshop}" ${3:'+TODAY+'} [${4:$ME}]$0\n}'],['Requirements','Name, Forge project and ID prefix','Requirements "${1:Outage Request}" {\n\tforge: "${2:Outage Request}"\n\tprefix: ${3:REQ}\n\towner: ${4:$ME}\n}$0'],['R>','Requirement','R> $NEXT ${1:What it must do} [${2:$ME}] ${3:must}$0'],['U>','User story','U> $NEXT As a ${1:planner} I want ${2:to pick assets from a list} so that ${3:I don’t type equipment numbers} [${4:$ME}] ${5:should}$0'],['N>','Non-functional requirement','N> $NEXT ${1:Every page loads in under 2 seconds} ${2:should}$0'],['?>','Open question','?> $Q ${1:Who approves Gate 1 in Scotland?} [${2:$ME}]$0'],['A>','Assumption','A> $A ${1:Every site has one approver}$0'],['D>','Decision','D> $D ${1:Use Dataverse, not SharePoint} ${2:'+TODAY+'}$0']],
- epic:[['R>','Requirement','R> $NEXT ${1:What it must do} [${2:$ME}] ${3:must}$0'],['U>','User story: As a… I want… so that…','U> $NEXT As a ${1:planner} I want ${2:to pick assets from a list} so that ${3:I don’t type equipment numbers} [${4:$ME}] ${5:should}$0'],['N>','Non-functional: performance, security, accessibility…','N> $NEXT ${1:Every page loads in under 2 seconds} ${2:should}$0'],['AC>','Acceptance criterion for the line above','\tAC> ${1:A submitted request gets a reference number}$0'],['note:','A note on the line above','\tnote: ${1:Replaces the email and the spreadsheet}$0'],['?>','Open question','?> $Q ${1:Who approves Gate 1 in Scotland?} [${2:$ME}]$0'],['answer:','The answer to the question above','\tanswer: ${1:The site manager}$0'],['A>','Assumption','A> $A ${1:Every site has one approver}$0'],['D>','Decision','D> $D ${1:Use Dataverse, not SharePoint} ${2:'+TODAY+'}$0']],
+ epic:[['R>','Requirement','R> $NEXT ${1:What it must do} [${2:$ME}] ${3:must}$0'],['U>','User story: As a… I want… so that…','U> $NEXT As a ${1:planner} I want ${2:to pick assets from a list} so that ${3:I don’t type equipment numbers} [${4:$ME}] ${5:should}$0'],['N>','Non-functional: performance, security, accessibility…','N> $NEXT ${1:Every page loads in under 2 seconds} ${2:should}$0'],['AC>','Acceptance criterion for the line above','\tAC> ${1:A submitted request gets a reference number}$0'],['note:','A note on the line above','\tnote: ${1:Replaces the email and the spreadsheet}$0'],['?>','Open question','?> $Q ${1:Who approves Gate 1 in Scotland?} [${2:$ME}]$0'],['answer:','The answer to the question above','\tanswer: ${1:The site manager}$0'],['A>','Assumption','A> $A ${1:Every site has one approver}$0'],['D>','Decision','D> $D ${1:Use Dataverse, not SharePoint} ${2:'+TODAY+'}$0'],['prefix:','IDs in this epic start with this, not the set’s prefix','prefix: ${1:RAISE}$0']],
  requirements:[['forge:','The Forge project to trace to','forge: "${1:Outage Request}"$0'],['prefix:','Requirement IDs start with this','prefix: ${1:REQ}$0'],['owner:','Who owns the set','owner: ${1:$ME}$0'],['version:','A version or baseline name','version: "${1:1.0}"$0']],
  people:[['CODE: "Name" [Role]','A stakeholder or team member','${1:JS}: "${2:John Smith}" [${3:Business analyst}]$0']],
  sources:[['#id "Name" date [people]','A workshop, interview or document','#${1:ws1} "${2:Discovery workshop}" ${3:'+TODAY+'} [${4:$ME}]$0']],
@@ -795,7 +815,7 @@ function sugItems(force){const x=sugCtx(force);if(!x)return null;if(M_SRC!==ed.v
   if(x.a==='pp')for(const {p,t} of allTasks())if(t.id){items.push({label:'#'+t.id,hint:t.name+' · '+p.name,ins:t.id,pre:t.id.startsWith(q)});}else add(t.name,'task · '+p.name);
   if(x.a==='aa')for(const a of SRC.apps)add(a.name,'app');
   if(!items.length&&!SRC.boards.length&&!SRC.diagrams.length)items.push({label:M.forge?'Nothing in this Forge project yet':'Add forge: "<project>" first',hint:'',ins:''})}
- else{const me=(M&&M.people[0]&&M.people[0].code)||'JS',fill=t=>t.replace('$NEXT',nextId('R')).replace('$Q',nextId('Q')).replace('$A',nextId('A')).replace('$D',nextId('D')).replace(/\$ME/g,me);
+ else{const me=(M&&M.people[0]&&M.people[0].code)||'JS',fill=t=>t.replace('$NEXT',nextId('R',epicAt(caretLine()))).replace('$Q',nextId('Q')).replace('$A',nextId('A')).replace('$D',nextId('D')).replace(/\$ME/g,me);
   /* in People, typing a code offers the person line with that code */
   if(x.set==='people'&&x.q&&!force)SNIP.people.forEach(([l,h,t])=>items.push({label:l.replace('CODE',x.q),hint:h,snip:fill(t).replace(/\$\{1:[^}]*\}/,x.q),pre:true}));
   else SNIP[x.set].forEach(([l,h,t])=>{if(q&&!l.toLowerCase().startsWith(q))return;items.push({label:l,hint:h,snip:fill(t),pre:true})})}
@@ -828,11 +848,11 @@ function list(){const g=$('#g');if(!M.items.length){g.innerHTML=emptyState();ret
  if(groupBy==='status'){const order=[...ST.R,...ST.Q.filter(s=>!ST.R.includes(s)),...ST.A.filter(s=>!ST.R.includes(s)&&!ST.Q.includes(s)),...ST.D.filter(s=>!ST.R.includes(s))];groups=[...new Set(order)].map(s=>({name:STL[s],items:xs.filter(x=>x.st===s),c:STC[s]})).filter(g=>g.items.length)}
  else if(groupBy==='pri')groups=[...PRI,'none'].map(p=>({name:PRIL[p],items:xs.filter(x=>REQK.has(x.kind)&&(x.pri||'none')===p),c:PRIC[p]})).filter(g=>g.items.length).concat(xs.some(x=>!REQK.has(x.kind))?[{name:'Questions, assumptions and decisions',items:xs.filter(x=>!REQK.has(x.kind))}]:[]);
  else{groups=M.epics.map(e=>({name:e.name,ep:e,items:e.items.filter(shown)}));const loose=xs.filter(x=>!x.epic);if(loose.length)groups.unshift({name:'Not in an epic',items:loose})}
- let h=`<div class="sheet">${fbar(true)}<div class="card" style="padding:6px 8px 10px"><table class="rt"><thead><tr><th class="ck" title="Done"></th><th>ID</th><th>Requirement</th><th>Priority</th><th>Status</th><th>Acceptance</th><th>Traces to</th><th>Raised by</th></tr></thead><tbody>`;
+ let h=`<div class="sheet">${fbar(true)}<div class="card" style="padding:6px 8px 10px"><table class="rt"><thead><tr><th class="dk" title="Done"></th><th class="c-id">ID</th><th>Requirement</th><th class="c-pr">Priority</th><th class="c-st">Status</th><th class="c-ac">Acceptance</th><th class="c-tr">Traces to</th><th class="c-by">Raised by</th></tr></thead><tbody>`;
  for(const G of groups){if(!G.items.length&&(filt.q||filt.k||filt.p||filt.s))continue;const reqs=G.items.filter(x=>REQK.has(x.kind));
-  h+=`<tr class="ep"${G.ep?` data-ln="${G.ep.ln}"`:''}><td colspan="8">${G.c?`<span class="st" style="--c:${G.c}"></span> `:''}${esc(G.name)}<small>${pl(G.items.length,'item')}${reqs.length?` · ${reqs.filter(x=>x.pri==='must').length} must`:''}</small>${G.ep?`<button class="ladd" data-addto="${esc(G.ep.name)}" title="Add a requirement to this epic" style="float:right;opacity:.8">+</button>`:''}</td></tr>`;
-  for(const x of G.items){h+=`<tr class="it${x.key===sel?' on':''}${x.off?' off':''}${x.st==='done'?' dn':''}" data-k="${esc(x.key)}"><td class="ck">${dck(x)}</td><td class="id">${esc(x.id||'—')}</td><td>${kindB(x.kind)}<span class="tt">${esc(x.title)}</span>${x.needs.length?`<div class="nt">Needs ${x.needs.map(esc).join(', ')}</div>`:''}${x.answer?`<div class="nt">Answer: ${esc(x.answer)}</div>`:''}${showAC&&x.ac.length?`<div class="nt">${x.ac.map(a=>`${a.res==='pass'?'✓':a.res==='fail'?'✗':'○'} ${esc(a.text)}`).join('<br>')}</div>`:''}</td>
-   <td>${REQK.has(x.kind)?priChip(x.pri):''}</td><td>${stChip(x.st)}</td><td>${REQK.has(x.kind)?acBar(x):''}</td><td>${trChips(x)}</td><td><span class="ppl">${x.by.map(av).join('')}</span></td></tr>`}}
+  h+=`<tr class="ep"${G.ep?` data-ln="${G.ep.ln}"`:''}><td colspan="8"><div class="eph">${G.c?`<span class="st" style="--c:${G.c}"></span>`:''}<span>${esc(G.name)}</span>${G.ep&&G.ep.prefix?`<code class="pfx" title="New requirements in this epic get IDs like ${esc(nextId('R',G.ep))}">${esc(G.ep.prefix)}-</code>`:''}<small>${pl(G.items.length,'item')}${reqs.length?` · ${reqs.filter(x=>x.pri==='must').length} must`:''}</small><span class="sp"></span>${G.ep?`<button class="epb" data-epedit="${G.ep.ln}" title="Rename the epic or give it its own ID prefix">Edit epic</button><button class="ladd" data-addto="${esc(G.ep.name)}" title="Add a requirement to this epic">+</button>`:''}</div></td></tr>`;
+  for(const x of G.items){h+=`<tr class="it${x.key===sel?' on':''}${x.off?' off':''}${x.st==='done'?' dn':''}" data-k="${esc(x.key)}"><td class="dk">${dck(x)}</td><td class="id c-id">${esc(x.id||'—')}</td><td class="rq"><div class="rqw">${kindB(x.kind)}<div><span class="tt">${esc(x.title)}</span>${x.needs.length?`<div class="nt">Needs ${x.needs.map(esc).join(', ')}</div>`:''}${x.answer?`<div class="nt">Answer: ${esc(x.answer)}</div>`:''}${showAC&&x.ac.length?`<div class="nt">${x.ac.map(a=>`${a.res==='pass'?'✓':a.res==='fail'?'✗':'○'} ${esc(a.text)}`).join('<br>')}</div>`:''}${x.tr.length||x.by.length?`<div class="mt">${x.tr.length?`<span title="${esc(x.tr.map(trLabel).join('\n'))}">${logo(x.tr[0].a,13)} ${pl(x.tr.length,'trace')}</span>`:''}<span class="ppl">${x.by.map(av).join('')}</span></div>`:''}</div></div></td>
+   <td class="c-pr">${REQK.has(x.kind)?priChip(x.pri):''}</td><td class="c-st">${stChip(x.st)}</td><td class="c-ac">${REQK.has(x.kind)?acBar(x):''}</td><td class="c-tr">${trChips(x)}</td><td class="c-by"><span class="ppl">${x.by.map(av).join('')}</span></td></tr>`}}
  h+='</tbody></table></div></div>';g.innerHTML=h;bindFilters()}
 function bindFilters(){const q=$('#fq');if(!q)return;q.oninput=()=>{filt.q=q.value;clearTimeout(bindFilters.t);bindFilters.t=setTimeout(()=>{const p=q.selectionStart;render();const n=$('#fq');if(n){n.focus();n.setSelectionRange(p,p)}},200)};
  for(const [id,k] of [['#fk','k'],['#fp','p'],['#fs','s']]){const s=$(id);if(s)s.onchange=()=>{filt[k]=s.value;render()}}}
@@ -913,7 +933,7 @@ function summary(){const s=$('#sum');const R=M.reqs,act=R.filter(x=>!x.off);
  ${M.people.length?`<h3>By who raised them</h3><div class="bars">${M.people.map(p=>[p,act.filter(x=>x.by.includes(p.code)).length]).filter(([,n])=>n).sort((a,b)=>b[1]-a[1]).map(([p,n])=>bar(esc(p.code),n,act.length,avc(p.code))).join('')}</div>`:''}`}
 function checks(){const E=M.errs;const n=E.filter(e=>e.l!=='info').length,er=E.some(e=>e.l==='error');const c=$('#ckn');c.hidden=!n;c.textContent=n;c.classList.toggle('e',er);
  const FIX={number:'Number them',forge:'Pick a project'};
- $('#cklist').innerHTML=E.length?E.map((e,i)=>`<button class="ck ${e.l}" data-ck="${i}"><b>${e.ln+1}</b><span>${esc(e.m)}</span>${e.fix&&(FIX[e.fix]||/^(person|source):/.test(e.fix))?`<span class="fix" data-fix="${i}">${FIX[e.fix]||'Add it'}</span>`:''}</button>`).join(''):'<div class="okc">✓ No problems</div>'}
+ $('#cklist').innerHTML=E.length?E.map((e,i)=>`<button class="ck ${e.l}" data-ck="${i}"><b>${e.ln+1}</b><span>${esc(e.m)}</span>${e.fix&&(FIX[e.fix]||/^(person|source|renum|pname):/.test(e.fix))?`<span class="fix" data-fix="${i}">${FIX[e.fix]||(/^renum:/.test(e.fix)?'Renumber':/^pname:/.test(e.fix)?'Name them':'Add it')}</span>`:''}</button>`).join(''):'<div class="okc">✓ No problems</div>'}
 function sources(){const el=$('#sources');const x=sel&&M.byId.get(sel);const tgt=x&&REQK.has(x.kind)?x:null;
  const cnt=t=>M.reqs.filter(r=>!r.off&&r.tr.some(q=>{if(q.a!==t.a)return false;const r2=resolve(q);if(!r2)return false;return t.a==='pc'?lcs(r2.p.name)===lcs(t.ref)&&(!t.step||r2.step&&lcs(r2.step.text)===lcs(t.step)):t.a==='dd'?r2.t.id===t.ref:t.a==='pp'?(r2.t.id||r2.t.name)===t.ref:lcs(r2.label)===lcs(t.ref)})).length;
  const row=(t,label,sub,logoK,ind)=>{const n=cnt(t);return `<div class="sr${n?'':' gap'}"${ind?' style="padding-left:26px"':''}>${ind?'':logo(logoK,14)}<span title="${esc(label)}">${esc(label)}</span><small class="cntq" title="Requirements that trace here">${n||'none'}</small>${tgt?`<button class="add" data-add="${esc(JSON.stringify({a:t.a,ref:t.w}))}" title="Trace ${esc(tgt.id||'the selected requirement')} to this">+</button>`:''}</div>`};
@@ -932,33 +952,102 @@ const POP=$('#pop');function popClose(){POP.hidden=true;POP.innerHTML=''}
 function popAt(){POP.hidden=false;const w=Math.min(380,innerWidth-16);POP.style.width=w+'px';POP.style.left=Math.max(8,(innerWidth-w)/2)+'px';POP.style.top='80px'}
 function editDlg(x,o={}){const isNew=!x;const kind=x?x.kind:o.kind||'R';let k=kind;
  const epics=M.epics.map(e=>e.name);const epic0=x?(x.epic?x.epic.name:''):o.epic!=null?o.epic:(sel&&M.byId.get(sel)&&M.byId.get(sel).epic?M.byId.get(sel).epic.name:epics[epics.length-1]||'');
- const draw=()=>{const isR=REQK.has(k);POP.innerHTML=`<form><h3>${isNew?'New':'Edit'} ${KN[k].toLowerCase()}<small>${isNew?esc(nextId(k)):esc(x.id||'')}</small></h3>
+ let epNow=epic0;const draw=()=>{const isR=REQK.has(k);POP.innerHTML=`<form><h3>${isNew?'New':'Edit'} ${KN[k].toLowerCase()}<small id="pnid">${isNew?esc(nextId(k,epNow)):esc(x.id||'')}</small></h3>
   ${isNew?`<div class="kseg">${Object.keys(KN).map(c=>`<button type="button" data-k="${c}" class="${c===k?'on':''}" title="${KN[c]}">${c==='Q'?'?':c}</button>`).join('')}</div>`:''}
   <label class="full"><textarea name="t" placeholder="${k==='U'?'As a … I want … so that …':k==='Q'?'What do we need to find out?':'What must it do?'}">${esc(x?x.title:'')}</textarea></label>
-  <label>Epic<input name="e" list="eplist" value="${esc(epic0)}" placeholder="None"><datalist id="eplist">${epics.map(e=>`<option value="${esc(e)}">`).join('')}</datalist></label>
+  <label>Epic<input name="e" list="eplist" value="${esc(epNow)}" placeholder="None"><datalist id="eplist">${epics.map(e=>`<option value="${esc(e)}">`).join('')}</datalist></label>
   ${isR?`<label>Priority<select name="p"><option value="">Not yet</option>${PRI.map(p=>`<option value="${p}"${(x?x.pri:'')===p?' selected':''}>${PRIL[p]}</option>`).join('')}</select></label>`:''}
   <label>Status<select name="s">${ST[k].map(s=>`<option value="${s}"${(x?x.st:DEFST[k])===s?' selected':''}>${STL[s]}</option>`).join('')}</select></label>
-  <label>Raised by<input name="b" value="${esc(x?x.by.join(', '):'')}" placeholder="${esc(M.people.slice(0,3).map(p=>p.code).join(', ')||'Codes from People')}"></label>
-  ${isR?`<label>Owner<input name="o" value="${esc(x?x.owner:'')}" placeholder="A code from People"></label>`:''}
+  <label>Raised by<input name="b" list="pplist" value="${esc(x?x.by.join(', '):'')}" placeholder="${esc(M.people.slice(0,3).map(p=>p.code).join(', ')||'Codes or names')}" title="Codes or names, split by commas. Anyone new is added to People"></label>
+  ${isR?`<label>Owner<input name="o" list="pplist" value="${esc(x?x.owner:'')}" placeholder="A code or a name" title="Someone new is added to People"></label>`:''}${pplist()}
   ${M.srcs.length?`<label>Source<select name="f"><option value="">None</option>${M.srcs.map(s=>`<option value="${esc(s.id)}"${x&&x.from.includes(s.id)?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`:''}
   ${isR&&isNew?`<label class="full"><textarea name="ac" placeholder="Acceptance criteria, one per line (optional)"></textarea></label>`:''}
   <div class="acts">${!isNew?'<button type="button" class="btn del" data-pdel>Delete</button><button type="button" class="btn" data-pcode>Code</button>':''}<span class="sp"></span><button type="button" class="btn" data-pclose>Cancel</button><button class="btn pri">${isNew?'Add':'Save'}</button></div></form>`;
   popAt();const ta=POP.querySelector('textarea[name=t]');setTimeout(()=>{ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)},0);
   ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();POP.querySelector('form').requestSubmit()}});
+  const ei=POP.querySelector('input[name=e]');ei.oninput=()=>{epNow=ei.value;if(isNew)POP.querySelector('#pnid').textContent=nextId(k,epNow)};
   POP.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{k=b.dataset.k;const t=ta.value;draw();POP.querySelector('textarea[name=t]').value=t});
   POP.querySelector('[data-pclose]').onclick=popClose;const pd=POP.querySelector('[data-pdel]');if(pd)pd.onclick=()=>{popClose();delItem(x)};const pc=POP.querySelector('[data-pcode]');if(pc)pc.onclick=()=>{popClose();goLine(x.ln,true)};
   POP.querySelector('form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),g=n=>String(f.get(n)||'').trim();const t=g('t').replace(/\s*\n\s*/g,' ');if(!t){ta.focus();return}
-   const by=g('b').split(/[,\s]+/).filter(Boolean),fr=g('f'),ep=g('e');
-   if(isNew){const ac=g('ac').split('\n').map(s=>s.trim()).filter(Boolean);popClose();const id=insertItem(k,ep,{title:t,pri:g('p'),st:g('s')===DEFST[k]?'':g('s'),by,owner:g('o'),from:fr?[fr]:[],ac});toast(`Added ${id}`);return}
+   const adds=[],by=splitPeople(g('b')).map(s=>personCode(s,adds)),owner=personCode(g('o'),adds),fr=g('f'),ep=g('e');
+   if(isNew){const ac=g('ac').split('\n').map(s=>s.trim()).filter(Boolean);popClose();const id=insertItem(k,ep,{title:t,pri:g('p'),st:g('s')===DEFST[k]?'':g('s'),by,owner,from:fr?[fr]:[],ac});addPeople(adds);toast(`Added ${id}${addedNote(adds)}`);return}
    popClose();const moving=(x.epic?x.epic.name:'')!==ep;
-   rewrite(x,y=>{y.title=t;y.quoted=false;if(REQK.has(k)){y.pri=g('p');y.owner=g('o')}y.st=g('s');y.by=by;y.from=fr?[fr,...y.from.filter(s=>s!==fr&&!M.srcs.some(o=>o.id===s))]:y.from.filter(s=>!M.srcs.some(o=>o.id===s))});
-   if(moving)moveToEpic(M.byId.get(x.key)||x,ep)}};
+   rewrite(x,y=>{y.title=t;y.quoted=false;if(REQK.has(k)){y.pri=g('p');y.owner=owner}y.st=g('s');y.by=by;y.from=fr?[fr,...y.from.filter(s=>s!==fr&&!M.srcs.some(o=>o.id===s))]:y.from.filter(s=>!M.srcs.some(o=>o.id===s))});
+   if(moving)moveToEpic(M.byId.get(x.key)||x,ep);if(adds.length){addPeople(adds);toast(`Saved${addedNote(adds)}`)}}};
  draw()}
+/* ---------- people: a code or a name becomes a code; anyone new is added to People ---------- */
+function pplist(){return `<datalist id="pplist">${M.people.map(p=>`<option value="${esc(p.code)}">${esc(p.name)}</option>`).join('')}</datalist>`}
+function splitPeople(v){const out=[];for(const part of String(v||'').split(/[,;]+/)){const t=part.trim();if(!t)continue;const ws=t.split(/\s+/);
+  if(ws.length>1&&ws.every(w=>M.people.some(p=>p.code.toLowerCase()===w.toLowerCase())||/^[A-Z0-9]{1,5}$/.test(w)))out.push(...ws);else out.push(t)}return out}
+function personCode(s,adds){s=String(s||'').trim().replace(/^@/,'').replace(/[\[\]"]/g,'');if(!s)return '';const all=[...M.people,...adds],lc=s.toLowerCase();
+ const p=all.find(q=>q.code.toLowerCase()===lc)||all.find(q=>q.name&&lcs(q.name)===lcs(s));if(p)return p.code;
+ let code,name;if(/^[A-Z][A-Z0-9_-]*$/.test(s)||/^[a-z]{1,3}$/.test(s)){code=s.toUpperCase();name=code}
+ else{name=s.replace(/\s+/g,' ');const ws=name.split(' ').filter(w=>/[A-Za-z0-9]/.test(w));let base=(ws.length>1?ws.map(w=>w.replace(/[^A-Za-z0-9]/g,'')[0]||'').join('').slice(0,3):name.replace(/[^A-Za-z0-9]/g,'').slice(0,2)).toUpperCase();if(!/^[A-Z]/.test(base))base='P'+base;
+  code=base;let i=2;while(all.some(q=>q.code.toLowerCase()===code.toLowerCase()))code=base+i++}
+ adds.push({code,name});return code}
+const addedNote=adds=>adds.length?`. Added ${adds.map(p=>p.name===p.code?p.code:`${p.name} (${p.code})`).join(', ')} to People`:'';
+function peopleLines(adds){return adds.map(p=>`\t${p.code}: "${String(p.name||p.code).replace(/"/g,'”')}" []`)}
+function addPeople(adds){if(adds.length)addBlockLine('People',peopleLines(adds))}
+/* People written in the code but not in the People block are added once the caret leaves their line.
+   Names (anything that isn't a code) get a code from their initials, and the line is rewritten to use it. */
+let autoBusy=false;
+function autoPeople(skipLn){if(autoBusy||!M)return;if(M_SRC!==ed.value){clearTimeout(pt);reparse()}
+ const known=new Set(M.people.map(p=>p.code)),adds=[],L=ed.value.split('\n');let changed=false;
+ const fix=(t,ln)=>{const o=/^(owner|by)\s*:\s*(.*)$/i.exec(t);const raw=o?o[2]:t;if(!raw.trim()||known.has(raw.trim()))return t;const c=personCode(raw,adds);known.add(c);return o?`${o[1]}: ${c}`:c};
+ for(const x of M.items){if(x.ln===skipLn||![...x.by,x.owner].some(c=>c&&!known.has(c)))continue;const y=readItem(x.kind,stripC(L[x.ln]).trim().replace(/^\S+/,''),x.ln);y.by=y.by.map(c=>fix(c));if(y.owner)y.owner=fix(y.owner);
+  const ind=/^\s*/.exec(L[x.ln])[0],cm=L[x.ln].slice(stripC(L[x.ln]).length),nl=fmtItem(y,ind)+(cm?' '+cm.trim():'');if(nl!==L[x.ln]){L[x.ln]=nl;changed=true}}
+ for(const o of [...M.epics.map(e=>({ln:e.ln,ppl:e.owner?[e.owner]:[]})),...M.srcs.map(s=>({ln:s.ln,ppl:s.by}))]){if(o.ln===skipLn||!o.ppl.some(c=>!known.has(c)))continue;
+  const l=L[o.ln],c=stripC(l),i=c.lastIndexOf('[');if(i<0)continue;const j=c.indexOf(']',i);if(j<0)continue;const nl=l.slice(0,i+1)+c.slice(i+1,j).split(',').map(t=>t.trim()).filter(Boolean).map(t=>fix(t)).join(', ')+l.slice(j);if(nl!==l){L[o.ln]=nl;changed=true}}
+ if(!adds.length&&!changed)return;
+ /* the new People lines go at the end of the People block, or a new block after Requirements */
+ let at,ins;const h=L.findIndex(l=>/^\s*People\s*\{\s*$/.test(stripC(l)));
+ if(h>=0){at=h+1;while(at<L.length&&stripC(L[at]).trim()!=='}')at++;ins=peopleLines(adds)}
+ else{at=0;const r=L.findIndex(l=>/^\s*Requirements\b/.test(l));if(r>=0){at=r;while(at<L.length&&stripC(L[at]).trim()!=='}')at++;at++}ins=adds.length?['','People {',...peopleLines(adds),'}']:[]}
+ L.splice(at,0,...ins);
+ /* keep the caret where it was */
+ const had=document.activeElement===ed,v=ed.value,p0=ed.selectionStart,cl=v.slice(0,p0).split('\n').length-1,col=p0-(v.lastIndexOf('\n',p0-1)+1),nl2=cl+(at<=cl?ins.length:0);
+ autoBusy=true;try{setAll(L.join('\n'));if(had){let q=0;for(let i=0;i<nl2;i++)q+=L[i].length+1;q+=Math.min(col,(L[nl2]||'').length);ed.focus({preventScroll:true});ed.setSelectionRange(q,q);curLn=nl2}}finally{autoBusy=false}
+ if(adds.length)toast(`Added ${adds.map(p=>p.name===p.code?p.code:`${p.name} (${p.code})`).join(', ')} to People${adds.some(p=>p.name===p.code)?'. Give them a name there':''}`)}
+/* replaces the whole code as one undo step, keeping the scroll */
+function setAll(t){const sy=$('#ed').scrollTop;ed.focus({preventScroll:true});ed.select();if(!document.execCommand('insertText',false,t))ed.value=t;ed.blur();$('#ed').scrollTop=sy;reparse()}
+/* ---------- epics: rename, own ID prefix, renumber ---------- */
+const reEsc=v=>String(v).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+/* new IDs for items that don't use their epic's prefix; every mention of the old ID in the code follows */
+function renumber(xs){const taken=new Set(M.items.map(x=>x.id).filter(Boolean)),pairs=[];
+ for(const x of xs){const fam=famOf(x.kind,x.epic);if(new RegExp('^'+fam+'-\\d','i').test(x.id||''))continue;let max=0,w=3;const re=new RegExp('^'+fam+'-(\\d+)','i');for(const t of taken){const m=re.exec(t);if(m){max=Math.max(max,+m[1]);w=Math.max(w,m[1].length)}}
+  let n=max,id;do{n++;id=fam+'-'+String(n).padStart(w,'0')}while(taken.has(id));taken.add(id);pairs.push([x,id])}
+ if(!pairs.length)return 0;const L=ed.value.split('\n');
+ for(const [x,id] of pairs){if(x.id)continue;L[x.ln]=L[x.ln].replace(/^(\s*\S+)\s*/,(m,a)=>a+' '+id+' ')}
+ let t=L.join('\n');for(const [x,id] of pairs)if(x.id)t=t.replace(new RegExp('(^|[^\\w-])'+reEsc(x.id)+'(?![\\w-])','g'),(m,a)=>a+id);
+ const s0=sel&&M.byId.get(sel),ns=s0&&pairs.find(p=>p[0]===s0);setAll(t);if(ns)sel=ns[1];render();return pairs.length}
+function epicDlg(ep){const reqs=ep.items.filter(x=>REQK.has(x.kind));
+ POP.innerHTML=`<form><h3>Epic<small>line ${ep.ln+1}</small></h3>
+  <label>Name<input name="n" value="${esc(ep.name)}"></label>
+  <label>ID prefix<input name="p" value="${esc(ep.prefix)}" placeholder="${esc(M.prefix)}, the set’s" maxlength="12"></label>
+  <label>Owner<input name="o" list="pplist" value="${esc(ep.owner)}" placeholder="A code or a name"></label>${pplist()}
+  ${reqs.length?`<label class="chk"><input type="checkbox" name="r" checked> <span id="rnl"></span></label>`:''}
+  <p class="hint" id="exid"></p>
+  <div class="acts"><button type="button" class="btn" data-pcode>Code</button><span class="sp"></span><button type="button" class="btn" data-pclose>Cancel</button><button class="btn pri">Save</button></div></form>`;
+ popAt();const fm=POP.querySelector('form'),pi=fm.querySelector('[name=p]');
+ const upd=()=>{const p=pi.value.replace(/[^A-Za-z0-9]/g,'')||M.prefix;const re=new RegExp('^'+p+'-\\d','i'),n=reqs.filter(x=>!re.test(x.id||'')).length;
+  fm.querySelector('#exid').textContent=`New requirements in this epic get IDs like ${nextId('R',{prefix:p})}.`;const r=fm.querySelector('#rnl');if(r){r.textContent=n?`Renumber ${pl(n,'requirement')} to ${p}-…`:`All its requirements already start with ${p}-`;r.previousElementSibling.disabled=!n}};
+ pi.oninput=upd;upd();setTimeout(()=>pi.focus(),0);
+ fm.querySelector('[data-pclose]').onclick=popClose;fm.querySelector('[data-pcode]').onclick=()=>{popClose();goLine(ep.ln,true)};
+ fm.onsubmit=e=>{e.preventDefault();const f=new FormData(fm),g=n=>String(f.get(n)||'').trim();const name=g('n').replace(/"/g,'”')||ep.name,pre=g('p').replace(/[^A-Za-z0-9]/g,'');
+  if(pre&&!/^[A-Za-z]/.test(pre)){toast('A prefix starts with a letter');pi.focus();return}
+  if(name!==ep.name&&M.epics.some(o=>o!==ep&&lcs(o.name)===lcs(name))){toast(`There’s already an epic called “${name}”`);return}
+  const adds=[],own=personCode(g('o'),adds),renum=!!f.get('r');popClose();
+  const L=ed.value.split('\n'),ind=/^\s*/.exec(L[ep.ln])[0],cm=L[ep.ln].slice(stripC(L[ep.ln]).length);
+  L[ep.ln]=`${ind}Epic ${ep.key?'#'+ep.key+' ':''}"${name}"${own?` [${own}]`:''} {`+(cm?' '+cm.trim():'');
+  if(ep.pln>=0){if(pre)L[ep.pln]=L[ep.pln].replace(/prefix\s*:.*$/i,'prefix: '+pre);else L.splice(ep.pln,1)}else if(pre)L.splice(ep.ln+1,0,ind+'\tprefix: '+pre);
+  setAll(L.join('\n'));
+  let n=0;if(renum){const E=M.epics.find(o=>o.ln===ep.ln);if(E)n=renumber(E.items.filter(x=>REQK.has(x.kind)))}addPeople(adds);
+  toast(`Saved the epic${n?` and renumbered ${pl(n,'requirement')}`:''}${addedNote(adds)}`)}}
 /* the item's own lines: its line plus the AC>, note: and answer: lines under it */
 function itemSpan(x){const L=ed.value.split('\n');let e=x.ln+1;while(e<L.length&&/^\s*(AC>|note\s*:|answer\s*:)/i.test(stripC(L[e])))e++;return[x.ln,e]}
 function moveToEpic(x,ep){const [a,b]=itemSpan(x);const L=ed.value.split('\n');const lines=L.slice(a,b).map(l=>l.replace(/^\s*/,m=>/^\s*(R>|U>|N>|\?>|A>|D>)/.test(l)?(ep?'\t':''):(ep?'\t\t':'\t')));
  L.splice(a,b-a);let t=L.join('\n');const m2=parse(t);const E=m2.epics.find(e=>lcs(e.name)===lcs(ep));const L2=t.split('\n');
- if(E)L2.splice(E.end>=0?E.end:L2.length,0,...lines);else if(ep)L2.push('',`Epic "${ep.replace(/"/g,'”')}" {`,...lines,'}');else L2.push('',...lines);replaceAll(L2.join('\n'));sel=x.key;render();toast(`Moved to ${ep||'no epic'}`)}
+ if(E)L2.splice(E.end>=0?E.end:L2.length,0,...lines);else if(ep)L2.push('',`Epic "${ep.replace(/"/g,'”')}" {`,...lines,'}');else L2.push('',...lines);replaceAll(L2.join('\n'));sel=x.key;render();const E2=epicOf(ep),y=E2&&E2.prefix&&REQK.has(x.kind)&&E2.items.find(o=>o.id===x.id&&x.id);if(y&&renumber([y])){toast(`Moved to ${ep} as ${sel}`);return}toast(`Moved to ${ep||'no epic'}`)}
 async function delItem(x){const ok=await askDlg({title:`Delete ${x.id||'this item'}?`,text:`“${x.title}” and its acceptance criteria and notes come out of the code. Ctrl+Z in the code pane brings it back.`+(x.neededBy.length?` ${x.neededBy.length} other item${x.neededBy.length===1?' needs':'s need'} it.`:''),ok:'Delete',danger:true,noInput:true});if(ok==null)return;
  const [a,b]=itemSpan(x);sel=null;spliceLines(a,b-a,[]);toast('Deleted. Ctrl+Z in the code brings it back')}
 async function addAC(x){const v=await askDlg({title:`Acceptance criterion for ${x.id||'this requirement'}`,text:'Something you could test: given…, when…, then…, or a plain sentence.',ok:'Add'});if(!v)return;const [,b]=itemSpan(x);const ind=/^\s*/.exec(ed.value.split('\n')[x.ln])[0]+'\t';spliceLines(b,0,[ind+'AC> '+v.replace(/\s*\n\s*/g,' ')])}
@@ -967,11 +1056,12 @@ async function answerQ(x){const v=await askDlg({title:`Answer ${x.id||'this ques
  const y=M.byId.get(x.key);if(y&&v&&y.st==='open')setSt(y,'answered')}
 /* quick fixes from Checks */
 async function quickFix(e){if(e.fix==='number')return numberAll();if(e.fix==='forge')return pickForge();
- let m;if(m=/^person:(.+)$/.exec(e.fix)){const v=await askDlg({title:`Who is ${m[1]}?`,text:'Their name. Add a role in [ ] in the code later if it helps.',ok:'Add to People'});if(!v)return;addBlockLine('People',`\t${m[1]}: "${v.replace(/"/g,'”')}" []`)}
+ let m;if(m=/^renum:(\d+)$/.exec(e.fix)){const E=M.epics[+m[1]];if(E){const n=renumber(E.items.filter(x=>REQK.has(x.kind)));toast(`Renumbered ${pl(n,'requirement')} in “${E.name}”`)}return}
+ if(m=/^pname:(.+)$/.exec(e.fix)){const p=who(m[1]);if(!p)return;const v=await askDlg({title:`Who is ${p.code}?`,text:'Their name. Add a role in [ ] in the code later if it helps.',ok:'Save'});if(!v)return;editLine(p.ln,l=>l.replace(/"[^"]*"/,`"${v.replace(/"/g,'”')}"`));return}if(m=/^person:(.+)$/.exec(e.fix)){const v=await askDlg({title:`Who is ${m[1]}?`,text:'Their name. Add a role in [ ] in the code later if it helps.',ok:'Add to People'});if(!v)return;addBlockLine('People',`\t${m[1]}: "${v.replace(/"/g,'”')}" []`)}
  else if(m=/^source:(.+)$/.exec(e.fix)){const v=await askDlg({title:`What is @${m[1]}?`,text:'The workshop, interview or document the requirement came from.',ok:'Add to Sources'});if(!v)return;addBlockLine('Sources',`\t#${m[1]} "${v.replace(/"/g,'”')}" ${TODAY}`)}}
 function addBlockLine(name,line){const L=ed.value.split('\n');let h=L.findIndex(l=>new RegExp('^\\s*'+name+'\\s*\\{\\s*$').test(stripC(l)));
- if(h<0){let at=0;const r=L.findIndex(l=>/^\s*Requirements\b/.test(l));if(r>=0){at=r;while(at<L.length&&stripC(L[at]).trim()!=='}')at++;at++}spliceLines(at,0,['',name+' {',line,'}']);return}
- let e=h+1;while(e<L.length&&stripC(L[e]).trim()!=='}')e++;spliceLines(e,0,[line])}
+ if(h<0){let at=0;const r=L.findIndex(l=>/^\s*Requirements\b/.test(l));if(r>=0){at=r;while(at<L.length&&stripC(L[at]).trim()!=='}')at++;at++}spliceLines(at,0,['',name+' {',...[].concat(line),'}']);return}
+ let e=h+1;while(e<L.length&&stripC(L[e]).trim()!=='}')e++;spliceLines(e,0,[].concat(line))}
 
 /* ---------- panes, menus and clicks ---------- */
 function setLT(t){$$('.ltabs button').forEach(b=>b.classList.toggle('on',b.dataset.lt===t));$$('.lpane').forEach(p=>p.hidden=p.dataset.p!==t)}
@@ -985,7 +1075,7 @@ function placeM(m,btn){const r=btn.getBoundingClientRect();m.style.top=(r.bottom
 document.addEventListener('click',e=>{const mb=e.target.closest('[data-menu]');if(mb){e.stopPropagation();const m=$('#'+mb.dataset.menu),was=openM===m;closeM();if(was)return;if(mb.dataset.menu==='m-proj')setsMenu();if(mb.dataset.menu==='m-acct')acctMenu();
   $('#showoffb').textContent=hideOff?'Show rejected and parked':'Hide rejected and parked';$('#showacb').textContent=showAC?'Hide acceptance criteria in the list':'Show acceptance criteria in the list';m.hidden=false;placeM(m,mb);openM=m;return}
  if(openM&&!e.target.closest('.menu'))closeM();
- if(!POP.hidden&&!e.target.closest('#pop')&&!e.target.closest('[data-act=add],[data-addto],[data-addk],[data-act=edit]'))popClose();
+ if(!POP.hidden&&!e.target.closest('#pop')&&!e.target.closest('[data-act=add],[data-addto],[data-addk],[data-act=edit],[data-epedit]'))popClose();
  const t=e.target;let b;
  if(b=t.closest('[data-dn]')){e.stopPropagation();const x=M.byId.get(b.dataset.dn);if(x)toggleDone(x);return}
  if(b=t.closest('#det [data-seg] button')){const x=M.byId.get(sel);if(!x)return;const v=b.dataset.sv;if(b.parentNode.dataset.seg==='pri')setPri(x,v);else setSt(x,v);return}
@@ -998,6 +1088,7 @@ document.addEventListener('click',e=>{const mb=e.target.closest('[data-menu]');i
  if(b=t.closest('[data-add]')){const x=M.byId.get(sel);if(x)addTrace(x,JSON.parse(b.dataset.add));return}
  if(b=t.closest('[data-fix]')){e.stopPropagation();quickFix(M.errs[+b.dataset.fix]);return}
  if(b=t.closest('[data-ck]')){const er=M.errs[+b.dataset.ck];if(er){setLT('code');goLine(er.ln,true)}return}
+ if(b=t.closest('[data-epedit]')){e.stopPropagation();const E=M.epics.find(o=>o.ln===+b.dataset.epedit);if(E)epicDlg(E);return}
  if(b=t.closest('[data-addto]')){e.stopPropagation();editDlg(null,{epic:b.dataset.addto});return}
  if(b=t.closest('[data-addk]')){editDlg(null,{kind:b.dataset.addk,epic:''});return}
   if(b=t.closest('#det [data-ac]')){const x=M.byId.get(sel);if(x)cycleAC(x,+b.dataset.ac);return}
@@ -1041,7 +1132,7 @@ function appendItems(groups){const L=ed.value.split('\n');let t=L.join('\n').rep
  for(const G of groups){if(!G.lines.length)continue;n+=G.lines.filter(l=>/^\s*(R>|U>|N>|\?>|A>|D>)/.test(l)).length;const E=G.epic&&m.epics.find(e=>lcs(e.name)===lcs(G.epic));const L2=t.split('\n');
   if(E)L2.splice(E.end>=0?E.end:L2.length,0,...G.lines.map(l=>'\t'+l));else if(G.epic)L2.push('',`Epic "${G.epic.replace(/"/g,'”')}" {`,...G.lines.map(l=>'\t'+l),'}');else L2.push('',...G.lines);
   t=L2.join('\n');m=parse(t)}replaceAll(t.replace(/\n{3,}/g,'\n\n'));return n}
-function idMaker(){const taken=new Set(M.items.map(x=>x.id).filter(Boolean));const cnt={};return k=>{const fam=REQK.has(k)?M.prefix:k;let n=cnt[fam]||0,id;const w=REQK.has(k)?3:1;do{n++;id=fam+'-'+String(n).padStart(w,'0')}while(taken.has(id));cnt[fam]=n;taken.add(id);return id}}
+function idMaker(){const taken=new Set(M.items.map(x=>x.id).filter(Boolean));const cnt={};return (k,ep)=>{const fam=famOf(k,ep);let n=cnt[fam]||0,id;const w=REQK.has(k)?3:1;do{n++;id=fam+'-'+String(n).padStart(w,'0')}while(taken.has(id));cnt[fam]=n;taken.add(id);return id}}
 const qt=s=>{const t=String(s).replace(/\s+/g,' ').trim();return RESERVED.test(' '+t)||/\s(from|needs)\s+@/.test(' '+t)?`"${t.replace(/"/g,'”')}"`:t};
 function fromForgeDlg(){if(!M.forge){toast('Add forge: "<project>" to the Requirements block first, or pick one from the set menu');pickForge();return}
  if(SRC.missing){toast(`There’s no Forge project called “${M.forge}” on this device`);return}
@@ -1055,8 +1146,8 @@ function fromForgeDlg(){if(!M.forge){toast('Add forge: "<project>" to the Requir
  <div class="acts"><span class="grow" id="fsum"></span><button class="btn" data-x>Cancel</button><button class="btn pri" data-go>Add drafts</button></div>`);
  const upd=()=>{const n=b.querySelectorAll('input:checked').length;b.querySelector('#fsum').textContent=pl(n,'draft requirement')};b.addEventListener('change',upd);upd();
  b.querySelector('[data-go]').onclick=()=>{const nid2=idMaker();const groups=new Map();
-  b.querySelectorAll('input[data-s]:checked').forEach(i=>{const x=steps[+i.dataset.s];const ep=x.p.name;if(!groups.has(ep))groups.set(ep,[]);const t=x.s.kind==='decision'?`Decide: ${x.s.text.replace(/\?$/,'')}`:x.s.text;groups.get(ep).push(`R> ${nid2('R')} ${qt(t)} pc:"${x.ref.replace(/"/g,'”')}"`)});
-  b.querySelectorAll('input[data-t]:checked').forEach(i=>{const x=tabs[+i.dataset.t];if(!groups.has('Data'))groups.set('Data',[]);groups.get('Data').push(`R> ${nid2('R')} ${qt('Keep a record of '+x.t.name.toLowerCase())} dd:${x.t.id}`)});
+  b.querySelectorAll('input[data-s]:checked').forEach(i=>{const x=steps[+i.dataset.s];const ep=x.p.name;if(!groups.has(ep))groups.set(ep,[]);const t=x.s.kind==='decision'?`Decide: ${x.s.text.replace(/\?$/,'')}`:x.s.text;groups.get(ep).push(`R> ${nid2('R',ep)} ${qt(t)} pc:"${x.ref.replace(/"/g,'”')}"`)});
+  b.querySelectorAll('input[data-t]:checked').forEach(i=>{const x=tabs[+i.dataset.t];if(!groups.has('Data'))groups.set('Data',[]);groups.get('Data').push(`R> ${nid2('R','Data')} ${qt('Keep a record of '+x.t.name.toLowerCase())} dd:${x.t.id}`)});
   b.remove();const n=appendItems([...groups].map(([epic,lines])=>({epic,lines})));toast(`Added ${pl(n,'draft requirement')}. They’re all Draft with no priority yet`)}}
 /* a list pasted from workshop notes, minutes or a document */
 function pasteModel(text,epic0){const groups=[];let G={epic:epic0||'',lines:[]};groups.push(G);const nid2=idMaker();let last=null;
@@ -1069,7 +1160,7 @@ function pasteModel(text,epic0){const groups=[];let G={epic:epic0||'',lines:[]};
   const tp=/^(?:\(|\[)?(must|should|could|won'?t)(?:\)|\])\s*$/i.exec(s);if(tp)continue;
   let k='R';if(/\?\s*$/.test(s)||/^(Q|question)\s*[:.-]/i.test(s)){k='Q';s=s.replace(/^(Q|question)\s*[:.-]\s*/i,'')}else if(/^as an? /i.test(s))k='U';else if(/^(assume|assumption)\b[:\s-]*/i.test(s)){k='A';s=s.replace(/^(assume|assumption)\b[:\s-]*/i,'')}else if(/^(decision|decided|agreed)\b[:\s-]*/i.test(s)){k='D';s=s.replace(/^(decision|decided|agreed)\b[:\s-]*/i,'')}
   else if(/\b(performance|secure|security|accessib|availability|response time|seconds|backup|audit|gdpr|wcag)\b/i.test(s))k='N';
-  G.lines.push(`${MK[k]} ${nid2(k)} ${qt(s.charAt(0).toUpperCase()+s.slice(1))}${pri&&REQK.has(k)?' '+pri:''}`);last=k}
+  G.lines.push(`${MK[k]} ${nid2(k,G.epic)} ${qt(s.charAt(0).toUpperCase()+s.slice(1))}${pri&&REQK.has(k)?' '+pri:''}`);last=k}
  return groups.filter(g=>g.lines.length)}
 function pasteDlg(){const b=dlg(`<h2>${logo('rq',20)} Paste a list</h2><p class="hint">Workshop notes, minutes or a list from a document. Each line or bullet becomes a requirement. Lines ending in ? become questions, “As a…” lines user stories, “Assume…” assumptions and “Decided…” decisions. Must, Should, Could or Won’t at the start sets the priority. Headings (or lines ending in :) start an epic, and indented bullets under a requirement become its acceptance criteria.</p>
  <div class="imp" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><textarea class="pastebox" id="pbx" placeholder="Raise a request:\n- Must: planners raise an outage request from one form\n  - every mandatory field is checked\n- Should: copy last year's outage\n- Who approves Gate 1 in Scotland?"></textarea><pre class="prev" id="pprev" style="min-height:200px;margin:0"></pre></div>
@@ -1130,7 +1221,7 @@ function rowsModel(rows){const hdr=rows[0].map(h=>String(h).toLowerCase().trim()
  const SM=(v,k)=>{v=v.toLowerCase().trim();if(!v)return'';const all=ST[k];const hit=all.find(s=>s===v||STL[s].toLowerCase()===v);if(hit)return hit;if(k==='Q')return /answer|resolv|done|closed/.test(v)?'answered':'open';if(k==='A')return /confirm/.test(v)?'confirmed':'open';if(k==='D')return'';
   return /new|to do|backlog|proposed/.test(v)?'draft':/review/.test(v)?'review':/approv|ready|committed/.test(v)?'agreed':/active|progress|doing/.test(v)?'building':/resolv/.test(v)?'built':/done|closed|complete/.test(v)?'done':/test/.test(v)?'tested':/remov|reject|won/.test(v)?'rejected':''};
  const groups=new Map(),ppl=new Set();const nid2=idMaker();const used=new Set(M.items.map(x=>x.id));
- for(const r of rows.slice(1)){const t=g(r,c.t);if(!t)continue;const k=KT(g(r,c.ty)||'R');let id=g(r,c.id).replace(/\s+/g,'-');if(!ID_RE.test(id)||used.has(id))id=nid2(k);used.add(id);
+ for(const r of rows.slice(1)){const t=g(r,c.t);if(!t)continue;const k=KT(g(r,c.ty)||'R');let id=g(r,c.id).replace(/\s+/g,'-');if(!ID_RE.test(id)||used.has(id))id=nid2(k,g(r,c.ep).split('\\').pop()||'');used.add(id);
   const code=s=>{const p=M.people.find(q=>q.code.toLowerCase()===s.toLowerCase()||lcs(q.name)===lcs(s));return p?p.code:s.length<=4&&/^[A-Za-z]+$/.test(s)?s.toUpperCase():ini(s)};
   const by=g(r,c.by).split(/[,;\n]/).map(s=>s.trim()).filter(Boolean).map(code),ow=g(r,c.ow);const owc=ow?code(ow):'';const srcs=g(r,c.src).split(/[,;\n]/).map(s=>s.trim()).filter(Boolean).map(s=>M.srcs.find(o=>lcs(o.name)===lcs(s)||o.id===s.replace(/^[#@]/,''))).filter(Boolean).map(o=>o.id);
   for(const p of [...by,owc].filter(Boolean))ppl.add(p);
@@ -1184,9 +1275,9 @@ function specMd(){const o=[];const R=M.reqs.filter(x=>!x.off);
 function syntaxDlg(){const row=(c,t)=>`<code>${hiLine(c)}</code><span>${t}</span>`;
  dlg(`<h2>${logo('rq',20)} RQML, Requirements Markup Language</h2><p class="hint">Plain text, one item per line. The views on the right draw from it, and changes you make there are written back here.</p><div class="syn">
  ${row('Requirements "Outage Request" {\n\tforge: "Outage Request"\n\tprefix: OR\n}','The set’s name, the Forge project its traces point at, and the start of new IDs (OR-001). Optional: owner, version.')}
- ${row('People {\n\tPT: "Outage planning team" [Business]\n}','Stakeholders and the team, by code.')}
+ ${row('People {\n\tPT: "Outage planning team" [Business]\n}','Stakeholders and the team, by code. Anyone you name in [ ] or in a dialog is added here for you, and a full name like [Sarah Jones] gets a code from its initials (SJ).')}
  ${row('Sources {\n\t#ws1 "Hydro workshop" 2026-11-20 [PT]\n}','Workshops, interviews and documents requirements come from.')}
- ${row('Epic "Raise a request" {\n\tR> …\n}','A group of requirements. Items can also sit on their own.')}
+ ${row('Epic "Raise a request" {\n\tprefix: RAISE\n\tR> RAISE-001 …\n}','A group of requirements. Items can also sit on their own. prefix: (optional) gives the epic its own IDs; Edit epic on the list renumbers what’s already there.')}
  ${row('R> OR-001 Planners raise a request from one form','A requirement: ID, then the text.')}
  ${row('U> OR-002 As a planner I want … so that …','A user story.')}
  ${row('N> OR-030 Forms open in under 3 seconds','A non-functional requirement: performance, security, accessibility…')}
