@@ -243,6 +243,11 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
   <label><input type="radio" name="names" data-set="names" value="logical"> Logical names</label>
   <label><input type="radio" name="names" data-set="names" value="display"> Display names</label>
   <label><input type="radio" name="names" data-set="names" value="both"> Both</label>
+  <div class="hd">Column order</div>
+  <label><input type="radio" name="order" data-set="order" value="code"> As written in the code</label>
+  <label><input type="radio" name="order" data-set="order" value="name"> Name<small>A to Z</small></label>
+  <label><input type="radio" name="order" data-set="order" value="schema"> Schema name<small>A to Z</small></label>
+  <label><input type="radio" name="order" data-set="order" value="type"> Type<small>then name</small></label>
   <div class="sep"></div>
   <label><input type="checkbox" data-set="types"> Column types</label>
   <label><input type="checkbox" data-set="system"> System columns<small>createdon…</small></label>
@@ -425,6 +430,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 .acts{display:flex;flex-wrap:wrap;gap:6px}
 .insp h4{margin:4px 0 6px;font-size:12px;color:var(--muted);font-weight:600;display:flex;justify-content:space-between}
 .cl{list-style:none;margin:0;padding:0}
+.csort{display:flex;gap:6px;align-items:center;margin:0 0 6px}.csort label{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}.csort select{max-width:140px}
 .cl li{display:flex;gap:8px;align-items:center;padding:5px 6px;border-radius:5px;cursor:pointer}
 .cl li:hover,.cl li.on{background:var(--accent-soft)}
 .cl .g{width:18px;height:16px;border-radius:4px;font:700 10px/16px var(--mono);text-align:center;flex:none}
@@ -809,7 +815,7 @@ function lint(M,T,R,I,P,X){
 
 /* ---------- state + storage ---------- */
 const LS='dvdiagram.v1';
-const DEF={names:'logical',types:true,system:false,keys:false,labels:true,snap:true,arrange:'lr',spacing:'normal'};
+const DEF={order:'code',names:'logical',types:true,system:false,keys:false,labels:true,snap:true,arrange:'lr',spacing:'normal'};
 const store={projects:{},cur:null,deleted:{}};
 let M=null,B=null,G={},NG={},GG=[],state={sel:null,hover:null,hoverR:null,cursor:null},cam={x:60,y:60,k:1},drag=null,cloud=null,lastTh=null,lastCtx=null;
 const proj=()=>store.projects[store.cur];
@@ -977,7 +983,22 @@ const mcache=new Map();
 const tw=(t,f)=>{const k=f+'\u0000'+t;let v=mcache.get(k);if(v==null){mctx.font=f;v=mctx.measureText(t).width;if(mcache.size>8000)mcache.clear();mcache.set(k,v)}return v};
 const F_ROW=`400 12.5px ${FONT}`,F_ROWB=`600 12.5px ${FONT}`,F_TY=`400 11px ${MONO}`,F_H1=`600 14px ${FONT}`,F_H2=`400 11px ${MONO}`,F_NOTE=`400 13px ${FONT}`;
 const typeLbl=c=>{switch(c.type){case'text':return c.arg?`text(${c.arg})`:'text';case'lookup':return '→ '+(c.arg||'?');case'customer':return '→ '+(c.arg||'account|contact');case'owner':return '→ owner';case'person':return '→ person';case'choice':return c.arg?`choice · ${c.arg}`:'choice';case'choices':return c.arg?`choices · ${c.arg}`:'choices';default:return c.type+(c.arg?`(${c.arg})`:'')}};
-function colsShown(t){const keys=S().keys||lay().c[t.key];return keys?t.cols.filter(c=>c.pk||c.primary||(c.targets&&c.targets.length&&!c.sys)||c.implied):t.cols}
+function colsShown(t){const keys=S().keys||lay().c[t.key];return colOrder(keys?t.cols.filter(c=>c.pk||c.primary||(c.targets&&c.targets.length&&!c.sys)||c.implied):t.cols)}
+/* column order: as written, name, schema name or type (then name). Key and primary name stay on top, system columns at the bottom */
+const CORD={code:'As written',name:'Name',schema:'Schema name',type:'Type'};
+const CATO=Object.keys(CAT),TYPO=Object.keys(TYPES);
+function colOrder(cols,o){o=o||S().order||'code';if(o==='code'||!CORD[o])return cols;const s=S();
+ const nm=c=>String((o==='schema'||(o==='type'&&s.names==='logical')?c.name:c.display)||'');
+ const ty=c=>CATO.indexOf(TYPES[c.type]?TYPES[c.type][0]:'text')*100+TYPO.indexOf(c.type);
+ const rk=c=>c.pk?0:c.primary?1:c.sys?3:2;
+ return cols.map((c,i)=>({c,i})).sort((a,b)=>rk(a.c)-rk(b.c)||(o==='type'?ty(a.c)-ty(b.c):0)||nm(a.c).localeCompare(nm(b.c),undefined,{sensitivity:'base',numeric:true})||a.i-b.i).map(x=>x.c)}
+/* write a table's column lines into the shown order; other lines (notes, comments, keys) stay where they are */
+function sortColsInCode(t,o){if(!t||!t.defined||t.ln===t.end)return 0;const L=ed.value.split('\n');
+ const lns=t.cols.filter(c=>c.ln&&!c.implicit&&!c.implied&&c.ln>t.ln&&c.ln<t.end).map(c=>c.ln);const uniq=[...new Set(lns)];if(uniq.length<2||uniq.length!==lns.length)return 0;
+ const slots=[...uniq].sort((a,b)=>a-b);const want=colOrder(t.cols,o).filter(c=>uniq.includes(c.ln)).map(c=>c.ln);
+ if(want.every((v,i)=>v===slots[i]))return -1;
+ const first=slots[0],last=slots[slots.length-1];const seg=L.slice(first-1,last);const out=[...seg];slots.forEach((sl,i)=>{out[sl-first]=L[want[i]-1]});
+ const a=lineStart(first);replaceRange(a,a+seg.join('\n').length,out.join('\n'));return uniq.length}
 function rowLabelW(c){const m=S().names;const f=(c.pk||c.primary)?F_ROWB:F_ROW;let w=m==='display'?tw(c.display,f):m==='both'?tw(c.display,f)+7+tw(c.name,`400 10.5px ${MONO}`):tw(c.name,f);return w+(c.required?10:0)}
 const badgeW=c=>(c.pk?28:0)+(c.primary?28:0)+(c.isNew?34:0);
 function measure(t){const s=S();const cols=colsShown(t);let w=Math.max(MINW,tw(t.display,F_H1)+PADX*2+80,tw(t.name,F_H2)+PADX*2+12);
@@ -1457,7 +1478,7 @@ function renderInspector(){const el=$('#insp');const s=state.sel;if(!s||!B){el.h
   else if(views.length)h+=`<div class="isec"><select data-act="toview" aria-label="Add to view"><option value="">Add to a view…</option>${views.map(v=>`<option value="${esc(v.id)}"${v.tables.includes(t.key)?' disabled':''}>${esc(v.name)}${v.tables.includes(t.key)?' ✓':''}</option>`).join('')}</select></div>`;
   if(t.note&&t.defined&&!t.ext)h+=`<div class="isec"><p class="nt">${esc(t.note)}</p></div>`;
   const FC=window.Suite&&!t.ghost?Suite.colCounts(t.name):{};
-  h+=`<div class="isec"><h4>Columns <span>${t.cols.length}</span></h4><ul class="cl">${t.cols.map(c=>{const [L,cc]=CAT[TYPES[c.type]?TYPES[c.type][0]:'text'];const fn=FC[c.key];return `<li data-act="${c.ln&&!c.implicit?'goto':'noop'}" data-ln="${c.ln||''}" class="${s.row===c.key?'on':''}"><i class="g" style="background:${alpha(cc,.15)};color:${cc}">${L}</i><span>${esc(c.display)}${c.required?' <b style="color:var(--err)">*</b>':''}${c.isNew&&t.ext?' <b style="color:#107c10;font-size:11px">NEW</b>':''}</span><code>${esc(c.name)}</code>${fn?`<button class="fxc" data-act="impact" data-v="${esc(c.key)}" title="Used by ${fn} flow${fn===1?'':'s'}. Show the impact of changing it.">${fn} flow${fn===1?'':'s'}</button>`:''}</li>`}).join('')}</ul></div>`;
+  const ord=S().order||'code';h+=`<div class="isec"><h4>Columns <span>${t.cols.length}</span></h4><div class="csort"><label>Sort<select data-act="corder" aria-label="Sort columns by">${Object.entries(CORD).map(([k,v])=>`<option value="${k}"${k===ord?' selected':''}>${v}</option>`).join('')}</select></label>${ord!=='code'&&t.defined&&!t.ext&&t.ln!==t.end?`<button class="btn sm" data-act="csortcode" title="Reorder this table's column lines in the code to match">Sort the code too</button>`:''}</div><ul class="cl">${colOrder(t.cols).map(c=>{const [L,cc]=CAT[TYPES[c.type]?TYPES[c.type][0]:'text'];const fn=FC[c.key];return `<li data-act="${c.ln&&!c.implicit?'goto':'noop'}" data-ln="${c.ln||''}" class="${s.row===c.key?'on':''}"><i class="g" style="background:${alpha(cc,.15)};color:${cc}">${L}</i><span>${esc(c.display)}${c.required?' <b style="color:var(--err)">*</b>':''}${c.isNew&&t.ext?' <b style="color:#107c10;font-size:11px">NEW</b>':''}</span><code>${esc(c.name)}</code>${fn?`<button class="fxc" data-act="impact" data-v="${esc(c.key)}" title="Used by ${fn} flow${fn===1?'':'s'}. Show the impact of changing it.">${fn} flow${fn===1?'':'s'}</button>`:''}</li>`}).join('')}</ul></div>`;
   const rs=B.rels.filter(r=>r.many===t.key||r.one===t.key);
   if(rs.length)h+=`<div class="isec"><h4>Relationships <span>${rs.length}</span></h4><ul class="cl">${rs.map(r=>{const other=B.tables.get(r.many===t.key?r.one:r.many);const kind=r.kind==='N:N'?'N:N':r.many===t.key?(r.one===t.key?'Self':'N:1'):'1:N';return `<li data-act="selr" data-v="${esc(r.id)}"><i class="g" style="background:var(--soft);width:30px">${kind}</i><span>${esc(other.display)}</span><code>${r.kind==='N:N'?'':BEHL[r.beh]}</code></li>`}).join('')}</ul></div>`;
   h+=suiteSection(t)}
@@ -1648,7 +1669,7 @@ function renderProjMenu(){const all=Object.values(store.projects).filter(p=>!p.t
 function syncDisp(){const s=S();const th=document.documentElement.dataset.theme||'';$$('#m-arr [data-act=arrange]').forEach(b=>b.classList.toggle('cur',b.dataset.v===s.arrange));$$('#m-disp [data-set],#m-arr [data-set]').forEach(i=>{if(i.dataset.set==='theme')i.checked=i.value===th;else if(i.type==='radio')i.checked=s[i.dataset.set]===i.value;else i.checked=!!s[i.dataset.set]})}
 $('#m-arr').addEventListener('change',e=>{const i=e.target.closest('[data-set]');if(!i)return;S()[i.dataset.set]=i.value;doArrange(S().arrange||'lr',true)});
 function doArrange(mode,keepMenu){const s=S();s.arrange=mode;const vis=visible();arrange(mode,vis);for(const r of B.rels)if(vis.has(r.many)&&vis.has(r.one))delete lay().e[r.id];for(const n of visNotes())delete lay().n[n.id];touch();render();fit();if(keepMenu)syncDisp();else toast({lr:'Arranged left to right',pipeline:'Arranged as a pipeline',snowflake:'Arranged as a snowflake',compact:'Arranged compactly'}[mode])}
-$('#m-disp').addEventListener('change',e=>{const i=e.target.closest('[data-set]');if(!i)return;if(i.dataset.set==='theme'){setTheme(i.value);return}const s=S();s[i.dataset.set]=i.type==='radio'?i.value:i.checked;touch();if(i.dataset.set==='system'||i.dataset.set==='keys')reparse();else render()});
+$('#m-disp').addEventListener('change',e=>{const i=e.target.closest('[data-set]');if(!i)return;if(i.dataset.set==='theme'){setTheme(i.value);return}const s=S();s[i.dataset.set]=i.type==='radio'?i.value:i.checked;touch();if(i.dataset.set==='system'||i.dataset.set==='keys')reparse();else{render();if(i.dataset.set==='order')renderInspector()}});
 
 /* ---------- export ---------- */
 const dlP=(window.claude&&window.claude.use)?Promise.race([claude.use('downloads').catch(()=>null),new Promise(r=>setTimeout(()=>r(null),4000))]):Promise.resolve(null);
@@ -2397,6 +2418,7 @@ document.addEventListener('change',e=>{const a=e.target.closest('#insp [data-act
  else if(a.dataset.act==='tcheck'){const t=B.tables.get(s.id);setLineSetting(t.ln,['nocheck','checks'],a.checked?true:null)}
  else if(a.dataset.act==='gcheck'){const g=B.groups[s.id];setLineSetting(g.ln,['nocheck','checks'],a.checked?true:null)}
  else if(a.dataset.act==='nview'){const n=B.notes.find(x=>x.id===s.id);if(n){const to=a.value;setLineSetting(n.ln,['view'],to||null);state.sel=null;renderInspector();toast(to?`Note moved to “${to}”`:'Note moved to All tables')}}
+ else if(a.dataset.act==='corder'){S().order=a.value;touch();render();renderInspector();syncDisp()}
  else if(a.dataset.act==='impcol'&&a.value){const v=a.value;a.value='';impactModal(s.id,v)}
  else if(a.dataset.act==='togroup'&&a.value){const ids=selIds(),v=a.value;a.value='';if(v==='new')groupModal(ids);else if(v==='out')groupTables(ids,null);else groupTables(ids,+v)}
  else if(a.dataset.act==='mtoview'&&a.value){const v=proj().views.find(x=>x.id===a.value);a.value='';if(v){const add=s.ids.filter(k=>!v.tables.includes(k));v.tables.push(...add);touch();renderViewbar();toast(add.length?`Added ${add.length} table${add.length>1?'s':''} to “${v.name}”`:`They’re all in “${v.name}” already`)}}
@@ -2491,6 +2513,7 @@ Rule rdp_project "Reason when Red" {
   else hide rdp_reason, optional rdp_reason
 }</pre><p>Form types: main, quick create, quick view. Views: public, quick find, lookup, associated, advanced find; filter active, inactive, mine or all. Rule actions: show, hide, require, optional, lock, unlock, set <i>column</i> = <i>value</i>; join conditions with and / or.</p>
 <h4>Editing keys</h4><p>The code pane works like VS Code, the same as in the other Forge apps. Suggestions appear as you type keywords, column types, settings in [ ], tables in lookup( ) and Ref lines, and choices in choice( ). A suggested block comes filled in with an example: Tab moves to the next part to change. Click the arrow by a line number to fold a table or any block.</p><div class="fekeys">${ForgeEditor.KEYS.map(([k,d])=>`<kbd>${esc(k)}</kbd><span>${esc(k.startsWith('F12')?'Go to the table or choice a name points at':d)}</span>`).join('')}<kbd>Ctrl+S</kbd><span>Save now</span></div>
+<h4>Column order</h4><p>Display ▾ ▸ Column order (or Sort in a table’s details) shows columns as written in the code, by name, by schema name, or by type then name. The key and primary name stay on top and system columns at the bottom. The order is saved with the diagram. “Sort the code too” in the table’s details moves that table’s column lines in the code into the same order.</p>
 <h4>Colours</h4><p>blue, navy, teal, green, lime, gold, orange, red, pink, purple, brown, grey, or any #hex. Notes: yellow, blue, green, pink, purple, grey.</p>
 <h4>Your diagrams</h4><p>Project ▾ ▸ All diagrams (Ctrl + O) lists every diagram with search and sorting: open, rename, duplicate, download or delete them, one at a time or several at once. Deleting while signed in removes the diagram from your other devices too.</p>
 <h4>Importing a solution</h4><p>Import ▸ Power Platform solution reads an exported solution .zip (or its customizations.xml) and builds a new diagram: tables, columns, global and local choices, lookups with their cascade behaviour and relationship names, and many-to-many relationships. The publisher prefix and choice value prefix come from the solution. System columns are left out; anything else that couldn’t be brought across is listed at the end of the code.</p>
@@ -3253,6 +3276,7 @@ async function fvDownload(o,off){const r=fvSolution(o);if(!r.count){toast('Nothi
 function fvNotes(notes){if(!notes.length)return;modal('Check before you import',`<p class="hint" style="margin:0 0 8px">The zip is ready. ${notes.length} thing${notes.length===1?'':'s'} to know:</p><ul class="fvnotes">${notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`,[{label:'OK',pri:true}],true)}
 ACT.fvmode=()=>fvMode(!fvOn);
 ACT.fvtable=el=>{closeMenus();fvMode(true);fvPick(el.dataset.v)};
+ACT.csortcode=()=>{const s=state.sel;const t=s&&s.k==='t'&&B.tables.get(s.id);if(!t)return;const n=sortColsInCode(t);if(n>0){reparse();toast(`Sorted ${n} column lines in the code by ${CORD[S().order].toLowerCase()}`)}else toast(n<0?'The code is already in this order':'Nothing to sort in the code for this table')};
 ACT.tmore=el=>{const s=state.sel;const t=s&&s.k==='t'&&B.tables.get(s.id);if(!t)return;const m=$('#m-tmore');
  m.innerHTML=`<button data-act="collapse">${lay().c[t.key]?'Show all columns':'Show keys and lookups only'}</button><button data-act="fvtable" data-v="${esc(t.key)}">Forms, views and business rules</button>${t.src?'':`<button data-act="regen">Schema names from display names…</button>`}`;openMenu('m-tmore',el)};
 $('#m-tmore').addEventListener('click',e=>{if(e.target.closest('button'))closeMenus()});
