@@ -251,6 +251,10 @@ a.chip.ddl{text-decoration:none;color:inherit}a.chip.ddl:hover{filter:brightness
 .dvu{padding:6px 0;border-top:1px solid var(--line);font-size:13px}.dvu:first-of-type{border-top:0}.dvu .sub{color:var(--muted);font-size:12px}
 .dvc{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.dvc a{text-decoration:none}.dvc code{font-size:11px;background:var(--soft);padding:1px 6px;border-radius:4px;color:var(--ink)}.dvc a:hover code{background:var(--accent-soft);color:var(--accent)}
 .dvk{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:4px;text-transform:uppercase;letter-spacing:.03em;background:var(--soft);color:var(--muted)}
+.spchip{background:#e3008c}#world .sphl{outline:3px solid #e3008c;outline-offset:3px;border-radius:8px}
+.spcols{display:grid;gap:1px}.spc{display:grid;grid-template-columns:minmax(0,1fr) auto 26px;gap:8px;align-items:center;border:0;background:none;text-align:left;padding:5px 6px;border-radius:6px;cursor:pointer;color:var(--ink);font:inherit;font-size:13px}.spc:hover{background:var(--soft)}.spc>span:first-child{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline;min-width:0}.spc code{font-size:11px;color:var(--muted)}.spc small{color:var(--muted);font-size:11.5px}.spc>small{text-align:right}.spk{display:flex;gap:3px}
+.spp{padding:6px 0;border-top:1px solid var(--line)}.spp:first-of-type{border-top:0}.spp>.lnk{font-weight:600;font-size:13px}.spu{display:flex;gap:6px;align-items:flex-start;width:100%;border:0;background:none;text-align:left;padding:4px 6px;border-radius:6px;cursor:pointer;color:var(--ink);font:inherit;font-size:13px}.spu:hover{background:var(--soft)}.spu .dvk{flex:none;margin-top:1px}.spu span{min-width:0}.spu small{display:block;color:var(--muted);font:11px var(--mono);overflow-wrap:anywhere}
+.dvc code.spk-w{background:#fdf0e6;color:#9a3a07}.dvc code.spk-f{background:#e5f1fb;color:#0f548c}
 .dvk.trigger{background:#f3e8fd;color:#6b2fa3}.dvk.read{background:#e5f1fb;color:#0f548c}.dvk.write{background:#fdf0e6;color:#9a3a07}.dvk.delete{background:#fde7e9;color:#a4262c}
 .chk:hover{background:var(--soft)}
 .chk .dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--info,var(--accent))}
@@ -822,7 +826,9 @@ async function readZip(buf){const dv=new DataView(buf),td=new TextDecoder();let 
   const name=td.decode(new Uint8Array(buf,off+46,nl)).replace(/\\/g,'/').replace(/^\//,'');off+=46+nl+xl+cl;if(!name.endsWith('/'))ents.set(name,{meth,cs,lho})}
  return{names:[...ents.keys()],async text(name){const f=ents.get(name);if(!f)return null;const ln=dv.getUint16(f.lho+26,true),lx=dv.getUint16(f.lho+28,true);const data=new Uint8Array(buf,f.lho+30+ln+lx,f.cs);
   let out;if(f.meth===0)out=td.decode(data);else if(f.meth===8){if(typeof DecompressionStream==='undefined')throw new Error('This browser can’t unzip files. Try a current Edge, Chrome, Firefox or Safari.');out=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}else throw new Error('Unsupported zip compression');
-  return out.replace(/^﻿/,'')}}}
+  return out.replace(/^﻿/,'')},
+ async bytes(name){const f=ents.get(name);if(!f)return null;const ln=dv.getUint16(f.lho+26,true),lx=dv.getUint16(f.lho+28,true);const data=new Uint8Array(buf,f.lho+30+ln+lx,f.cs);
+  if(f.meth===0)return data.slice().buffer;if(f.meth===8)return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();throw new Error('Unsupported zip compression')}}}
 const xmlDoc=t=>new DOMParser().parseFromString(t,'application/xml');
 const xt=(el,sel)=>{const n=el&&el.querySelector(sel);return n?n.textContent.trim():''};
 
@@ -844,6 +850,9 @@ async function fromZip(z,fname){const sol=newSol(fname.replace(/\.zip$/i,'').rep
    else sol.other.push({id,name:nm,cat:({0:'Classic workflow',1:'Dialog',2:'Business rule',3:'Custom action',4:'Business process flow',6:'Desktop flow',9:'Copilot flow'})[cat]||'Process'})}
   for(const c of d.querySelectorAll('connectionreferences > connectionreference')){const ln=c.getAttribute('connectionreferencelogicalname');sol.conns[ln]={name:xt(c,'connectionreferencedisplayname')||ln,api:(xt(c,'connectorid')||'').split('/').pop()}}}
  for(const n of z.names){const m=/^environmentvariabledefinitions\/[^/]+\/environmentvariabledefinition\.xml$/i.exec(n);if(!m)continue;try{const d=xmlDoc(await z.text(n)),e=d.querySelector('environmentvariabledefinition');if(e)sol.env.push({schema:e.getAttribute('schemaname'),name:(e.querySelector('displayname')||{getAttribute:()=>null}).getAttribute('default')||e.getAttribute('schemaname'),type:({100000000:'Text',100000001:'Number',100000002:'Boolean',100000003:'JSON',100000004:'Data source',100000005:'Secret'})[xt(e,':scope > type')]||''})}catch(e){}}
+ /* canvas apps name the SharePoint lists their flows only know by ID */
+ sol.spds=[];for(const n of z.names){if(!/^canvasapps\/[^/]+\.msapp$/i.test(n))continue;try{const mz=await readZip(await z.bytes(n)),dn=mz.names.find(x=>/^references\/datasources\.json$/i.test(x));if(!dn)continue;
+  for(const x of (JSON.parse(await mz.text(dn)).DataSources||[])){const g=GUID1.exec(String(x.TableName||''));if(g&&/sharepointonline/i.test(x.ApiId||'')&&x.Name&&!sol.spds.some(d=>d.id===g[1].toLowerCase()))sol.spds.push({id:g[1].toLowerCase(),name:x.Name,site:String(x.DatasetName||'').replace(/\/+$/,'')})}}catch(e){}}
  for(const n of z.names){let def=null,id='',name='',on=true,desc='';
   if(/^workflows\/.+\.json$/i.test(n)){const mt=meta[n.toLowerCase()];let j;try{j=JSON.parse(await z.text(n))}catch(e){continue}def=j.properties||j;
    const g=/-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.json$/i.exec(n);id=mt?mt.id:(g?g[1].toLowerCase():uid());name=mt?mt.name:n.replace(/^workflows\//i,'').replace(/-[0-9a-f-]{36}\.json$/i,'').replace(/\.json$/i,'');if(mt){on=mt.on;desc=mt.desc}}
@@ -1479,7 +1488,7 @@ function renderViews(){const el=$('#vbar');if(!el||!B)return;if(B.training){el.i
  el.innerHTML=(focus?`<span class="fchip" title="${esc(procTitle(focus))}"><span class="vn">Focus: ${esc(procTitle(focus))}</span><button data-act="pview" data-v="all" title="Show every process (Esc)">Show all</button></span>`
   :`<button class="vt${v==='all'&&!curPid?' on':''}" data-act="pview" data-v="all" title="Fit every process">All<span>${ps.length}</span></button>`)+
   (ps.length?`<button class="vt pick" data-act="procmenu" title="Find a process (Ctrl+P)">☰ ${ps.length} process${ps.length===1?'':'es'} ▾</button>`:'')+
-  (B.tagf?`<button class="vt tgv" data-act="tagclr" title="Stop showing only this tag">Tag: ${esc(B.tagf)} ✕</button>`:'')+(focus?'':rec.slice(0,4).map(tab).join(''))+`<button class="vt add" data-act="pnew" title="New process (Alt+N)">+ Process</button>`}
+  (spT&&spT.hl&&spTrace().by[spT.g]?(()=>{const L=spTrace().by[spT.g],C=spT.col&&L.cols.get(spT.col),n=spHlIds().size;return`<span class="fchip spchip" title="Steps that use it have a pink outline"><span class="vn">Tracing ${esc(C?spDec(C.name)+' · '+L.name:L.name)} · ${n} step${n===1?'':'s'}</span><button data-act="spclose" title="Stop tracing">✕</button></span>`})():'')+(B.tagf?`<button class="vt tgv" data-act="tagclr" title="Stop showing only this tag">Tag: ${esc(B.tagf)} ✕</button>`:'')+(focus?'':rec.slice(0,4).map(tab).join(''))+`<button class="vt add" data-act="pnew" title="New process (Alt+N)">+ Process</button>`}
 function procMenu(btn){const m=$('#m-procs');const was=!m.hidden;closeMenus();if(was)return;
  m.innerHTML=`<input class="mq" id="pmq" placeholder="Find a process, group, #tag or text inside one" autocomplete="off"><div class="pl" id="pml"></div><div class="sep"></div><button data-act="arrange">Arrange processes in a grid</button>`;
  const draw=()=>{const q=$('#pmq').value.trim().toLowerCase(),groups=new Map();const hitN=p=>{if(!q)return 0;let n=0;for(const l of String(p.code||'').split('\n'))if(l.toLowerCase().includes(q))n++;return n};
@@ -1489,7 +1498,7 @@ function procMenu(btn){const m=$('#m-procs');const was=!m.hidden;closeMenus();if
  m.hidden=false;const r=btn.getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=clamp(r.left,8,innerWidth-m.offsetWidth-8)+'px';m.style.width='min(380px,92vw)';draw();
  const q=$('#pmq');q.addEventListener('input',draw);q.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){const b=$('#pml [data-act=pview]');if(b){closeMenus();setView(b.dataset.v)}}if(e.key==='Escape')closeMenus()});q.focus()}
 function applyDim(){if(!B)return;const v=B.view&&B.view!=='all'?B.view:null;
- const only=findOn()&&FIND.only?FIND.set:null;for(const el of document.querySelectorAll('#world [data-id]')){const it=byId(el.dataset.id);el.classList.toggle('dim',!!(it&&((v&&it.gp!==v)||(B.tagf&&it.gp&&!tagHit(procById(it.gp)))||(only&&!(it.gp?only.has(it.gp):FIND.free.has(it.id))))))}markHits()}
+ const only=findOn()&&FIND.only?FIND.set:null;for(const el of document.querySelectorAll('#world [data-id]')){const it=byId(el.dataset.id);el.classList.toggle('dim',!!(it&&((v&&it.gp!==v)||(B.tagf&&it.gp&&!tagHit(procById(it.gp)))||(only&&!(it.gp?only.has(it.gp):FIND.free.has(it.id))))))}markHits();spMarks()}
 function setView(v){if(v==='all'){B.view='all';applyDim();renderViews();fit();drawMap();touch();return}if(B.view&&B.view!=='all'&&B.view!==v){B.view=v;applyDim()}focusProcess(v);renderViews();touch()}
 function focusMode(pid){B.view=pid;sel.clear();focusProcess(pid);applyDim();renderViews();drawMap();touch()}
 /* lay processes out in rows, keeping the board roughly screen-shaped */
@@ -1573,6 +1582,7 @@ function renderExplorer(){const el=$('#xlist');if(!el||!B)return;const q=($('#xq
   if(fl.length)h+=`<div class="xh">Flows · ${fl.length}</div>`+fl.map(([s,f])=>flowRow(s,f)).join('');
   const rl=[];for(const s of B.sols)for(const r of s.rules||[])if(hit(r.name)||hit(r.table)||(r.fields||[]).some(hit))rl.push([s,r]);
   if(rl.length)h+=`<div class="xh">Business rules · ${rl.length}</div>`+rl.map(([s,r])=>`<button class="xi" data-act="brule" data-s="${s.key}" data-v="${esc(r.id)}"><i class="d" style="background:#8764b8"></i><span>${esc(r.name)}</span><small>${esc(r.table)} · ${esc(r.scope)}</small></button>`).join('');
+  h=spExplorer(spTrace(),q)+h;
   el.innerHTML=h||'<p class="hint" style="padding:10px">Nothing matches.</p>';return}
  h+=`<div class="xh">Processes · ${ps.length}<button class="btn sm" data-act="pnew" style="margin-left:auto">+ Process</button></div>`;
  const tg=allTags();if(tg.length)h+=`<div class="tgrow">${tg.map(t=>`<button class="${B.tagf===t?'on':''}" data-act="tagf" data-v="${esc(t)}" aria-pressed="${B.tagf===t}" title="Show only processes tagged ${esc(t)}">#${esc(t)}</button>`).join('')}</div>`;
@@ -1581,6 +1591,7 @@ function renderExplorer(){const el=$('#xlist');if(!el||!B)return;const q=($('#xq
  const shown=ps.filter(tagHit),grs=allGroups();
  if(grs.length){for(const g of [...grs,'']){const gp=shown.filter(p=>procGroup(p)===g);if(gp.length)h+=`<div class="xg">${g?esc(g):'No group'} · ${gp.length}</div>`+gp.map(pRow).join('')}}else h+=shown.map(pRow).join('');
  if(!ps.length)h+='<p class="hint" style="padding:4px 10px">None yet. Type in the Code tab, or press Alt+N.</p>';else if(!shown.length)h+='<p class="hint" style="padding:4px 10px">No process has that tag.</p>';
+ h+=spExplorer(spTrace(),'');
  for(const s of B.sols){const un=s.flows.filter(f=>!procFor(s.key,f.id)).length;
   h+=`<div class="xh">${esc(s.name)} · ${s.flows.length} flows<span class="xb"><button class="btn sm" data-act="overview" data-s="${s.key}" title="A map of the flows, the flows they call and the tables they use">Overview</button>${un&&SOLDEF[s.key]?`<button class="btn sm" data-act="mapall" data-s="${s.key}">Map ${un}</button>`:''}<button class="btn sm" data-act="solrm" data-s="${s.key}" title="Remove the solution list">✕</button></span></div>`+s.flows.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(f=>flowRow(s,f)).join('');
   h+=rulesExplorer(s);
@@ -1679,7 +1690,7 @@ function codeKey(){const d=$('#dlg');d.className='dlg wide';
   ['Y>  N>','Yes and no, for a basic gateway'],['0>  1>  2>','No, Yes 1, Yes 2… for gateways with more paths'],['+>','Parallel gateway: every path runs'],['!>','Error path: runs if the step above fails'],
   ['D>','Document. D> Policy @S makes it an input into S.'],['*>','Note on the step above'],['/>','Terminate (end event)'],['G< @S','Return to step S'],
   ['|label|','Label on the line into the step'],['#id','Unique ID for the step'],['[P]  [P, color: red]','Lane code, with optional settings. [color: red] colours a step without changing its lane.'],['@S','This step is an input into S: by #id, or by title (nearest above wins)'],
-  ['{JS}','JSON object, last on the line, can span lines. Understood keys: type, loop, trigger, process, color, pa.'],['_  =','Message or data flow into the step, before the marker'],['//  /* */','Comments'],
+  ['{JS}','JSON object, last on the line, can span lines. Understood keys: type, loop, trigger, process, color, pa, and list with reads, writes, filters for a SharePoint list.'],['_  =','Message or data flow into the step, before the marker'],['//  /* */','Comments'],
   ['Colours','blue, navy, teal, green, lime, gold, orange, red, pink, purple, grey, brown, black, or a hex code like #0f6cbd']];
  const k=[['Ctrl+P','Go to a step or process; > for commands'],['Alt+N','New process'],['Alt+↑ ↓','Move lines'],['Shift+Alt+↑ ↓','Copy lines'],['Ctrl+Shift+K','Delete lines'],['Ctrl+Enter','New line below (Shift: above)'],['Ctrl+/','Comment or uncomment'],['Ctrl+] [','Indent, outdent'],['Ctrl+D','Select word, then the next match'],['Ctrl+L','Select line'],['Ctrl+G','Go to line'],['F12 or Ctrl+click','Go to the step an @ points at'],['Ctrl+Space','Suggest markers (or type - at a line start), steps after @, lanes after [, colours after color:'],['Alt+A','Line up the selected lines in columns (before [lanes], @refs and {JSON})'],['Ctrl+Shift+\\','Jump to the matching bracket'],['Home','First character, then start of line'],['Esc','Back to the canvas'],['Ctrl+B','Show or hide this pane'],['Ctrl+Shift+E / M','Explorer, Checks'],['M','Overview map']];
  d.innerHTML=`<div role="dialog" aria-modal="true" aria-label="BPNL key"><h2>BPNL</h2><p>Lines at the same indent follow one another; an indented line hangs off the line above it; the lines under a gateway are its paths.</p>
@@ -2329,6 +2340,151 @@ function rulesExplorer(s){const rs=s.rules||[];if(!rs.length)return'';const by={
  return`<div class="xh">Business rules · ${rs.length}</div>`+Object.keys(by).sort().map(t=>`<div class="xn" style="padding-top:6px"><b>${esc(t)}</b></div>`+by[t].map(r=>`<button class="xi" data-act="brule" data-s="${s.key}" data-v="${esc(r.id)}"><i class="d" style="background:#8764b8"></i><span>${esc(r.name)}</span><small>${esc(r.scope)}${r.on?'':' · draft'}${ruleProc(s.key,r.id)?' · on the board':''}</small></button>`).join('')).join('')}
 function mapRule(sk,id){const s=findSol(sk),r=s&&(s.rules||[]).find(x=>x.id===id);if(!s||!r)return;const ex=ruleProc(sk,id);if(ex){focusProcess(ex.id);return}
  addProcess(ruleBpnl(r,s),{br:{sol:sk,rule:id}});panelRule=null;toast(`Mapped “${r.name}”`)}
+/* ---------- SharePoint lists: which steps read, filter on or write each column ----------
+   Worked out from the BPNL of every process on the board, so mapped flows and typed processes both count.
+   A mapped flow step carries its connector parameters under "pa"; a typed step can say
+   {"list": "Projects", "reads": "Status, Budget", "writes": "Approved", "filters": "Region"}.
+   Lists are named per board in B.spl {listKey: name}; entries given the same name count as one list. */
+const SPAPI='shared_sharepointonline',SPC='#036c70';
+const SPOP={GetItems:'read',GetItem:'read',GetItemChanges:'read',GetFileItems:'read',GetFileItem:'read',GetAttachments:'read',GetOnNewItems:'trigger',GetOnUpdatedItems:'trigger',GetOnChangedItems:'trigger',GetOnDeletedItems:'trigger',GetOnNewFileItems:'trigger',GetOnUpdatedFileItems:'trigger',PostItem:'write',PatchItem:'write',PatchFileItem:'write',DeleteItem:'delete',CreateAttachment:'write',DeleteAttachment:'write',HttpRequest:'http'};
+const SPKL={trigger:'Trigger',read:'Read',filter:'Filter',sort:'Sort',write:'Write',delete:'Delete',uses:'Uses'};
+const SPORD=['write','delete','read','filter','sort','trigger','uses'];
+const SPODW=new Set(['eq','ne','gt','ge','lt','le','and','or','not','null','true','false','asc','desc','substringof','startswith','endswith','contains','datetime','in','has','any','all']);
+const GUID1=/^\{?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\}?$/i;
+const spDec=s=>String(s).replace(/_x([0-9a-f]{4})_/gi,(m,h)=>String.fromCharCode(parseInt(h,16)));
+/* a column's internal name from a path like body/Status/Value or LineManager/EMail, or null when it isn't a column */
+function spColOf(s){s=String(s==null?'':s).trim();if(!s)return null;const ps=s.split('/').filter(x=>x&&x!=='body');const c=ps[0];
+ if(!c||/^(value|#|@|odata|__|\$|\{)/i.test(c)||/^(headers|statusCode|outputs)$/.test(c)||!/^[A-Za-z_][\w.]*$/.test(c))return null;return/^id$/i.test(c)?'ID':c}
+const spParam=s=>{const m=/^@\{?parameters\('((?:[^']|'')*)'\)\}?$/.exec(String(s||'').trim());return m?m[1].replace(/''/g,"'"):null};
+/* which list a step's "table" (or a typed "list") points at */
+function spRef(t){t=String(t==null?'':t).trim();if(!t)return null;let m;
+ if((m=GUID1.exec(t)))return{key:'g:'+m[1].toLowerCase(),id:m[1].toLowerCase()};
+ const pv=spParam(t);if(pv!=null){const sc=(/\(([^()]*)\)\s*$/.exec(pv)||[])[1]||pv;return{key:'e:'+sc.toLowerCase(),name:pv.replace(/\s*\([^()]*\)\s*$/,'').replace(/\s+/g,' ').trim()||sc,env:sc}}
+ if(/^@/.test(t))return{key:'x:'+t.toLowerCase(),name:'List chosen by an expression',expr:t};
+ return{key:'n:'+t.toLowerCase().replace(/^lists\//,''),name:t.replace(/^lists\//i,'')}}
+const spSite=d=>{const pv=spParam(d);if(pv!=null)return pv.replace(/\s*\([^()]*\)\s*$/,'').replace(/\s+/g,' ').trim();return String(d||'').trim().replace(/\/+$/,'')};
+/* a name for a list known only by its ID, from step titles like "Get items - Time Sheet Entries" */
+const spHint=t=>{const m=/\s-\s(.+)$/.exec(String(t||''));return m?m[1].split(/\s-\s/)[0].replace(/\s*\([^)]*\)\s*$/,'').replace(/\s\d+$/,'').trim():''};
+const spNorm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const spList=v=>v==null?[]:(Array.isArray(v)?v:String(v).split(/[,;]/)).map(x=>String(x).trim()).filter(Boolean);
+/* body('Get_items')?['value'], items('Apply_to_each')?['Status']?['Value'], triggerOutputs()?['body/Title'], first(body('X')?['value'])?['ID'] */
+const SPANC=/\b(outputs|body|items|item|triggerOutputs|triggerBody)\(\s*(?:'((?:[^']|'')*)')?\s*\)/g;
+function spExprRefs(s){s=String(s);const out=[];let m;SPANC.lastIndex=0;
+ while((m=SPANC.exec(s))){let i=SPANC.lastIndex;const path=[];
+  for(let n=0;n<12;n++){const r=/^\??\[\s*(?:'((?:[^']|'')*)'|\\?"((?:[^"\\]|\\.)*?)\\?"|(\d+))\s*\]/.exec(s.slice(i,i+300));
+   if(r){if(r[3]==null)path.push(...String(r[1]!=null?r[1].replace(/''/g,"'"):r[2]).split('/').filter(Boolean));else path.push('#');i+=r[0].length;continue}
+   if(s[i]===')'&&(!path.length||/^(value|#|body)$/.test(path[path.length-1]))&&/^\)\??\[/.test(s.slice(i,i+3))){i++;continue}
+   break}
+  out.push({fn:m[1],arg:m[2]==null?null:m[2].replace(/''/g,"'"),path,txt:s.slice(m.index,i).replace(/\\"/g,'"')});SPANC.lastIndex=i}return out}
+const spColsOData=q=>{const o=new Set();String(q||'').replace(/@\{[^}]*\}/g,' ').replace(/'(?:[^']|'')*'/g,' ').replace(/\b([A-Za-z_][\w]*)(\/[A-Za-z_][\w]*)*\b(\s*\()?/g,(m,a,b,fn)=>{if(!fn&&!SPODW.has(a.toLowerCase())){const c=spColOf(a);if(c)o.add(c)}return m});return[...o]};
+const spMemo=new WeakMap();
+/* every place one process uses a SharePoint list: [{ln,sid,text,r,site,kind,col,how}] (col null = the list as a whole) */
+function spScan(pr){const c=PC[pr.id];if(!c||!c.G)return[];if(spMemo.has(c.G))return spMemo.get(c.G);
+ const V=c.G.V.filter(v=>v.js&&typeof v.js==='object'&&!Array.isArray(v.js)),step={},uses=[];let trig=null;
+ const add=(v,s,kind,col,how)=>uses.push({ln:v.ln,sid:v.sid||'',text:v.text||'',r:s.r,site:s.site,kind,col,how:how==null?'':String(how)});
+ for(const v of V){const pa=v.js.pa,js=v.js;let s=null;
+  if(pa&&pa.connector===SPAPI){const p=pa.parameters||{},op=pa.operation||'';
+   if(op==='HttpRequest'){const u=String(p['parameters/uri']||'');let m=/lists\/getbytitle\('((?:[^']|'')*)'\)/i.exec(u)||/lists\(guid'([0-9a-f-]{36})'\)/i.exec(u);if(m)s={r:spRef(m[1].replace(/''/g,"'")),op,kind:/^(POST|PATCH|MERGE|PUT)$/i.test(p['parameters/method']||'')?(/DELETE/i.test(JSON.stringify(p['parameters/headers']||''))?'delete':'write'):'read'}}
+   else if(p.table!=null){const r=spRef(p.table);if(r)s={r,op,kind:SPOP[op]||(/^(Post|Patch|Update|Create)/.test(op)?'write':/^Delete/.test(op)?'delete':'read')}}
+   if(s){s.site=spSite(p.dataset);s.p=p}}
+  else if(!pa&&js.list!=null){const r=spRef(js.list);if(r)s={r,site:js.site?spSite(js.site):'',kind:'uses',typed:true}}
+  if(!s||!s.r)continue;if(!s.r.id&&!s.r.env)s.r.typed=!!s.typed;s.r.hint=spHint(v.text);step[v.sid||('ln'+v.ln)]=s;if(s.kind==='trigger'||v.kind==='start')trig=s;v._sp=s}
+ const loopSrc=sid=>{const v=V.find(x=>x.sid===sid);if(!v)return null;const f=(v.js.pa&&v.js.pa.foreach)||v.js.loop;if(!f)return null;const r=spExprRefs(f)[0];if(!r||r.path.some(x=>x!=='value'&&x!=='body'&&x!=='#'))return null;return srcOf(r,null,1)};
+ function srcOf(r,from,d){if(d>4)return null;if(r.fn==='outputs'||r.fn==='body')return step[sidOf(r.arg||'')]||null;if(r.fn==='triggerOutputs'||r.fn==='triggerBody')return trig;if(r.fn==='items')return loopSrc(sidOf(r.arg||''));if(r.fn==='item')return from;return null}
+ for(const v of V){const js=v.js,pa=js.pa,s=v._sp;delete v._sp;
+  if(s){add(v,s,s.kind==='http'?'read':s.kind,null,'');
+   if(s.p){const p=s.p;for(const [k,val] of Object.entries(p)){const m=/^item\/(.+)$/.exec(k);if(m){const c=spColOf(m[1]);if(c)add(v,s,'write',c,m[1]+' ← '+simp(val,70))}}
+    for(const c of spColsOData(p.$filter))add(v,s,'filter',c,simp(p.$filter,120));for(const c of spColsOData(p.$orderby))add(v,s,'sort',c,p.$orderby);
+    if(s.op==='HttpRequest'){const u=String(p['parameters/uri']||''),b=String(p['parameters/body']||'');
+     if(s.kind==='write'){const seen=new Set();b.replace(/"([A-Za-z_][\w]*)"\s*:/g,(m,k)=>{const c=spColOf(k);if(c&&!/^(type|results|__metadata)$/.test(k)&&!seen.has(c)){seen.add(c);add(v,s,'write',c,'HTTP request body')}return m})}
+     const sel=/\$select=([^&]+)/i.exec(u);if(sel)for(const c of sel[1].split(','))if(spColOf(c))add(v,s,'read',spColOf(c),'$select');const fl=/\$filter=([^&]+)/i.exec(u);if(fl)for(const c of spColsOData(decodeURIComponent(fl[1])))add(v,s,'filter',c,fl[1])}}
+   if(s.typed){for(const [k,kind] of [['reads','read'],['writes','write'],['filters','filter'],['columns','read']])for(const c of spList(js[k]))add(v,s,kind,c.replace(/\s+/g,'_'),'Typed in the step')}}
+  /* columns read through expressions anywhere in the step */
+  const from=pa&&pa.inputs&&pa.inputs.from?(()=>{const r=spExprRefs(pa.inputs.from)[0];return r?srcOf(r,null,1):null})():null;
+  const txt=JSON.stringify(pa||{});if(!/(outputs|body|items|item|trigger\w*)\(/.test(txt))continue;
+  for(const r of spExprRefs(txt)){const src=srcOf(r,from,0);if(!src)continue;const c=spColOf(r.path.filter(x=>x!=='#'&&x!=='value').join('/'));if(!c)continue;add(v,src,'read',c,r.txt)}}
+ const seen=new Set(),out=uses.filter(u=>{const k=[u.ln,u.r.key,u.kind,u.col,u.how].join('|');if(seen.has(k))return false;seen.add(k);return true});spMemo.set(c.G,out);return out}
+/* every list on the board, with its columns and the steps that use them */
+function spTrace(){if(!B)return{lists:[],by:{},rk:{}};const names=B.spl||{},all=[];for(const pr of procs())for(const u of spScan(pr))all.push({...u,pid:pr.id});
+ const app={};for(const so of B.sols)for(const d of so.spds||[])if(!app[d.id])app[d.id]=d.name;
+ const hint={};for(const u of all)if(u.r.id&&u.r.hint){const h=hint[u.r.key]=hint[u.r.key]||{};h[u.r.hint]=(h[u.r.hint]||0)+1}
+ const autoName=r=>{if(r.id){if(app[r.id])return app[r.id];const h=hint[r.key];const best=h&&Object.entries(h).sort((a,b)=>b[1]-a[1])[0];return best?best[0]:'List '+r.id.slice(0,8)}return r.name};
+ /* entries with the same name count as one list when the name is sure: yours, a canvas app's, an environment variable's or a list title */
+ const rk={},by={},lists=[];
+ for(const u of all){const r=u.r,nm2=names[r.key],an=autoName(r),sure=!!nm2||(r.id?!!app[r.id]:!r.expr),gk=rk[r.key]||(rk[r.key]=sure?'m:'+spNorm(nm2||an):r.key);let L=by[gk];
+  if(!L){L=by[gk]={gk,name:nm2||an,named:!!nm2,guess:!sure,refs:{},sites:new Set(),uses:[],cols:new Map(),procs:new Set()};lists.push(L)}
+  if(nm2&&!L.named){L.name=nm2;L.named=true}
+  L.refs[r.key]={...r,app:r.id?app[r.id]:''};if(u.site)L.sites.add(u.site);L.uses.push(u);L.procs.add(u.pid);
+  if(u.col){const ck=u.col.toLowerCase();let C=L.cols.get(ck);if(!C){C={key:ck,name:u.col,uses:[]};L.cols.set(ck,C)}C.uses.push(u)}}
+ /* two guessed names alike: add the site to tell them apart */
+ const cnt={};for(const L of lists)cnt[L.name]=(cnt[L.name]||0)+1;for(const L of lists)if(L.guess&&cnt[L.name]>1&&L.sites.size){const st=[...L.sites][0].split('/').filter(Boolean).pop();if(st)L.name+=' ('+decodeURIComponent(st)+')'}
+ lists.sort((a,b)=>a.name.localeCompare(b.name));return{lists,by,rk}}
+const spSteps=us=>new Set(us.map(u=>u.pid+'|'+u.ln)).size;
+const spKinds=us=>{const k=new Set(us.map(u=>u.kind));return SPORD.filter(x=>k.has(x))};
+const spBadge=k=>`<span class="dvk ${k==='filter'||k==='sort'?'read':k==='uses'?'':k}">${SPKL[k]||k}</span>`;
+/* SharePoint lists drawn in Dataverse Diagram (Import ▸ SharePoint lists), to show each column's type and where it is planned */
+function ddSpTables(){let st=null;try{st=JSON.parse(localStorage.getItem('dvdiagram.v1')||'null')}catch(e){}const out=[];if(!st||!st.projects)return out;
+ for(const p of Object.values(st.projects)){if(!p||p.training||!p.dsl)continue;let cur=null,depth=0;
+  for(const line of String(p.dsl).split('\n')){const t=line.replace(/(^|\s)\/\/.*$/,'').trim();let m;
+   if(!cur&&(m=/^Table\s+([A-Za-z_][\w]*)\s*(?:"([^"]*)")?\s*(?:\[([^\]]*)\])?\s*\{/.exec(t))){if(/\bsharepoint\b|source:\s*['"]?(sp|list)\b/i.test(m[3]||'')){cur={proj:p.id,diagram:p.name||'Diagram',name:m[1],display:m[2]||m[1],cols:{}};out.push(cur)}continue}
+   if(!cur)continue;if(/^\}/.test(t)){cur=null;continue}
+   if((m=/^([A-Za-z_][\w]*)\s*(?:"([^"]*)")?\s+([A-Za-z]+(?:\([^)]*\))?)/.exec(t))&&!/^(Note|Indexes)$/i.test(m[1]))cur.cols[m[1].toLowerCase()]={name:m[1],display:m[2]||m[1],type:m[3]}}}
+ return out}
+function ddForList(L,dd){dd=dd||ddSpTables();const n=spNorm(L.name);return dd.find(t=>spNorm(t.display)===n||spNorm(t.name)===n)||null}
+const ddColHref=(t,c)=>window.Suite?Suite.url('dd',{project:t.proj,table:t.name,col:c}):'#';
+let spT=null;/* {g: list key, col: column key or null, hl: highlight its steps on the board} */
+function spOpen(g,col){sel.clear();drawOverlay();panelRule=null;panelFlow=null;spT={g,col:col||null,hl:true};tab='details';showSide('details');applyDim();renderViews()}
+function spClose(){spT=null;applyDim();renderViews();renderSide()}
+function spHlIds(){if(!spT||!spT.hl||!B)return null;const T=spTrace(),L=T.by[spT.g];if(!L)return null;const us=spT.col?((L.cols.get(spT.col)||{}).uses||[]):L.uses;const ids=new Set();
+ for(const u of us){const it=B.items.find(i=>i.gp===u.pid&&i.ln===u.ln&&i.t!=='line'&&!i.pool);if(it)ids.add(it.id)}return ids}
+function spMarks(){for(const el of document.querySelectorAll('#world .sphl'))el.classList.remove('sphl');const ids=spHlIds();if(!ids)return;for(const id of ids){const e=elOf(id);if(e)e.classList.add('sphl')}}
+function spGo(pid,ln){const it=B.items.find(i=>i.gp===pid&&i.ln===+ln&&i.t!=='line'&&!i.pool);if(!it){focusProcess(pid);return}if(B.view&&B.view!=='all'&&B.view!==pid)setView(pid);selectStep(pid,it.id);codeGoto(+ln,pid)}
+function spRename(g,name){const T=spTrace(),L=T.by[g];if(!L)return;name=String(name||'').replace(/\s+/g,' ').trim();snap();B.spl=B.spl||{};for(const k of Object.keys(L.refs)){if(name)B.spl[k]=name;else delete B.spl[k]}touch();
+ const T1=spTrace(),ng=T1.rk[Object.keys(L.refs)[0]];if(spT&&spT.g===g)spT.g=ng;renderExplorer();renderSide();applyDim();renderViews();if(name&&T1.by[ng]&&Object.keys(T1.by[ng].refs).length>Object.keys(L.refs).length)toast(`Joined with the other “${name}” entries: they now count as one list`)}
+function spUnmapped(){const o=[];for(const s of B.sols)for(const f of s.flows)if(!procFor(s.key,f.id)&&f.s&&(f.s.conns||[]).includes('SharePoint'))o.push([s,f]);return o}
+function spExplorer(T,q){const hit=s=>String(s||'').toLowerCase().includes(q);
+ if(q){const rows=[];for(const L of T.lists){if(hit(L.name))rows.push(`<button class="xi" data-act="splist" data-v="${esc(L.gk)}"><i class="d" style="background:${SPC}"></i><span>${esc(L.name)}</span><small>SharePoint list</small></button>`);
+   for(const C of L.cols.values())if(hit(C.name)||hit(spDec(C.name)))rows.push(`<button class="xi" data-act="spcol" data-v="${esc(L.gk)}" data-c="${esc(C.key)}"><i class="d" style="background:${SPC}"></i><span>${esc(spDec(C.name))}</span><small>${esc(L.name)} · ${spSteps(C.uses)} step${spSteps(C.uses)===1?'':'s'}</small></button>`)}
+  return rows.length?`<div class="xh">SharePoint · ${rows.length}</div>`+rows.slice(0,120).join(''):''}
+ if(!T.lists.length)return'';
+ return`<div class="xh">SharePoint lists · ${T.lists.length}<span class="xb"><button class="btn sm" data-act="spcsv" title="Every list column and the steps that use it, as a spreadsheet">.csv</button></span></div>`+T.lists.map(L=>`<button class="xi${spT&&spT.g===L.gk?' on':''}" data-act="splist" data-v="${esc(L.gk)}"><i class="d" style="background:${SPC}"></i><span>${esc(L.name)}</span><small>${L.cols.size} column${L.cols.size===1?'':'s'} · ${L.procs.size} process${L.procs.size===1?'':'es'}</small></button>`).join('')}
+function spRefRow(r){return r.id?`<span class="chip mono" title="List ID${r.app?', named in a canvas app as '+esc(r.app):''}">${esc(r.id)}</span>`:r.env?`<span class="chip" title="Environment variable ${esc(r.env)}">Env: ${esc(r.name)}</span>`:r.expr?`<span class="chip mono" title="Expression">${esc(simp(r.expr,50))}</span>`:`<span class="chip" title="${r.typed?'Typed in a step':'List title'}">${esc(r.name)}</span>`}
+function spUseRows(us){const by=new Map();for(const u of us){if(!by.has(u.pid))by.set(u.pid,new Map());const m=by.get(u.pid);if(!m.has(u.ln))m.set(u.ln,[]);m.get(u.ln).push(u)}
+ return[...by].map(([pid,m])=>{const pr=procById(pid);return`<div class="spp"><button class="lnk" data-act="xproc" data-v="${pid}">${esc(pr?procTitle(pr):'Process')}</button>${[...m].map(([ln,xs])=>{const ks=spKinds(xs),how=[...new Set(xs.map(x=>x.how).filter(Boolean))].slice(0,2);
+  return`<button class="spu" data-act="spgo" data-p="${pid}" data-v="${ln}" title="Select this step on the board">${ks.map(spBadge).join('')}<span>${esc(xs[0].text||'Step')}${how.length?`<small>${how.map(esc).join(' · ')}</small>`:''}</span></button>`}).join('')}</div>`}).join('')}
+function spListPanel(L){const dd=ddForList(L),cols=[...L.cols.values()].sort((a,b)=>spSteps(b.uses)-spSteps(a.uses)||a.name.localeCompare(b.name)),lvl=L.uses.filter(u=>!u.col),nw=new Set(cols.filter(C=>C.uses.some(u=>u.kind==='write')).map(C=>C.key)).size;
+ let h=`<div class="hd2" style="--c:${SPC}"><span class="bd">SP</span><div><h2>${esc(L.name)}</h2><div class="sub">SharePoint list${L.sites.size?' · '+esc([...L.sites][0]):''}${L.sites.size>1?` and ${L.sites.size-1} more site${L.sites.size>2?'s':''}`:''}</div></div></div>`;
+ h+=`<div class="ed2"><label>Name<input type="text" data-edit="splname" data-g="${esc(L.gk)}" value="${esc(L.named?L.name:'')}" placeholder="${esc(L.name)}"></label></div><p class="hint">${L.guess?'Named from its steps, because the flows only hold the list’s ID. ':''}Give two entries the same name to count them as one list, such as one flow that picks the list by ID and another that uses an environment variable.</p>`;
+ h+=`<h3>Found as</h3><div class="chips">${Object.values(L.refs).map(spRefRow).join('')}</div>`;
+ if(L.sites.size>1)h+=`<h3>Sites</h3><div class="chips">${[...L.sites].map(s=>`<span class="chip">${esc(s)}</span>`).join('')}</div>`;
+ h+='<h3>At a glance</h3>'+kv([['Columns used',String(cols.length)],['Columns written',String(nw)],['Processes',String(L.procs.size)],['Steps',String(spSteps(L.uses))]]);
+ if(dd)h+=`<p class="hint" style="margin-top:8px">Drawn in Dataverse Diagram as <a href="${esc(ddColHref(dd,null))}">${esc(dd.display)} ↗</a> (${esc(dd.diagram)}). Column types come from there.</p>`;
+ else h+=`<p class="hint" style="margin-top:8px">To plan where each column goes in Dataverse, import the site’s lists in Dataverse Diagram (Import ▸ SharePoint lists), then name this list the same here.</p>`;
+ h+=`<h3>Columns</h3>`+(cols.length?`<div class="spcols">${cols.map(C=>{const ks=spKinds(C.uses),dc=dd&&dd.cols[C.key];return`<button class="spc" data-act="spcol" data-v="${esc(L.gk)}" data-c="${esc(C.key)}"><span><b>${esc(dc?dc.display:spDec(C.name))}</b>${dc&&dc.display!==C.name||spDec(C.name)!==C.name?`<code>${esc(C.name)}</code>`:''}${dc?`<small>${esc(dc.type)}</small>`:dd?'<small class="er">not in the diagram</small>':''}</span><span class="spk">${ks.map(spBadge).join('')}</span><small>${spSteps(C.uses)}</small></button>`}).join('')}</div>`:'<p class="hint">No columns found yet. The steps use the whole list.</p>');
+ const unc=dd?Object.values(dd.cols).filter(c=>!L.cols.has(c.name.toLowerCase())):[];if(unc.length)h+=`<p class="hint">Not used by any step: ${unc.map(c=>esc(c.display)).join(', ')}.</p>`;
+ h+=`<h3>Steps that use the list</h3>`+spUseRows(lvl.length?lvl:L.uses);
+ const um=spUnmapped();if(um.length)h+=`<p class="hint">${um.length} SharePoint flow${um.length===1?' isn’t':'s aren’t'} on the board yet, so ${um.length===1?'it isn’t':'they aren’t'} counted. ${[...new Set(um.map(x=>x[0]))].map(s=>`<button class="lnk" data-act="mapall" data-s="${s.key}">Map ${esc(s.name)}</button>`).join(' ')}</p>`;
+ return h+`<div class="chips" style="margin-top:14px"><button class="btn sm" data-act="sphl">${spT&&spT.hl?'Stop highlighting':'Highlight its steps'}</button><button class="btn sm" data-act="spcsv" data-v="${esc(L.gk)}">Export .csv</button></div>`}
+function spColPanel(L,C){const dd=ddForList(L),dc=dd&&dd.cols[C.key],us=C.uses,ks=spKinds(us),n=k=>spSteps(us.filter(u=>u.kind===k));
+ let h=`<div class="hd2" style="--c:${SPC}"><span class="bd">SP</span><div><h2>${esc(dc?dc.display:spDec(C.name))}</h2><div class="sub">Column of <button class="lnk" data-act="splist" data-v="${esc(L.gk)}">${esc(L.name)}</button> · <code>${esc(C.name)}</code></div></div></div>`;
+ h+='<h3>Traced</h3>'+kv([['Written',n('write')?`${n('write')} step${n('write')===1?'':'s'}`:'Never'],['Read',n('read')?`${n('read')} step${n('read')===1?'':'s'}`:'—'],['Filtered or sorted on',n('filter')+n('sort')?`${n('filter')+n('sort')} step${n('filter')+n('sort')===1?'':'s'}`:'—'],['Processes',String(new Set(us.map(u=>u.pid)).size)]]);
+ if(dc)h+=`<p class="hint" style="margin-top:8px">In Dataverse Diagram: <a href="${esc(ddColHref(dd,dc.name))}">${esc(dd.display)}.${esc(dc.name)} ↗</a> · ${esc(dc.type)}</p>`;
+ if(!ks.includes('write')&&ks.length)h+=`<p class="hint">No step on this board writes it, so it’s set somewhere else: in the list, a Power App or a flow that isn’t mapped here.</p>`;
+ h+='<h3>Steps</h3>'+spUseRows(us.slice().sort((a,b)=>SPORD.indexOf(a.kind)-SPORD.indexOf(b.kind)));
+ return h+`<div class="chips" style="margin-top:14px"><button class="btn sm" data-act="sphl">${spT&&spT.hl?'Stop highlighting':'Highlight its steps'}</button><button class="btn sm" data-act="splist" data-v="${esc(L.gk)}">All columns of ${esc(L.name)}</button></div>`}
+function spPanel(){if(!spT)return null;const T=spTrace(),L=T.by[spT.g];if(!L){spT=null;return null}const C=spT.col&&L.cols.get(spT.col);return C?spColPanel(L,C):spListPanel(L)}
+/* the SharePoint part of a selected step's details */
+function spStep(pr,it){if(!pr||!it||!it.ln)return'';const us=spScan(pr).filter(u=>u.ln===it.ln);if(!us.length)return'';const T=spTrace(),gk=u=>T.rk[u.r.key];
+ const by=new Map();for(const u of us){const k=gk(u);if(!by.has(k))by.set(k,[]);by.get(k).push(u)}
+ return'<h3>SharePoint</h3>'+[...by].map(([k,xs])=>{const L=T.by[k];const lk=xs.find(x=>!x.col);const cs=new Map();for(const x of xs)if(x.col){const c=x.col.toLowerCase();if(!cs.has(c))cs.set(c,{name:x.col,ks:new Set()});cs.get(c).ks.add(x.kind)}
+  return`<div class="dvu"><div>${lk?spBadge(lk.kind):''} <button class="lnk" data-act="splist" data-v="${esc(k)}" title="Every column of this list and where it’s used">${esc(L?L.name:'List')}</button></div>${cs.size?`<div class="dvc">${[...cs].map(([c,o])=>`<a href="#" data-act="spcol" data-v="${esc(k)}" data-c="${esc(c)}" title="${esc([...o.ks].map(x=>SPKL[x]).join(', '))}: trace ${esc(spDec(o.name))} across the board"><code class="spk-${o.ks.has('write')?'w':o.ks.has('filter')||o.ks.has('sort')?'f':'r'}">${esc(spDec(o.name))}</code></a>`).join('')}</div>`:''}</div>`}).join('')+
+  (spT&&spT.col?`<p class="hint" style="margin-top:6px"><button class="lnk" data-act="spback">Back to the ${esc(((T.by[spT.g]||{cols:new Map()}).cols.get(spT.col)||{name:''}).name)} trace</button></p>`:'')}
+function spCsv(g){const T=spTrace(),ls=g?[T.by[g]].filter(Boolean):T.lists;const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;const dd=ddSpTables();
+ const rows=[['List','List ID or variable','Site','Column','Column (display)','Dataverse Diagram type','How','Process','Step','Detail']];
+ for(const L of ls){const t=ddForList(L,dd),refs=Object.values(L.refs).map(r=>r.id||r.env||r.name).join('; ');
+  for(const C of [...L.cols.values()].sort((a,b)=>a.name.localeCompare(b.name))){const dc=t&&t.cols[C.key];for(const u of C.uses){const pr=procById(u.pid);rows.push([L.name,refs,u.site||[...L.sites][0]||'',C.name,dc?dc.display:spDec(C.name),dc?dc.type:'',SPKL[u.kind],pr?procTitle(pr):'',u.text,u.how])}}
+  for(const u of L.uses.filter(x=>!x.col)){const pr=procById(u.pid);rows.push([L.name,refs,u.site||'','','','',SPKL[u.kind]+' the list',pr?procTitle(pr):'',u.text,''])}}
+ if(rows.length<2)return toast('No SharePoint lists on this board');dl(safe(ls.length===1?ls[0].name:B.name+' SharePoint')+' columns.csv','\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')}
 </script>
 <script>
 'use strict';
@@ -2553,6 +2709,7 @@ async function suiteGo(P){const hasB=!!(P.board&&store.boards[P.board]);if(hasB&
 function focusAllOf(sol){const ps=procs().filter(p=>p.src&&p.src.sol===sol.key);const frs=ps.map(p=>poolOf(p.id)).filter(Boolean);if(frs.length)fit(frs,1)}
 let panelFlow=null;
 function detailsPane(){const its=selItems();
+ if(spT&&!its.length){const sp=spPanel();if(sp)return sp}
  if(panelRule&&!its.length){const s=findSol(panelRule.s),r=s&&(s.rules||[]).find(x=>x.id===panelRule.id);if(r)return rulePanel(s,r);panelRule=null}
  if(panelFlow){const f=findFlow(panelFlow.s,panelFlow.f);if(f&&!its.length)return flowPanel(findSol(panelFlow.s),f);panelFlow=null}
  if(!its.length){const ps=procs();return`<h2>${esc(B.name)}</h2><p class="sub">${ps.length} process${ps.length===1?'':'es'}${B.sols.length?` · ${B.sols.reduce((s,x)=>s+x.flows.length,0)} flows imported`:''}</p><h3>Details</h3><p class="hint">Select a process frame to edit its BPNL on the left, or a step to see its details, Power Automate settings and review notes.</p><h3>Get started</h3><div class="chips"><button class="btn sm" data-act="train">Learn BPNL</button><button class="btn sm pri" data-act="pnew">New process</button><button class="btn sm" data-act="import">Import solution</button><button class="btn sm" data-act="sample">Sample flow</button></div><h3>Keyboard</h3><p class="hint">Alt+N new process · Ctrl+P go to anything · Ctrl+F search every process · Esc back to the canvas · Enter on a selected step jumps to its line.</p>`}
@@ -2590,9 +2747,10 @@ function genPanel(it){const pr=procById(it.gp);if(it.pool&&pr)return procPanel(p
  if(pa){const cn=pa.connector?connInfo(pa.connector).d:'Built-in',op=pa.operation?opName(pa.connector,pa.operation):(pa.action||'').replace(/([a-z])([A-Z])/g,'$1 $2');
   h+=`<h3>Power Automate</h3>`+kv([['Action',it.sid||''],['Connector',cn],['Operation',op+(pa.operation?` (${pa.operation})`:'')],['Table',pa.table?ddLink(pa.table,null,pr&&pr.src&&pr.src.sol):'',1]]);
   if(pr&&pr.src)h+=dvUses(pr.src.sol,pr.src.flow,null,it.sid);
+  h+=spStep(pr,it);
   const rest=Object.entries(pa).filter(([k])=>!['connector','operation','action','table'].includes(k));if(rest.length)h+=fieldRows(rest)}
  const topV=top.filter(([k])=>k!=='flows'&&k!=='flow');if(topV.length)h+=`<h3>${pa?'BPNL details':'Details'}</h3>`+fieldRows(topV);
- if(!pa)h+=stageSection(it,pr);if(pa&&pa.table)h+=rulesForTable(pa.table);
+ if(!pa)h+=spStep(pr,it)+stageSection(it,pr);if(pa&&pa.table)h+=rulesForTable(pa.table);
  else if(!pa&&it.t!=='frame'&&!topV.length&&false)h+='<p class="hint" style="margin-top:12px">Add details as JSON at the end of the line, e.g. <code>{"owner": "Planning Team"}</code>.</p>';
  const rv=srcChecks(pr).filter(c=>c.k&&sidOf(c.k)===it.sid);if(rv.length)h+='<h3>Review notes</h3>'+rv.map(c=>`<div class="chk ${c.l}"><span class="dot"></span><span>${esc(c.m)}</span></div>`).join('');
  return h+(it.ln?`<div style="margin-top:14px"><button class="btn sm" data-act="cgo" data-v="${it.ln}" data-p="${it.gp}">Show in code</button></div>`:'')}
@@ -2742,10 +2900,12 @@ async function act(a,el){const v=el&&el.dataset.v,s=el&&el.dataset.s,f=el&&el.da
   case'bopen':case'bnew':case'bren':case'bdup':case'bdel':case'bfiles':case'bsample':case'bsol':boardAct(a,v);break;
   case'map':{const sol=findSol(s),fl=findFlow(s,f);if(sol&&fl)await mapFlow(sol,fl);break}
   case'goflow':if(!goFlow(s,f)){const sol=findSol(s),fl=findFlow(s,f);if(sol&&fl)await mapFlow(sol,fl)}break;
-  case'brule':sel.clear();drawOverlay();panelFlow=null;panelRule={s,id:v};tab='details';showSide('details');break;case'brmap':mapRule(s,v);break;
+  case'splist':spOpen(v);break;case'spcol':spOpen(v,el.dataset.c);break;case'spgo':spGo(el.dataset.p,v);break;case'spclose':spClose();break;case'spcsv':spCsv(v);break;
+  case'sphl':if(spT){spT.hl=!spT.hl;applyDim();renderViews();renderSide()}break;case'spback':if(spT){sel.clear();drawOverlay();applyDim();renderSide()}break;
+  case'brule':spT=null;sel.clear();drawOverlay();panelFlow=null;panelRule={s,id:v};tab='details';showSide('details');break;case'brmap':mapRule(s,v);break;
   case'lnkgo':{const t=flowTarget(v);if(t){focusProcess(t.id);break}const x=flowByName(v);if(x&&SOLDEF[x.s.key]){await mapFlow(x.s,x.f);break}toast(x?'Import that solution again on this device to map the flow':'That flow isn’t in any imported solution');break}
   case'lnkrm':{const pr=procById(el.dataset.p);if(pr)linkFlow(pr,+el.dataset.ln,v,false);break}
-  case'showflow':panelRule=null;sel.clear();drawOverlay();panelFlow={s,f};tab='details';showSide('details');break;
+  case'showflow':spT=null;panelRule=null;sel.clear();drawOverlay();panelFlow={s,f};tab='details';showSide('details');break;
   case'gostep':goStep(s,f,v);break;case'cgo':codeGoto(+v,el.dataset.p||undefined);break;
   case'overview':{const sol=findSol(s);if(sol)mapOverview(sol);break}case'mapall':{const sol=findSol(s);if(sol)mapAll(sol);break}
   case'solrm':{const i=B.sols.findIndex(x=>x.key===s);if(i<0)break;const ok=await ask({title:`Remove “${B.sols[i].name}”?`,text:'The flows you’ve mapped stay on the board as processes. Only the solution list and its review notes are removed.',ok:'Remove',noInput:true});if(ok==null)break;B.sols.splice(i,1);touch();renderSide();renderExplorer();renderChecks();break}
@@ -2785,6 +2945,7 @@ function wire(){const cv=$('#cv');
  document.addEventListener('change',e=>{const el=e.target;
   if(el.dataset.set){setDisp(el.dataset.set,el.type==='checkbox'?el.checked:el.value);return}
   const k=el.dataset.edit;if(!k)return;if(k==='stagelink'){const [pid,ln]=String(el.value).split('|'),p2=procById(pid);if(p2&&ln){linkFlow(p2,+ln,el.dataset.v,true);toast(`Linked to “${procTitle(p2)}”`)}return}if(k==='mgroup'||k==='mtag'){const ps=psOf(el),v=el.value.replace(/\s+/g,' ').trim();if(!ps.length)return;if(k==='mtag'){el.value='';tagMany(ps,v,true);return}if(!v){setGroups(ps.map(p=>[p,'']));renderSide();return}const n=setGroups(ps.map(p=>[p,v]));if(othersUnder(v).length){packGroup(v);render()}selectGroup(v);toast(`Moved ${n} process${n===1?'':'es'} into “${v}”`);return}
+  if(k==='splname'){spRename(el.dataset.g,el.value);return}
   const pr=procById(el.dataset.p);if(!pr)return;const v=el.value.trim();
   if(k==='pgroup'){setProcMeta(pr,'group',v.replace(/\s+/g,' ')||null,true);return}if(k==='ptag'){el.value='';addProcTag(pr,v);return}if(k==='plink'){const to=procById(el.value);if(to){addProcLink(pr,to);toast(`Linked to “${procTitle(to)}”`)}return}
   if(k==='pname'&&v)setProcMeta(pr,'name',v);else if(k==='lname'&&v)setLaneDef(pr,el.dataset.l,{name:v});

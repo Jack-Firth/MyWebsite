@@ -201,6 +201,7 @@ This is free-form, but these keys are understood:
 | `process` | On `P>`, the `Process` ID it calls |
 | `color` | Colour of the step (section 4) |
 | `pa` | Power Automate details on imported flows (below) |
+| `list` | The SharePoint list a typed step uses, with `reads`, `writes` and `filters` naming its columns (section 11) |
 
 Everything else (`sla`, `when`, `owner`, `stage gate`…) shows in the details panel.
 
@@ -294,4 +295,21 @@ How drawings map to BPNL:
 - Lines back to an earlier step become `G< @id`, and IDs are added only where something points at a step.
 - Callouts and boxes with no lines become `*>` notes, or `D>` inputs where they point at a step.
 - Diagrams that hold text as outlines (some PDF exports) come in with blank titles. Export with text kept, or use BPMN.
+
+## 11. SharePoint lists and columns
+
+Moving an app from SharePoint lists to Dataverse starts with knowing which steps use which columns. Process Canvas works this out from every process on the board, so it covers mapped flows and processes you type:
+
+- **Flows:** SharePoint triggers and actions (Get items, Get item, Create item, Update item, Delete item, Send an HTTP request to SharePoint). Columns come from what an action writes (`item/Status/Value`), its Filter Query and Order By, and every expression that reads a list step's output, such as `items('Apply_to_each')?['Status']?['Value']`, `outputs('Get_item')?['body/LineManager/Email']` or `triggerOutputs()?['body/Title']`.
+- **Typed steps:** name the list and its columns in the step's JSON:
+
+```
+-> Approve the project [M] {"list": "Projects", "reads": "Status, Budget", "writes": "Approved", "filters": "Region"}
+```
+
+The **Explorer** lists every SharePoint list on the board. Open one to see its columns, marked Write, Read, Filter or Sort, and the steps that use it. Open a column to see every step that touches it, across every process: the steps get a pink outline on the board, and clicking one selects it. A selected step's details show its list and columns too. **.csv** exports the whole trace (list, column, process, step, how) as a spreadsheet for planning the migration.
+
+Flows often know a list only by its ID or an environment variable. Process Canvas names it from a canvas app in the same solution that uses it, then from the step titles (`Get items - Time Sheet Entries`). Entries with the same sure name (yours, a canvas app's, an environment variable's or a list title) count as one list; give two entries the same name in the list's details to join them.
+
+If the site's lists are drawn in Dataverse Diagram (Import ▸ SharePoint lists) and a list there has the same name, each column shows its type from the diagram, columns the diagram doesn't have are flagged, and links open the table.
 
