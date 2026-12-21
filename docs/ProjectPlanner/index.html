@@ -79,7 +79,7 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 .chd{display:flex;align-items:center;gap:6px;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line)}.chd b{font-weight:600;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ed{overflow:auto;font:13px/20px var(--mono);tab-size:4;-moz-tab-size:4;min-height:0}
 .ew{display:flex;min-height:100%;width:max-content;min-width:100%}
-.gut{padding:10px 8px 40px 10px;color:var(--muted);text-align:right;user-select:none;white-space:pre;opacity:.6;flex:none;min-width:34px;background:var(--panel);position:sticky;left:0;z-index:1}
+.gut{padding:10px 16px 40px 10px;color:var(--muted);text-align:right;user-select:none;white-space:pre;opacity:.6;flex:none;min-width:34px;background:var(--panel);position:sticky;left:0;z-index:1}
 .cell{position:relative;flex:1}
 #hl,#src{margin:0;padding:10px 16px 40px 6px;font:inherit;letter-spacing:0;tab-size:inherit;-moz-tab-size:inherit;white-space:pre;border:0;overflow-wrap:normal}
 #hl{color:var(--ink);pointer-events:none;min-height:100%}
@@ -383,7 +383,7 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 <aside class="trc" id="tr" hidden aria-label="Training mode"><div class="tr-hd" id="tr-hd" title="Drag to move. Double-click to put it back."><span class="k">Training</span><b id="tr-ti"></b><button data-tr="list" title="All lessons">Lessons</button><button data-tr="min" id="tr-mn" aria-label="Minimise">–</button><button data-tr="close" title="Leave training" aria-label="Leave training">×</button></div><div class="tr-dots" id="tr-dots"></div><div class="tr-bd" id="tr-bd" aria-live="polite"></div><div class="tr-st" id="tr-st" hidden></div><div class="tr-ft" id="tr-ft"></div></aside>
 <div class="pop" id="pop" hidden role="dialog" aria-label="Edit the plan"></div>
 <script src="../Forge/suite.js?v=2026121705"></script>
-<script src="../Forge/editor.js?v=2026121613"></script>
+<script src="../Forge/editor.js?v=2026122101"></script>
 <script>
 {
 'use strict';
@@ -909,8 +909,8 @@ function hiLine(l){let out='',i=0,r;TOK.lastIndex=0;
   else if(r[11])h=`<span class="kr">${esc(r[11])}</span>`;else if(r[12])h=`<span class="kt">${r[12]}</span>`;else if(r[14])h=esc(r[13])+`<span class="kl">${esc(r[14])}</span>`;else h=esc(r[0]);
   out+=h;i=r.index+r[0].length}return out+esc(l.slice(i))}
 function paint(){const L=ed.value.split('\n'),bad=new Map();(M?M.errs:[]).forEach(e=>{if(!bad.has(e.ln)||e.l==='error')bad.set(e.ln,e.l)});
- $('#hl').innerHTML=L.map((l,i)=>{let h=hiLine(l)||' ';const b=bad.get(i);if(b)h=`<span class="${b==='error'?'ce':'cw'}">${h}</span>`;if(i===curLn)h=`<span class="ln-on">${h}</span>`;return h}).join('\n')+'\n';
- $('#gut').textContent=L.map((_,i)=>i+1).join('\n')}
+ const H=L.map((l,i)=>{let h=hiLine(l)||' ';const b=bad.get(i);if(b)h=`<span class="${b==='error'?'ce':'cw'}">${h}</span>`;if(i===curLn)h=`<span class="ln-on">${h}</span>`;return h});
+ $('#hl').innerHTML=ForgeEditor.view(ed,H).join('\n')+'\n';$('#gut').innerHTML=ForgeEditor.gutter(ed)}
 let pt=0;
 function reparse(){M_SRC=ed.value;try{M=parse(ed.value)}catch(e){console.error(e);M=parse('');M.errs.push({ln:0,l:'error',m:'Project Planner hit a problem reading this: '+e.message})}
  {const tr=typeof TR!=='undefined'&&TR.s.active;let ok=true;try{if(tr)localStorage.setItem(TRKEY,ed.value);else ok=savePlan()}catch(e){ok=false}statusUI(!ok)}
@@ -923,7 +923,7 @@ function onCaret(){const ln=caretLine();$('#cpos').textContent='Ln '+(ln+1);if(l
  if(id&&id!==sel){sel=id;render();scrollToSel()}}
 ['click','keyup'].forEach(ev=>ed.addEventListener(ev,onCaret));
 function goLine(ln,focus){const L=ed.value.split('\n');let p=0;for(let i=0;i<ln&&i<L.length;i++)p+=L[i].length+1;
- if(focus){ed.focus({preventScroll:true});ed.setSelectionRange(p,p+(L[ln]||'').length)}curLn=ln;paint();const e=$('#ed');const y=ln*20;if(y<e.scrollTop+20||y>e.scrollTop+e.clientHeight-60)e.scrollTop=y-e.clientHeight/3;$('#cpos').textContent='Ln '+(ln+1)}
+ if(focus){ed.focus({preventScroll:true});ed.setSelectionRange(p,p+(L[ln]||'').length)}curLn=ln;paint();const e=$('#ed');const y=ForgeEditor.viewLine(ed,ln)*20;if(y<e.scrollTop+20||y>e.scrollTop+e.clientHeight-60)e.scrollTop=y-e.clientHeight/3;$('#cpos').textContent='Ln '+(ln+1)}
 /* edit one line of code from the timeline, keeping the editor's own undo */
 function editLine(ln,fn){const L=ed.value.split('\n');if(ln<0||ln>=L.length)return;const old=L[ln],nw=fn(old);if(nw===old)return;
  let p=0;for(let i=0;i<ln;i++)p+=L[i].length+1;const sy=$('#ed').scrollTop;ed.focus({preventScroll:true});ed.setSelectionRange(p,p+old.length);
@@ -940,20 +940,21 @@ document.addEventListener('change',e=>{if(e.target&&e.target.id==='pwknd')setWee
 function setStatus(x,st){editLine(x.ln,l=>{let c=stripC(l);const cm=l.slice(c.length);c=c.replace(/\s+(done|doing(\s+\d+%)?)(?=\s|$)/g,'');if(st!=='todo')c=setTok(c,/(?!)/,st==='done'?'done':'doing 50%');return c+cm})}
 
 /* ---------- autocomplete: keywords for the block you're in, @refs, people codes, values ---------- */
+/* snippets: every part filled with an example; Tab moves through the ${n:…} fields. $ME is the first person's code, $REF the first stream */
 const SNIP={top:[
-  ['Stream','A workstream with an estimate','Stream "$0" ~2w [R: , A: ] {\n\t-> \n}'],
-  ['Stream (one line)','Just a name and an estimate','Stream "$0" ~2w'],
-  ['People','Codes for the team','People {\n\t$0\n}'],
-  ['Off','Leave and closures','Off {\n\t$0\n}'],
-  ['RAID','Risks, assumptions, issues, decisions','RAID {\n\tR $0 [] affects @ medium\n}'],
-  ['Plan','Name, start date, holidays, weekends','Plan "$0" {\n\tstart: '+'$DATE'+'\n\tholidays: england-wales\n\tweekends: no\n}'],
-  ['Baseline','Use Plan ▾ Save baseline instead','Baseline "$0" $DATE {\n}']],
- stream:[['->','Task','-> $0'],['M>','Milestone or stage gate','M> $0'],['!>','Blocker you’re waiting on','!> $0 until $DATE []'],['+>','Gate criterion (under a milestone)','+> $0'],['*>','Note on the line above','*> $0']],
- plan:[['start:','First day of the plan','start: $DATE'],['holidays:','One or more: england-wales, scotland, northern-ireland','holidays: $0'],['week:','Working days','week: Mon-Fri'],['weekends:','Work on Saturdays and Sundays? yes or no (no if left out)','weekends: no'],['sprint:','Shade sprints','sprint: 2w'],['sprintstart:','Day one of sprint 1','sprintstart: $DATE'],['name:','Plan name','name: "$0"']],
- people:[['CODE: "Name" [Role]','A team member','$0: "" []'],['CODE: "Name" [external]','Someone outside the team','$0: "" [external]'],['CODE: "Name" [Role, 50%]','Part-time','$0: "" [, 50%]']],
- off:[['Leave for one person','From..to, code, reason','$DATE..$DATE $0 "Annual leave"'],['Closed for everyone','A date with no code','$DATE "$0"']],
- raid:[['R','Risk','R $0 [] affects @ medium'],['A','Assumption','A $0'],['I','Issue','I $0 [] affects @'],['D','Decision','D $DATE $0 []']],
- tail:[['after @','Start when these finish','after @$0'],['with @','Start at the same time','with @$0'],['start','No earlier than','start $DATE'],['on','Pin a milestone','on $DATE'],['until','When a blocker clears','until $DATE'],['done','Status','done'],['doing 50%','Status','doing 50%'],['~3d','Own estimate','~3d'],['~2h','Part of a day','~2h'],['25%','Share of the stream','25%'],['[R: , A: ]','RACI','[R: $0]']]};
+  ['Stream','A workstream with an estimate, people and tasks','Stream #${1:build} "${2:Build}" ~${3:2w} [R: ${4:$ME}, A: ${5:$ME}] {\n\t-> ${6:Build the form} ~${7:3d}\n\tM> ${8:Ready for test}$0\n}'],
+  ['Stream (one line)','Just a name and an estimate','Stream "${1:Build}" ~${2:2w}$0'],
+  ['People','Codes for the team','People {\n\t${1:JS}: "${2:John Smith}" [${3:Business analyst}]$0\n}'],
+  ['Off','Leave and closures','Off {\n\t${1:$DATE}..${2:$DATE} ${3:$ME} "${4:Annual leave}"$0\n}'],
+  ['RAID','Risks, assumptions, issues, decisions','RAID {\n\tR ${1:Supplier delivers late} [${2:$ME}] affects @${3:$REF} ${4:medium}$0\n}'],
+  ['Plan','Name, start date, holidays, weekends','Plan "${1:Outage Request}" {\n\tstart: ${2:$DATE}\n\tholidays: ${3:england-wales}\n\tweekends: ${4:no}\n}$0'],
+  ['Baseline','Use Plan ▾ Save baseline instead','Baseline "${1:Signed off}" ${2:$DATE} {\n}$0']],
+ stream:[['->','Task','-> ${1:Build the form} ~${2:3d} [R: ${3:$ME}]$0'],['M>','Milestone or stage gate','M> ${1:Go-live} on ${2:$DATE}$0'],['!>','Blocker you’re waiting on','!> ${1:Licence approval} until ${2:$DATE} [${3:$ME}]$0'],['+>','Gate criterion (under a milestone)','+> ${1:Business sign-off}$0'],['*>','Note on the line above','*> ${1:Why it takes this long}$0']],
+ plan:[['start:','First day of the plan','start: ${1:$DATE}$0'],['holidays:','One or more: england-wales, scotland, northern-ireland','holidays: ${1:england-wales}$0'],['week:','Working days','week: ${1:Mon-Fri}$0'],['weekends:','Work on Saturdays and Sundays? yes or no (no if left out)','weekends: ${1:no}$0'],['sprint:','Shade sprints','sprint: ${1:2w}$0'],['sprintstart:','Day one of sprint 1','sprintstart: ${1:$DATE}$0'],['name:','Plan name','name: "${1:Outage Request}"$0']],
+ people:[['CODE: "Name" [Role]','A team member','${1:JS}: "${2:John Smith}" [${3:Business analyst}]$0'],['CODE: "Name" [external]','Someone outside the team','${1:IT}: "${2:IT service desk}" [external]$0'],['CODE: "Name" [Role, 50%]','Part-time','${1:AB}: "${2:Anna Brown}" [${3:Tester}, ${4:50%}]$0']],
+ off:[['Leave for one person','From..to, code, reason','${1:$DATE}..${2:$DATE} ${3:$ME} "${4:Annual leave}"$0'],['Closed for everyone','A date with no code','${1:$DATE} "${2:Office closed}"$0']],
+ raid:[['R','Risk','R ${1:Supplier delivers late} [${2:$ME}] affects @${3:$REF} ${4:medium}$0'],['A','Assumption','A ${1:The test environment is ready in time}$0'],['I','Issue','I ${1:Licences not bought yet} [${2:$ME}] affects @${3:$REF}$0'],['D','Decision','D ${1:$DATE} ${2:Use Dataverse, not SharePoint} [${3:$ME}]$0']],
+ tail:[['after @','Start when these finish','after @$0'],['with @','Start at the same time','with @$0'],['start','No earlier than','start $DATE'],['on','Pin a milestone','on $DATE'],['until','When a blocker clears','until $DATE'],['done','Status','done'],['doing 50%','Status','doing 50%'],['~3d','Own estimate','~3d'],['~2h','Part of a day','~2h'],['25%','Share of the stream','25%'],['[R: , A: ]','RACI','[R: ${1:$ME}, A: ${2:$ME}]$0']]};
 let M_SRC=null;
 function blockAt(lines,ln){const st=[];for(let i=0;i<ln;i++){const t=stripC(lines[i]).trim();if(!t)continue;if(/\{$/.test(t)&&!/^\{/.test(t)){const k=/^(\w+)/.exec(t);st.push(k?k[1].toLowerCase():'?')}else if(t==='}')st.pop()}return st[st.length-1]||'top'}
 function sugCtx(force){const v=ed.value,p=ed.selectionStart;if(ed.selectionEnd!==p)return null;const ls=v.lastIndexOf('\n',p-1)+1,before=v.slice(ls,p),L=v.split('\n'),ln=v.slice(0,p).split('\n').length-1;
@@ -963,7 +964,7 @@ function sugCtx(force){const v=ed.value,p=ed.selectionStart;if(ed.selectionEnd!=
  if((m=/\[([^\]]*)$/.exec(before))&&blk!=='people'){const w=/([\w]*)$/.exec(m[1])[1],pre=m[1].slice(0,m[1].length-w.length);if(/(^|[:,\s])$/.test(pre)&&!/[RACI]+$/.test(w)||/:\s*([\w]+\s+)*$/.test(pre))return{kind:'person',q:w,from:p-w.length,to:p}}
  if(blk==='plan'&&(m=/^\s*weekends\s*:\s*(\w*)$/.exec(before)))return{kind:'val',q:m[1],from:p-m[1].length,to:p,vals:[['no','Weekends are days off (the default)'],['yes','Plan work on Saturdays and Sundays too']]};
  if(blk==='plan'&&(m=/^\s*holidays\s*:\s*(?:[\w-]+\s*,\s*)*([\w-]*)$/.exec(before)))return{kind:'val',q:m[1],from:p-m[1].length,to:p,vals:[['england-wales','Bank holidays in England and Wales'],['northern-ireland','Bank holidays in Northern Ireland'],['scotland','Bank holidays in Scotland'],['none','No bank holidays']]};
- if(m=/^(\s*)(\S*)$/.exec(before)){const w=m[2];if(!force&&!w)return null;const set=blk==='stream'?'stream':SNIP[blk]?blk:'top';if(!force&&set==='people')return null;return{kind:'snip',set,q:w,from:ls+m[1].length,to:p,ind:m[1]}}
+ if(m=/^(\s*)(\S*)$/.exec(before)){const w=m[2];if(!force&&!w)return null;const set=blk==='stream'?'stream':SNIP[blk]?blk:'top';if(!force&&set==='people'&&!/^[A-Za-z][\w-]*$/.test(w))return null;return{kind:'snip',set,q:w,from:ls+m[1].length,to:p,ind:m[1]}}
  if(force&&blk==='stream'&&/^\s*(->|M>|!>)/.test(before)){const w=/(\S*)$/.exec(before)[1];return{kind:'snip',set:'tail',q:w,from:p-w.length,to:p,ind:''}}
  return null}
 function sugItems(force){const x=sugCtx(force);if(!x)return null;if((x.kind==='ref'||x.kind==='person')&&M_SRC!==ed.value){clearTimeout(pt);reparse()}const q=x.q.toLowerCase();let items=[];
@@ -971,14 +972,17 @@ function sugItems(force){const x=sugCtx(force);if(!x)return null;if((x.kind==='r
   .forEach(r=>{if(r.ln===ln)return;if(q&&!(r.id.toLowerCase().includes(q)||r.name.toLowerCase().includes(q)))return;items.push({label:'@'+r.id,hint:r.h+(r.name!==r.id?' · '+r.name:''),ins:r.id,pre:r.id.toLowerCase().startsWith(q)})})}
  else if(x.kind==='person')M.people.forEach(p=>{if(q&&!(p.code.toLowerCase().startsWith(q)||p.name.toLowerCase().includes(q)))return;items.push({label:p.code,hint:p.name+(p.ext?' · external':''),ins:p.code,pre:p.code.toLowerCase().startsWith(q)})});
  else if(x.kind==='val')x.vals.forEach(([v,h])=>{if(!q||v.startsWith(q))items.push({label:v,hint:h,ins:v,pre:true})});
- else SNIP[x.set].forEach(([l,h,t])=>{if(q&&!l.toLowerCase().startsWith(q))return;items.push({label:l,hint:h,snip:t.replace(/\$DATE/g,iso(nextMon())),pre:true})});
+ else{const me=(M&&M.people[0]&&M.people[0].code)||'JS',ref=(M&&M.streams.find(s=>s.id)||{}).id||'build',fill=t=>t.replace(/\$DATE/g,iso(nextMon())).replace(/\$ME/g,me).replace(/\$REF/g,ref);
+  /* in People, typing a code offers the person line with that code */
+  if(x.set==='people'&&x.q&&!force)SNIP.people.forEach(([l,h,t])=>items.push({label:l.replace('CODE',x.q),hint:h,snip:fill(t).replace(/\$\{1:[^}]*\}/,x.q),pre:true}));
+  else SNIP[x.set].forEach(([l,h,t])=>{if(q&&!l.toLowerCase().startsWith(q))return;items.push({label:l,hint:h,snip:fill(t),pre:true})})}
  items.sort((a,b)=>b.pre-a.pre);return{from:x.from,to:x.to,items:items.slice(0,14)}}
 
 /* ---------- VS Code-style editing and autocomplete: shared with the other Forge apps (Forge/editor.js) ---------- */
 function refAt(pos){const v=ed.value;let a=pos,b=pos;while(a>0&&/[\w-]/.test(v[a-1]))a--;while(b<v.length&&/[\w-]/.test(v[b]))b++;if(v[a-1]==='@')return v.slice(a,b);if(v[pos]==='@'){let e=pos+1;while(e<v.length&&/[\w-]/.test(v[e]))e++;return v.slice(pos+1,e)}return null}
 function goToDef(pos){const r=refAt(pos);if(!r)return false;const x=M.byId.get(r)||M.streams.find(s=>s.id===r)||M.raid.find(o=>o.id===r);if(!x){toast(`Nothing is called @${r}`);return true}
  goLine(x.ln,true);if(M.byId.get(r)){sel=r;render();scrollToSel()}return true}
-const EDX=ForgeEditor.attach(ed,{indent:'\t',alignAt:new RegExp('^(?:'+TAILRE.source.replace(/^\\s\(\?=|\)$/g,'')+')'),strip:stripC,suggest:c=>sugItems(c.force),def:goToDef,onEscape:()=>ed.blur(),onAction:n=>{if(n==='comment')trHook('comment')},lineHeight:()=>20});
+const EDX=ForgeEditor.attach(ed,{indent:'\t',alignAt:new RegExp('^(?:'+TAILRE.source.replace(/^\\s\(\?=|\)$/g,'')+')'),strip:stripC,suggest:c=>sugItems(c.force),def:goToDef,onEscape:()=>ed.blur(),onAction:n=>{if(n==='comment')trHook('comment')},lineHeight:()=>20,gutter:$('#gut')});
 const toggleComment=()=>EDX.toggleComment(),sugClose=()=>EDX.close();
 /* Ctrl+P: go to a stream, task, person or RAID entry; :42 goes to a line */
 function palette(pre){document.querySelector('.qo')?.remove();const b=document.createElement('div');b.className='qo';
@@ -1331,7 +1335,7 @@ function syntaxDlg(){const b=document.createElement('div');b.className='dlgb';co
  ${row('start 2027-02-01','No earlier than this date. on 2027-03-15 pins a milestone to a date')}${row('[R: PR TM, A: JF, C: PT, I: EN]','RACI. Tasks take the stream’s roles unless they set their own. [PR] on its own means R')}
  ${row('-> Table Location ~2h','Hours for small jobs (8h is a day). Short tasks one after another share a day, so a 2h, a 4h and a 2h task all fit on Monday')}${row('~4-6w   ~6w ±25%','A range. Bars get a dotted worst-case tail, and the plan gets a worst-case finish')}
  ${row('done / doing 40%','Status')}${row('{"from": "pc:Initiation"}','Where it came from in the Forge project')}${row('// comment','Ignored')}</div>
- <h4>Keyboard</h4><div class="keys"><span><kbd>Ctrl+P</kbd></span><span>Go to a stream, task, person or RAID entry</span><span><kbd>Ctrl+G</kbd></span><span>Go to line</span><span><kbd>F12 or Ctrl+click</kbd></span><span>Go to what an @ points at</span><span><kbd>Ctrl+Space</kbd></span><span>Suggest what can go here</span><span><kbd>Alt+↑ ↓</kbd></span><span>Move lines</span><span><kbd>Shift+Alt+↑ ↓</kbd></span><span>Copy lines</span><span><kbd>Ctrl+Shift+K</kbd></span><span>Delete lines</span><span><kbd>Ctrl+Enter</kbd></span><span>New line below (Shift: above)</span><span><kbd>Ctrl+/</kbd></span><span>Comment or uncomment</span><span><kbd>Tab, Shift+Tab, Ctrl+] [</kbd></span><span>Indent, outdent</span><span><kbd>Ctrl+D</kbd></span><span>Select word, then the next match</span><span><kbd>Ctrl+L</kbd></span><span>Select line</span><span><kbd>Alt+A</kbd></span><span>Line up the selected lines in columns (estimates, %, [people], {fields})</span><span><kbd>Home</kbd></span><span>First character, then line start</span><span><kbd>Ctrl+Shift+\\</kbd></span><span>Jump to the matching bracket</span><span><kbd>Ctrl+B</kbd></span><span>Show or hide the code pane</span><span><kbd>Ctrl+Z, Ctrl+Y</kbd></span><span>Undo and redo, also for timeline edits</span></div>
+ <h4>Keyboard</h4><div class="keys"><span><kbd>Ctrl+P</kbd></span><span>Go to a stream, task, person or RAID entry</span><span><kbd>Ctrl+G</kbd></span><span>Go to line</span><span><kbd>F12 or Ctrl+click</kbd></span><span>Go to what an @ points at</span><span><kbd>Ctrl+Space</kbd></span><span>Suggest what can go here</span><span><kbd>Alt+↑ ↓</kbd></span><span>Move lines</span><span><kbd>Shift+Alt+↑ ↓</kbd></span><span>Copy lines</span><span><kbd>Ctrl+Shift+K</kbd></span><span>Delete lines</span><span><kbd>Ctrl+Enter</kbd></span><span>New line below (Shift: above)</span><span><kbd>Ctrl+/</kbd></span><span>Comment or uncomment</span><span><kbd>Tab, Shift+Tab, Ctrl+] [</kbd></span><span>Indent, outdent</span><span><kbd>Ctrl+D</kbd></span><span>Select word, then the next match</span><span><kbd>Ctrl+L</kbd></span><span>Select line</span><span><kbd>Ctrl+Shift+[ ]</kbd></span><span>Fold, unfold the block at the caret (or click the arrow by a line number)</span><span><kbd>Ctrl+Alt+[ ]</kbd></span><span>Fold all, unfold all</span><span><kbd>Tab in a snippet</kbd></span><span>Next example field (Shift+Tab: back, Esc: done)</span><span><kbd>Alt+A</kbd></span><span>Line up the selected lines in columns (estimates, %, [people], {fields})</span><span><kbd>Home</kbd></span><span>First character, then line start</span><span><kbd>Ctrl+Shift+\\</kbd></span><span>Jump to the matching bracket</span><span><kbd>Ctrl+B</kbd></span><span>Show or hide the code pane</span><span><kbd>Ctrl+Z, Ctrl+Y</kbd></span><span>Undo and redo, also for timeline edits</span></div>
  <div class="acts"><button class="btn pri">Got it</button></div></div>`;document.body.appendChild(b);b.onclick=e=>{if(e.target===b||e.target.closest('.btn'))b.remove()}}
 function helpDlg(){const b=document.createElement('div');b.className='dlgb';
  b.innerHTML=`<div class="dlg narrow" role="dialog" aria-modal="true" aria-label="About Project Planner"><h2>${logo('av',20)} Project Planner</h2>

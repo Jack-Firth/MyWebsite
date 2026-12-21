@@ -292,7 +292,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 .cnt{font-size:11px;background:var(--err);color:#fff;border-radius:9px;padding:0 6px;line-height:17px}.cnt:empty{display:none}
 .pane{flex:1;min-height:0;display:none;flex-direction:column}.pane.on{display:flex}
 .edw{flex:1;min-height:0;display:grid;grid-template-columns:46px minmax(0,1fr);position:relative;background:var(--panel)}
-.gut{overflow:hidden;font:12px/20px var(--mono);color:var(--muted);text-align:right;padding:10px 8px 0 0;user-select:none;border-right:1px solid var(--line);background:var(--soft)}
+.gut{overflow:hidden;font:12px/20px var(--mono);color:var(--muted);text-align:right;padding:10px 16px 0 0;user-select:none;border-right:1px solid var(--line);background:var(--soft)}
 .gut div{position:relative;height:20px}
 .gut .g-error::before,.gut .g-warning::before,.gut .g-info::before{content:"";position:absolute;left:6px;top:6px;width:8px;height:8px;border-radius:50%}
 .gut .g-error::before{background:var(--err)}.gut .g-warning::before{background:var(--warn)}.gut .g-info::before{background:var(--info);opacity:.6}
@@ -521,7 +521,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 <input type="file" id="file" accept=".json,.txt,.dbml,.ppml,.zip,.xml,.sql,text/plain,application/json,application/zip,text/xml" hidden>
 
 <script src="../Forge/suite.js?v=2026121705"></script>
-<script src="../Forge/editor.js?v=2026121613"></script>
+<script src="../Forge/editor.js?v=2026122101"></script>
 <script>
 {
 'use strict';
@@ -1311,8 +1311,8 @@ function hiLine(l){let out='',m,first=true;const re=/(\/\/.*$)|("(?:[^"\\]|\\.)*
   else if(word){const lw=word.toLowerCase();if(first&&KW.has(lw))out+=`<i class="k">${word}</i>`;else if(/^\s*:/.test(l.slice(re.lastIndex)))out+=`<i class="y">${word}</i>`;else if(TYPES[lw]||ALIAS[lw])out+=`<i class="t">${word}</i>`;else if(FL.has(lw))out+=`<i class="f">${word}</i>`;else out+=word}
   else out+=esc(tk);if(!ws)first=false}return out}
 let issueMap={};
-function paintCode(){const lines=ed.value.split('\n');hl.innerHTML=lines.map(hiLine).join('\n')+'\n ';
- gut.innerHTML=lines.map((_,i)=>{const s=issueMap[i+1];return `<div${s?` class="g-${s}"`:''}>${i+1}</div>`}).join('');syncScroll()}
+function paintCode(){const lines=ed.value.split('\n');hl.innerHTML=ForgeEditor.view(ed,lines.map(hiLine)).join('\n')+'\n ';
+ gut.innerHTML=ForgeEditor.gutter(ed,i=>{const s=issueMap[i+1];return[s?'g-'+s:'',String(i+1)]});syncScroll()}
 function syncScroll(){hl.style.transform=`translate(${-ed.scrollLeft}px,${-ed.scrollTop}px)`;gut.style.transform=`translateY(${-ed.scrollTop}px)`}
 ed.addEventListener('scroll',syncScroll);
 let parseT=0;
@@ -1323,8 +1323,17 @@ ed.addEventListener('keydown',e=>{
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveLocal();if(cloud)flush();toast(cloud?'Saved to your account':'Saved on this device')}});
 const caretLine=()=>ed.value.slice(0,ed.selectionStart).split('\n').length;
 /* ---------- autocomplete and VS Code-style keys: shared with the other Forge apps (Forge/editor.js) ---------- */
-const SUG_TOP=[['Table','A Dataverse table','Table $0 "" [color: blue] {\n  \n}'],['Choice','A global choice (option set)','Choice $0 "" {\n  \n}'],['Ref','A relationship','Ref: $0'],['Group','Group tables on the canvas','Group "$0" [color: teal] {\n  \n}'],
- ['Note','A sticky note','Note "$0" [color: yellow]'],['Reference','Tables from another diagram','Reference "$0"'],['Project','Name and publisher prefix','Project "$0" {\n  prefix: \n}']];
+/* snippets show every part with an example; ${1:…} fields are selected in turn with Tab */
+const edPf=()=>(M&&M.project&&M.project.prefix)||'new';
+const SUG_TOP=[['Table','A Dataverse table, with a name column and a lookup','Table ${1:$P_project} "${2:Project}" [ownership: ${3:user}, color: ${4:blue}] {\n  ${5:$P_name} "${6:Name}" ${7:text(200)} [${8:primary, required}]\n  ${9:$P_accountid} "${10:Client}" lookup(${11:account}) [behaviour: ${12:referential}]\n  $0\n}'],
+ ['Choice','A global choice (option set)','Choice ${1:$P_status} "${2:Status}" {\n  ${3:Draft} = ${4:100000000} [color: ${5:#605e5c}]\n  ${6:Approved} = ${7:100000001} [color: ${8:#107c10}]\n  $0\n}'],
+ ['Ref','A relationship','Ref ${1:$P_project_task}: ${2:$P_project} ${3:<} ${4:$P_task}$0'],['Group','Group tables on the canvas','Group "${1:Delivery}" [color: ${2:teal}] {\n  ${3:$P_project, $P_task}\n}$0'],
+ ['Note','A sticky note','Note ${1:welcome} \'${2:Something to remember}\' [color: ${3:yellow}]$0'],['Reference','Tables from another diagram','Reference "${1:Core HR}" {\n  ${2:hr_employee}\n}$0'],
+ ['Project','Name and publisher prefix','Project "${1:Resource Planner}" {\n  prefix: ${2:$P}\n  optionprefix: ${3:10000}\n  note: \'${4:What the solution is for}\'\n}$0'],
+ ['Form','A model-driven form for a table','Form ${1:$P_project} "${2:Main form}" [type: ${3:main}] {\n  header: ${4:ownerid}\n  Tab "${5:General}" {\n    Section "${6:General}" [fields: ${7:2}] {\n      ${8:$P_name}\n    }\n  }\n}$0'],
+ ['View','A view of a table','View ${1:$P_project} "${2:Active Projects}" [filter: ${3:active}] {\n  ${4:$P_name} ${5:240}\n  sort: ${6:$P_name} ${7:asc}\n}$0'],
+ ['Rule','A business rule','Rule ${1:$P_project} "${2:Reason when Red}" {\n  if ${3:$P_rag} = "${4:Red}"\n  then ${5:show $P_reason, require $P_reason}\n  else ${6:hide $P_reason, optional $P_reason}\n}$0']];
+const edSnip=t=>t.replace(/\$P/g,edPf());
 const SUG_COLF=[['primary','Primary name column'],['required','Business required'],['recommended','Business recommended'],['pk','Primary key'],['searchable','Shown in search'],['audit','Audited'],['unique','Alternate key'],['secured','Column security'],['new','Not built yet'],['note: ','Description','note: \'$0\''],['behaviour: ','Lookup cascade','behaviour: $0']];
 const SUG_TBLF=[['color: ','Header colour','color: $0'],['ownership: ','user or organization','ownership: $0'],['source: ','sharepoint or sql','source: $0'],['note: ','Description','note: \'$0\'']];
 const SUG_VALS={behaviour:[['parental','Delete and share cascade to children'],['referential','Deleting the parent clears the lookup'],['restrict','Parent can’t be deleted while children exist'],['custom','Set in the maker portal']],
@@ -1356,14 +1365,17 @@ function edSuggest(c){const before=c.before,p=c.pos,q0=w=>({from:p-w.length,to:p
   return list(m[2],Object.keys(TYPES),k=>/^(lookup|customer|choice|choices)$/.test(k)?{label:k+'(…)',hint:TYPES[k][1],snip:k+'($0)'}:{label:k,hint:TYPES[k][1],ins:k+' '})}
  if((blk==='group'||blk==='reference')&&(m=/(?:^\s*|[\s,])(\w*)$/.exec(before))&&(m[1]||c.force))return list(m[1],edTables(),t=>({label:t.name,hint:t.hint,ins:t.name}));
  if(m=/^(\s*)(\w*)$/.exec(before)){if(!m[2]&&!c.force)return null;
-  if(blk==='top')return list(m[2],SUG_TOP,([l,h,sn])=>({label:l,hint:h,snip:sn}));
-  if(blk==='table'||blk==='choice'||blk==='group')return list(m[2],[['Note:','A description','Note: \'$0\'']],([l,h,sn])=>({label:l,hint:h,snip:sn}));
-  if(blk==='project')return list(m[2],[['prefix:','Publisher prefix','prefix: $0'],['optionprefix:','Choice value prefix','optionprefix: 10000'],['note:','Description','note: \'$0\'']],([l,h,sn])=>({label:l,hint:h,snip:sn}))}
+  if(blk==='top')return list(m[2],SUG_TOP,([l,h,sn])=>({label:l,hint:h,snip:edSnip(sn)}));
+  const pre=(w,arr)=>arr.filter(([l])=>l.toLowerCase().startsWith(w.toLowerCase()));
+  if(blk==='table')return list(m[2],pre(m[2],[['column','A column: name, display name, type, settings','${1:$P_column} "${2:Display name}" ${3:text(100)} [${4:required}]$0'],['lookup column','A lookup to another table','${1:$P_accountid} "${2:Client}" lookup(${3:account}) [behaviour: ${4:referential}]$0'],['choice column','A column using a choice','${1:$P_status} "${2:Status}" choice(${3:$P_status}) [${4:required}]$0'],['Note:','A description','Note: \'${1:What this table holds}\'$0']]),([l,h,sn])=>({label:l,hint:h,snip:edSnip(sn)}));
+  if(blk==='choice')return list(m[2],pre(m[2],[['option','A value: name = number [color]','${1:Option} = ${2:100000000} [color: ${3:#107c10}]$0'],['Note:','A description','Note: \'${1:What this choice is for}\'$0']]),([l,h,sn])=>({label:l,hint:h,snip:edSnip(sn)}));
+  if(blk==='group')return list(m[2],[['Note:','A description','Note: \'${1:Why these tables belong together}\'$0']],([l,h,sn])=>({label:l,hint:h,snip:sn}));
+  if(blk==='project')return list(m[2],[['prefix:','Publisher prefix','prefix: ${1:$P}$0'],['optionprefix:','Choice value prefix','optionprefix: ${1:10000}$0'],['note:','Description','note: \'${1:What the solution is for}\'$0']],([l,h,sn])=>({label:l,hint:h,snip:edSnip(sn)}))}
  return null}
 function edDef(pos){const v=ed.value;let a=pos,b=pos;while(a>0&&/\w/.test(v[a-1]))a--;while(b<v.length&&/\w/.test(v[b]))b++;const w=v.slice(a,b).toLowerCase();if(!w||!M)return false;
  const ln=caretLine(),t=M.tables.get(w),ch=M.choices.get(w);const x=t&&t.ln!==ln?t:ch&&ch.ln!==ln?ch:null;if(!x){if(B&&B.tables.has(w)&&!t){toast(`${w} isn’t defined in this diagram`);return true}return false}gotoLine(x.ln);return true}
 function edGoto(){const md=modal('Go to line',`<label>Line<input id="gl" type="number" min="1" value="${caretLine()}"></label>`,[{label:'Cancel'},{label:'Go',pri:true,fn:m=>{const n=parseInt($('#gl',m).value,10);if(n>0)setTimeout(()=>gotoLine(n),0)}}])}
-const EDX=ForgeEditor.attach(ed,{indent:'  ',alignAt:'words',quotes:`"'`,strip:stripComment,suggest:edSuggest,def:edDef,gotoLine:edGoto,lineHeight:()=>20,onEscape:()=>ed.blur()});
+const EDX=ForgeEditor.attach(ed,{indent:'  ',alignAt:'words',quotes:`"'`,strip:stripComment,suggest:edSuggest,def:edDef,gotoLine:edGoto,lineHeight:()=>20,onEscape:()=>ed.blur(),gutter:$('.gut')});
 function onCaret(){if(!B)return;const ln=caretLine();let hit=null;for(const t of B.tables.values())if(t.defined&&t.ln<=ln&&ln<=t.end){hit=t.key;break}
  $('#edfoot .pos')&&($('#edfoot .pos').textContent='Ln '+ln);if(hit!==state.cursor){state.cursor=hit;schedule()}}
 ed.addEventListener('keyup',onCaret);ed.addEventListener('click',onCaret);
@@ -1371,8 +1383,8 @@ const lineStart=ln=>{const L=ed.value.split('\n');let o=0;for(let i=0;i<ln-1&&i<
 function edVisible(){return ed.offsetParent!==null}
 function replaceRange(a,b,text){if(edVisible()){ed.focus({preventScroll:true});ed.setSelectionRange(a,b);let ok=false;try{ok=document.execCommand('insertText',false,text)}catch(e){}if(ok)return}
  ed.setRangeText(text,a,b,'end');onInput()}
-function gotoLineKeep(ln){if(!edVisible())return;const a=lineStart(ln);ed.scrollTop=Math.max(0,(ln-6)*20);syncScroll()}
-function gotoLine(ln){if(!ln)return;trHook('goto');if(document.body.classList.contains('nocode'))setCode(true);if(matchMedia('(max-width:820px)').matches)setPane('code');setTab('code');const a=lineStart(ln);const L=ed.value.split('\n');ed.focus({preventScroll:true});ed.setSelectionRange(a,a+(L[ln-1]||'').length);ed.scrollTop=Math.max(0,(ln-6)*20);syncScroll();onCaret()}
+function gotoLineKeep(ln){if(!edVisible())return;const a=lineStart(ln);ed.scrollTop=Math.max(0,(ForgeEditor.viewLine(ed,ln-1)-5)*20);syncScroll()}
+function gotoLine(ln){if(!ln)return;trHook('goto');if(document.body.classList.contains('nocode'))setCode(true);if(matchMedia('(max-width:820px)').matches)setPane('code');setTab('code');const a=lineStart(ln);const L=ed.value.split('\n');ed.focus({preventScroll:true});ed.setSelectionRange(a,a+(L[ln-1]||'').length);ed.scrollTop=Math.max(0,(ForgeEditor.viewLine(ed,ln-1)-5)*20);syncScroll();onCaret()}
 const fmtVal=v=>/^[#\w.-]+$/.test(String(v))?String(v):`'${String(v).replace(/'/g,"\\'")}'`;
 function setLineSetting(ln,keys,val){const L=ed.value.split('\n');const line=L[ln-1];if(line==null)return;const body=stripComment(line);const tail=line.slice(body.length);
  const {last,brace}=findSet(body);const parts=last?splitTop(body.slice(last[0]+1,last[1])):[];
@@ -2466,7 +2478,7 @@ Rule rdp_project "Reason when Red" {
   then show rdp_reason, require rdp_reason
   else hide rdp_reason, optional rdp_reason
 }</pre><p>Form types: main, quick create, quick view. Views: public, quick find, lookup, associated, advanced find; filter active, inactive, mine or all. Rule actions: show, hide, require, optional, lock, unlock, set <i>column</i> = <i>value</i>; join conditions with and / or.</p>
-<h4>Editing keys</h4><p>The code pane works like VS Code, the same as in the other Forge apps. Suggestions appear as you type keywords, column types, settings in [ ], tables in lookup( ) and Ref lines, and choices in choice( ).</p><div class="fekeys">${ForgeEditor.KEYS.map(([k,d])=>`<kbd>${esc(k)}</kbd><span>${esc(k.startsWith('F12')?'Go to the table or choice a name points at':d)}</span>`).join('')}<kbd>Ctrl+S</kbd><span>Save now</span></div>
+<h4>Editing keys</h4><p>The code pane works like VS Code, the same as in the other Forge apps. Suggestions appear as you type keywords, column types, settings in [ ], tables in lookup( ) and Ref lines, and choices in choice( ). A suggested block comes filled in with an example: Tab moves to the next part to change. Click the arrow by a line number to fold a table or any block.</p><div class="fekeys">${ForgeEditor.KEYS.map(([k,d])=>`<kbd>${esc(k)}</kbd><span>${esc(k.startsWith('F12')?'Go to the table or choice a name points at':d)}</span>`).join('')}<kbd>Ctrl+S</kbd><span>Save now</span></div>
 <h4>Colours</h4><p>blue, navy, teal, green, lime, gold, orange, red, pink, purple, brown, grey, or any #hex. Notes: yellow, blue, green, pink, purple, grey.</p>
 <h4>Your diagrams</h4><p>Project ▾ ▸ All diagrams (Ctrl + O) lists every diagram with search and sorting: open, rename, duplicate, download or delete them, one at a time or several at once. Deleting while signed in removes the diagram from your other devices too.</p>
 <h4>Importing a solution</h4><p>Import ▸ Power Platform solution reads an exported solution .zip (or its customizations.xml) and builds a new diagram: tables, columns, global and local choices, lookups with their cascade behaviour and relationship names, and many-to-many relationships. The publisher prefix and choice value prefix come from the solution. System columns are left out; anything else that couldn’t be brought across is listed at the end of the code.</p>
