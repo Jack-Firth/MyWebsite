@@ -738,8 +738,8 @@ function build(M,S,X){X=X||{tables:new Map(),choices:new Map(),sols:[]};
  for(const rf of M.references)for(const x of rf.tables){if(X.tables.has(x.key))ensure(x.key,x.ln);else if(X.sols.some(s=>s.name===rf.name&&s.ok))I.push({ln:x.ln,msg:`“${rf.name}” has no table called ${x.key}`,sev:'warning'})}
  // lookups inside referenced tables, drawn only between tables already on the diagram
  for(const t of [...T.values()])if(t.ext)for(const c of t.cols){if(!c.ext||c.implicit)continue;const tg=targetsOf(c);c.targets=tg;for(const k of tg)if(T.has(k)&&!R.some(r=>r.many===t.key&&r.mcol===c.key&&r.one===k)){const r=mkRel(t.key,c,k,c.set.behaviour||c.set.behavior||c.set.cascade);r.ext=true;r.ln=null;R.push(r)}}
- if(S.system)for(const t of T.values()){if(t.ghost||t.src==='sql')continue;const org=t.own==='org'||t.own==='organization';
-  const sys=t.src==='sp'?[['Created','Created','datetime'],['Modified','Modified','datetime'],['Author','Created By','person'],['Editor','Modified By','person']]:[['createdon','Created On','datetime'],['createdby','Created By','lookup','systemuser'],['modifiedon','Modified On','datetime'],['modifiedby','Modified By','lookup','systemuser'],
+ if(S.system)for(const t of T.values()){if(t.ghost||t.src==='sql'&&!S.dvsys)continue;const org=t.own==='org'||t.own==='organization';
+  const sys=t.src==='sp'&&!S.dvsys?[['Created','Created','datetime'],['Modified','Modified','datetime'],['Author','Created By','person'],['Editor','Modified By','person']]:[['createdon','Created On','datetime'],['createdby','Created By','lookup','systemuser'],['modifiedon','Modified On','datetime'],['modifiedby','Modified By','lookup','systemuser'],
    ...(org?[['organizationid','Organization','lookup','organization']]:[['ownerid','Owner','owner'],['owningbusinessunit','Owning Business Unit','lookup','businessunit']]),
    ['statecode','Status','state'],['statuscode','Status Reason','status']];
   for(const [k,d,ty,a] of sys)if(!t.cols.some(c=>c.key===k.toLowerCase()))t.cols.push({name:k,key:k.toLowerCase(),display:d,type:ty,arg:a||'',set:{},implicit:true,sys:true,note:'System column'})}
@@ -1762,7 +1762,7 @@ const singular=s=>{s=String(s||'');return /[^aeiou]ies$/i.test(s)?s.slice(0,-3)+
 /* tables the workbook can hold: Dataverse tables as they are, SharePoint lists and SQL tables mapped to new Dataverse tables */
 const xrmCandidates=()=>[...B.tables.values()].filter(t=>t.defined).sort((a,b)=>a.display.localeCompare(b.display));
 const xrmDefault=t=>t.src!=='sql';
-function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],tables=[],map=[];
+function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],tables=[],map=[];const cmap=new Map(),rmap=new Map(),vmap=new Map();
  const NP=opt.prefix?opt.prefix+'_':P;const mp=n=>n&&P&&NP!==P&&String(n).toLowerCase().startsWith(P)?NP+String(n).slice(P.length):n;
  const ob=(parseInt(B.project.optionprefix,10)||10000)*10000,nb=opt.optionprefix?(+opt.optionprefix)*10000:ob;const mv=v=>v>=ob&&v<ob+10000?v-ob+nb:v;
  const lookupBeh={parental:'Parental',referential:'Referential',restrict:'Referential, restrict delete',custom:'Custom'};
@@ -1782,15 +1782,16 @@ function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],t
   const conv=!!t.src,TS=tn(t.key),what=conv?(t.src==='sp'?'SharePoint list':'SQL table'):'';
   let prim=t.cols.find(c=>c.primary&&!(c.implicit&&!conv));
   if(conv&&!prim)prim=t.cols.find(c=>!c.pk&&!c.sys&&(c.type==='text'||c.type==='autonumber'));
+  const cm=new Map();if(conv){cmap.set(t.key,{tn:TS,cols:cm});if(prim)cm.set(prim.key,NP+'name')}
   const ctaken=new Set([NP+'name']);const cs=c=>{const n=sch(String(c.display||'').trim()||c.name);return uniqName(n+(['lookup','person'].includes(c.type)&&!/id$/i.test(n)?'id':''),ctaken)};
   if(conv){tables.push([TS,(t.own==='org'||t.own==='organization')?'Organization owned':'User owned',singular(t.display),t.set.plural||t.display,'No',NP+'name',prim?prim.display:'Name',prim&&+prim.arg?Math.min(+prim.arg,4000):100,prim?(prim.required||t.src==='sp'?'Yes':'No'):'No',[t.note,`From the ${what} “${t.display}”`].filter(Boolean).join('. ')]);
    map.push([what,t.display,'','Table',TS,'','Table','']);if(prim)map.push([what,t.display,prim.name,TYPES[prim.type]?.[1]||prim.type,TS,NP+'name','Primary column','The table’s primary name column'])}
   else if(!t.std&&!t.ext)tables.push([mp(t.name),(t.own==='org'||t.own==='organization')?'Organization owned':'User owned',t.display,t.set.plural||plural(t.display),'No',prim?mp(prim.name):`${NP}name`,prim?prim.display:'Name',prim&&prim.arg?+prim.arg:100,prim?(prim.required?'Yes':'No'):'Yes',t.note||'']);
   const mark=(c,v,note)=>{if(conv)map.push([what,t.display,c.name,TYPES[c.type]?.[1]||c.type,TS,v?v.C:'',v?v.D+(v.D==='Lookup'?' to '+v.AQ:''):'Left out',note||''])};
   for(const c of t.cols){if(c.implicit&&!(conv&&c.primary)||c.pk||c.sys||c.ext)continue;if(c===prim&&(conv||(!t.std&&!t.ext)))continue;if(c.primary&&!t.std&&!t.ext&&!conv)continue;
-   const v={...AF_DEF,A:'Process',B:c.display,C:conv?cs(c):mp(c.name),E:TS,F:c.note||'',G:c.required?'Business required':c.set.recommended?'Business recommended':'Optional',I:c.set.secured?'Yes':'No',J:c.set.audit?'Yes':'No'};let kind,mnote='';
+   const v={...AF_DEF,A:'Process',B:c.display,C:conv?cs(c):mp(c.name),E:TS,F:c.note||'',G:c.required?'Business required':c.set.recommended?'Business recommended':'Optional',I:c.set.secured?'Yes':'No',J:c.set.audit?'Yes':'No'};let kind,mnote='';if(conv)cm.set(c.key,v.C);
    const relSchema=(one,col)=>NP+`${strip(one)}_${strip(TS)}_${strip(col)}`.replace(/_+/g,'_');
-   const manyRow=(other,label)=>{const nm=(NP+`${strip(TS)}_${strip(other)}_${strip(v.C).replace(/id$/,'')}`).slice(0,100);nn.push(['Process',nm,'Yes',TS,'Use plural name','','Details',10000,other,'Use plural name','','Details',10000]);if(conv)map.push([what,t.display,c.name,TYPES[c.type]?.[1]||c.type,TS,nm,'Many-to-many with '+other,`Holds several ${label}, so it’s a relationship on the Many-to-many sheet`])};
+   const manyRow=(other,label)=>{cm.delete(c.key);const nm=(NP+`${strip(TS)}_${strip(other)}_${strip(v.C).replace(/id$/,'')}`).slice(0,100);nn.push(['Process',nm,'Yes',TS,'Use plural name','','Details',10000,other,'Use plural name','','Details',10000]);if(conv)map.push([what,t.display,c.name,TYPES[c.type]?.[1]||c.type,TS,nm,'Many-to-many with '+other,`Holds several ${label}, so it’s a relationship on the Many-to-many sheet`])};
    switch(c.type){
     case'text':case'email':case'phone':case'url':v.D='Single line of text';v.M={text:'Text',email:'Email',phone:'Phone',url:'URL'}[c.type];if(c.type==='text'&&c.arg)v.L=+c.arg||100;kind='text';break;
     case'autonumber':v.D='Single line of text';v.N=c.set.format||(/\{SEQNUM:\d+\}/.test(c.note)?c.note:`${(t.display.replace(/[^A-Za-z]/g,'').slice(0,3)||'REC').toUpperCase()}-{SEQNUM:5}`);v.F=c.set.format||!/\{SEQNUM/.test(c.note)?c.note:'';kind='text';break;
@@ -1807,26 +1808,26 @@ function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],t
     case'person':{if(c.set.multi){manyRow('systemuser','people');continue}
      Object.assign(v,{D:'Lookup',AQ:'systemuser',AX:'Referential',BE:relSchema('systemuser',v.C),AS:'No'});v._kind='lookup';rows.push(v);mark(c,v,'Person column: a lookup to User');continue}
     case'choice':case'choices':{v.D=c.type==='choice'?'Choice':'Choices';kind='choice';const ch=c.arg&&B.choices.get(c.arg.toLowerCase());const xc=!ch&&c.arg&&B.extChoices&&B.extChoices.get(c.arg.toLowerCase());
-     if(conv&&ch){v.Q='';let n=nb;v.P=ch.opts.map(o=>`${ch.local?mv(o.value):n++}:${o.label}`).join('\n');mnote=`${ch.opts.length} option${ch.opts.length===1?'':'s'}`}
+     if(conv&&ch){v.Q='';let n=nb;const vm=new Map();v.P=ch.opts.map(o=>{const nv=ch.local?mv(o.value):n++;vm.set(String(o.value),nv);return`${nv}:${o.label}`}).join('\n');vmap.set(t.key+'|'+c.key,vm);mnote=`${ch.opts.length} option${ch.opts.length===1?'':'s'}`}
      else if(xc){v.Q=xc.name;v.P=''}else if(ch&&ch.local){v.Q='';v.P=ch.opts.map(o=>`${mv(o.value)}:${o.label}`).join('\n')}else if(ch){v.Q=mp(ch.name);v.P=ch.opts.map(o=>`${mv(o.value)}:${o.label}`).join('\n')}else{v.P=`${nb}:${c.display}`;notes.push(`${t.name}.${c.name}: no ${conv?'options':'global choice'}, so a placeholder local option was added. Edit the Values cell before processing.`)}break}
     case'customer':{v.D='Customer';const cr=B.rels.filter(r=>r.many===t.key&&r.mcol===c.key);v.AX=lookupBeh[(cr[0]||{}).beh]||'Referential';if(new Set(cr.map(r=>r.beh)).size>1)notes.push(`${t.name}.${c.name}: the template takes one behaviour for a customer column, so ${v.AX} is used for both account and contact. Adjust the other in the maker portal.`);kind='customer';break}
     case'lookup':{const all=B.rels.filter(r=>r.kind==='N:1'&&r.many===t.key&&r.mcol===c.key);all.forEach(r=>warnMissing(t,c,r.one));const rs=all.filter(r=>{const o=B.tables.get(r.one);return !(o&&o.src)||inc(o)});
-     if(!rs.length){mark(c,null,'Points at a list or table that isn’t in this workbook');continue}
+     if(!rs.length){cm.delete(c.key);mark(c,null,'Points at a list or table that isn’t in this workbook');continue}
      if(conv&&c.set.multi&&rs.length===1){manyRow(tn(rs[0].one),'items');continue}
-     rs.forEach((r,i)=>{const one=tn(r.one);const o={...v,D:rs.length>1?'Lookup (Multi table)':'Lookup',AQ:one,AX:lookupBeh[r.beh]||'Referential',BE:conv||tmap.has(r.one)?relSchema(one,v.C):mp(r.schema),AS:r.many===r.one?'Yes':'No'};o._kind='lookup';rows.push(o);if(!i)mark(c,o,'')});continue}
+     rs.forEach((r,i)=>{const one=tn(r.one);const o={...v,D:rs.length>1?'Lookup (Multi table)':'Lookup',AQ:one,AX:lookupBeh[r.beh]||'Referential',BE:conv||tmap.has(r.one)?relSchema(one,v.C):mp(r.schema),AS:r.many===r.one?'Yes':'No'};o._kind='lookup';rows.push(o);if(conv||tmap.has(r.one))rmap.set(`${t.key}|${c.key}|${r.one}`,o.BE);if(!i)mark(c,o,'')});continue}
     case'file':v.D='File';kind='file';break;
     case'image':v.D='Image';kind='image';break;
     case'formula':if(conv){v.D='Single line of text';v.M='Text';v.L=255;kind='text';const fx=c.set.formula||'';mnote='Calculated column, made as text';notes.push(`${t.name}.${c.name}: a calculated ${SRCL[t.src]} column. It’s made as text${fx?`; rewrite ${fx} in Power Fx (column BM, Behavior Formula) if you want it calculated`:''}.`);break}
      v.D='Single line of text';v.K='Formula';v.BM=c.set.formula||'';kind='text';if(!v.BM){v.K='Simple';notes.push(`${t.name}.${c.name}: add the Power Fx formula in column BM and set Behavior to Formula, or it will be a plain text column.`)}break;
     case'rollup':v.D='Decimal number';kind='dec';notes.push(`${t.name}.${c.name}: created as a decimal. Rollup definitions have to be set up in the maker portal.`);break;
-    default:notes.push(`${t.name}.${c.name}: ${c.type} columns can’t be created from this template and were left out.`);mark(c,null,'No matching Dataverse column');continue}
+    default:cm.delete(c.key);notes.push(`${t.name}.${c.name}: ${c.type} columns can’t be created from this template and were left out.`);mark(c,null,'No matching Dataverse column');continue}
    v._kind=kind;rows.push(v);mark(c,v,mnote)}}
  {const used=new Set(rows.map(v=>String(v.Q||'').toLowerCase()).filter(Boolean));const elsewhere=new Set();for(const t of B.tables.values())if(t.defined&&!inc(t))for(const c of t.cols)if(c.arg)elsewhere.add(c.arg.toLowerCase());
   for(const c of B.choices.values())if(!c.local&&!used.has(String(mp(c.name)).toLowerCase())&&!elsewhere.has(c.key||c.name.toLowerCase()))notes.push(`Choice ${mp(c.name)} isn’t used by any column, so this file won’t create it. Add a column that uses it, or create it in the maker portal.`)}
  for(const r of B.rels)if(r.kind==='N:N'){const a=B.tables.get(r.many),b=B.tables.get(r.one);const okA=reach(r.many),okB=reach(r.one);
   if(!(sel?(inc(a)||inc(b)):true))continue;if(!okA||!okB){notes.push(`The many-to-many between ${r.many} and ${r.one} was left out: one side isn’t in this workbook.`);continue}
   const conv=tmap.has(r.many)||tmap.has(r.one);nn.push(['Process',conv?(NP+`${strip(tn(r.many))}_${strip(tn(r.one))}`).slice(0,100):mp(r.name||r.intersect),'Yes',tn(r.many),'Use plural name','','Details',10000,tn(r.one),'Use plural name','','Details',10000])}
- return{rows,notes,nn,tables,map}}
+ return{rows,notes,nn,tables,map,cmap,rmap,vmap}}
 
 function xrmOptions(){return new Promise(res=>{const P0=B.project.prefix||'';const op0=String(B.project.optionprefix||'10000');let done=false;
  const ts=xrmCandidates();if(!ts.length){toast('There are no tables in this diagram yet');res(null);return}
@@ -2709,16 +2710,22 @@ const FV_ICO={text:'Aa',memo:'¶',int:'12',decimal:'1.5',float:'1.5',money:'$',c
 const fvGid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
 const fvGuid=s=>{const m=String(s||'').trim().match(/^\{?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\}?$/i);return m?m[1].toLowerCase():''};
 var fvOn=false,fvB=null,fvSt0=null,fvCur=null,fvSel=null,fvTab=0,fvDrag=null,fvPq='';const fvOpenT=new Set();
-function fvModel(){if(!fvB&&M)fvB=build(M,{...S(),system:true},resolveRefs(M));return fvB||B}
-function fvTables(){const BB=fvModel();if(!BB)return[];return[...BB.tables.values()].filter(t=>!t.ghost&&!t.src&&(t.defined||t.ext)).sort((a,b)=>a.display.localeCompare(b.display))}
-function fvTable(k){const t=fvModel()&&fvModel().tables.get(k);return t&&!t.ghost&&!t.src&&(t.defined||t.ext)?t:null}
+function fvModel(){if(!fvB&&M){fvB=build(M,{...S(),system:true,dvsys:true},resolveRefs(M));fvAsDataverse(fvB)}return fvB||B}
+/* SharePoint lists and SQL tables are designed as the Dataverse table the Attributes Factory workbook makes from them:
+   Dataverse system columns, person = lookup to User, managed metadata and GUIDs = text, multi lookups are many-to-many (not fields) */
+function fvAsDataverse(BB){for(const t of BB.tables.values()){if(!t.src||t.ghost)continue;
+ for(const c of t.cols){if(c.pk||c.sys)continue;if((c.type==='person'||c.type==='lookup')&&c.set&&c.set.multi){c.type='nn';continue}
+  if(c.type==='person'){c.type='lookup';c.arg='systemuser'}else if(c.type==='metadata'||c.type==='guid')c.type='text'}
+ if(!t.cols.some(c=>c.primary&&!c.sys)){const p=t.cols.find(c=>!c.pk&&!c.sys&&(c.type==='text'||c.type==='autonumber'));if(p)p.primary=true}}}
+function fvTables(){const BB=fvModel();if(!BB)return[];return[...BB.tables.values()].filter(t=>!t.ghost&&(t.defined||t.ext)).sort((a,b)=>a.display.localeCompare(b.display))}
+function fvTable(k){const t=fvModel()&&fvModel().tables.get(k);return t&&!t.ghost&&(t.defined||t.ext)?t:null}
 /* the columns a form or view can show: no key, plus the primary name column the Attributes Factory adds when the code has none */
 function fvCols(t){let cs=t.cols.filter(c=>!c.pk&&fvCtl(c.type));if(!cs.some(c=>c.primary)&&!t.std&&!t.ext){const P=fvModel().P||'new_';cs=[{key:P+'name',name:P+'name',display:'Name',type:'text',primary:true,virt:true},...cs]}return cs}
 const fvColMap=t=>new Map(fvCols(t).map(c=>[c.key,c]));
 const fvPk=t=>(t.cols.find(c=>c.pk)||{key:t.key+'id'}).key;
 const fvPrim=t=>fvCols(t).find(c=>c.primary)||fvCols(t).find(c=>c.type==='text');
-const fvPlural=t=>t.set&&t.set.plural&&t.set.plural!==true?String(t.set.plural):plural(t.display);
-function fvKids(t){const BB=fvModel();const rs=BB.rels.filter(r=>r.kind==='N:1'&&r.one===t.key&&r.many!==t.key&&BB.tables.get(r.many)&&!BB.tables.get(r.many).ghost&&!BB.tables.get(r.many).src);
+const fvPlural=t=>t.set&&t.set.plural&&t.set.plural!==true?String(t.set.plural):t.src?t.display:plural(t.display);// list names are plural already
+function fvKids(t){const BB=fvModel();const rs=BB.rels.filter(r=>r.kind==='N:1'&&r.one===t.key&&r.many!==t.key&&BB.tables.get(r.many)&&!BB.tables.get(r.many).ghost);
  const n={};rs.forEach(r=>n[r.many]=(n[r.many]||0)+1);
  return rs.map(r=>{const ct=BB.tables.get(r.many);const col=ct.cols.find(c=>c.key===r.mcol);return{r,label:fvPlural(ct)+(n[r.many]>1&&col?` (${col.display})`:'')}})}
 function fvItem(){if(!fvCur||!fvCur.id)return null;const s=fvStore()[fvCur.t];if(!s)return null;return(fvCur.k==='f'?s.forms||[]:fvCur.k==='r'?s.rules||[]:s.views||[]).find(x=>x.id===fvCur.id)||null}
@@ -2833,7 +2840,6 @@ function fvT(k){return fvStore()[k]||{forms:[],views:[],rules:[]}}
 function fvLint(){const out=[];if(!M||!M.fv)return out;const BB=fvModel();const seen=new Set();
  for(const it of M.fv){const t=BB.tables.get(it.t);const what={f:'Form',v:'View',r:'Rule'}[it.kind];
   if(!t||t.ghost){out.push({ln:it.ln,msg:`${what} “${it.name}” is for ${it.t}, which isn’t a table in this diagram`,sev:'error'});continue}
-  if(t.src){out.push({ln:it.ln,msg:`${what} “${it.name}”: ${t.display} is a ${SRCL[t.src]} ${t.src==='sp'?'list':'table'}, so it has no model-driven ${it.kind==='r'?'business rules':it.kind==='f'?'forms':'views'}`,sev:'warning'});continue}
   const k=fvKey(it.kind,it.t,it.name);if(seen.has(k))out.push({ln:it.ln,msg:`There are two ${what.toLowerCase()}s called “${it.name}” for ${t.display}`,sev:'error'});seen.add(k);
   const cm=fvColMap(t);const bad=new Set();const chk=f=>{if(f&&!cm.has(f))bad.add(f)};
   if(it.kind==='f')for(const c of fvAllCells(it)){chk(c.f);if(c.k==='subgrid'&&!fvRelOf(c,it.t))out.push({ln:it.ln,msg:`Form “${it.name}”: no lookup ${c.ref} points at ${t.name}, so that subgrid can’t be shown`,sev:'warning'})}
@@ -2943,7 +2949,7 @@ function fvRender(){if(!fvOn||!B)return;const ts=fvTables();
 function fvRenderList(ts){ts=ts||fvTables();const q=($('#fvq').value||'').trim().toLowerCase();const th=lastTh||theme();let h='';
  if(!ts.length)h='<p class="fvnone" style="padding:12px">No Dataverse tables yet. SharePoint lists and SQL tables don’t have model-driven forms.</p>';
  for(const t of ts){if(q&&!(t.display+' '+t.name).toLowerCase().includes(q))continue;const s=fvStore()[t.key]||{forms:[],views:[]};const fs=s.forms||[],vs=s.views||[],rs=s.rules||[];const open=fvOpenT.has(t.key)||!!q;const on=fvCur&&fvCur.t===t.key;
-  h+=`<div><button class="fvtn${on&&!fvCur.id?' on':''}" data-fv="table" data-t="${esc(t.key)}"><i style="background:${esc(t.ext?col(t.color,'#5b6b7f'):!t.defined?th.std:col(t.color,th.accent))}"></i><span>${esc(t.display)}</span><small>${fs.length+vs.length+rs.length||''}</small></button>`;
+  h+=`<div><button class="fvtn${on&&!fvCur.id?' on':''}" data-fv="table" data-t="${esc(t.key)}"><i style="background:${esc(t.ext?col(t.color,'#5b6b7f'):!t.defined?th.std:col(t.color,SRCC[t.src]||th.accent))}"></i><span>${esc(t.display)}</span><small>${fs.length+vs.length+rs.length||''}</small></button>`;
   if(open){h+=`<div class="fvsub"><div class="fvh">Forms<button data-fv="addform" data-t="${esc(t.key)}" title="New form" aria-label="New form for ${esc(t.display)}">+</button></div>`;
    h+=fs.length?fs.map(f=>`<button class="fvi${on&&fvCur.id===f.id?' on':''}" data-fv="open" data-t="${esc(t.key)}" data-k="f" data-id="${f.id}"><span>${esc(f.name)}</span><small>${FV_FT[f.type]||f.type}</small>${f.auto?'<em>auto</em>':''}</button>`).join(''):'<div class="fvnone">None yet</div>';
    h+=`<div class="fvh">Views<button data-fv="addview" data-t="${esc(t.key)}" title="New view" aria-label="New view for ${esc(t.display)}">+</button></div>`;
@@ -2964,7 +2970,9 @@ function fvMoreMenu(btn){const it=fvItem();const k=fvCur&&fvCur.k;const m=$('#m-
   h+=`<button data-fv="goto">Go to code<small>line ${it.ln}</small></button><button data-fv="dup">Duplicate</button><button data-fv="del" style="color:var(--err)">Delete</button><div class="sep"></div>`}
  if(fvCur)h+=`<div class="hd">${esc((fvTable(fvCur.t)||{}).display||'')}</div><button data-fv="addform" data-t="${esc(fvCur.t)}">New form</button><button data-fv="addview" data-t="${esc(fvCur.t)}">New view</button><button data-fv="addrule" data-t="${esc(fvCur.t)}">New business rule</button><div class="sep"></div>`;
  h+=`<button data-fv="auto">Auto-design…</button><button data-fv="export">Export as a solution…<small>.zip</small></button>`;m.innerHTML=h;openMenu('m-fv',btn)}
-function fvTableSide(t){return`<div class="fvsec2"><h4>${esc(t.display)}</h4><p class="hint"><code>${esc(t.name)}</code>${t.std?' · standard table':t.ext?' · from another solution':''}</p><p class="hint">Forms, views and business rules are saved with this diagram. They go to Power Platform as a solution you import into an environment where the table already exists.</p></div>`}
+function fvTableSide(t){return`<div class="fvsec2"><h4>${esc(t.display)}</h4><p class="hint"><code>${esc(t.name)}</code>${t.std?' · standard table':t.ext?' · from another solution':t.src?` · ${SRCL[t.src]} ${t.src==='sp'?'list':'table'}`:''}</p>${t.src?fvSrcHint(t):''}<p class="hint">Forms, views and business rules are saved with this diagram. They go to Power Platform as a solution you import into an environment where the table already exists.</p></div>`}
+function fvSrcHint(t){let tn='';try{const c=fvConvNames().cmap.get(t.key);tn=c?c.tn:''}catch(e){}
+ return`<p class="hint">Designed as the Dataverse table it moves to${tn?`, <code>${esc(tn)}</code>`:''}: columns get their Dataverse names on export, people become lookups to User, and it has Owner, Status and the other Dataverse columns. Make the table first with Export ▸ Excel for Attributes Factory.</p>`}
 /* -- forms -- */
 function fvCellHTML(t,cm,c,s,i,sel){const id=`data-fv="cell" data-s="${s}" data-c="${i}" draggable="true"`;const on=sel?' sel':'';const hid=c.hidden?' hid':'';
  if(c.k==='subgrid'){return`<div class="fvcell wide${on}${hid}" ${id}><label>${esc(c.label||'Subgrid')}</label><div class="fvsg"><header><span>${esc(c.label||'')}</span><span>+ New</span></header><div></div><div></div><div></div></div></div>`}
@@ -2975,7 +2983,7 @@ function fvCellHTML(t,cm,c,s,i,sel){const id=`data-fv="cell" data-s="${s}" data-
  return`<div class="fvcell${on}${hid}${col?'':' bad'}" ${id} title="${esc(col?c.f:c.f+' is no longer in the table')}"><label class="${col&&col.required?'req':''}">${c.nolabel?'':esc(lb)}</label><span class="fvin${ctl==='memo'?' memo':''}">${ctl==='bool'?'<i class="tg"></i>':ctl==='lookup'?'⌕':ctl==='choice'||ctl==='choices'?'⌄':ctl==='date'?'▦':''}${c.ro?' 🔒':''}</span></div>`}
 function fvFormHTML(t,f){const cm=fvColMap(t);fvTab=clamp(fvTab,0,Math.max(0,f.tabs.length-1));const tab=f.tabs[fvTab];const S_=fvSel||{};
  let h=`<div class="fvbar">${fvPicker()}<input class="fvname" data-fvp="name" value="${esc(f.name)}" aria-label="Form name"><select data-fvp="type" aria-label="Form type">${Object.entries(FV_FT).map(([k,l])=>`<option value="${k}"${f.type===k?' selected':''}>${l}</option>`).join('')}</select><span class="sp"></span><button class="btn sm ico" data-fv="more" aria-label="More actions" title="More">⋯</button></div>
-  <div class="fvcanvas"><div class="fvform"><div class="fvfh"><div><div class="fvtt">New ${esc(t.display)}</div><div class="fvst">${esc(t.display)} · ${esc(f.name)} ⌄</div></div>`;
+  <div class="fvcanvas"><div class="fvform"><div class="fvfh"><div><div class="fvtt">New ${esc(t.src?singular(t.display):t.display)}</div><div class="fvst">${esc(t.display)} · ${esc(f.name)} ⌄</div></div>`;
  if(f.type==='main')h+=`<div class="fvhdr${S_.s==='h'&&S_.k==='hdr'?' sel':''}" data-dz="h" title="Header: drop up to 4 fields here">${(f.hdr||[]).map((c,i)=>fvCellHTML(t,cm,c,'h',i,S_.k==='cell'&&S_.s==='h'&&S_.c===i)).join('')||'<span class="fvhint">Header: drop fields here</span>'}</div>`;
  h+=`</div><div class="fvtabs">${f.tabs.map((x,i)=>`<button class="fvtab${i===fvTab?' on':''}${S_.k==='tab'&&i===fvTab?' sel':''}${x.hidden?' hid':''}" data-fv="tab" data-i="${i}">${esc(x.label||'Tab')}</button>`).join('')}<button class="fvtab add" data-fv="addtab">+ Tab</button></div>`;
  if(tab){const ws=FV_TL[tab.layout]||FV_TL['1'];h+=`<div class="fvbody" style="grid-template-columns:${ws.map(w=>`minmax(0,${w}fr)`).join(' ')}">`;
@@ -3143,8 +3151,8 @@ function fvFormXml(t,f,notes,ctx){notes=notes||[];const cm=fvColMap(t);const BB=
    const ch=fvStore()[r.many];const vs=ch?(ch.views||[]):[];const v=(c.view&&vs.find(x=>x.name.toLowerCase()===String(c.view).toLowerCase()))||vs.find(x=>x.qt===0&&x.def)||vs.find(x=>x.qt===0)||vs.find(x=>x.qt===2&&fvGuid(x.rid));
    if(!v){notes.push(`${t.display} · ${f.name}: the ${c.label||r.many} subgrid needs a view of ${BB.tables.get(r.many).display}. Add one, then export again. Left out for now.`);return null}
    if(ctx&&ctx.tables&&!ctx.tables.has(r.many))notes.push(`${t.display} · ${f.name}: the ${c.label||r.many} subgrid uses the “${v.name}” view of ${BB.tables.get(r.many).display}, which isn’t in this export. Import it before or with this one.`);
-   const vid=fvGuid(v.rid)||v.id;const nm=String(c.label||r.many).replace(/[^\w]/g,'')||'Subgrid';
-   return{x:`<cell id="${fvB_(c.id)}" showlabel="true" rowspan="8"${sp}${c.hidden?' visible="false"':''}>${fvLbl(c.label||fvPlural(BB.tables.get(r.many)))}<control indicationOfSubgrid="true" id="${cid(nm)}" classid="${FV_CLS.subgrid}"><parameters><RecordsPerPage>4</RecordsPerPage><AutoExpand>Fixed</AutoExpand><EnableQuickFind>false</EnableQuickFind><EnableViewPicker>false</EnableViewPicker><ViewIds /><EnableJumpBar>false</EnableJumpBar><ChartGridMode>Grid</ChartGridMode><VisualizationId /><IsUserView>false</IsUserView><IsUserChart>false</IsUserChart><EnableChartPicker>false</EnableChartPicker><RelationshipName>${esc(r.schema)}</RelationshipName><TargetEntityType>${esc(r.many)}</TargetEntityType><ViewId>${fvB_(vid)}</ViewId></parameters></control></cell>`,rows:8}}
+   const vid=fvGuid(v.rid)||v.id;const nm=String(c.label||r.many).replace(/[^\w]/g,'')||'Subgrid';const rx=ctx&&ctx.rel?ctx.rel(r):r;
+   return{x:`<cell id="${fvB_(c.id)}" showlabel="true" rowspan="8"${sp}${c.hidden?' visible="false"':''}>${fvLbl(c.label||fvPlural(BB.tables.get(r.many)))}<control indicationOfSubgrid="true" id="${cid(nm)}" classid="${FV_CLS.subgrid}"><parameters><RecordsPerPage>4</RecordsPerPage><AutoExpand>Fixed</AutoExpand><EnableQuickFind>false</EnableQuickFind><EnableViewPicker>false</EnableViewPicker><ViewIds /><EnableJumpBar>false</EnableJumpBar><ChartGridMode>Grid</ChartGridMode><VisualizationId /><IsUserView>false</IsUserView><IsUserChart>false</IsUserChart><EnableChartPicker>false</EnableChartPicker><RelationshipName>${esc(rx.schema)}</RelationshipName><TargetEntityType>${esc(rx.many)}</TargetEntityType><ViewId>${fvB_(vid)}</ViewId></parameters></control></cell>`,rows:8}}
   const col=cm.get(c.f);if(!col){notes.push(`${t.display} · ${f.name}: ${c.f} isn’t a column of the table any more, so it was left out.`);return null}
   const lb=c.label||col.display;
   return{x:`<cell id="${fvB_(c.id)}" showlabel="${c.nolabel?'false':'true'}" locklevel="0"${sp}${c.hidden?' visible="false"':''}>${fvLbl(lb)}<control id="${cid(where==='h'?'header_'+c.f:c.f)}" classid="${FV_CLS[fvCtl(col.type)]||FV_CLS.text}" datafieldname="${esc(c.f)}" disabled="${c.ro?'true':'false'}" /></cell>`}};
@@ -3166,8 +3174,28 @@ function fvFetch(t,v){const pk=fvPk(t);const attrs=[...new Set([pk,...v.cols.map
  return x+'</entity></fetch>'}
 function fvLayout(t,v){const p=fvPrim(t);return`<grid name="resultset" jump="${esc(p?p.key:v.cols[0]?v.cols[0].f:'')}" select="1" icon="1" preview="1"><row name="result" id="${esc(fvPk(t))}">${v.cols.map(c=>`<cell name="${esc(c.f)}" width="${clamp(Math.round(c.w||100),25,600)}" />`).join('')}</row></grid>`}
 const FV_FORMS_ORDER=['main','quickCreate','quick'];
+/* the names a SharePoint list or SQL table gets in Dataverse: the same ones the Attributes Factory workbook uses */
+function fvConvNames(o){o=o||{};const ks=xrmCandidates().map(t=>t.key);const r=xrmRows({tables:ks,prefix:o.prefix,optionprefix:o.oprefix});return r}
+/* a list or SQL table, and its forms, views and rules, renamed to the Dataverse table it becomes */
+function fvConvert(t,s,X,notes){const cv=X.cmap.get(t.key);if(!cv)return null;const cm0=fvColMap(t);
+ const lost=new Set();const F=f=>{if(f==null)return f;if(cv.cols.has(f))return cv.cols.get(f);const c=cm0.get(f);if(c&&(c.sys||c.virt))return f;lost.add(f);return null};
+ const V=(f,v)=>{const m=X.vmap.get(t.key+'|'+f);return m&&m.has(String(v))?String(m.get(String(v))):v};
+ const t2={...t,key:cv.tn,name:cv.tn,src:'',cols:t.cols.map(c=>({...c,key:c.pk?cv.tn+'id':cv.cols.has(c.key)?cv.cols.get(c.key):(c.sys||c.virt)?c.key:null})).filter(c=>c.key)};
+ const cells=a=>(a||[]).map(c=>c.f!=null?{...c,f:F(c.f)}:{...c}).filter(c=>c.f!==null);
+ const s2={forms:(s.forms||[]).map(f=>({...f,hdr:cells(f.hdr),tabs:f.tabs.map(tb=>({...tb,secs:tb.secs.map(sc=>({...sc,cells:cells(sc.cells)}))}))})),
+  views:(s.views||[]).map(v=>({...v,cols:v.cols.map(c=>({...c,f:F(c.f)})).filter(c=>c.f),sort:v.sort.map(x=>({...x,f:F(x.f)})).filter(x=>x.f),find:(v.find||[]).map(F).filter(Boolean)})),
+  rules:[]};
+ for(const r of s.rules||[]){const n0=lost.size;const r2={...r,conds:r.conds.map(c=>({...c,f:F(c.f),v:V(c.f,c.v)})),then:r.then.map(a=>({...a,f:F(a.f),v:a.k==='set'?V(a.f,a.v):a.v})),els:(r.els||[]).map(a=>({...a,f:F(a.f),v:a.k==='set'?V(a.f,a.v):a.v}))};
+  if(lost.size>n0){notes.push(`${t.display} · business rule “${r.name}”: it uses a column the Dataverse table won’t have, so it was left out.`);continue}s2.rules.push(r2)}
+ if(lost.size)notes.push(`${t.display}: ${[...lost].join(', ')} ${lost.size>1?'don’t':'doesn’t'} become a Dataverse column (many-to-many or no matching type), so ${lost.size>1?'they were':'it was'} left out of its forms and views.`);
+ return{t:t2,s:s2}}
 function fvSolution(o){const notes=[],ents=[],roots=[],wfs=[],wfiles=[];const BB=fvModel();const ctx={tables:new Set(o.tables)};
- for(const k of o.tables){const t=BB.tables.get(k);const s=fvStore()[k];if(!t||!s)continue;const cm=fvColMap(t);
+ const X=[...BB.tables.values()].some(t=>t.src)?fvConvNames(o):null;
+ if(X)ctx.rel=r=>{const cv=X.cmap.get(r.many);return{schema:X.rmap.get(`${r.many}|${r.mcol}|${r.one}`)||r.schema,many:cv?cv.tn:r.many}};
+ for(const k of o.tables){let t=BB.tables.get(k);let s=fvStore()[k];if(!t||!s)continue;
+  if(t.src){const c=X&&fvConvert(t,s,X,notes);if(!c){notes.push(`${t.display}: couldn’t work out its Dataverse name, so it was left out.`);continue}
+   notes.push(`${t.display} (${SRCL[t.src]} ${t.src==='sp'?'list':'table'}) goes in as ${c.t.name}, the table Export ▸ Excel for Attributes Factory makes from it. Create that first, with the same prefix.`);t=c.t;s=c.s}
+  const cm=fvColMap(t);
   const fx=[],vx=[];
   for(const f of s.forms||[]){if(!FV_FT[f.type])continue;if(f.rid&&!fvGuid(f.rid))notes.push(`${t.display} · ${f.name}: the form ID to replace isn’t valid, so it’s added as a new form.`);const id=fvGuid(f.rid)||f.id;
    fx.push({type:f.type,id,x:`<systemform><formid>${fvB_(id)}</formid><IntroducedVersion>1.0.0.0</IntroducedVersion><FormPresentation>1</FormPresentation><FormActivationState>1</FormActivationState>${fvFormXml(t,f,notes,ctx)}<IsCustomizable>1</IsCustomizable><CanBeDeleted>1</CanBeDeleted><LocalizedNames><LocalizedName description="${esc(f.name)}" languagecode="1033" /></LocalizedNames><Descriptions><Description description="${esc(f.desc||'')}" languagecode="1033" /></Descriptions></systemform>`})}
@@ -3215,7 +3243,7 @@ function fvNotes(notes){if(!notes.length)return;modal('Check before you import',
 ACT.fvmode=()=>fvMode(!fvOn);
 ACT.fvtable=el=>{closeMenus();fvMode(true);fvPick(el.dataset.v)};
 ACT.tmore=el=>{const s=state.sel;const t=s&&s.k==='t'&&B.tables.get(s.id);if(!t)return;const m=$('#m-tmore');
- m.innerHTML=`<button data-act="collapse">${lay().c[t.key]?'Show all columns':'Show keys and lookups only'}</button>${t.src?'':`<button data-act="fvtable" data-v="${esc(t.key)}">Forms, views and business rules</button><button data-act="regen">Schema names from display names…</button>`}`;openMenu('m-tmore',el)};
+ m.innerHTML=`<button data-act="collapse">${lay().c[t.key]?'Show all columns':'Show keys and lookups only'}</button><button data-act="fvtable" data-v="${esc(t.key)}">Forms, views and business rules</button>${t.src?'':`<button data-act="regen">Schema names from display names…</button>`}`;openMenu('m-tmore',el)};
 $('#m-tmore').addEventListener('click',e=>{if(e.target.closest('button'))closeMenus()});
 fvSetupEvents();
 
