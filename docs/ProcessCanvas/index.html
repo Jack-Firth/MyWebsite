@@ -72,7 +72,7 @@ code,.mono{font-family:var(--mono)}
 .chd{display:flex;align-items:center;gap:6px;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line)}.chd b{font-weight:600;margin-right:auto}
 .ed{overflow:auto;font:13px/20px var(--mono);tab-size:4;-moz-tab-size:4;min-height:0}
 .ew{display:flex;min-height:100%;width:max-content;min-width:100%}
-.gut{padding:10px 8px 40px 10px;color:var(--muted);text-align:right;user-select:none;white-space:pre;opacity:.6;flex:none;min-width:34px;background:var(--panel);position:sticky;left:0;z-index:1}
+.gut{padding:10px 16px 40px 10px;color:var(--muted);text-align:right;user-select:none;white-space:pre;opacity:.6;flex:none;min-width:34px;background:var(--panel);position:sticky;left:0;z-index:1}
 .cell{position:relative;flex:1}
 #hl,#src{margin:0;padding:10px 16px 40px 6px;font:inherit;letter-spacing:0;tab-size:inherit;-moz-tab-size:inherit;white-space:pre;border:0;overflow-wrap:normal}
 #hl{color:var(--ink);pointer-events:none;min-height:100%}
@@ -432,7 +432,7 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
 <input type="file" id="file" multiple accept=".zip,.json,.bpnl,.txt,.bpmn,.xml,.vsdx,.drawio,.svg,.html,.htm,.pdf,.png,.jpg,.jpeg,.webp,application/zip,application/json,application/pdf,image/*,text/plain" hidden>
 <input type="file" id="bfile" accept=".json,application/json" hidden>
 <script src="../Forge/suite.js?v=2026121705"></script>
-<script src="../Forge/editor.js?v=2026121613"></script>
+<script src="../Forge/editor.js?v=2026122101"></script>
 <script>
 'use strict';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -1448,18 +1448,19 @@ function hlStep(l,st){if(st.jd>0){st.jd+=braceDelta(l);return`<span class="kv2">
  return out+(js?`<span class="kv2">${esc(js)}</span>`:'')+C}
 function hlCode(){const ta=$('#src');if(!ta)return;const bad=new Map();for(const e of codeErrs)if(!bad.has(e.ln)||e.l==='error')bad.set(e.ln,e.l);
  const ls=ta.value.split('\n'),st={p:0,jd:0};let inC=false;
- $('#hl').innerHTML=ls.map((l,i)=>{let h='';
+ const H=ls.map((l,i)=>{let h='';
   if(inC){const e=l.indexOf('*/');if(e<0)h=`<span class="kc">${esc(l)}</span>`;else{inC=false;h=`<span class="kc">${esc(l.slice(0,e+2))}</span>`+esc(l.slice(e+2))}}
   else{const s0=l.indexOf('/*');if(s0>=0&&!(st.jd>0)){const e=l.indexOf('*/',s0+2);const pre=hlStep(l.slice(0,s0),st);if(e<0){inC=true;h=pre+`<span class="kc">${esc(l.slice(s0))}</span>`}else h=pre+`<span class="kc">${esc(l.slice(s0,e+2))}</span>`+esc(l.slice(e+2))}else h=hlStep(l,st)}
-  const b=bad.get(i+1);return b?`<span class="${b==='error'?'ce':'cw'}">${h||' '}</span>`:h}).join('\n')+'\n ';
- $('#gut').textContent=ls.map((_,i)=>i+1).join('\n');$('#cins').hidden=!!ta.value.trim()}
+  const b=bad.get(i+1);return b?`<span class="${b==='error'?'ce':'cw'}">${h||' '}</span>`:h});
+ $('#hl').innerHTML=ForgeEditor.view(ta,H).join('\n')+'\n ';
+ $('#gut').innerHTML=ForgeEditor.gutter(ta);$('#cins').hidden=!!ta.value.trim()}
 
 function showCodeErrs(){const el=$('#cerr');if(!el)return;const es=[...codeErrs].sort((a,b)=>a.ln-b.ln);const pr=curProc();
  el.innerHTML=es.length?es.map(e=>`<button class="${e.l}" data-ln="${e.ln}"><b>Line ${e.ln}</b> ${esc(e.m)}</button>`).join(''):(pr&&(pr.code||'').trim()?'<span class="okc">No problems</span>':'');el.hidden=!el.innerHTML;
  const h=$('#cproc');if(h)h.textContent=pr?procTitle(pr):'No process';renderChecks()}
 const lineH=()=>parseFloat(getComputedStyle($('#src')).lineHeight)||20;
 function codeGoto(ln,pid){if(pid&&pid!==curPid)setActive(pid);const ta=$('#src'),ed=$('#ed');if(!ta)return;if($('#code').hidden)toggleCode(true);codeTab('code');const ls=ta.value.split('\n');let s=0;for(let i=0;i<ln-1&&i<ls.length;i++)s+=ls[i].length+1;
- ta.focus({preventScroll:true});ta.setSelectionRange(s,s+(ls[ln-1]||'').length);ed.scrollTop=Math.max(0,(ln-5)*lineH());onCaret()}
+ ta.focus({preventScroll:true});ta.setSelectionRange(s,s+(ls[ln-1]||'').length);ed.scrollTop=Math.max(0,(ForgeEditor.viewLine(ta,ln-1)-4)*lineH());onCaret()}
 function insText(t){const ta=$('#src');ta.focus();let ok=false;try{ok=document.execCommand('insertText',false,t)}catch(e){}if(!ok){ta.setRangeText(t,ta.selectionStart,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input'))}}
 function shiftLines(out){const ta=$('#src'),v=ta.value,a=v.lastIndexOf('\n',ta.selectionStart-1)+1;let b=v.indexOf('\n',ta.selectionEnd-(ta.selectionEnd>ta.selectionStart&&v[ta.selectionEnd-1]==='\n'?1:0));if(b<0)b=v.length;
  const blk=v.slice(a,b),nb=blk.split('\n').map(l=>out?l.replace(/^(\t| {1,4})/,''):'\t'+l).join('\n');ta.setSelectionRange(a,b);insText(nb);ta.setSelectionRange(a,a+nb.length)}
@@ -1650,6 +1651,11 @@ let glideRaf=0;function glide(tx,ty){cancelAnimationFrame(glideRaf);const sx=cam
  const step=t=>{const p=D?1:Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);cam.x=sx+(tx-sx)*e;cam.y=sy+(ty-sy)*e;applyCam();if(p<1)glideRaf=requestAnimationFrame(step);else saveCam()};glideRaf=requestAnimationFrame(step)}
 
 /* ---------- autocomplete: step markers, @steps, [lanes], colours ---------- */
+/* what each marker inserts: an example of every part; Tab moves through the ${n:…} fields */
+const MSNIP=(mk,ln)=>{const L=n=>ln?` [\${${n}:${ln}}]`:'',k=ln?1:0;return({'->':'-> ${1:Check the request}'+L(2),'G>':'G> ${1:Approved?}'+L(2)+`\n\tY>\n\t\t-> \${${2+k}:Carry on}\n\tN> |\${${3+k}:Rejected}|\n\t\t-> \${${4+k}:Send it back}`,
+ 'Y>':'Y>\n\t-> ${1:Yes step}','N>':'N>\n\t-> ${1:No step}','1>':'1> |${1:First route}|\n\t-> ${2:Step}','+>':'+>\n\t1>\n\t\t-> ${1:First in parallel}\n\t2>\n\t\t-> ${2:Second in parallel}',
+ '!>':'!> ${1:Tell the requester it failed}','P>':'P> ${1:Approve the budget} {"process": "${2:budget_approval}"}','D>':'D> ${1:Outage request form}','*>':'*> ${1:Why this step is here}',
+ '/>':'/> ${1:Done}','\\>':'\\> ${1:Request received}'+L(2)})[mk]};
 const MARKS=[['->','Task'],['G>','Gateway: its children are its paths'],['Y>','Yes path'],['N>','No path'],['1>','Path 1 (0> is No)'],['+>','Parallel gateway'],['!>','Error path'],['P>','Sub-process'],['D>','Document'],['*>','Note on the step above'],['/>','Terminate (end event)'],['G< @','Return to a step'],['\\>','Start event']];
 function sugCtx(force){const ta=$('#src'),v=ta.value,p=ta.selectionStart;if(ta.selectionEnd!==p)return null;const ls=v.lastIndexOf('\n',p-1)+1,before=v.slice(ls,p);if(before.includes('{')&&!/color\s*:\s*"?[\w#]*$/.test(before)||/^\s*(\/\/|@)/.test(before))return null;
  let m=/color\s*:\s*"?([\w#]*)$/.exec(before);if(m)return{kind:'color',q:m[1],from:p-m[1].length,to:p};
@@ -1661,7 +1667,7 @@ function sugItems(force){const x=sugCtx(force),pr=curProc();if(!x||!pr)return nu
  if(x.kind==='ref'){const ln=caretLine();for(const v of c.G.V){if(v.auto||v.kind==='note'||v.ln===ln)continue;const t=v.text||'';if(q&&!(t.toLowerCase().includes(q)||(v.sid||'').toLowerCase().includes(q)))continue;items.push({label:t||'(untitled)',hint:v.sid?'#'+v.sid:'line '+v.ln,ins:v.sid||t,pre:(v.sid||t).toLowerCase().startsWith(q)})}}
  else if(x.kind==='lane')for(const l of c.P.lanes){if(q&&!(l.code.toLowerCase().includes(q)||l.name.toLowerCase().includes(q)))continue;items.push({label:l.code,hint:l.name,ins:l.code,close:']',pre:l.code.toLowerCase().startsWith(q)})}
  else if(x.kind==='color')for(const k of COLS){if(q&&!k.startsWith(q))continue;items.push({label:k,hint:'colour',ins:k,pre:true})}
- else for(const [mk,h] of MARKS){if(q&&!mk.toLowerCase().startsWith(q))continue;items.push({label:mk,hint:h,ins:mk+' ',again:/@ $/.test(mk+' '),pre:true})}
+ else for(const [mk,h] of MARKS){if(q&&!mk.toLowerCase().startsWith(q))continue;const sn=MSNIP(mk,(c.P.lanes[0]||{}).code);items.push(sn?{label:mk,hint:h,snip:sn+'$0',pre:true}:{label:mk,hint:h,ins:mk+' ',again:/@ $/.test(mk+' '),pre:true})}
  items.sort((a,b)=>(b.pre-a.pre));return{from:x.from,to:x.to,items:items.slice(0,14)}}
 
 /* ---------- VS Code-style editing: shared with the other Forge apps (Forge/editor.js) ---------- */
@@ -1681,13 +1687,13 @@ function codeKey(){const d=$('#dlg');d.className='dlg wide';
   ['|label|','Label on the line into the step'],['#id','Unique ID for the step'],['[P]  [P, color: red]','Lane code, with optional settings. [color: red] colours a step without changing its lane.'],['@S','This step is an input into S: by #id, or by title (nearest above wins)'],
   ['{JS}','JSON object, last on the line, can span lines. Understood keys: type, loop, trigger, process, color, pa.'],['_  =','Message or data flow into the step, before the marker'],['//  /* */','Comments'],
   ['Colours','blue, navy, teal, green, lime, gold, orange, red, pink, purple, grey, brown, black, or a hex code like #0f6cbd']];
- const k=[['Ctrl+P','Go to a step or process; > for commands'],['Alt+N','New process'],['Alt+↑ ↓','Move lines'],['Shift+Alt+↑ ↓','Copy lines'],['Ctrl+Shift+K','Delete lines'],['Ctrl+Enter','New line below (Shift: above)'],['Ctrl+/','Comment or uncomment'],['Ctrl+] [','Indent, outdent'],['Ctrl+D','Select word, then the next match'],['Ctrl+L','Select line'],['Ctrl+G','Go to line'],['F12 or Ctrl+click','Go to the step an @ points at'],['Ctrl+Space','Suggest markers (or type - at a line start), steps after @, lanes after [, colours after color:'],['Alt+A','Line up the selected lines in columns (before [lanes], @refs and {JSON})'],['Ctrl+Shift+\\','Jump to the matching bracket'],['Home','First character, then start of line'],['Esc','Back to the canvas'],['Ctrl+B','Show or hide this pane'],['Ctrl+Shift+E / M','Explorer, Checks'],['M','Overview map']];
+ const k=[['Ctrl+P','Go to a step or process; > for commands'],['Alt+N','New process'],['Alt+↑ ↓','Move lines'],['Shift+Alt+↑ ↓','Copy lines'],['Ctrl+Shift+K','Delete lines'],['Ctrl+Enter','New line below (Shift: above)'],['Ctrl+/','Comment or uncomment'],['Ctrl+] [','Indent, outdent'],['Ctrl+D','Select word, then the next match'],['Ctrl+L','Select line'],['Ctrl+G','Go to line'],['F12 or Ctrl+click','Go to the step an @ points at'],['Ctrl+Space','Suggest markers (or type - at a line start), steps after @, lanes after [, colours after color:'],['Alt+A','Line up the selected lines in columns (before [lanes], @refs and {JSON})'],['Ctrl+Shift+[ ]','Fold, unfold the block at the caret (or click the arrow by a line number)'],['Ctrl+Alt+[ ]','Fold all, unfold all'],['Tab in a snippet','Next example field (Shift+Tab: back, Esc: done)'],['Ctrl+Shift+\\','Jump to the matching bracket'],['Home','First character, then start of line'],['Esc','Back to the canvas'],['Ctrl+B','Show or hide this pane'],['Ctrl+Shift+E / M','Explorer, Checks'],['M','Overview map']];
  d.innerHTML=`<div role="dialog" aria-modal="true" aria-label="BPNL key"><h2>BPNL</h2><p>Lines at the same indent follow one another; an indented line hangs off the line above it; the lines under a gateway are its paths.</p>
  <div class="keys">${r.map(([a,b])=>`<span><kbd>${esc(a)}</kbd></span><span>${esc(b)}</span>`).join('')}</div><h3 style="margin:4px 0 0;font-size:14px">Keyboard</h3><div class="keys">${k.map(([a,b])=>`<span><kbd>${esc(a)}</kbd></span><span>${esc(b)}</span>`).join('')}</div>
  <div class="bt"><button class="btn" data-act="csample">New process from the sample</button><button class="btn pri" data-dlg="no">Done</button></div></div>`;d.hidden=false}
 function initCode(){const ta=$('#src');
  ta.addEventListener('input',codeInput);
- EDX=ForgeEditor.attach(ta,{indent:'\t',strip:l=>stripLine(l)[0],indentAfter:l=>/^[\t ]*([gGyYnN+0-9!])>/.test(l)||/\{\s*$/.test(stripLine(l)[0]),suggest:c=>sugItems(c.force),def:p=>goToDef(p),gotoLine:gotoLinePrompt,lineHeight:lineH,
+ EDX=ForgeEditor.attach(ta,{indent:'\t',strip:l=>stripLine(l)[0],indentAfter:l=>/^[\t ]*([gGyYnN+0-9!])>/.test(l)||/\{\s*$/.test(stripLine(l)[0]),suggest:c=>sugItems(c.force),def:p=>goToDef(p),gotoLine:gotoLinePrompt,lineHeight:lineH,gutter:$('#gut'),
   onEscape:()=>{ta.blur();$('#cv').focus({preventScroll:true});markCaret()}});
  ta.addEventListener('keyup',e=>{if(/^(Arrow|Home|End|Page)/.test(e.key))onCaret()});ta.addEventListener('click',()=>onCaret());
  ta.addEventListener('focus',()=>{onCaret();markCaret()});ta.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==ta)markCaret()},120));

@@ -74,7 +74,7 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 .chd{display:flex;align-items:center;gap:6px;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line)}.chd b{font-weight:600;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ed{overflow:auto;font:13px/20px var(--mono);tab-size:4;-moz-tab-size:4;min-height:0}
 .ew{display:flex;min-height:100%;width:max-content;min-width:100%}
-.gut{padding:10px 8px 40px 10px;color:var(--muted);text-align:right;user-select:none;white-space:pre;opacity:.6;flex:none;min-width:34px;background:var(--panel);position:sticky;left:0;z-index:1}
+.gut{padding:10px 16px 40px 10px;color:var(--muted);text-align:right;user-select:none;white-space:pre;opacity:.6;flex:none;min-width:34px;background:var(--panel);position:sticky;left:0;z-index:1}
 .cell{position:relative;flex:1}
 #hl,#src{margin:0;padding:10px 16px 40px 6px;font:inherit;letter-spacing:0;tab-size:inherit;-moz-tab-size:inherit;white-space:pre;border:0;overflow-wrap:normal}
 #hl{color:var(--ink);pointer-events:none;min-height:100%}
@@ -346,7 +346,7 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 <div class="toast" id="toast" hidden></div>
 <div class="pop" id="pop" hidden role="dialog" aria-label="Edit a requirement"></div>
 <script src="../Forge/suite.js?v=2026121705"></script>
-<script src="../Forge/editor.js?v=2026121613"></script>
+<script src="../Forge/editor.js?v=2026122101"></script>
 <script>
 {
 'use strict';
@@ -711,8 +711,8 @@ function hiLine(l){let out='',i=0,r;TOK.lastIndex=0;
   else if(r[17])h=esc(r[16])+`<span class="kl">${esc(r[17])}</span>`;else h=esc(r[0]);
   out+=h;i=r.index+r[0].length}return out+esc(l.slice(i))}
 function paint(){const L=ed.value.split('\n'),bad=new Map();(M?M.errs:[]).forEach(e=>{if(e.l==='info')return;if(!bad.has(e.ln)||e.l==='error')bad.set(e.ln,e.l)});
- $('#hl').innerHTML=L.map((l,i)=>{let h=hiLine(l)||' ';const b=bad.get(i);if(b)h=`<span class="${b==='error'?'ce':'cw'}">${h}</span>`;if(i===curLn)h=`<span class="ln-on">${h}</span>`;return h}).join('\n')+'\n';
- $('#gut').textContent=L.map((_,i)=>i+1).join('\n')}
+ const H=L.map((l,i)=>{let h=hiLine(l)||' ';const b=bad.get(i);if(b)h=`<span class="${b==='error'?'ce':'cw'}">${h}</span>`;if(i===curLn)h=`<span class="ln-on">${h}</span>`;return h});
+ $('#hl').innerHTML=ForgeEditor.view(ed,H).join('\n')+'\n';$('#gut').innerHTML=ForgeEditor.gutter(ed)}
 let pt=0,M_SRC=null;
 function reparse(keepScroll){M_SRC=ed.value;try{M=parse(ed.value)}catch(e){console.error(e);M=parse('');M.errs.push({ln:0,l:'error',m:'Requirements hit a problem reading this: '+e.message})}
  useForge(M.forge);if(M.forge&&SRC.missing)M.errs.push({ln:M.head,l:'warn',m:`There’s no Forge project called “${M.forge}” on this device`});
@@ -728,7 +728,7 @@ function itemAtLine(ln){if(!M)return null;return M.items.find(x=>x.ln===ln||x.ac
 function onCaret(){const ln=caretLine();$('#cpos').textContent='Ln '+(ln+1);if(ln===curLn)return;curLn=ln;paint();const x=itemAtLine(ln);if(x&&x.key!==sel){sel=x.key;render();scrollToSel()}}
 ['click','keyup'].forEach(ev=>ed.addEventListener(ev,onCaret));
 function goLine(ln,focus){const L=ed.value.split('\n');let p=0;for(let i=0;i<ln&&i<L.length;i++)p+=L[i].length+1;
- if(focus){showLeft(true);setLT('code');ed.focus({preventScroll:true});ed.setSelectionRange(p,p+(L[ln]||'').length)}curLn=ln;paint();const e=$('#ed');const y=ln*20;if(y<e.scrollTop+20||y>e.scrollTop+e.clientHeight-60)e.scrollTop=y-e.clientHeight/3;$('#cpos').textContent='Ln '+(ln+1)}
+ if(focus){showLeft(true);setLT('code');ed.focus({preventScroll:true});ed.setSelectionRange(p,p+(L[ln]||'').length)}curLn=ln;paint();const e=$('#ed');const y=ForgeEditor.viewLine(ed,ln)*20;if(y<e.scrollTop+20||y>e.scrollTop+e.clientHeight-60)e.scrollTop=y-e.clientHeight/3;$('#cpos').textContent='Ln '+(ln+1)}
 /* edits from the views go through the textarea, so Ctrl+Z undoes them */
 function spliceLines(a,del,ins){const L=ed.value.split('\n');let p=0;for(let i=0;i<a&&i<L.length;i++)p+=L[i].length+1;
  const oldLen=L.slice(a,a+del).join('\n').length+(del&&a+del<L.length?1:0);const txt=ins.length?ins.join('\n')+(del&&a+del<L.length||!del&&a<L.length?'\n':''):'';
@@ -766,11 +766,12 @@ function numberAll(){const L=ed.value.split('\n');const taken=new Set(M.items.ma
  let n=0;for(const x of M.items){if(x.id)continue;L[x.ln]=L[x.ln].replace(/^(\s*\S+)\s*/,(m,a)=>a+' '+next(x.kind)+' ');n++}replaceAll(L.join('\n'));toast(`Numbered ${pl(n,'item')}`)}
 
 /* ---------- autocomplete ---------- */
-const SNIP={top:[['Epic','A group of requirements','Epic "$0" {\n\tR> \n}'],['People','Codes for stakeholders and the team','People {\n\t$0\n}'],['Sources','Workshops, documents and interviews','Sources {\n\t#$0 "" '+TODAY+' []\n}'],['Requirements','Name, Forge project and ID prefix','Requirements "$0" {\n\tforge: ""\n\tprefix: REQ\n}'],['R>','Requirement','R> $NEXT $0'],['U>','User story','U> $NEXT As a $0 I want  so that '],['N>','Non-functional requirement','N> $NEXT $0'],['?>','Open question','?> $Q $0'],['A>','Assumption','A> $A $0'],['D>','Decision','D> $D $0 '+TODAY]],
- epic:[['R>','Requirement','R> $NEXT $0'],['U>','User story: As a… I want… so that…','U> $NEXT As a $0 I want  so that '],['N>','Non-functional: performance, security, accessibility…','N> $NEXT $0'],['AC>','Acceptance criterion for the line above','\tAC> $0'],['note:','A note on the line above','\tnote: $0'],['?>','Open question','?> $Q $0'],['answer:','The answer to the question above','\tanswer: $0'],['A>','Assumption','A> $A $0'],['D>','Decision','D> $D $0 '+TODAY]],
- requirements:[['forge:','The Forge project to trace to','forge: "$0"'],['prefix:','Requirement IDs start with this','prefix: $0'],['owner:','Who owns the set','owner: $0'],['version:','A version or baseline name','version: "$0"']],
- people:[['CODE: "Name" [Role]','A stakeholder or team member','$0: "" []']],
- sources:[['#id "Name" date [people]','A workshop, interview or document','#$0 "" '+TODAY+' []']],
+/* snippets: every part filled with an example; Tab moves through the ${n:…} fields. $ME is the first person's code */
+const SNIP={top:[['Epic','A group of requirements','Epic "${1:Raise a request}" {\n\tR> $NEXT ${2:Planners raise an outage request from one form} [${3:$ME}] ${4:must}$0\n}'],['People','Codes for stakeholders and the team','People {\n\t${1:JS}: "${2:John Smith}" [${3:Business analyst}]$0\n}'],['Sources','Workshops, documents and interviews','Sources {\n\t#${1:ws1} "${2:Discovery workshop}" ${3:'+TODAY+'} [${4:$ME}]$0\n}'],['Requirements','Name, Forge project and ID prefix','Requirements "${1:Outage Request}" {\n\tforge: "${2:Outage Request}"\n\tprefix: ${3:REQ}\n\towner: ${4:$ME}\n}$0'],['R>','Requirement','R> $NEXT ${1:What it must do} [${2:$ME}] ${3:must}$0'],['U>','User story','U> $NEXT As a ${1:planner} I want ${2:to pick assets from a list} so that ${3:I don’t type equipment numbers} [${4:$ME}] ${5:should}$0'],['N>','Non-functional requirement','N> $NEXT ${1:Every page loads in under 2 seconds} ${2:should}$0'],['?>','Open question','?> $Q ${1:Who approves Gate 1 in Scotland?} [${2:$ME}]$0'],['A>','Assumption','A> $A ${1:Every site has one approver}$0'],['D>','Decision','D> $D ${1:Use Dataverse, not SharePoint} ${2:'+TODAY+'}$0']],
+ epic:[['R>','Requirement','R> $NEXT ${1:What it must do} [${2:$ME}] ${3:must}$0'],['U>','User story: As a… I want… so that…','U> $NEXT As a ${1:planner} I want ${2:to pick assets from a list} so that ${3:I don’t type equipment numbers} [${4:$ME}] ${5:should}$0'],['N>','Non-functional: performance, security, accessibility…','N> $NEXT ${1:Every page loads in under 2 seconds} ${2:should}$0'],['AC>','Acceptance criterion for the line above','\tAC> ${1:A submitted request gets a reference number}$0'],['note:','A note on the line above','\tnote: ${1:Replaces the email and the spreadsheet}$0'],['?>','Open question','?> $Q ${1:Who approves Gate 1 in Scotland?} [${2:$ME}]$0'],['answer:','The answer to the question above','\tanswer: ${1:The site manager}$0'],['A>','Assumption','A> $A ${1:Every site has one approver}$0'],['D>','Decision','D> $D ${1:Use Dataverse, not SharePoint} ${2:'+TODAY+'}$0']],
+ requirements:[['forge:','The Forge project to trace to','forge: "${1:Outage Request}"$0'],['prefix:','Requirement IDs start with this','prefix: ${1:REQ}$0'],['owner:','Who owns the set','owner: ${1:$ME}$0'],['version:','A version or baseline name','version: "${1:1.0}"$0']],
+ people:[['CODE: "Name" [Role]','A stakeholder or team member','${1:JS}: "${2:John Smith}" [${3:Business analyst}]$0']],
+ sources:[['#id "Name" date [people]','A workshop, interview or document','#${1:ws1} "${2:Discovery workshop}" ${3:'+TODAY+'} [${4:$ME}]$0']],
  tail:[['must','MoSCoW priority','must'],['should','MoSCoW priority','should'],['could','MoSCoW priority','could'],['wont','Won’t have this time','wont'],
   ...ST.R.map(s=>[s,'Status: '+STL[s],s]),['from @','The source it came from','from @$0'],['needs @','Depends on another item','needs @$0'],['pc:"…"','Trace to a process (or Process/Step)','pc:"$0"'],['dd:','Trace to a table (or table.column)','dd:$0'],['pp:#','Trace to a plan task','pp:#$0'],['aa:"…"','Trace to an app','aa:"$0"'],['[owner: ]','Who owns it','[owner: $0]'],['#tag','A tag','#$0']]};
 function blockAt(lines,ln){const st=[];for(let i=0;i<ln;i++){const t=stripC(lines[i]).trim();if(!t)continue;if(/\{$/.test(t)){const k=/^(\w+)/.exec(t);st.push(k?k[1].toLowerCase():'?')}else if(t==='}')st.pop()}return st[st.length-1]||'top'}
@@ -781,7 +782,7 @@ function sugCtx(force){const v=ed.value,p=ed.selectionStart;if(ed.selectionEnd!=
  if(m=/\b(pc|dd|pp|aa):(#?[\w.-]*)$/.exec(before))return{kind:'trace',a:m[1],q:m[2].replace(/^#/,''),from:p-m[2].length,to:p};
  if(m=/(?:^|\s)@([\w.-]*)$/.exec(before))return{kind:'ref',q:m[1],from:p-m[1].length,to:p,src:/\bfrom(\s+@[\w.-]+)*\s+@[\w.-]*$/.test(before)};
  if((m=/\[([^\]]*)$/.exec(before))&&blk!=='people'){const w=/([\w]*)$/.exec(m[1])[1];return{kind:'person',q:w,from:p-w.length,to:p}}
- if(m=/^(\s*)(\S*)$/.exec(before)){const w=m[2];if(!force&&!w)return null;const set=SNIP[blk]?blk:'top';if(!force&&(set==='people'||set==='sources'))return null;return{kind:'snip',set,q:w,from:ls+m[1].length,to:p}}
+ if(m=/^(\s*)(\S*)$/.exec(before)){const w=m[2];if(!force&&!w)return null;const set=SNIP[blk]?blk:'top';if(!force&&(set==='sources'||set==='people'&&!/^[A-Za-z][\w-]*$/.test(w)))return null;return{kind:'snip',set,q:w,from:ls+m[1].length,to:p}}
  if(/^\s*(R>|U>|N>)\s+\S/.test(before)&&(force||/\s\S{2,}$/.test(before))){const w=/(\S*)$/.exec(before)[1];if(!force&&!SNIP.tail.some(([l])=>l.startsWith(w.toLowerCase())))return null;return{kind:'snip',set:'tail',q:w,from:p-w.length,to:p}}
  return null}
 function sugItems(force){const x=sugCtx(force);if(!x)return null;if(M_SRC!==ed.value){clearTimeout(pt);reparse()}const q=x.q.toLowerCase();let items=[];
@@ -794,12 +795,15 @@ function sugItems(force){const x=sugCtx(force);if(!x)return null;if(M_SRC!==ed.v
   if(x.a==='pp')for(const {p,t} of allTasks())if(t.id){items.push({label:'#'+t.id,hint:t.name+' · '+p.name,ins:t.id,pre:t.id.startsWith(q)});}else add(t.name,'task · '+p.name);
   if(x.a==='aa')for(const a of SRC.apps)add(a.name,'app');
   if(!items.length&&!SRC.boards.length&&!SRC.diagrams.length)items.push({label:M.forge?'Nothing in this Forge project yet':'Add forge: "<project>" first',hint:'',ins:''})}
- else SNIP[x.set].forEach(([l,h,t])=>{if(q&&!l.toLowerCase().startsWith(q))return;items.push({label:l,hint:h,snip:t.replace('$NEXT',nextId('R')).replace('$Q',nextId('Q')).replace('$A',nextId('A')).replace('$D',nextId('D')),pre:true})});
+ else{const me=(M&&M.people[0]&&M.people[0].code)||'JS',fill=t=>t.replace('$NEXT',nextId('R')).replace('$Q',nextId('Q')).replace('$A',nextId('A')).replace('$D',nextId('D')).replace(/\$ME/g,me);
+  /* in People, typing a code offers the person line with that code */
+  if(x.set==='people'&&x.q&&!force)SNIP.people.forEach(([l,h,t])=>items.push({label:l.replace('CODE',x.q),hint:h,snip:fill(t).replace(/\$\{1:[^}]*\}/,x.q),pre:true}));
+  else SNIP[x.set].forEach(([l,h,t])=>{if(q&&!l.toLowerCase().startsWith(q))return;items.push({label:l,hint:h,snip:fill(t),pre:true})})}
  items.sort((a,b)=>b.pre-a.pre);return{from:x.from,to:x.to,items:items.slice(0,16)}}
 function refAt(pos){const v=ed.value;let a=pos,b=pos;while(a>0&&/[\w.-]/.test(v[a-1]))a--;while(b<v.length&&/[\w.-]/.test(v[b]))b++;const w=v.slice(a,b);if(v[a-1]==='@')return w;if(v[pos]==='@'){let e=pos+1;while(e<v.length&&/[\w.-]/.test(v[e]))e++;return v.slice(pos+1,e)}return null}
 function goToDef(pos){const r=refAt(pos);if(!r)return false;const x=M.byId.get(r);const s=M.srcs.find(o=>o.id===r);if(!x&&!s){toast(`Nothing is called @${r}`);return true}
  goLine((x||s).ln,true);if(x){sel=x.key;render();scrollToSel()}return true}
-const EDX=ForgeEditor.attach(ed,{indent:'\t',strip:stripC,suggest:c=>sugItems(c.force),def:goToDef,onEscape:()=>ed.blur(),lineHeight:()=>20,
+const EDX=ForgeEditor.attach(ed,{indent:'\t',strip:stripC,suggest:c=>sugItems(c.force),def:goToDef,onEscape:()=>ed.blur(),lineHeight:()=>20,gutter:$('#gut'),
  alignAt:/^(?:\[|\{|@|from\s|needs\s|(?:pc|dd|pp|aa):|#|must\b|should\b|could\b|wont\b|\d{4}-)/});
 
 /* ---------- views ---------- */
