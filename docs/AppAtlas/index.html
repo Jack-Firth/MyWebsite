@@ -347,6 +347,7 @@ function load(){try{const j=JSON.parse(localStorage.getItem(LSK)||'null');if(j&&
 let store=load();
 function saveStore(){try{localStorage.setItem(LSK,JSON.stringify(store))}catch(e){toast('This browser’s storage is full, so the review couldn’t be saved')}}
 const prefs=()=>store.prefs;
+Suite.sync(LSK,j=>{if(!j.reviews||JSON.stringify(j.reviews)===JSON.stringify(store.reviews))return;store.reviews=j.reviews;if(S.M&&document.activeElement.tagName!=='TEXTAREA')renderAll()});
 function review(key){const r=store.reviews[key]=store.reviews[key]||{updated:0,d:{},sign:{}};r.d=r.d||{};r.sign=r.sign||{};return r}
 function decOf(appKey,f){const r=store.reviews[S.key];return r&&r.d&&r.d[appKey+'|'+f.key]||null}
 function setDec(appKey,f,d,note){const r=review(S.key);const k=appKey+'|'+f.key;if(!d)delete r.d[k];else r.d[k]={d,note:note||'',when:Date.now(),by:who()};r.updated=Date.now();saveStore();queueCloud(S.key)}

@@ -1858,7 +1858,8 @@ ed.value=saved||(TR.s.active?TRN_BASE():SAMPLE);
 if(innerWidth<=900){showLeft(false);showSide(false)}
 reparse();setTimeout(toStart,0);if(!TR.s.active)setTimeout(openFromForge,0);initCloud();
 if(window.Suite){const sw=$('[data-menu=m-sw]');if(sw)sw.remove();Suite.switcher('pp');Suite.chip('pp',()=>{const p=plan();return p&&!trOn()?{id:p.id,name:p.name,work:M.forge,set:setForge}:null})}
-addEventListener('storage',e=>{if(e.key===LSK&&!(TR.s&&TR.s.active)){const c=store.cur;loadStore();store.cur=c;if(store.plans[c]&&store.plans[c].src!==ed.value){ed.value=store.plans[c].src;reparse()}}});
+/* saved in another window: take the newer items. The open one is only replaced when it changed there */
+Suite.sync(LSK,j=>{const c=store.cur,open=store.plans[c],ch=Suite.newer(store,j,'plans');if(!(TR.s&&TR.s.active)&&ch.includes(c)){if(store.plans[c]){if(store.plans[c].src!==ed.value){ed.value=store.plans[c].src;reparse()}}else if(recentPlans()[0])openPlan(recentPlans()[0].id);else store.plans[c]=open}});
 if(TR.s.active&&trLesson())trStart(TR.s.lesson,true);else if(TR.s.active){TR.s.active=false;trSave();ed.value=plan().src;reparse()}
 }
 </script>

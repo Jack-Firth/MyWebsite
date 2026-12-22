@@ -299,7 +299,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 .cnt{font-size:11px;background:var(--err);color:#fff;border-radius:9px;padding:0 6px;line-height:17px}.cnt:empty{display:none}
 .pane{flex:1;min-height:0;display:none;flex-direction:column}.pane.on{display:flex}
 .edw{flex:1;min-height:0;display:grid;grid-template-columns:46px minmax(0,1fr);position:relative;background:var(--panel)}
-.gut{overflow:hidden;font:12px/20px var(--mono);color:var(--muted);text-align:right;padding:10px 16px 0 0;user-select:none;border-right:1px solid var(--line);background:var(--soft)}
+.gut{overflow:hidden;font:12px/20px var(--mono);color:var(--muted);text-align:right;padding:10px 16px 0 0;user-select:none;}
 .gut div{position:relative;height:20px}
 .gut .g-error::before,.gut .g-warning::before,.gut .g-info::before{content:"";position:absolute;left:6px;top:6px;width:8px;height:8px;border-radius:50%}
 .gut .g-error::before{background:var(--err)}.gut .g-warning::before{background:var(--warn)}.gut .g-info::before{background:var(--info);opacity:.6}
@@ -832,10 +832,19 @@ const sameView=(a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().
 /* Notes with view: 'Name' show only in that view. The rest, and any whose view no longer exists, show in All tables. */
 function visNotes(){if(!B)return[];const v=curView();const vs=proj().views||[];return B.notes.filter(n=>v?sameView(n.view,v.name):!n.view||!vs.some(x=>sameView(x.name,n.view)))}
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.projects){store.projects=j.projects;store.cur=j.cur;store.deleted=j.deleted||{}}}catch(e){}}
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}}
+/* Everything is stored under one key, so edits and drags save together a moment after the last one, and at once
+   when the window is left */
+let lsT=0,lsFull=false;
+function saveLocal(){clearTimeout(lsT);lsT=0;try{localStorage.setItem(LS,JSON.stringify(store));lsFull=false}catch(e){if(!lsFull){lsFull=true;toast('This browser’s storage is full, so changes aren’t being saved. Export a backup, then delete diagrams you no longer need')}}}
+function saveSoon(){clearTimeout(lsT);lsT=setTimeout(saveLocal,300)}
+const saveNow=()=>{if(lsT)saveLocal()};
+addEventListener('pagehide',saveNow);addEventListener('blur',saveNow);document.addEventListener('visibilitychange',saveNow);
+Suite.sync(LS,j=>{const open=proj(),ch=Suite.newer(store,j,'projects');if(!ch.includes(store.cur)||open&&open.training)return;
+ if(!proj()){const r=Object.values(store.projects).filter(p=>!p.training).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];if(!r){store.projects[open.id]=open;return}store.cur=r.id}
+ openProject(store.cur)});
 function setStatus(k){const el=$('#st');el.className='st '+({cloud:'ok',saving:'busy',err:'bad'}[k]||'');el.textContent={local:'On this device',cloud:cloud&&cloud.kind==='google'?'Saved to your Google account':'Saved to your account',saving:'Saving…',err:'Couldn’t sync, saved on this device'}[k]||k}
 const dirty=new Set();let saveT=0,writing=false;
-function touch(){const p=proj();p.updated=Date.now();p.sample=false;dirty.add(p.id);saveLocal();if(cloud){setStatus('saving');clearTimeout(saveT);saveT=setTimeout(flush,1500)}}
+function touch(){const p=proj();p.updated=Date.now();p.sample=false;dirty.add(p.id);saveSoon();if(cloud){setStatus('saving');clearTimeout(saveT);saveT=setTimeout(flush,1500)}}
 async function flush(){if(!cloud){setStatus('local');return}if(writing){clearTimeout(saveT);saveT=setTimeout(flush,800);return}writing=true;let ok=true,big=null;
  for(const id of [...dirty]){dirty.delete(id);const p=store.projects[id];if(!p||p.training)continue;try{await cloud.save(p)}catch(e){ok=false;dirty.add(id);if(e&&e.big)big=p.name}}
  writing=false;setStatus(ok?'cloud':'err');if(big)toast(`“${big}” is too big to sync, so it’s only saved on this device`)}

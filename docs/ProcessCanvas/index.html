@@ -2500,7 +2500,7 @@ const IDB={db:null,open(){if(this.db)return this.db;return this.db=new Promise((
  async put(k,v){try{const db=await this.open();await new Promise(r=>{const t=db.transaction('sol','readwrite');t.objectStore('sol').put(v,k);t.oncomplete=r;t.onerror=r})}catch(e){}}};
 async function getDef(sol,id){if(!sol)return null;if(!SOLDEF[sol.key])SOLDEF[sol.key]=await IDB.get(sol.key);const d=SOLDEF[sol.key];return d&&d[id]||null}
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.boards){store.boards=j.boards;store.cur=j.cur;store.deleted=j.deleted||{}}}catch(e){}}
-let lsT=0;function saveLocal(now){clearTimeout(lsT);const f=()=>{try{const bs={};for(const [k,v] of Object.entries(store.boards))if(!v.training)bs[k]=v;const cur=store.boards[store.cur]&&store.boards[store.cur].training?(TR.prev||Object.keys(bs)[0]):store.cur;localStorage.setItem(LS,JSON.stringify({...store,boards:bs,cur}))}catch(e){toast('This device’s storage is full. Sign in to keep boards in your account.')}};if(now)f();else lsT=setTimeout(f,300)}
+let lsT=0;function saveLocal(now){clearTimeout(lsT);const f=()=>{lsT=0;try{const bs={};for(const [k,v] of Object.entries(store.boards))if(!v.training)bs[k]=v;const cur=store.boards[store.cur]&&store.boards[store.cur].training?(TR.prev||Object.keys(bs)[0]):store.cur;localStorage.setItem(LS,JSON.stringify({...store,boards:bs,cur}))}catch(e){toast('This device’s storage is full. Sign in to keep boards in your account.')}};if(now)f();else lsT=setTimeout(f,300)}
 function setStatus(k){const el=$('#st');el.className='st '+({cloud:'ok',saving:'busy',err:'bad'}[k]||'');el.textContent={local:'On this device',cloud:'Saved to your Google account',saving:'Saving…',err:'Couldn’t sync, saved on this device'}[k]||k}
 const dirty=new Set();let saveT=0,writing=false;
 function touch(){B.updated=Date.now();if(B.training)return;dirty.add(B.id);saveLocal();if(cloud){setStatus('saving');clearTimeout(saveT);saveT=setTimeout(flush,1500)}}
@@ -2535,7 +2535,7 @@ function initCloud(){if(!HOSTED)return;const s=document.createElement('script');
    try{await cloud.pull()}catch(e){setStatus('err');const c=e&&e.code||'';if(/permission/.test(c))toast('Signed in, but the database refused access. Check the Firestore rule for pcanvas.')}})};
  s.onerror=()=>{$('#acct').hidden=true};document.head.appendChild(s);
  document.addEventListener('visibilitychange',()=>{if(!cloud)return;if(document.visibilityState==='hidden'){if(dirty.size){clearTimeout(saveT);flush()}}else if(Date.now()-G_.lastPull>20000&&!dirty.size)cloud.pull().catch(()=>{})});
- addEventListener('pagehide',()=>{saveLocal(true);if(cloud&&dirty.size)flush()})}
+ addEventListener('pagehide',()=>{if(cloud&&dirty.size)flush()})}
 async function googleSignIn(){const F=G_.F;if(!F)return;const prov=new F.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
  try{await F.signInWithPopup(G_.auth,prov)}catch(e){const c=e&&e.code||'';if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment')F.signInWithRedirect(G_.auth,prov);else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request')toast('Sign-in didn’t work: '+c.replace('auth/','').replace(/-/g,' '))}}
 
@@ -3002,7 +3002,10 @@ function wire(){const cv=$('#cv');
   else if(k==='stitle'&&v){const ln=+el.dataset.ln;const old=selItems()[0];setStepTitle(pr,ln,v);reselect(pr,ln,old)}
   else if(k==='flowlink'&&v){linkFlow(pr,+el.dataset.ln,el.value,true);toast(`Linked “${el.value}”`)}
   else if(k==='slane'){const ln=+el.dataset.ln;snap();setLaneInCode(pr,ln,el.value);regen(pr.id);touch();reselect(pr,ln)}});
- addEventListener('beforeunload',()=>saveLocal(true))}
+ const saveNow=()=>{if(lsT)saveLocal(true)};addEventListener('pagehide',saveNow);addEventListener('blur',saveNow);document.addEventListener('visibilitychange',saveNow);
+ Suite.sync(LS,j=>{const ch=Suite.newer(store,j,'boards');if(B.training||!ch.includes(B.id))return;
+  if(!store.boards[B.id]){const r=Object.values(store.boards).filter(b=>!b.training).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];if(!r){store.boards[B.id]=B;return}store.cur=r.id}else store.cur=B.id;
+  openBoard(store.cur)})}
 
 /* ---------- start ---------- */
 (function init(){loadLocal();if(!store.cur||!store.boards[store.cur]){const b=newBoard('My first board');store.boards[b.id]=b;store.cur=b.id}

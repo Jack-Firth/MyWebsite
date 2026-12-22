@@ -1332,7 +1332,8 @@ reparse();initCloud();
 if(LIVE){const sw=$('[data-menu=m-sw]');if(sw&&Suite.APPS&&Suite.APPS.rq){sw.remove();Suite.switcher('rq');Suite.chip('rq',()=>{const p=cur();return p?{id:p.id,name:p.name,work:M.forge,set:setForge}:null})}
  try{Suite.links('rq',suiteGo)}catch(e){}const P=Suite.params();if(P.set||P.work||P.req){Suite.clearParams();suiteGo(P)}
  Suite.on(forgeStale);addEventListener('storage',e=>{if(!e.key||/^(pcanvas|dvdiagram|forgesuite|projectplanner)/.test(e.key))forgeStale()})}
-addEventListener('storage',e=>{if(e.key===LSK){const c=store.cur;loadStore();store.cur=c;if(store.sets[c]&&store.sets[c].src!==ed.value){ed.value=store.sets[c].src;reparse()}}});
+/* saved in another window: take the newer items. The open one is only replaced when it changed there */
+Suite.sync(LSK,j=>{const c=store.cur,open=store.sets[c],ch=Suite.newer(store,j,'sets');if(ch.includes(c)){if(store.sets[c]){if(store.sets[c].src!==ed.value){ed.value=store.sets[c].src;reparse()}}else if(recentSets()[0])openSet(recentSets()[0].id);else store.sets[c]=open}});
 }
 </script>
 <script>

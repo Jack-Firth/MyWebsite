@@ -180,6 +180,16 @@ const LOGO={hub:'<rect x="2" y="2" width="9" height="9" rx="2" fill="#0f6cbd"/><
 const logo=(k,sz)=>`<svg class="suite-logo" width="${sz||22}" height="${sz||22}" viewBox="0 0 24 24" aria-hidden="true">${LOGO[k]||''}</svg>`;
 
 /* ---------- app switcher in each header ---------- */
+/* ---------- two windows on the same work ----------
+   Each app keeps its whole store under one key, so a second tab or a pop-up holding an older copy could
+   write over newer work. Suite.sync(key,fn) passes on what another window has just saved, Suite.newer takes
+   the items that are newer there, or deleted there, into this window's store and says which changed. */
+function sync(key,fn){addEventListener('storage',e=>{if(e.key!==key||!e.newValue)return;let j=null;try{j=JSON.parse(e.newValue)}catch(x){}if(j&&typeof j==='object')fn(j)})}
+function newer(mine,theirs,coll){const out=[],M=mine[coll]=mine[coll]||{},T=theirs[coll]||{},D=mine.deleted=mine.deleted||{};
+ for(const [id,t] of Object.entries(theirs.deleted||{})){if(!(D[id]>=t))D[id]=t;if(M[id]&&!T[id]&&(M[id].updated||0)<=t){delete M[id];out.push(id)}}
+ for(const [id,x] of Object.entries(T))if(x&&(!M[id]?!(D[id]>(x.updated||0)):(x.updated||0)>(M[id].updated||0))){M[id]=x;out.push(id)}
+ return out}
+
 /* ---------- the parts every app's window shares ----------
    Theme: one choice for the whole suite (forge.theme: light, dark or system), whichever app it's made in.
    Buttons with data-th set it. An app that draws colours itself listens with Suite.theme.on(fn).
@@ -209,11 +219,12 @@ const BASE=`.btn{font-weight:400}.btn.pri{font-weight:500}.btn[aria-pressed=true
 /* A header that runs out of room drops its less useful words one step at a time, so no button ends up
    scrolled out of sight */
 const FIT=`.fit1 .st,.fit1 .stt{font-size:0;gap:0}.fit2 .brand span,.fit3 .suite-ch span,.fit3 #fvb span{display:none}.fit4 .acct{font-size:0;gap:0}.fit5 .btn:not(.ico){padding:0 8px}.fit5{gap:4px!important}.fit5 .pbtn{max-width:150px}`;
-function fitHeader(){const h=document.querySelector('header.top');if(!h)return;let w=0,busy=0;
- const fit=()=>{busy=0;for(let i=1;i<=5;i++)h.classList.remove('fit'+i);for(let i=1;i<=5&&h.scrollWidth>h.clientWidth;i++)h.classList.add('fit'+i)};
+function fitHeader(){const h=document.querySelector('header.top');if(!h)return;let w=0,busy=0,was='';
+ /* measuring lays the page out, so only when the words, the buttons shown or the width differ */
+ const fit=()=>{busy=0;const k=w+h.textContent+[...h.children].map(c=>c.hidden?0:1).join('');if(k===was)return;was=k;for(let i=1;i<=5;i++)h.classList.remove('fit'+i);for(let i=1;i<=5&&h.scrollWidth>h.clientWidth;i++)h.classList.add('fit'+i)};
  const ask=()=>{if(!busy)busy=requestAnimationFrame(fit)};
  new ResizeObserver(()=>{if(h.clientWidth!==w){w=h.clientWidth;ask()}}).observe(h);
- new MutationObserver(ask).observe(h,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});ask();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(ask)}
+ new MutationObserver(ask).observe(h,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});ask();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{was='';ask()})}
 /* Dialogs take the focus when they open, so Escape closes them and Tab stays inside, whichever app made them */
 function dialogs(){const can='a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
  const top=()=>[...document.querySelectorAll('.mb,.dlgb')].pop();
@@ -796,6 +807,6 @@ function dock(o){dockCss();
  layout(false);
  return{layout:()=>layout(false),side:id=>{const p=panes.find(q=>q.id===id);return p?(active?S[id].pos:p.home):null},reset:()=>{for(const q of panes)S[q.id]={pos:q.home};save();layout(true)},active:()=>active}}
 
-window.Suite={theme:THEME,editWork,nav:NAV,dock,item,deleteItem,setOwner,workContents,deleteWorkAll,KIND,sampleWork,createSample,logo,wheelZoom,patch:PATCH,img:IMG,zip,align:ALIGN,works,work,workItems,plansFor,reqsFor,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
+window.Suite={theme:THEME,sync,newer,editWork,nav:NAV,dock,item,deleteItem,setOwner,workContents,deleteWorkAll,KIND,sampleWork,createSample,logo,wheelZoom,patch:PATCH,img:IMG,zip,align:ALIGN,works,work,workItems,plansFor,reqsFor,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
  _test:{scanFlow,resolver,idents,exprRefs,normCol}};
 })();
