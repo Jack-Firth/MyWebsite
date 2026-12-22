@@ -432,8 +432,8 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
 <div class="dlg" id="dlg" hidden></div>
 <input type="file" id="file" multiple accept=".zip,.json,.bpnl,.txt,.bpmn,.xml,.vsdx,.drawio,.svg,.html,.htm,.pdf,.png,.jpg,.jpeg,.webp,application/zip,application/json,application/pdf,image/*,text/plain" hidden>
 <input type="file" id="bfile" accept=".json,application/json" hidden>
-<script src="../Forge/suite.js?v=2026122102"></script>
-<script src="../Forge/editor.js?v=2026122101"></script>
+<script src="../Forge/suite.js?v=2026122201"></script>
+<script src="../Forge/editor.js?v=2026122201"></script>
 <script src="../Forge/migrate.js?v=2026122104"></script>
 <script>
 'use strict';
@@ -799,7 +799,7 @@ function ctxClick(e){const b=e.target.closest('button');if(!b)return;const k=b.d
    showPop(b,`<div class="sws">${(lineOnly?['',...COLS.filter(c=>c!=='white')]:COLS).map(c=>`<button data-v="${c}" title="${c||'default'}" class="${cur===c?'on':''}" style="background:${c?(lineOnly?cs(c):cf(c)):'var(--edge)'}"></button>`).join('')}</div>`,v=>{hidePop();setOnSel(i=>{if(i.t!=='step'){if(v)i.c=v;else delete i.c}})});break}}}
 
 /* ---------- keyboard ---------- */
-function onKey(e){if(globalKey(e))return;const t=e.target;if(t.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(t.tagName))return;if(!$('#dlg').hidden){if(e.key==='Escape')closeDlg();return}
+function onKey(e){if(globalKey(e))return;const t=e.target;if(e.key==='Escape'&&!$('#dlg').hidden){closeDlg();return}if(t.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(t.tagName))return;if(!$('#dlg').hidden)return;
  const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
  if(e.key===' '&&!spaceDown){spaceDown=true;$('#cv').classList.add('pan');e.preventDefault();return}
  if(c&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();return}if(c&&k==='y'){e.preventDefault();redo();return}
@@ -1740,7 +1740,7 @@ function snippet(k){let pr=curProc();if(!pr){addProcess(NEWCODE(procs().length+1
 async function addLane(){const pr=curProc();if(!pr){toast('Start a process first (Alt+N)');return}const n=await ask({title:'Add a lane',text:'The lane is added to the Process block. Use its short code in [ ] on a step.',value:'',ok:'Add'});if(!n)return;
  const code=(n.split(/\s+/).map(w=>w[0]).join('')||'L').toUpperCase().slice(0,4);setLaneDef(pr,n,{name:n,code})}
 function pasteDlg(){const d=$('#dlg');d.className='dlg wide';d.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Paste"><h2>Paste BPNL or a flow step</h2><p>Paste BPNL to add it as a new process, or a step copied from the Power Automate designer to map it.</p><textarea id="pastex" spellcheck="false" style="height:260px;font:13px var(--mono);border:1px solid var(--line);border-radius:6px;padding:10px;background:var(--panel);resize:vertical"></textarea><div class="bt"><button class="btn" data-dlg="no">Cancel</button><button class="btn pri" id="pasteok">Add</button></div></div>`;d.hidden=false;
- const t=$('#pastex');t.focus();t.addEventListener('keydown',e=>e.stopPropagation());$('#pasteok').onclick=()=>{const v=t.value.trim();closeDlg();if(!v)return;if(/^[\[{]/.test(v)){try{takeImport(fromJson(v,'Pasted flow'));return}catch(e){toast(e.message);return}}addProcess(v,{},{focus:false})}}
+ const t=$('#pastex');t.focus();$('#pasteok').onclick=()=>{const v=t.value.trim();closeDlg();if(!v)return;if(/^[\[{]/.test(v)){try{takeImport(fromJson(v,'Pasted flow'));return}catch(e){toast(e.message);return}}addProcess(v,{},{focus:false})}}
 
 /* ---------- search across every process (Ctrl+F) ---------- */
 const FIND={q:'',hits:[],i:-1,only:false,set:new Set(),free:new Set(),ids:new Set()};

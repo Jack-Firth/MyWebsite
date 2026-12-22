@@ -528,8 +528,8 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="file" accept=".json,.txt,.dbml,.ppml,.zip,.xml,.sql,text/plain,application/json,application/zip,text/xml" hidden>
 
-<script src="../Forge/suite.js?v=2026122102"></script>
-<script src="../Forge/editor.js?v=2026122101"></script>
+<script src="../Forge/suite.js?v=2026122201"></script>
+<script src="../Forge/editor.js?v=2026122201"></script>
 <script src="../Forge/migrate.js?v=2026122104"></script>
 <script>
 {
@@ -2053,6 +2053,8 @@ async function doExport(k){closeMenus();if(!B)return;
  else if(k==='code')deliver(fname('txt'),proj().dsl);
  else if(k==='json'){const p=proj();deliver(fname('json'),JSON.stringify({format:'dataverse-diagram',version:1,name:p.name,dsl:p.dsl,layout:p.layout,views:p.views,s:p.s,fvids:p.fvids||undefined},null,2))}}
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ /* SharePoint's list feed and PnP templates are .xml too */
+ if(/\.xml$/i.test(f.name)){const x=await f.text();if(!/<ImportExportXml\b/i.test(x)&&/<feed\b|<pnp:|ProvisioningSchema|<List\b/i.test(x)){const md=spImportModal();$('#spt',md).value=x;$('#spn',md).textContent=f.name;$('footer .pri',md).click();return}}
  if(/\.(zip|xml)$/i.test(f.name)){toast('Reading the solution…');try{await importSolution(f)}catch(err){toast(err.message||'Couldn’t import that solution')}return}
  const text=await f.text();let p;
  if(/\.sql$/i.test(f.name)||(!/^\s*[\[{]/.test(text)&&/\bcreate\s+table\b/i.test(text)&&!/^\s*table\s+\S+\s*(\"[^\"]*\"\s*)?(\[[^\]]*\]\s*)?\{/im.test(text))){sqlImport(text,f.name.replace(/\.\w+$/,''));return}

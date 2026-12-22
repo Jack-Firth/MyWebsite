@@ -34,7 +34,7 @@ async function readZip(buf){const dv=new DataView(buf),td=new TextDecoder();let 
   return out.replace(/^﻿/,'')},
   async bytes(name){const f=ents.get(name);if(!f)return null;const ln=dv.getUint16(f.lho+26,true),lx=dv.getUint16(f.lho+28,true);const data=new Uint8Array(buf,f.lho+30+ln+lx,f.cs);
   if(f.meth===0)return data.slice().buffer;if(f.meth===8){if(typeof DecompressionStream==='undefined')throw new Error('This browser can’t unzip files. Try a current Edge, Chrome, Firefox or Safari.');return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()}throw new Error('Unsupported zip compression')}}}
-const APPS_V='2026121703'; // bump when apps.js changes, so browsers don't keep an old copy
+const APPS_V='2026122201'; // bump when apps.js changes, so browsers don't keep an old copy
 /* ---------- apps (read by Forge/apps.js, loaded the first time it's needed) ---------- */
 let appsP=null;
 function loadApps(){if(window.ForgeApps)return Promise.resolve(window.ForgeApps);if(appsP)return appsP;
@@ -215,7 +215,7 @@ const BASE=`.btn{font-weight:400}.btn.pri{font-weight:500}.btn[aria-pressed=true
 .zoom .swipe button{display:flex;gap:5px;align-items:center;height:28px;min-width:0;padding:0 8px;border:0;border-radius:6px;background:none;font-size:12.5px;color:var(--muted);cursor:pointer}.zoom .swipe button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);font-weight:500}.zoom .swipe button:hover:not([aria-pressed=true]){background:var(--soft)}
 #mapb[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}
 .noswipe .zoom .swipe,.noswipe .zoom .swipe+.sep{display:none}
-@media (pointer:coarse){.zoom .swipe,.zoom .swipe+.sep{display:none}}@media (max-width:620px){.zoom .swipe span{display:none}}`;
+@media (pointer:coarse){.zoom .swipe,.zoom .swipe+.sep{display:none}}@media (max-width:620px){.zoom .swipe span{display:none}}@media (max-width:480px){.zoom .swipe,.zoom .swipe+.sep{display:none}}`;
 /* A header that runs out of room drops its less useful words one step at a time, so no button ends up
    scrolled out of sight */
 const FIT=`.fit1 .st,.fit1 .stt{font-size:0;gap:0}.fit2 .brand span,.fit3 .suite-ch span,.fit3 #fvb span{display:none}.fit4 .acct{font-size:0;gap:0}.fit5 .btn:not(.ico){padding:0 8px}.fit5{gap:4px!important}.fit5 .pbtn{max-width:150px}`;

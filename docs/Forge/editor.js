@@ -61,13 +61,15 @@ const enc=id=>MK+Array.from({length:12},(_,i)=>(id>>(11-i))&1?'\u200D':'\u200C')
 const dec=s=>[...s].reduce((n,c)=>n*2+(c==='\u200D'?1:0),0);
 const REG=new Map();let UID=0;
 /* ---------- one edit, one input event ---------- */
-let hush=null;
+let hush=null;const NSTART=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'selectionStart');
 addEventListener('input',e=>{if(hush&&e.target===hush&&e.isTrusted)e.stopImmediatePropagation()},true);
 const told=(ta,type)=>ta.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:type||'insertText'}));
 /* types over the native selection so Ctrl+Z takes it back in one go. False if the browser wouldn't (box hidden, say) */
-function typeIn(ta,t){if(document.activeElement!==ta)return false;let ok=false;const was=hush;hush=ta;
+function typeIn(ta,t){if(document.activeElement!==ta)return false;let ok=false;const was=hush,P=HTMLTextAreaElement.prototype,at=NSTART.get.call(ta)+t.length;hush=ta;
  try{if(t==='')ok=document.execCommand('delete',false);
-  else ok=t.includes('\n')&&document.execCommand('insertHTML',false,t.replace(/&/g,'&amp;').replace(/</g,'&lt;'))||document.execCommand('insertText',false,t)}catch(e){}
+  else ok=t.includes('\n')&&document.execCommand('insertHTML',false,t.replace(/&/g,'&amp;').replace(/</g,'&lt;'))||document.execCommand('insertText',false,t);
+  /* insertHTML leaves the caret before a line break at the very end */
+  if(ok&&t&&NSTART.get.call(ta)!==at)P.setSelectionRange.call(ta,at,at)}catch(e){}
  hush=was;if(ok)told(ta,t===''?'deleteContentBackward':'insertText');return ok}
 /* the part of old that differs from t: [from, to, new text] */
 function trim(old,t){const m=Math.min(old.length,t.length);let a=0,b=0;while(a<m&&old.charCodeAt(a)===t.charCodeAt(a))a++;
@@ -206,7 +208,7 @@ function attach(ta,o){o=o||{};const IND=o.indent||'\t';const strip=o.strip||(l=>
   else{const p=ta.selectionStart;if(p<cur.a||p>cur.b+d){SN=null;return}}
   cur.b+=d;SN.stops.forEach((t,k)=>{if(k!==SN.i&&t.a>=cur.a&&(t.a>cur.a||k>SN.i)){t.a+=d;t.b+=d}})}
  /* edits go through insertText so Ctrl+Z works; our own edits don't open suggestions */
- function insert(t){ta.focus({preventScroll:true});if(t===''&&ta.selectionStart===ta.selectionEnd)return;quietly(()=>{if(!typeIn(ta,t)){ta.setRangeText(t,ta.selectionStart,ta.selectionEnd,'end');told(ta)}})}
+ function insert(t){ta.focus({preventScroll:true});if(t===''&&ta.selectionStart===ta.selectionEnd)return;quietly(()=>{if(!typeIn(ta,t)){ta.setRangeText(t,ta.selectionStart,ta.selectionEnd,'end');told(ta)}});reveal(ta.selectionStart)}
  function quietly(fn){const was=busy;busy=true;try{fn()}finally{busy=was}}
  function replace(a,b,t,s0,s1){edit(ta,a,b,t);if(s0!=null)ta.setSelectionRange(s0,s1)}
  function selLines(){const v=ta.value,s0=ta.selectionStart,s1=ta.selectionEnd,a=v.lastIndexOf('\n',s0-1)+1,e=s1>s0&&v[s1-1]==='\n'?s1-1:s1;let b=v.indexOf('\n',e);if(b<0)b=v.length;if(!plain())for(const h of model().hid)if(h.f===b){b=h.f+h.len;break}return[a,b]}
@@ -256,7 +258,7 @@ function attach(ta,o){o=o||{};const IND=o.indent||'\t';const strip=o.strip||(l=>
  function suggest(force){if(!o.suggest){close();return}const c=ctx(force);let r=null;if(c)try{r=o.suggest(c)}catch(e){console.warn('ForgeEditor suggest',e)}
   if(!r||!r.items||!r.items.length){close();return}let items=r.items.slice(0,40);
   const typed=c.value.slice(r.from,r.to);if(!force&&items.length===1&&!items[0].snip&&(items[0].ins||items[0].label)===typed){close();return}
-  S={from:r.from,to:r.to,items,i:0,force:!!force};draw();if(force)act('suggest')}
+  S={from:r.from,to:r.to,items,i:0,force:!!force};reveal(c.pos);draw();if(force)act('suggest')}
  function draw(){if(!S){B.hidden=true;return}const v=nv(),fr=toView(S.from),ls=v.lastIndexOf('\n',fr-1)+1,li=v.slice(0,fr).split('\n').length-1;
   const st=getComputedStyle(ta),tab=+st.tabSize||4,col=v.slice(ls,fr).replace(/\t/g,' '.repeat(tab)).length;mctx.font=`${st.fontSize} ${st.fontFamily}`;
   const cw=mctx.measureText('MMMMMMMMMM').width/10,rc=ta.getBoundingClientRect(),lh=lineH();
