@@ -406,7 +406,8 @@ const DAY=864e5;
 const dn=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);if(!m)return null;const t=Date.UTC(+m[1],+m[2]-1,+m[3]);return isNaN(t)?null:Math.round(t/DAY)};
 const iso=d=>new Date(d*DAY).toISOString().slice(0,10);
 const dow=d=>(d+4)%7;
-const fmt=(d,o)=>new Date(d*DAY).toLocaleDateString('en-GB',Object.assign({timeZone:'UTC',day:'numeric',month:'short'},o||{}));
+const FMTS=new Map();/* building a date formatter is slow, so each kind is made once */
+const fmt=(d,o)=>{const k=o?JSON.stringify(o):'';let f=FMTS.get(k);if(!f)FMTS.set(k,f=new Intl.DateTimeFormat('en-GB',Object.assign({timeZone:'UTC',day:'numeric',month:'short'},o||{})));return f.format(new Date(d*DAY))};
 const TODAY=(()=>{const n=new Date();return Math.round(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/DAY)})();
 /* ~6w, ~3d, ~0.5d; part days that aren't halves read as hours (8h is a day), so ~2h and ~6h round-trip */
 const dur=d=>{if(d>=5&&Math.abs(d/5-Math.round(d/5*2)/2)<.01)return (Math.round(d/5*2)/2)+'w';if(Math.abs(d*2-Math.round(d*2))<.01||d>=2)return (Math.round(d*2)/2)+'d';return Math.max(.5,Math.round(d*16)/2)+'h'};
