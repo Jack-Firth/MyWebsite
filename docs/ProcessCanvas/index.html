@@ -564,13 +564,15 @@ function lineSVG(L){const pts=ends(L);if(!pts||pts.length<2)return'';const col=L
  return s+'</g>'}
 function reindex(){IX=new Map(B.items.map(i=>[i.id,i]))}
 function render(){syncGroups();reindex();const fr=[],nd=[],ln=[];
- for(const it of B.items){if(it.t==='line')ln.push(it);else(it.t==='frame'?fr:nd).push(itemHTML(it))}
- $('#frames').innerHTML=fr.join('');$('#nodes').innerHTML=nd.join('');$('#lines').innerHTML=ln.map(lineSVG).join('')+linkSVG();
+ for(const it of B.items){if(it.t==='line')ln.push(it);else(it.t==='frame'?fr:nd).push([it.id,itemHTML(it)])}
+ Suite.patch($('#frames'),fr);Suite.patch($('#nodes'),nd);Suite.patch($('#lines'),lineList(ln));for(const e of document.querySelectorAll('#frames .drop-in'))e.classList.remove('drop-in');
  for(const id of [...sel])if(!IX.has(id))sel.delete(id);
  drawOverlay();$('#empty').hidden=B.items.length>0||procs().length>0;applyDim();markCaret();renderSide();drawMap()}
-function drawLines(){$('#lines').innerHTML=B.items.filter(i=>i.t==='line').map(lineSVG).join('')+linkSVG();applyDim()}
-function elOf(id){return document.querySelector(`.it[data-id="${id}"]`)}
-function moveEl(it){const e=elOf(it.id);if(e){e.style.transform=`translate(${it.x}px,${it.y}px)`}}
+const lineList=ln=>[...ln.map(l=>[l.id,lineSVG(l)]).filter(x=>x[1]),['~links',`<g>${linkSVG()}</g>`]];
+function drawLines(){Suite.patch($('#lines'),lineList(B.items.filter(i=>i.t==='line')));applyDim()}
+function elOf(id){return Suite.patch.node($('#nodes'),id)||Suite.patch.node($('#frames'),id)}
+function redrawLater(id){Suite.patch.stale($('#nodes'),id);Suite.patch.stale($('#frames'),id)}
+function moveEl(it){const e=elOf(it.id);if(e){redrawLater(it.id);e.style.transform=`translate(${it.x}px,${it.y}px)`}}
 function applyCam(){const w=$('#world');w.style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.k})`;w.style.setProperty('--ik',1/cam.k);
  const cv=$('#cv'),g=20*cam.k;cv.style.backgroundSize=`${g}px ${g}px`;cv.style.backgroundPosition=`${cam.x}px ${cam.y}px`;cv.style.backgroundImage=cam.k<.3?'none':'';
  $('#zl').textContent=Math.round(cam.k*100)+'%';placeCtx();drawMap()}
@@ -589,8 +591,8 @@ function drawOverlay(){const o=[];const items=[...sel].map(byId).filter(Boolean)
 const snapStr=()=>JSON.stringify({i:B.items,procs:B.procs||[],gc:B.gcol||{}});
 function restore(s){const j=JSON.parse(s);if(Array.isArray(j)){B.items=j;return}B.items=j.i;if(j.gc)B.gcol=j.gc;if(j.procs){B.procs=j.procs;const pr=curProc();const ta=$('#src');if(ta){ta.value=pr?pr.code||'':''}}}
 function snap(){undoS.push(snapStr());if(undoS.length>80)undoS.shift();redoS=[]}
-function undo(){if(!undoS.length)return;redoS.push(snapStr());restore(undoS.pop());sel.clear();regen();render();touch()}
-function redo(){if(!redoS.length)return;undoS.push(snapStr());restore(redoS.pop());sel.clear();regen();render();touch()}
+function undo(){if(!undoS.length)return;redoS.push(snapStr());restore(undoS.pop());sel.clear();regen();touch()}
+function redo(){if(!redoS.length)return;undoS.push(snapStr());restore(redoS.pop());sel.clear();regen();touch()}
 function changed(){render();touch()}
 
 /* ---------- camera ---------- */
@@ -620,7 +622,7 @@ function setTool(t){tool=t;$$('.rail [data-tool]').forEach(b=>b.classList.toggle
  const sb=$('#shapeb svg');if(sb)sb.outerHTML=shapeIcon(shapeKind).replace('viewBox="-2 -2 26 22"','viewBox="-2 -4 26 26"')}
 
 /* ---------- text editing ---------- */
-function startEdit(id){const it=byId(id);if(it&&it.g){if(it.pool){codeGoto(1,it.gp);return}if(it.ln)codeGoto(it.ln,it.gp);else toast('This comes from the process code');return}if(!it||it.t==='step'||it.t==='line')return;const el=elOf(id);if(!el)return;const tx=el.querySelector(it.t==='frame'?'.ft':'.te');if(!tx)return;
+function startEdit(id){const it=byId(id);if(it&&it.g){if(it.pool){codeGoto(1,it.gp);return}if(it.ln)codeGoto(it.ln,it.gp);else toast('This comes from the process code');return}if(!it||it.t==='step'||it.t==='line')return;const el=elOf(id);if(!el)return;const tx=el.querySelector(it.t==='frame'?'.ft':'.te');if(!tx)return;redrawLater(id);
  editing=id;el.classList.remove('empty');drawOverlay();try{tx.contentEditable='plaintext-only'}catch(e){}if(tx.contentEditable!=='plaintext-only')tx.contentEditable='true';tx.focus();const r=document.createRange();r.selectNodeContents(tx);const s=getSelection();s.removeAllRanges();s.addRange(r);
  const done=()=>{tx.removeEventListener('blur',done);tx.removeAttribute('contenteditable');editing=null;const v=tx.innerText.replace(/\n$/,'');
   const cur=byId(id);if(cur&&cur.gf){renameGroup(cur.gf,v);return}if(cur&&v!==(cur.text||'')){snap();cur.text=v;if(cur.t==='text'||cur.t==='sticky'||cur.t==='shape'){const sh=tx.scrollHeight+(cur.t==='sticky'?32:cur.t==='shape'?20:8);if(sh>cur.h&&cur.t!=='shape')cur.h=Math.ceil(sh)}changed()}else render()};
@@ -691,7 +693,7 @@ function onMove(e){if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:
   if(s.includes('e'))W=o.w+dx;if(s.includes('s'))H=o.h+dy;if(s.includes('w')){W=o.w-dx;x=o.x+dx}if(s.includes('n')){H=o.h-dy;y=o.y+dy}
   if(e.shiftKey||it.t==='sticky'){const r=o.w/o.h;if(W/H>r)H=W/r;else W=H*r;if(s.includes('w'))x=o.x+o.w-W;if(s.includes('n'))y=o.y+o.h-H}
   const mn=it.t==='step'?120:30;if(W<mn){if(s.includes('w'))x-=mn-W;W=mn}if(H<24){if(s.includes('n'))y-=24-H;H=24}
-  Object.assign(it,{x:Math.round(x),y:Math.round(y),w:Math.round(W),h:Math.round(H)});if(snapKey(e)&&drag.cs)drag.ghost=alignGuides(it,drag.cs,gx,gy);const el=elOf(it.id);if(el){el.outerHTML=itemHTML(it)}drawLines();drawOverlay();return}
+  Object.assign(it,{x:Math.round(x),y:Math.round(y),w:Math.round(W),h:Math.round(H)});if(snapKey(e)&&drag.cs)drag.ghost=alignGuides(it,drag.cs,gx,gy);Suite.patch.set($(it.t==='frame'?'#frames':'#nodes'),it.id,itemHTML(it));drawLines();drawOverlay();return}
  if(drag.lbl){if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<3)return;const pts=ends(drag.L);if(!pts||pts.length<2)return;if(!drag.moved){snap();drag.moved=true;$('#cv').classList.add('lbldrag')}
   drag.L.lt=Math.round(alongAt(pts,w)*1000)/1000;drawLines();return}
  if(drag.mid){drag.L.mid=drag.ax==='y'?{y:Math.round(w.y)}:{x:Math.round(w.x)};drawLines();drawOverlay();return}

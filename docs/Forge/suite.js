@@ -481,6 +481,22 @@ function imgKey(fn){document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.me
 const IMG={fmt:imgFmt,setFmt:setImgFmt,toPng,file:imageFile,copy:copyImage,zip:imagesZip,setup:imgSetup,key:imgKey,size:svgSize};
 try{imgSetup()}catch(e){}
 
+/* ---------- drawing only what changed ----------
+   Suite.patch(el, [[key, html], …]) makes el hold one element per pair, in order, and only touches the ones whose
+   html is new, so selecting or typing doesn't rebuild a whole canvas. Works for HTML and SVG containers.
+   patch.stale(el, key) after changing an element by hand (dragging it, editing it), so it's drawn again next time.
+   patch.set(el, key, html) redraws one now. patch.node(el, key) finds one. patch.html(el, html) is for small layers. */
+const PATCH=(()=>{const make=(el,h)=>{const s=el.namespaceURI&&/svg$/.test(el.namespaceURI)?document.createElementNS(el.namespaceURI,'g'):document.createElement('div');s.innerHTML=h;return s.firstChild};
+ function patch(el,list){const old=el._pt||new Map(),now=new Map();let same=0;for(const [k,h] of list){const o=old.get(k);if(o&&o.h===h)same++}
+  if(el.childNodes.length!==old.size||same<list.length*.4){el.innerHTML=list.map(x=>x[1]).join('');let n=el.firstChild;for(const [k,h] of list){now.set(k,{h,n});n=n&&n.nextSibling}el._pt=now;return}
+  let ref=el.firstChild;for(const [k,h] of list){let o=old.get(k);if(o)old.delete(k);if(!o||o.h!==h){const n=make(el,h);if(o){if(ref===o.n)ref=o.n.nextSibling;o.n.remove()}o={h,n}}
+   now.set(k,o);if(o.n===ref)ref=ref.nextSibling;else el.insertBefore(o.n,ref)}
+  for(const o of old.values())o.n.remove();el._pt=now}
+ patch.stale=(el,k)=>{const o=el._pt&&el._pt.get(k);if(o)o.h=null};
+ patch.node=(el,k)=>{const o=el._pt&&el._pt.get(k);return o&&o.n&&o.n.parentNode===el?o.n:null};
+ patch.set=(el,k,h)=>{const o=el._pt&&el._pt.get(k);if(!o)return;const n=make(el,h);o.n.replaceWith(n);o.n=n;o.h=h};
+ patch.html=(el,h)=>{if(el._ph!==h){el.innerHTML=h;el._ph=h}};
+ return patch})();
 /* Wheel zoom, shared so every canvas zooms the same. A mouse wheel notch (line/page mode, or a
    whole ~100px step with no sideways part) zooms 5%, so the wheel gives fine control; trackpad pinch
    (Ctrl + small deltas) and smooth scrolling stay continuous. Returns the factor to multiply zoom by. */
@@ -722,6 +738,6 @@ function dock(o){dockCss();
  layout(false);
  return{layout:()=>layout(false),side:id=>{const p=panes.find(q=>q.id===id);return p?(active?S[id].pos:p.home):null},reset:()=>{for(const q of panes)S[q.id]={pos:q.home};save();layout(true)},active:()=>active}}
 
-window.Suite={editWork,nav:NAV,dock,item,deleteItem,setOwner,workContents,deleteWorkAll,KIND,sampleWork,createSample,logo,wheelZoom,img:IMG,zip,align:ALIGN,works,work,workItems,plansFor,reqsFor,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
+window.Suite={editWork,nav:NAV,dock,item,deleteItem,setOwner,workContents,deleteWorkAll,KIND,sampleWork,createSample,logo,wheelZoom,patch:PATCH,img:IMG,zip,align:ALIGN,works,work,workItems,plansFor,reqsFor,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
  _test:{scanFlow,resolver,idents,exprRefs,normCol}};
 })();

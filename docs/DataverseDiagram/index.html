@@ -1169,29 +1169,19 @@ function notesSVG(th,cx){NG={};let o='';const L=lay().n;let i=0;for(const n of v
 function bbox(skipNotes){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add=(x,y,w,h)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+w);y1=Math.max(y1,y+h)};
  for(const k in G){const g=G[k];add(g.x,g.y,g.w,g.h)}for(const g of GG)add(g.x,g.y,g.w,g.h);if(!skipNotes)for(const k in NG){const n=NG[k];add(n.x,n.y,n.w,n.h)}
  return x0>x1?null:{x:x0,y:y0,w:x1-x0,h:y1-y0}}
-/* Draws a layer from [key, svg] pairs and only replaces the ones whose svg changed, so hovering, selecting and
-   typing don't rebuild every table on a big diagram. moved(el,key) says an element was changed by hand (dragging). */
-const SCR=document.createElementNS('http://www.w3.org/2000/svg','g');
-function patchLayer(el,list){const old=el._pl||new Map(),now=new Map();let same=0;for(const [k,h] of list){const o=old.get(k);if(o&&o.h===h)same++}
- if(el.childNodes.length!==old.size||same<list.length*.4){el.innerHTML=list.map(x=>x[1]).join('');let n=el.firstChild;for(const [k,h] of list){now.set(k,{h,n});n=n.nextSibling}el._pl=now;return}
- let ref=el.firstChild;for(const [k,h] of list){let o=old.get(k);if(o&&o.h===h)old.delete(k);else{SCR.innerHTML=h;const n=SCR.firstChild;if(o){if(ref===o.n)ref=o.n.nextSibling;o.n.remove();old.delete(k)}o={h,n}}
-  now.set(k,o);if(o.n===ref)ref=ref.nextSibling;else el.insertBefore(o.n,ref)}
- for(const o of old.values())o.n.remove();el._pl=now}
-const setHTML=(el,h)=>{if(el._h!==h){el.innerHTML=h;el._h=h}};
 /* Big diagrams (over 600 rows) draw rows only for tables on screen, and none when zoomed out too far to read them.
    Null on smaller ones: every table is drawn in full. */
 let fullKey=null;
 function fullSet(ks){let n=0;for(const k of ks)n+=G[k].cols.length;if(n<=600)return null;const s=new Set();if(cam.k<.3)return s;
  const v=viewRect(),mx=v.w*.3+200,my=v.h*.3+200;for(const k of ks){const g=G[k];if(g.x<v.x+v.w+mx&&g.x+g.w>v.x-mx&&g.y<v.y+v.h+my&&g.y+g.h>v.y-my)s.add(k)}return s}
 function camDraw(){if(fullKey==null||!B||drag&&/^[tgn]$/.test(drag.k))return;const s=fullSet([...visible()].filter(k=>G[k]));if(s&&[...s].join()!==fullKey)schedule()}
-const moved=(el,k)=>{const o=el._pl&&el._pl.get(k);if(o)o.h=null};
 function render(){if(!B)return;const th=theme();computeGeo();const cx=ctxNow();
  const ks=[...visible()],full=fullSet(ks);fullKey=full&&[...full].join();
- patchLayer($('#lt'),ks.map(k=>[k,tableSVG(B.tables.get(k),G[k],th,cx,full&&!full.has(k))]));
- setHTML($('#lg'),groupsSVG(th,cx));patchLayer($('#le'),edgeList(th,cx));setHTML($('#ln'),notesSVG(th,cx));
+ Suite.patch($('#lt'),ks.map(k=>[k,tableSVG(B.tables.get(k),G[k],th,cx,full&&!full.has(k))]));
+ Suite.patch.html($('#lg'),groupsSVG(th,cx));Suite.patch($('#le'),edgeList(th,cx));Suite.patch.html($('#ln'),notesSVG(th,cx));
  $('#empty').hidden=visible().size>0||visNotes().length>0;
  const v=visible();const rc=B.rels.filter(r=>v.has(r.many)&&v.has(r.one)).length;$('#vinfo').textContent=`${v.size} table${v.size===1?'':'s'} · ${rc} relationship${rc===1?'':'s'}`;drawMap()}
-function liteEdges(){if(!lastTh||!lastCtx)return;patchLayer($('#le'),edgeList(lastTh,lastCtx));setHTML($('#lg'),groupsSVG(lastTh,lastCtx));drawMap()}
+function liteEdges(){if(!lastTh||!lastCtx)return;Suite.patch($('#le'),edgeList(lastTh,lastCtx));Suite.patch.html($('#lg'),groupsSVG(lastTh,lastCtx));drawMap()}
 /* ---------- overview map ---------- */
 let mapOn=(()=>{try{const v=localStorage.getItem('dvdiagram.map');return v==null?!matchMedia('(max-width:820px)').matches:v==='1'}catch(e){return true}})();
 let MM=null,mmDrag=null,mmRaf=0;
@@ -1277,8 +1267,8 @@ function ddMove(e){if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,pt(e));
  let wx=dx/cam.k,wy=dy/cam.k;
  if(/^[tgn]$/.test(drag.k)){drag.le={clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId};({wx,wy}=alignMove(e,wx,wy))}
  if(drag.k==='seg'){const c=drag.orig.slice();c[drag.i]+=drag.i%2===0?wx:wy;lay().e[drag.id]=c;if(!state.sel||state.sel.id!==drag.id){state.sel={k:'r',id:drag.id};lastCtx=ctxNow()}liteEdges();return}
- if(drag.k==='t'||drag.k==='g'){for(const k of drag.ids){const o=drag.orig[k];G[k].x=o.x+wx;G[k].y=o.y+wy;moved($('#lt'),k);svg.querySelector(`[data-t="${CSS.escape(k)}"]`)?.setAttribute('transform',`translate(${G[k].x},${G[k].y})`)}liteEdges()}
- else if(drag.k==='n'){const q=lay().n[drag.id];q.x=drag.orig.x+wx;q.y=drag.orig.y+wy;$('#ln')._h=null;svg.querySelector(`[data-n="${CSS.escape(drag.id)}"]`)?.setAttribute('transform',`translate(${q.x},${q.y})`)}}
+ if(drag.k==='t'||drag.k==='g'){for(const k of drag.ids){const o=drag.orig[k];G[k].x=o.x+wx;G[k].y=o.y+wy;Suite.patch.stale($('#lt'),k);svg.querySelector(`[data-t="${CSS.escape(k)}"]`)?.setAttribute('transform',`translate(${G[k].x},${G[k].y})`)}liteEdges()}
+ else if(drag.k==='n'){const q=lay().n[drag.id];q.x=drag.orig.x+wx;q.y=drag.orig.y+wy;$('#ln')._ph=null;svg.querySelector(`[data-n="${CSS.escape(drag.id)}"]`)?.setAttribute('transform',`translate(${q.x},${q.y})`)}}
 function endPtr(e){ptrs.delete(e.pointerId);if(!drag)return;const d=drag;if(d.k==='pinch'){if(!ptrs.size)drag=null;return}drag=null;$('#lag').innerHTML='';const snap=d.al?Math.round:snap0;
  if(d.k==='seg'){if(d.moved){lay().e[d.id]=lay().e[d.id].map(snap);touch();render();renderInspector()}else select({k:'r',id:d.id});return}
  if(d.k==='box'){svg.querySelectorAll('.boxhit').forEach(n=>n.classList.remove('boxhit'));if(d.moved&&d.b)selectTables([...d.keep,...boxHits(d.b)]);return}
