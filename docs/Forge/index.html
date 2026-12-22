@@ -103,6 +103,15 @@ a{color:var(--accent)}
 .pane h2{font-size:16px;margin:14px 0 4px;line-height:1.3;overflow-wrap:anywhere}.pane h2 code{font-size:12px;color:var(--muted);font-weight:400}
 .pane h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:18px 0 6px;font-weight:600}
 .hint{color:var(--muted);font-size:13px;margin:0}
+.mig table.mt{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+.mig .mt th{text-align:left;font-weight:500;color:var(--muted);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.mig .mt td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.mig .mt td small{display:block;color:var(--muted);font-size:11.5px}
+.mig .mt td:last-child{white-space:nowrap;text-align:right}
+.mig .mt td:last-child .btn{margin-left:6px}
+.mig select.ms{height:28px;font-size:12.5px}
+.mig .mbar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.mig .mbar i{display:block;height:100%;background:var(--accent)}
+.mig .iwarn{background:color-mix(in srgb,#ca5010 12%,transparent);border-radius:6px;padding:8px 10px;font-size:13px;margin:8px 0 0}
 .search input{width:100%;height:34px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--panel);margin-top:10px}
 .res{list-style:none;padding:0;margin:8px 0 0;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px}
 .res:empty{display:none}
@@ -184,7 +193,8 @@ a{color:var(--accent)}
 </div>
 <div class="drop" id="drop" hidden>Drop a solution .zip or a backup file</div>
 <div class="toast" id="toast" hidden></div>
-<script src="suite.js?v=2026121705"></script>
+<script src="suite.js?v=2026122102"></script>
+<script src="migrate.js?v=2026122104"></script>
 <script>
 {
 'use strict';
@@ -232,7 +242,7 @@ function workView(w){const W=Suite.workItems(w.id);const rm=(a,id)=>`data-rowm="
  sec('Boards','pc',W.boards,W.boards.map(x=>row('pc',x.name,`data-nopeek href="${esc(Suite.url('pc',{work:w.id,board:x.id}))}"`,'Edited '+when(x.updated),rm('pc',x.id))).join(''),
   `<a class="btn sm" data-nopeek href="${esc(Suite.url('pc',{work:w.id,new:1}))}">+ New</a>${picker(`data-wa="pc" data-w="${esc(w.id)}"`,'Add existing…',[{label:'Your boards',opts:ex('pc',hb)}])}`)+
  (()=>{const ps=plansFor(w.id);return sec('Plans','pp',ps,ps.map(p=>row('pp',p.name||'Plan',`data-nopeek href="${esc(Suite.url('pp',{plan:p.id}))}"`,p.updated?'Edited '+when(p.updated):'',rm('pp',p.id))).join(''),`<a class="btn sm" data-nopeek href="${esc(Suite.url('pp',{work:w.id,new:1}))}">+ New</a>`)})()+
- (()=>{const rs=reqsFor(w.id);return sec('Requirements','rq',rs,rs.map(p=>row('rq',p.name||'Requirements',`data-nopeek href="${esc(Suite.url('rq',{set:p.id}))}"`,p.updated?'Edited '+when(p.updated):'',rm('rq',p.id))).join(''),`<a class="btn sm" data-nopeek href="${esc(Suite.url('rq',{work:w.id,new:1}))}">+ New</a>`)})()+
+ (()=>{const rs=reqsFor(w.id);return sec('Requirements','rq',rs,rs.map(p=>row('rq',p.name||'Requirements',`data-nopeek href="${esc(Suite.url('rq',{set:p.id}))}"`,p.updated?'Edited '+when(p.updated):'',rm('rq',p.id))).join(''),`<a class="btn sm" data-nopeek href="${esc(Suite.url('rq',{work:w.id,new:1}))}">+ New</a>`)})()+migCard(w)+
  sec('Solutions','sol',W.sols,W.sols.map(x=>row('sol',x.name,`href="#" data-go="sol" data-id="${esc(x.key)}"`,x.ver?'v'+x.ver:'',rm('sol',x.key))).join(''),
   picker(`data-wa="sol" data-w="${esc(w.id)}"`,'Add a solution…',[{label:'Imported solutions',opts:Suite.list().filter(x=>!hs.has(x.key)).map(x=>({v:x.key,t:x.name}))}]))}
 function solView(s){const nt=Object.keys(s.tables||{}).length,nf=s.flows.length,nu=s.flows.reduce((a,f)=>a+f.uses.filter(u=>u.kind!=='ref').length,0);
@@ -247,6 +257,55 @@ function solView(s){const nt=Object.keys(s.tables||{}).length,nf=s.flows.length,
  <div class="card"><h3>Diagrams and boards<span class="cnt">${L.diagrams.length+L.boards.length||''}</span><span class="acts">${picker(`data-ln data-k="${esc(s.key)}"`,'+ Link…',[{label:'Start new',opts:[{v:'dd:__new',t:'New diagram from this solution'},{v:'pc:__new',t:'New board from this solution'}]},{label:'Your diagrams',opts:Suite.otherItems('dd').filter(x=>!hd.has(x.id)).map(x=>({v:'dd:'+x.id,t:x.name}))},{label:'Your boards',opts:Suite.otherItems('pc').filter(x=>!hb.has(x.id)).map(x=>({v:'pc:'+x.id,t:x.name}))}])}</span></h3><div class="rows">${linked||'<div class="none">Nothing linked yet</div>'}</div></div>
  ${tables.length?`<div class="card"><h3>Tables<span class="cnt">${tables.length}</span><span class="acts hint">Pick one to see its impact</span></h3><div class="chips">${tables.map(t=>`<button class="chip" data-imp="${esc(t.name)}" title="${esc(t.display)}">${esc(t.name)}</button>`).join('')}</div></div>`:''}
  ${nf?`<div class="card"><h3>Cloud flows<span class="cnt">${nf}</span></h3><div class="rows">${s.flows.map(f=>row('pc',f.name,`href="${esc(Suite.url('pc',{suite:s.key,flow:f.id}))}"`,`${pl(f.uses.filter(u=>u.kind!=='ref').length,'Dataverse step')}${f.on?'':' · off'}`,'')).join('')}</div></div>`:''}`}
+/* ---------- moving SharePoint to Dataverse (Forge/migrate.js) ----------
+   A project's Migration card: the lists its diagrams map to Dataverse (Export ▸ Migration map in Dataverse
+   Diagram), the flows and canvas apps in its solutions that use them, and a status for each, kept in the
+   project as w.mig = {l:{}, f:{}, a:{}} so backups carry it. */
+const MIGS={l:['Not started','Tables made','Data moved','Live'],f:['Not started','Converted','Tested','Live'],a:['Not started','Checked','Rewritten','Tested','Live']};
+const scans={};
+function scanOf(s){const c=scans[s.key];if(c&&c.when===s.when)return c.sc;
+ scans[s.key]={when:s.when,sc:null};(async()=>{let sc={flows:[],apps:[],env:{},err:true};try{const r=await Suite.zip(s.key);if(r&&r.buf)sc=await ForgeMigrate.scan(await Suite.readZip(r.buf))}catch(e){console.warn('Migration scan',e)}
+  if(scans[s.key]&&scans[s.key].when===s.when){scans[s.key].sc=sc;if(sel&&sel.k==='work')render()}})();return null}
+function migModel(w){const W=Suite.workItems(w.id);if(!window.ForgeMigrate)return null;const ids=W.diagrams.map(d=>d.id);const maps=ids.map(id=>ForgeMigrate.get(id)).filter(Boolean);
+ const lists=[],byK=new Map(),loose=new Map(),flows=[],apps=[];let pending=0;
+ for(const m of maps)for(const l of m.lists){const x={k:m.id+'|'+l.key,m,l,flows:new Set(),apps:new Set()};lists.push(x);byK.set(x.k,x)}
+ const hit=(ref,sc,title)=>{const r=ForgeMigrate.resolve(ref,sc,ids);if(r){const k=r.map.id+'|'+r.list.key;return{k,name:r.list.title,x:byK.get(k)}}const n=ForgeMigrate.refName(ref,sc)||title||'A list';const k='?'+ForgeMigrate.norm(n);if(!loose.has(k))loose.set(k,{name:n,flows:new Set(),apps:new Set()});return{k,name:n,loose:loose.get(k)}};
+ for(const s of W.sols){const sc=scanOf(s);if(!sc){pending++;continue}
+  for(const f of sc.flows){const ls=new Map();let hand=0;const fk=s.key+'|'+f.id;
+   for(const st of f.steps){if(['http','file','perm'].includes(st.kind))hand++;if(!st.ref)continue;const h=hit(st.ref,sc);ls.set(h.k,h.name);(h.x||h.loose).flows.add(fk)}
+   const fl=(s.flows||[]).find(x=>x.id===f.id);flows.push({k:fk,s,f,name:fl?fl.name:f.name,on:fl?fl.on:true,lists:[...ls.values()],steps:f.steps.length,hand})}
+  for(const a of sc.apps){const ak=s.key+'|'+a.name;const ls=new Map();for(const l of a.lists){const h=hit({id:l.id,name:l.name,title:l.title},sc);ls.set(h.k,h.name);(h.x||h.loose).apps.add(ak)}apps.push({k:ak,s,a,lists:[...ls.values()]})}}
+ const st=w.mig||{};const stat=(t,k)=>(st[t]||{})[k]||MIGS[t][0];
+ const all=[...lists.map(x=>['l',x.k]),...flows.map(x=>['f',x.k]),...apps.map(x=>['a',x.k])];const live=all.filter(([t,k])=>stat(t,k)==='Live').length,started=all.filter(([t,k])=>stat(t,k)!==MIGS[t][0]).length;
+ return{W,maps,lists,flows,apps,loose:[...loose.values()],pending,stat,total:all.length,live,started}}
+function migCard(w){const M=migModel(w);if(!M)return'';const {W}=M;
+ if(!M.maps.length&&!M.flows.length&&!M.apps.length&&!M.pending)return W.sols.length||W.diagrams.length?`<div class="card mig"><h3>${ai('dd')}Move SharePoint to Dataverse</h3><p class="hint" style="margin:0">Nothing in this project uses SharePoint lists yet. To plan a move, bring the lists into a diagram: <a data-nopeek href="${esc(Suite.url('dd',{work:w.id,new:1,spimport:1}))}">new diagram from SharePoint lists</a> (a solution .zip whose canvas apps use them works too).</p></div>`:'';
+ const sel=(t,k)=>`<select class="pick ms" data-mig="${t}" data-w="${esc(w.id)}" data-k="${esc(k)}" aria-label="Status">${MIGS[t].map(o=>`<option${M.stat(t,k)===o?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
+ const pct=M.total?Math.round(100*M.live/M.total):0;
+ const used=x=>[x.flows.size?pl(x.flows.size,'flow'):'',x.apps.size?pl(x.apps.size,'app'):''].filter(Boolean).join(', ')||'Nothing uses it';
+ const lrows=M.lists.map(x=>`<tr><td><b>${esc(x.l.title)}</b><small>${esc(x.m.name)}</small></td><td><code>${esc(x.l.table)}</code></td><td>${esc(used(x))}</td><td>${sel('l',x.k)}</td></tr>`).join('');
+ const frows=M.flows.map(x=>`<tr><td><a href="${esc(Suite.url('pc',{suite:x.s.key,flow:x.f.id}))}">${esc(x.name)}</a>${x.on?'':'<small>off</small>'}</td><td>${esc(x.lists.join(', '))}</td><td>${pl(x.steps,'step')}${x.hand?`<small>${x.hand} by hand</small>`:''}</td><td>${sel('f',x.k)}<a class="btn sm" data-nopeek href="${esc(Suite.url('pc',{suite:x.s.key,flow:x.f.id,convert:1}))}">Convert</a></td></tr>`).join('');
+ const arows=M.apps.map(x=>`<tr><td><a href="${esc(Suite.url('aa',{suite:x.s.key}))}">${esc(x.a.display)}</a></td><td>${esc(x.lists.join(', '))}</td><td></td><td>${sel('a',x.k)}<a class="btn sm" data-nopeek href="${esc(Suite.url('aa',{suite:x.s.key,mig:1}))}">Check</a></td></tr>`).join('');
+ const dd=W.diagrams.find(d=>M.maps.some(m=>m.id===d.id));
+ return`<div class="card mig"><h3>${ai('dd')}Move SharePoint to Dataverse<span class="cnt">${M.total||''}</span><span class="acts">${dd?`<a class="btn sm" data-nopeek href="${esc(Suite.url('dd',{work:w.id,project:dd.id,mig:1}))}">Open the map</a>`:''}<button class="btn sm" data-act="migplan" data-id="${esc(w.id)}"${M.total?'':' disabled'}>Make a plan</button></span></h3>
+  ${M.total?`<div class="mbar" title="${M.live} of ${M.total} live"><i style="width:${pct}%"></i></div><p class="hint" style="margin:4px 0 8px">${M.live} of ${pl(M.total,'item')} live, ${M.started-M.live} under way.${M.pending?' Reading the solutions…':''}</p>`:`<p class="hint">${M.pending?'Reading the solutions…':''}</p>`}
+  ${M.maps.length?'':`<p class="iwarn">No diagram in this project maps the lists yet, so Forge can’t say which Dataverse table each becomes. <a data-nopeek href="${esc(Suite.url('dd',{work:w.id,new:1,spimport:1}))}">New diagram from SharePoint lists</a>: choose a solution .zip, or the list details from the site.</p>`}
+  ${lrows?`<table class="mt"><tr><th>SharePoint list</th><th>Dataverse table</th><th>Used by</th><th>Status</th></tr>${lrows}</table>`:''}
+  ${M.loose.length?`<p class="hint" style="margin:8px 0 0">Used here but not in a diagram: ${M.loose.map(x=>`<b>${esc(x.name)}</b>`).join(', ')}. Add ${M.loose.length===1?'it':'them'} to the diagram so flows and apps can be converted.</p>`:''}
+  ${frows?`<table class="mt"><tr><th>Cloud flow</th><th>Lists</th><th>SharePoint steps</th><th>Status</th></tr>${frows}</table>`:''}
+  ${arows?`<table class="mt"><tr><th>Canvas app</th><th>Lists</th><th></th><th>Status</th></tr>${arows}</table>`:''}</div>`}
+/* a Project Planner plan for the move: tables and data, then flows, then apps, then cut-over */
+function migPlan(w){const M=migModel(w);if(!M||!M.total)return;const q=s=>String(s).replace(/"/g,"'");const now=Date.now();const done=(t,k)=>M.stat(t,k)==='Live'?' done':M.stat(t,k)!==MIGS[t][0]?' doing':'';
+ const d0=new Date();d0.setDate(d0.getDate()+((8-d0.getDay())%7||7));const start=d0.toISOString().slice(0,10);
+ let src=`// Made by Forge from the project’s migration map: one task per list, flow and canvas app.\n\nPlan "${q(w.name)}: move to Dataverse" {\n\tstart: ${start}\n\tforge: "${q(w.name)}"\n\tweek: Mon-Fri\n}\n\n`;
+ src+=`Stream #tables "Tables and data" ~${Math.max(1,Math.ceil(M.lists.length/3))}w {\n${M.lists.map(x=>`\t-> ${q(x.l.title)} to ${x.l.table}${done('l',x.k)}`).join('\n')||'\t-> Map the lists in Dataverse Diagram'}\n\tM> Tables made and data loaded\n}\n\n`;
+ if(M.flows.length)src+=`Stream #flows "Cloud flows" ~${Math.max(1,Math.ceil(M.flows.length/4))}w after @tables {\n${M.flows.map(x=>`\t-> ${q(x.name)}${done('f',x.k)}`).join('\n')}\n}\n\n`;
+ if(M.apps.length)src+=`Stream #apps "Canvas apps" ~${M.apps.length*2}w after @tables {\n${M.apps.map(x=>`\t-> ${q(x.a.display)}: check, rewrite with migrate-to-dataverse, test${done('a',x.k)}`).join('\n')}\n}\n\n`;
+ src+=`Stream #cutover "Cut-over" ~1w after ${[M.flows.length?'@flows':'',M.apps.length?'@apps':''].filter(Boolean).join(' ')||'@tables'} {\n\t-> Final data load\n\t-> Turn off the SharePoint flows\n\tM> Live on Dataverse\n}\n`;
+ const id='pl'+now.toString(36)+Math.random().toString(36).slice(2,6);let st={};try{st=JSON.parse(localStorage.getItem('projectplanner.v1'))||{}}catch(e){}st.plans=st.plans||{};
+ st.plans[id]={id,name:w.name+': move to Dataverse',src,work:w.id,created:now,updated:now};st.cur=id;
+ try{localStorage.setItem('projectplanner.v1',JSON.stringify(st))}catch(e){toast('This browser’s storage is full');return}
+ toast('Plan made');render();location.href=Suite.url('pp',{plan:id})}
 function render(){valid();renderLeft();const e=$('#empty'),sh=$('#sheet');
  if(!sel){sh.innerHTML='';e.hidden=false;e.innerHTML=`<h2>Keep your Power Platform work together</h2><p>Start a project for a new idea, sketch its data model in Dataverse Diagram and plan it in Process Canvas. Or import a solution export to see its tables, flows and apps, and what each change would touch.</p><div class="b"><button class="btn pri" data-act="newp">+ New project</button><button class="btn" data-act="pick">Import a solution…</button><button class="btn" data-act="rst">Restore a backup…</button></div><p style="margin:16px 0 0">New to Forge? <a href="#" data-act="sample">Add the sample project</a> to see every app working on one piece of work.</p>`;return}
  e.hidden=true;if(sel.k==='work')sh.innerHTML=workView(Suite.work(sel.id));else sh.innerHTML=solView(Suite.get(sel.id))}
@@ -325,7 +384,7 @@ async function doRestore(file){let j;try{j=JSON.parse(await file.text())}catch(e
 async function importFiles(files){for(const f of files){if(/\.json$/i.test(f.name)){await doRestore(f);continue}if(!/\.zip$/i.test(f.name)){toast(f.name+' isn’t a .zip or a backup file');continue}
  try{toast('Reading '+f.name+'…',20000);const s=await Suite.indexZip(await f.arrayBuffer(),f.name);toast(`Added ${s.name}: ${pl(Object.keys(s.tables).length,'table')}, ${pl(s.flows.length,'cloud flow')}`);select({k:'sol',id:s.key})}catch(e){toast(e.message||'Couldn’t read '+f.name,6000)}}
  if(cur)showImpact(cur.t,cur.c)}
-const ACT={newp:newProject,pick:()=>$('#file').click(),rst:()=>$('#file').click(),bkall:()=>doBackup(null,'Forge'),bkcur:backupCurrent,
+const ACT={migplan:b=>migPlan(Suite.work(b.dataset.id)),newp:newProject,pick:()=>$('#file').click(),rst:()=>$('#file').click(),bkall:()=>doBackup(null,'Forge'),bkcur:backupCurrent,
  wren:b=>renameWork(b.dataset.id),wdel:b=>deleteWork(b.dataset.id),sample:addSample,idel:b=>deleteItem(b.dataset.a,b.dataset.id),
  wout:b=>{const a=b.dataset.a;if(a==='pp'||a==='rq')Suite.setOwner(a,b.dataset.id,null);else Suite.removeFromWork(b.dataset.w,a,b.dataset.id)},unl:b=>Suite.unlink(b.dataset.k,b.dataset.a,b.dataset.id),srm:b=>removeSol(b.dataset.id),imptab:()=>{openSide(true);$('#q').focus()}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!ACT[b.dataset.act])return;if(b.tagName==='A')e.preventDefault();closeMenus();ACT[b.dataset.act](b)});
@@ -334,7 +393,8 @@ $('#file').onchange=e=>{importFiles([...e.target.files]);e.target.value=''};
 const drop=$('#drop');['dragenter','dragover'].forEach(k=>document.addEventListener(k,e=>{if([...(e.dataTransfer&&e.dataTransfer.types||[])].includes('Files')){e.preventDefault();drop.hidden=false}}));
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)drop.hidden=true});
 document.addEventListener('drop',e=>{e.preventDefault();drop.hidden=true;const fs=[...e.dataTransfer.files];if(fs.length)importFiles(fs)});
-$('#sheet').addEventListener('change',e=>{const wa=e.target.closest('select[data-wa]');if(wa&&wa.value){Suite.addToWork(wa.dataset.w,wa.dataset.wa,wa.value);toast('Added');return}
+$('#sheet').addEventListener('change',e=>{const ms=e.target.closest('select[data-mig]');if(ms){const t=ms.dataset.mig,k=ms.dataset.k,v=ms.value;Suite.editWork(ms.dataset.w,w=>{w.mig=w.mig||{};w.mig[t]=w.mig[t]||{};if(v===MIGS[t][0])delete w.mig[t][k];else w.mig[t][k]=v});return}
+ const wa=e.target.closest('select[data-wa]');if(wa&&wa.value){Suite.addToWork(wa.dataset.w,wa.dataset.wa,wa.value);toast('Added');return}
  const sl=e.target.closest('select[data-ln]');if(!sl||!sl.value)return;const [app,v]=sl.value.split(/:(.*)/s),k=sl.dataset.k;sl.value='';
  if(v==='__new'){location.href=Suite.url(app,app==='dd'?{suite:k,reimport:1}:{suite:k,newboard:1,open:1});return}Suite.link(k,app,v);toast('Linked')});
 $('#sheet').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){e.preventDefault();select({k:g.dataset.go,id:g.dataset.id});return}

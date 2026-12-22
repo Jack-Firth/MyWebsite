@@ -71,7 +71,7 @@ a{color:var(--accent)}
 /* fixed columns, so the canvas keeps the middle when the left pane is closed */
 .main>.lp{grid-column:1}.main>.cv{grid-column:2}.main>.rp{grid-column:3}
 .ltabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
-.ltabs button{border:0;background:none;padding:7px 9px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);font-weight:500;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.ltabs button{flex-shrink:0;border:0;background:none;padding:7px 9px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);font-weight:500;display:flex;gap:6px;align-items:center;white-space:nowrap}
 .ltabs button.on{color:var(--ink);border-color:var(--accent)}.ltabs button[hidden]{display:none}
 .cnt{font-size:11px;background:var(--warn);color:#fff;border-radius:9px;padding:0 6px;line-height:17px}.cnt.e{background:var(--err)}.cnt.c{background:var(--chg)}.cnt[hidden]{display:none}
 .lbody{min-height:0;display:grid;overflow:hidden}.pane{overflow:auto;min-height:0;height:100%;padding:0 0 30px}.pane[hidden]{display:none}.pane[data-p=code]{padding:0}
@@ -102,6 +102,8 @@ a{color:var(--accent)}
 .fd small{color:var(--muted);display:block;font-size:12px}.fd>div,.fcard p{overflow-wrap:anywhere}
 .dpill{display:inline-block;font-size:11px;border-radius:4px;padding:0 6px;margin-left:6px;border:1px solid var(--line);color:var(--muted)}.dpill.fix{color:var(--accent);border-color:var(--accent)}.dpill.accept{color:var(--ok);border-color:var(--ok)}.dpill.na{color:var(--muted)}
 .fd.decided{opacity:.62}
+.mig-h{padding:10px 12px;display:grid;gap:8px;font-size:13px}.mig-h p{margin:0;color:var(--muted)}.mig-b{display:flex;gap:6px;flex-wrap:wrap}.mig-c{display:block;font:12px var(--mono,monospace);background:var(--soft);border-radius:4px;padding:3px 6px;margin:4px 0;overflow-wrap:anywhere;white-space:pre-wrap}.mig-c mark{background:color-mix(in srgb,var(--accent) 25%,transparent);color:inherit}
+
 .tk-ds,.tk-flow{color:#0f6cbd;background:color-mix(in srgb,#0f6cbd 13%,transparent)}.tk-flow{color:#c50f1f;background:color-mix(in srgb,#c50f1f 11%,transparent)}
 .tk-coll{color:#038387;background:color-mix(in srgb,#038387 14%,transparent)}.tk-var,.tk-state{color:#8764b8;background:color-mix(in srgb,#8764b8 15%,transparent)}
 .tk-ctx{color:#ca5010;background:color-mix(in srgb,#ca5010 13%,transparent)}.tk-nf{color:#498205;background:color-mix(in srgb,#498205 14%,transparent)}.tk-ctl{color:var(--muted);background:var(--soft)}
@@ -291,6 +293,7 @@ html.suite-embedded .acct{display:none}
       <button data-tab="chg" role="tab" hidden>Changes <span class="cnt c" id="chn" hidden></span></button>
       <button data-tab="code" role="tab">Code</button>
       <button data-tab="trace" role="tab" title="Where each data source, collection and variable is set and read">Trace</button>
+      <button data-tab="mig" role="tab" hidden title="What changes when this app’s SharePoint lists move to Dataverse">Migrate <span class="cnt" id="mgn" hidden></span></button>
       <button data-tab="find" role="tab">Search</button>
     </nav>
     <div class="lbody">
@@ -299,6 +302,7 @@ html.suite-embedded .acct{display:none}
       <div class="pane" data-p="chg" hidden></div>
       <div class="pane" data-p="code" hidden></div>
       <div class="pane" data-p="trace" hidden></div>
+      <div class="pane" data-p="mig" hidden></div>
       <div class="pane" data-p="find" hidden><input class="xq" id="fq" type="search" placeholder="Search apps, e.g. rdp_status, Navigate, Gallery1" aria-label="Search every app" autocomplete="off" spellcheck="false"><div id="fres"></div></div>
     </div>
   </aside>
@@ -319,8 +323,9 @@ html.suite-embedded .acct{display:none}
 <input type="file" id="rfile" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="../Forge/suite.js?v=2026121705"></script>
+<script src="../Forge/suite.js?v=2026122102"></script>
 <script src="../Forge/screens.js?v=2026121703"></script>
+<script src="../Forge/migrate.js?v=2026122104"></script>
 <script>
 {
 'use strict';
@@ -424,7 +429,7 @@ function statusUI(){const st=$('#st');st.className='st'+(G_.user?' ok':'');st.te
 function renderAll(fit){headerUI();chipsUI();leftUI();drawMap(fit);detailsUI();welcomeUI()}
 function headerUI(){const s=S.key&&Suite.get(S.key);$('#sname').textContent=s?`${s.name}${S.ver?' · '+S.ver:''}`:'Solution';
  const b=$('#cmpb');if(S.cmp){const o=S.cmp.old.sol.ver,n=S.cmp.neu.sol.ver;b.classList.add('cmpb');b.innerHTML=`<b>${esc(o)}</b> → <b>${esc(n)}</b> ▾`;b.title='Comparing two versions'}else{b.classList.remove('cmpb');b.textContent='Compare ▾';b.title='Compare with another version'}
- b.disabled=!S.M;$('.ltabs [data-tab=chg]').hidden=!S.cmp;
+ b.disabled=!S.M;$('.ltabs [data-tab=chg]').hidden=!S.cmp;{const a=curApp(),sp=a?spSources(a).length:0;$('.ltabs [data-tab=mig]').hidden=!sp&&S.tab!=='mig';const mg=$('#mgn');const n=sp?migOf(a).todo:0;mg.hidden=!n;mg.textContent=n}
  let e=0,w=0;if(S.M)for(const a of S.M.apps)for(const f of a.findings){if(decOf(a.key,f))continue;if(f.level==='error')e++;else if(f.level==='warn')w++}
  const ck=$('#ckn');ck.hidden=!(e+w);ck.textContent=e+w;ck.classList.toggle('e',!!e);
  const ch=$('#chn');const nc=S.cmp?Object.values(S.cmp.D.apps).reduce((n,a)=>n+(a.state==='same'?0:a.state==='changed'?a.changes.length:1),0):0;ch.hidden=!nc;ch.textContent=nc}
@@ -449,7 +454,7 @@ function welcomeUI(){const w=$('#welcome');const sols=Suite.list();if(S.M&&S.M.a
 
 /* ---------- left pane ---------- */
 function leftUI(){$$('.ltabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));$$('.pane').forEach(p=>p.hidden=p.dataset.p!==S.tab);
- ({exp:explorerUI,checks:checksUI,chg:changesUI,code:codeUI,find:findUI,trace:traceUI})[S.tab]()}
+ ({exp:explorerUI,checks:checksUI,chg:changesUI,code:codeUI,find:findUI,trace:traceUI,mig:migUI})[S.tab]()}
 function kids(app,id){return app.nodes.filter(n=>n.parent===id)}
 function explorerUI(){const el=$('.pane[data-p=exp]');if(!S.M){el.innerHTML='<div class="empty">Import a solution to see its apps</div>';return}
  const a=curApp();let h=`<div class="xh">Apps<span>${S.M.apps.length}</span></div>`;
@@ -502,6 +507,50 @@ function codeUI(){const el=$('.pane[data-p=code]');const a=curApp();if(!a){el.in
 const TK={ds:['Data sources','data'],flow:['Flows','flow'],coll:['Collections','col'],var:['Global variables','var'],ctx:['Context variables','ctx'],nf:['Named formulas','nf'],state:['State','st'],ctl:['Controls other formulas read','ctl']};
 const TGROUP={all:null,data:['ds','flow'],vars:['coll','var','ctx','nf','state'],ctl:['ctl']};
 const ROLE={set:['Set','w'],add:['Add','w'],clear:['Clear','w'],change:['Edit','w'],def:['Define','d'],refresh:['Refresh','x'],run:['Run','x'],action:['Action','x'],read:['Read','r']};
+/* ---------- moving the app's SharePoint lists to Dataverse (Forge/migrate.js) ----------
+   Microsoft's migrate-to-dataverse skill rewrites the formulas; this tab shows what it will touch, which
+   table each list becomes, and the formulas that need a person to look at them. */
+const SPAPI_RE=/sharepointonline/i;
+function spSources(a){return(a&&a.cx&&a.cx.ds||[]).filter(d=>!d.flow&&SPAPI_RE.test(d.api||''))}
+const MIGHINT=[
+ [/SPListExpanded(User|Reference)|Claims\s*:/i,'manual','Builds a SharePoint person or lookup record. In Dataverse set the lookup to a row: LookUp(Users, \'Primary Email\' = …) or LookUp(<table>, …).'],
+ [/\.\s*(Email|DisplayName|Claims|JobTitle|Department|Picture)\b/,'check','Reads a SharePoint person. A User lookup has \'Primary Email\' and \'Full Name\' instead.'],
+ [/\.\s*Id\b(?!\s*\()/,'check','Reads a lookup’s Id. A Dataverse lookup is a whole row, so compare the rows (or their GUIDs) instead.'],
+ [/\bID\b/,'check','Uses the SharePoint item ID. Dataverse rows have a GUID; the old number lives on in the SharePoint ID column.'],
+ [/\.\s*Value\b/,'check','Reads a choice or lookup with .Value. A Dataverse choice is compared to its option, e.g. \'Status (Table)\'.Approved, and shown with Text(); a lookup shows its name column.'],
+ [/'(Created By|Modified By)'|\b(Author|Editor)\b/,'check','Created By / Modified By become User lookups (createdby, modifiedby).'],
+ [/\bChoices\s*\(/,'check','Choices() of a SharePoint column. For a Dataverse choice use Choices(\'Column (Table)\'); for a lookup, the related table.'],
+ [/\b(Search|StartsWith|EndsWith|in|exactin|Len|Lower|Upper|IsBlank|CountRows|Sum)\s*\(|\s(in|exactin)\s/,'tip','Dataverse delegates more than SharePoint (in, StartsWith, Search on text, CountRows, Sum…). Workarounds for SharePoint’s limits may no longer be needed.']];
+function migOf(a){if(!a)return{lists:[],hits:[],todo:0};if(a.cx&&a.cx._mig&&a.cx._mig.v===migV())return a.cx._mig;const FM=window.ForgeMigrate;const T=traceOf(a);
+ const lists=spSources(a).map(d=>{const r=FM?FM.findList(d.name):null;const sym=T&&T.byId.get('ds:'+d.name);return{ds:d,map:r&&r.map,list:r&&r.list,refs:sym?sym.refs:[]}});
+ const hits=[];const seen=new Set();
+ for(const L of lists)for(const r of L.refs){const k=r.node+'|'+r.prop+'|'+r.line;const hs=MIGHINT.filter(([re])=>re.test(r.text)).map(([,lv,msg])=>({lv,msg}));
+  if(!L.list)hs.unshift({lv:'manual',msg:`${L.ds.name} isn’t in a migration map, so nothing knows its table yet.`});
+  if(seen.has(k)&&!hs.some(h=>h.lv!=='tip'))continue;seen.add(k);
+  hits.push({...r,ds:L.ds.name,list:L.list,write:/^(patch|remove|set|collect|clear|update)/i.test(r.op||r.role||'')||['set','patch','write','remove'].includes(r.role),hints:hs})}
+ const todo=hits.filter(h=>h.hints.some(x=>x.lv!=='tip')).length;
+ const out={v:migV(),lists,hits,todo};if(a.cx)a.cx._mig=out;return out}
+const migV=()=>{const m=window.ForgeMigrate?ForgeMigrate.maps():[];return m.map(x=>x.id+':'+x.updated).join(',')};
+function migUI(){const el=$('.pane[data-p=mig]');const a=curApp();if(!a){el.innerHTML='<div class="empty">Import a solution to check its apps</div>';return}
+ if(!window.ForgeMigrate){el.innerHTML='<div class="empty">The migration code didn’t load. Reload the page.</div>';return}
+ const M=migOf(a);if(!M.lists.length){el.innerHTML='<div class="empty">This app doesn’t use SharePoint lists.</div>';return}
+ const mapped=M.lists.filter(l=>l.list).length;const lv={manual:['By hand','error'],check:['Check','warn'],tip:['Tip','tip']};
+ let h=`<div class="mig-h"><p>${mapped===M.lists.length?`All ${M.lists.length} SharePoint list${M.lists.length===1?'':'s'} have a Dataverse table in the migration map.`:`${M.lists.length-mapped} of ${M.lists.length} lists aren’t in a migration map yet. <a href="#" data-act="migdd">Make the map in Dataverse Diagram</a> (Import ▸ SharePoint lists, then Export ▸ Migration map).`}
+  Microsoft’s <a href="https://github.com/microsoft/power-cat-skills" target="_blank" rel="noopener">migrate-to-dataverse</a> skill rewrites the formulas in Studio: give it the map below so it uses your table and column names, then go through the lines flagged here.</p>
+  <div class="mig-b"><button class="btn sm pri" data-act="migskill" ${mapped?'':'disabled'}>Map for the skill .md</button><button class="btn sm" data-act="migcopy" ${mapped?'':'disabled'}>Copy</button><button class="btn sm" data-act="migmd">Checklist .md</button></div></div>
+  <div class="xh">Lists<span>${M.lists.length}</span></div>`;
+ h+=M.lists.map(l=>`<div class="fd" data-sym="ds:${esc(l.ds.name)}"><span class="lv ${l.list?'tip':'error'}">${l.list?'Mapped':'No map'}</span><div>${esc(l.ds.name)}<small>${l.list?`→ ${esc(l.list.table)}${l.list.existing?' (existing table)':''} · ${l.refs.length} formula${l.refs.length===1?'':'s'}`:`${l.refs.length} formula${l.refs.length===1?'':'s'} use it`}</small></div></div>`).join('');
+ const shown=M.hits.map((r,i)=>[r,i]).filter(([r])=>r.hints.length);
+ h+=`<div class="xh">Formulas to look at<span>${M.todo}</span></div>`;
+ if(!shown.length)h+='<div class="empty">Nothing stands out. The skill should manage these formulas on its own.</div>';
+ h+=shown.map(([r,i])=>`<div class="fd mig-r" data-mref="${i}" title="Click to select, double-click to open the code"><span class="lv ${lv[r.hints.find(x=>x.lv!=='tip')?.lv||'tip'][1]}">${lv[r.hints.find(x=>x.lv!=='tip')?.lv||'tip'][0]}</span><div><b>${esc(r.ctl)}</b>.${esc(r.prop)} <small style="display:inline">${r.screen&&r.screen!==r.ctl?esc(r.screen)+' · ':''}${esc(r.ds)}${r.write?' · writes':''}</small><code class="mig-c">${refLine(r)}</code>${r.hints.map(x=>`<small>${esc(x.msg)}</small>`).join('')}</div></div>`).join('');
+ el.innerHTML=h}
+function migSkill(a){const M=migOf(a);const by=new Map();for(const l of M.lists)if(l.list){if(!by.has(l.map.id))by.set(l.map.id,{map:l.map,keys:[]});by.get(l.map.id).keys.push(l.list.key)}
+ if(!by.size)return'';return[...by.values()].map(x=>ForgeMigrate.forSkill(x.map,x.keys)).join('\n\n')+`\n\nApp: ${a.name}. Data sources to replace: ${M.lists.map(l=>l.ds.name+(l.list?' → '+l.list.table:'')).join(', ')}.\n`}
+function migMd(a){const M=migOf(a);let o=`# ${a.name}: moving from SharePoint to Dataverse\n\n## Lists\n\n`+M.lists.map(l=>`- ${l.ds.name} → ${l.list?'`'+l.list.table+'`':'**not in a migration map**'} (${l.refs.length} formulas)`).join('\n')+'\n\n## Formulas to look at\n\n';
+ const lv={manual:'By hand',check:'Check',tip:'Tip'};
+ for(const r of M.hits.filter(r=>r.hints.length))o+=`- [ ] **${r.screen&&r.screen!==r.ctl?r.screen+' › ':''}${r.ctl}.${r.prop}** (${r.ds}${r.write?', writes':''}): \`${String(r.text).trim().slice(0,160).replace(/`/g,"'")}\`\n${r.hints.map(x=>`  - ${lv[x.lv]}: ${x.msg}`).join('\n')}\n`;
+ return o}
 function traceOf(a){a=a||curApp();return a&&window.ForgeApps&&ForgeApps.trace?ForgeApps.trace(a):null}
 function symSub(s){const n=s.refs.length;if(!n)return'Not used in any formula';const b=[];const c=k=>s.refs.filter(r=>r.role===k).length;const rd=c('read'),rn=c('run'),rf=c('refresh');if(s.writes)b.push(`${s.writes} set`);if(rd)b.push(`${rd} read`);if(rn)b.push(plural(rn,'run'));if(rf)b.push(`${rf} refresh`);const o=s.refs.length-s.writes-rd-rn-rf-c('def');if(o>0)b.push(`${o} other`);
  const sc=s.screens.filter(x=>x!=='App'&&x!=='page.tsx');return b.join(' · ')+(sc.length>1?` · ${sc.length} ${s.gen?'components':'screens'}`:sc.length===1&&s.kind!=='ctx'&&s.kind!=='state'?` · ${sc[0]}`:'')}
@@ -949,6 +998,8 @@ document.addEventListener('click',async e=>{const t=e.target;
  const dc=t.closest('[data-dec]');if(dc){const card=dc.closest('[data-fk]');const [ak,...rest]=card.dataset.fk.split('|');const a=S.M.apps.find(x=>x.key===ak);const f=a&&a.findings.find(x=>x.key===rest.join('|'));if(!f)return;
   const cur=decOf(ak,f);const v=dc.dataset.dec;if(cur&&cur.d===v){setDec(ak,f,null)}else if(v==='fix')setDec(ak,f,'fix');else{const r=await askNote(v==='accept'?'Accept this finding':'Mark as not relevant',v==='accept'?'Why is it acceptable? The reason goes in the review export.':'Why doesn’t it apply here?',DECN[v]);if(!r)return;setDec(ak,f,v,r.note)}
   headerUI();chipsUI();drawMap(false);detailsUI();if(S.tab==='checks'||S.tab==='exp')leftUI();return}
+ const mr=t.closest('[data-mref]');if(mr){const a=curApp();const r=migOf(a).hits[+mr.dataset.mref];if(!r)return;S.codeJump={node:r.node,prop:r.prop,line:r.line};const E=(nodeOf(a,r.node)||{}).code||[];S.codeIx=0;
+  if(e.detail>1)S.tab='code';select(r.node==='app'?null:r.node,{keepCode:true});if(S.tab==='mig')migUI();return}
  const sy=t.closest('[data-sym]');if(sy){e.preventDefault();setTrace(sy.dataset.sym);return}
  const tk=t.closest('[data-tk]');if(tk){S.tk=tk.dataset.tk;traceUI();return}
  const tr=t.closest('[data-tref]');if(tr){const a=curApp();const s=traceOf(a).byId.get(S.trace);const r=s&&s.refs[+tr.dataset.tref];if(!r)return;S.traceRef=+tr.dataset.tref;
@@ -971,6 +1022,9 @@ document.addEventListener('click',async e=>{const t=e.target;
  else if(A==='forget'){const vs=(await versionsOf(S.key)).filter(v=>v!==S.ver&&v!==(Suite.get(S.key)||{}).ver);if(!vs.length){toast('Only the current version is stored');return}
   const ok=await dialog('Forget older versions?',`<p>${plural(vs.length,'older version')} of this solution (${esc(vs.join(', '))}) will be removed from this device. You can import them again to compare.</p>`,[{label:'Cancel',v:null},{label:'Forget',cls:'pri',v:1}]);if(!ok)return;for(const v of vs){await vDel(S.key+'@'+v);cache.delete(S.key+'@'+v)}if(S.cmp&&vs.includes(S.cmp.ver))S.cmp=null;renderAll();toast('Forgot '+plural(vs.length,'version'))}
  else if(A==='tab-checks'){S.tab='checks';S.ckScope='app';leftUI()}
+ else if(A==='migskill'||A==='migcopy'){const a=curApp(),md=migSkill(a);if(!md)return toast('None of this app’s lists are in a migration map yet');if(A==='migcopy')navigator.clipboard.writeText(md).then(()=>toast('Copied'),()=>toast('Couldn’t copy'));else download(a.name+' migrate-to-dataverse.md',md,'text/markdown')}
+ else if(A==='migmd'){const a=curApp();download(a.name+' Dataverse checklist.md',migMd(a),'text/markdown')}
+ else if(A==='migdd'){location.href=Suite.url('dd',{suite:S.key,spimport:1})}
  else if(A==='showcode'){S.tab='code';setPane('lp',true);leftUI()}
  else if(A==='copycode'){const E=codeEntries();const c=E[Math.min(S.codeIx,E.length-1)];if(c)navigator.clipboard.writeText(c.text).then(()=>toast('Copied'),()=>toast('Couldn’t copy'))}
  else if(A==='sign'){const a=curApp();const r=await askNote(`Sign off ${a.name} ${S.ver}`,'Signing off records that this version of the app has been reviewed.','Sign off');if(!r)return;const rv=review(S.key);(rv.sign[a.key]=rv.sign[a.key]||[]).push({ver:S.ver,when:Date.now(),by:who(),note:r.note});rv.updated=Date.now();saveStore();queueCloud(S.key);detailsUI();toast('Signed off '+S.ver)}
@@ -1043,7 +1097,8 @@ initCloud();
 (async()=>{const P=Suite.params();const ss=Suite.list();renderAll();
  const key=P.suite&&Suite.get(P.suite)?P.suite:(prefs().last&&Suite.get(prefs().last)?prefs().last:(ss[0]||{}).key);
  if(P.suite&&!Suite.get(P.suite))toast('That solution isn’t on this device. Import it in Forge or here.',5000);
- if(key)await openSolution(key,P.ver||null,{app:P.app,node:P.node,cmp:P.cmp});})();
+ if(key)await openSolution(key,P.ver||null,{app:P.app,node:P.node,cmp:P.cmp});
+ if(P.mig&&S.M){const a=(!P.app&&S.M.apps.find(x=>spSources(x).length))||curApp();if(a&&a.key!==S.app){S.app=a.key;renderAll(true)}S.tab='mig';if($('#lp').hidden)setPane('lp',true);leftUI();headerUI()}})();
 }
 </script>
 <script>

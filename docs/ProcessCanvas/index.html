@@ -295,6 +295,8 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
 .dlg h2{margin:0;font-size:17px}.dlg p{margin:0;color:var(--muted)}
 .dlg input[type=text]{height:36px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--panel);width:100%}
 .dlg .bt{display:flex;gap:8px;justify-content:flex-end}
+.dvc-d{gap:10px}.dvc-list{display:grid;gap:4px;max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px}.dvc-list details{border-bottom:1px solid var(--line);padding:4px 2px}.dvc-list details:last-child{border:0}.dvc-list summary{cursor:pointer;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.dvc-list ul{margin:6px 0 2px 22px;padding:0;display:grid;gap:4px;font-size:13px}.dvc-list code{font-size:12px}.lv{font-size:11px;font-weight:600;border-radius:4px;padding:1px 6px;background:var(--line)}.lv.err{background:color-mix(in srgb,var(--err) 18%,transparent);color:var(--err)}.lv.warn{background:color-mix(in srgb,#c19c00 22%,transparent);color:light-dark(#7a5d00,#f2cc4d)}.lv.ok{background:color-mix(in srgb,#107c10 18%,transparent);color:light-dark(#0b5a0b,#7fd17f)}.dvc-f{display:grid;gap:4px;font-size:13px;font-weight:600}.dvc-warn{background:color-mix(in srgb,#c19c00 14%,transparent);border-radius:6px;padding:8px 10px;color:var(--ink)!important}
+
 .keys{display:grid;grid-template-columns:max-content 1fr;gap:5px 16px;font-size:13px}.keys kbd{font:12px var(--mono);background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 5px}
 .busy-ov{position:absolute;inset:0;z-index:40;background:color-mix(in srgb,var(--canvas) 70%,transparent);display:grid;place-items:center;font-weight:500}
 .busy-ov[hidden]{display:none}
@@ -378,6 +380,7 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
   <div class="sep"></div>
   <button data-act="exp" data-v="md" id="exp-md">Flow documentation<small>.md</small></button>
   <button data-act="exp" data-v="csv" id="exp-csv">Flow steps for Excel<small>.csv</small></button>
+  <button data-act="dvconv" id="exp-dv">Flows moved to Dataverse…<small>.zip</small></button>
   <div class="sep"></div>
   <button data-act="exp" data-v="bpnl">BPNL of this process<small>.bpnl</small></button>
   <button data-act="exp" data-v="bpnlall">BPNL of every process<small>.zip</small></button>
@@ -435,8 +438,9 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
 <div class="dlg" id="dlg" hidden></div>
 <input type="file" id="file" multiple accept=".zip,.json,.bpnl,.txt,.bpmn,.xml,.vsdx,.drawio,.svg,.html,.htm,.pdf,.png,.jpg,.jpeg,.webp,application/zip,application/json,application/pdf,image/*,text/plain" hidden>
 <input type="file" id="bfile" accept=".json,application/json" hidden>
-<script src="../Forge/suite.js?v=2026121705"></script>
+<script src="../Forge/suite.js?v=2026122102"></script>
 <script src="../Forge/editor.js?v=2026122101"></script>
+<script src="../Forge/migrate.js?v=2026122104"></script>
 <script>
 'use strict';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -841,7 +845,7 @@ async function fromZip(z,fname){const sol=newSol(fname.replace(/\.zip$/i,'').rep
  const has=n=>z.names.find(x=>x.toLowerCase()===n);
  const sx=has('solution.xml');if(sx){const d=xmlDoc(await z.text(sx));const m=d.querySelector('SolutionManifest');if(m){sol.uname=xt(m,':scope > UniqueName');
   const ln=m.querySelector(':scope > LocalizedNames > LocalizedName');sol.name=(ln&&ln.getAttribute('description'))||sol.uname||sol.name;sol.ver=xt(m,':scope > Version');sol.managed=xt(m,':scope > Managed')==='1';
-  const p=m.querySelector(':scope > Publisher');if(p){const pl=p.querySelector('LocalizedNames > LocalizedName');sol.pub=(pl&&pl.getAttribute('description'))||xt(p,':scope > UniqueName');sol.prefix=xt(p,':scope > CustomizationPrefix')}}}
+  const p=m.querySelector(':scope > Publisher');if(p){const pl=p.querySelector('LocalizedNames > LocalizedName');sol.pub=(pl&&pl.getAttribute('description'))||xt(p,':scope > UniqueName');sol.prefix=xt(p,':scope > CustomizationPrefix');sol.pubu=xt(p,':scope > UniqueName');sol.oprefix=xt(p,':scope > CustomizationOptionValuePrefix')}}}
  const brs=[];const cxn=has('customizations.xml');if(cxn){const d=xmlDoc(await z.text(cxn));
   for(const w of d.querySelectorAll('Workflows > Workflow')){const id=(w.getAttribute('WorkflowId')||'').replace(/[{}]/g,'').toLowerCase(),nm=w.getAttribute('Name')||id,cat=xt(w,':scope > Category'),jf=xt(w,':scope > JsonFileName');
    const ds=w.querySelector(':scope > Descriptions > Description');const st=xt(w,':scope > StateCode');
@@ -2669,7 +2673,7 @@ function flowPanel(sol,f){const s=f.s||{},t=s.trig||{};const mapped=procFor(sol.
  const callers=sol.flows.filter(x=>(x.s&&x.s.calls||[]).includes(f.id));const warn=(s.checks||[]).filter(c=>c.l==='warn').length;
  let h=`<div class="hd2" style="--c:${t.c||'#0066ff'}"><span class="bd">${esc(t.ab||'↳')}</span><div><h2>${esc(f.name)}</h2><div class="sub"><span class="badge ${f.on?'on':'off'}">${f.on?'On':'Off'}</span> ${esc(sol.name)}</div></div></div>`;
  if(f.desc)h+=`<p class="sub" style="margin:10px 0 0">${esc(f.desc)}</p>`;
- h+=`<div class="fl act" style="border:0;padding:0;margin:12px 0 0;display:flex;gap:6px">${mapped?`<button class="btn sm" data-act="goflow" data-s="${sol.key}" data-f="${f.id}">Go to map</button>`:''}${hasDef?`<button class="btn sm ${mapped?'':'pri'}" data-act="map" data-s="${sol.key}" data-f="${f.id}">${mapped?'Map again':'Map this flow'}</button><button class="btn sm" data-act="flowdoc" data-s="${sol.key}" data-f="${f.id}">Documentation .md</button>`:'<span class="hint">Re-import the solution on this device to map it.</span>'}</div>`;
+ h+=`<div class="fl act" style="border:0;padding:0;margin:12px 0 0;display:flex;gap:6px">${mapped?`<button class="btn sm" data-act="goflow" data-s="${sol.key}" data-f="${f.id}">Go to map</button>`:''}${hasDef?`<button class="btn sm ${mapped?'':'pri'}" data-act="map" data-s="${sol.key}" data-f="${f.id}">${mapped?'Map again':'Map this flow'}</button><button class="btn sm" data-act="flowdoc" data-s="${sol.key}" data-f="${f.id}">Documentation .md</button>${usesSp(sol,f.id)?`<button class="btn sm" data-act="dvconv" data-s="${sol.key}" data-f="${f.id}" title="Write a copy of this flow that uses Dataverse tables instead of SharePoint lists">Convert to Dataverse…</button>`:''}`:'<span class="hint">Re-import the solution on this device to map it.</span>'}</div>`;
  h+='<h3>Trigger</h3>'+kv([['When',trigLine(t)],['Connector',t.cn]]);
  h+='<h3>At a glance</h3>'+kv([['Steps',String(s.n)],['Nesting',s.depth?s.depth+' level'+(s.depth>1?'s':''):''],['Review',warn?`${warn} warning${warn>1?'s':''}`:'No warnings']]);
  if(s.conns&&s.conns.length)h+=`<h3>Connectors</h3><div class="chips">${s.conns.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`;
@@ -2693,6 +2697,49 @@ function dvUses(sk,fid,k,sid){if(!window.Suite)return'';const key=suiteKeyOf(sk)
   `<p class="hint" style="margin-top:6px"><a href="${esc(Suite.url('hub',{table:us[0].table}))}">Impact of changing ${esc(us[0].table)}</a></p>`}
 function offerTables(ix){const n=Object.keys(ix.tables).length;
  ask({title:'Open its tables too?',text:`“${ix.name}” also has ${n} table${n===1?'':'s'}. Open ${n===1?'it':'them'} in Dataverse Diagram to see the data model. Steps that use a table link to it.`,ok:'Open in Dataverse Diagram',noInput:true}).then(v=>{if(v!=null)Suite.peek('dd',{suite:ix.key,open:1})})}
+/* ---------- SharePoint to Dataverse: copies of flows that use the tables the migration map names ---------- */
+function usesSp(sol,fid){const d=SOLDEF[sol.key]&&SOLDEF[sol.key][fid];return!!(d&&window.ForgeMigrate&&ForgeMigrate.spSteps(d).length)}
+function dvSolNow(){const ss=(B.sols||[]).filter(s=>s.flows.length);if(ss.length<2)return ss[0]||null;const it=selItems()[0],p=it&&procById(it.gp||it.id);const k=(p&&p.src&&p.src.sol)||(panelFlow&&panelFlow.s);return findSol(k)||ss[0]}
+/* what the solution says about its lists: canvas app data sources (GUID → name) and environment variables */
+function dvScanOf(sol){return{flows:[],apps:[{name:'apps',lists:(sol.spds||[]).map(d=>({id:d.id,name:d.name,title:d.name,site:d.site}))}],env:Object.fromEntries((sol.env||[]).filter(e=>e.schema).map(e=>[e.schema.toLowerCase(),e.name||e.schema]))}}
+function dvConnRef(sol){const own=Object.entries(sol.conns||{}).find(([k,c])=>/commondataservice/i.test(c.api||''));if(own)return own[0];return`${(sol.prefix||'new').toLowerCase()}_sharedcommondataserviceforapps_forge`}
+async function convDlg(sol,only){const FM=window.ForgeMigrate;if(!FM){toast('The migration code didn’t load. Reload the page.');return}
+ if(!SOLDEF[sol.key])SOLDEF[sol.key]=await IDB.get(sol.key);const defs=SOLDEF[sol.key]||{};
+ const fl=(only||sol.flows.map(f=>f.id)).map(id=>sol.flows.find(f=>f.id===id)).filter(f=>f&&defs[f.id]&&FM.spSteps(defs[f.id]).length);
+ const d=$('#dlg');d.className='dlg fm';
+ const ddHref=window.Suite?Suite.url('dd',sol.suite?{suite:sol.suite,spimport:1}:{}):'../DataverseDiagram/';
+ if(!Object.keys(defs).length){d.innerHTML=`<div role="dialog" aria-modal="true"><h2>Convert to Dataverse</h2><p>Import “${esc(sol.name)}” again on this device so its flow definitions are here.</p><div class="bt"><button class="btn pri" data-dlg="no">Close</button></div></div>`;d.hidden=false;d.onclick=e=>{if(e.target===d||e.target.closest('[data-dlg]'))closeDlg(null)};return}
+ if(!fl.length){d.innerHTML=`<div role="dialog" aria-modal="true"><h2>Convert to Dataverse</h2><p>${only?'This flow has':'None of the flows in “'+esc(sol.name)+'” have'} no SharePoint list steps to convert.</p><div class="bt"><button class="btn pri" data-dlg="no">Close</button></div></div>`;d.hidden=false;d.onclick=e=>{if(e.target===d||e.target.closest('[data-dlg]'))closeDlg(null)};return}
+ const sc=dvScanOf(sol);const hasMap=FM.maps().some(m=>(m.lists||[]).length);
+ let conn=dvConnRef(sol),pick=new Set(fl.map(f=>f.id)),res=[];
+ const run=()=>{res=fl.map(f=>{const r=FM.convertFlow(defs[f.id],{scan:sc,connRef:conn});const n={ok:0,check:0,manual:0};for(const x of r.report)n[x.level]=(n[x.level]||0)+1;
+   return{id:f.id,name:f.name,def:r.def,report:r.report,lists:r.lists,converted:r.converted,n}})};
+ const LV={manual:['By hand','err'],check:['Check','warn'],ok:['Done','ok']};
+ const draw=()=>{run();const tot=res.reduce((a,r)=>a+r.converted,0),man=res.reduce((a,r)=>a+r.n.manual,0),chk=res.reduce((a,r)=>a+r.n.check,0);
+  d.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Convert to Dataverse" class="dvc-d"><div class="fmh"><h2>Convert ${fl.length===1?'“'+esc(fl[0].name)+'”':fl.length+' flows'} to Dataverse</h2><button class="btn sm" data-dlg="no">Close</button></div>
+  <p>Writes a copy of each flow that reads and writes the Dataverse tables in your migration map, keeping every step name. The copies come as an unmanaged solution with the flows turned off, so the SharePoint originals keep running until you switch over.</p>
+  ${hasMap?'':`<p class="dvc-warn">No migration map yet, so no list knows its table. Open <a href="${esc(ddHref)}" target="_blank" rel="noopener">Dataverse Diagram</a>, import the lists (Import ▸ SharePoint lists takes this solution’s .zip), then Export ▸ Migration map. Come back and the conversion picks it up.</p>`}
+  <div class="dvc-sum"><b>${tot}</b> SharePoint step${tot===1?'':'s'} converted · <span class="lv err">${man} by hand</span> · <span class="lv warn">${chk} to check</span></div>
+  <div class="dvc-list">${res.map(r=>`<details${fl.length===1?' open':''}><summary><input type="checkbox" data-pick="${esc(r.id)}" ${pick.has(r.id)?'checked':''} aria-label="Include ${esc(r.name)}"> <b>${esc(r.name)}</b> <span class="sub">${r.converted} step${r.converted===1?'':'s'}${r.lists.length?' · '+esc(r.lists.join(', ')):''}</span>${r.n.manual?` <span class="lv err">${r.n.manual} by hand</span>`:''}${r.n.check?` <span class="lv warn">${r.n.check} check</span>`:''}</summary>
+   <ul>${['manual','check','ok'].flatMap(l=>r.report.filter(x=>x.level===l).map(x=>`<li><span class="lv ${LV[l][1]}">${LV[l][0]}</span>${x.step?` <code>${esc(x.step.replace(/_/g,' '))}</code>`:''} ${esc(x.msg)}</li>`)).join('')}</ul></details>`).join('')}</div>
+  <label class="dvc-f">Dataverse connection reference <input type="text" id="dvc-conn" value="${esc(conn)}" spellcheck="false"></label>
+  <p class="hint">The solution adds this connection reference; set its connection when you import. Lists the map doesn’t know, and steps it can’t convert safely, stay on SharePoint and are listed above.</p>
+  <div class="bt"><button class="btn" data-dvc="md">Report .md</button><button class="btn pri" data-dvc="zip">Download solution .zip</button></div></div>`;d.hidden=false};
+ run();pick=new Set(res.filter(r=>r.converted).map(r=>r.id));draw();
+ d.onclick=async e=>{if(e.target===d||e.target.closest('[data-dlg]'))return closeDlg(null);
+  const b=e.target.closest('[data-dvc]');if(!b)return;const chosen=res.filter(r=>pick.has(r.id));if(!chosen.length)return toast('Tick at least one flow');
+  const base=safe(sol.name)+' on Dataverse';
+  if(b.dataset.dvc==='md')return dl(base+'.md',FM.reportMd(chosen),'text/markdown');
+  const un=((sol.uname||safe(sol.name)).replace(/[^A-Za-z0-9_]/g,'')||'Flows')+'Dataverse';
+  const files=FM.flowSolution(chosen.map(r=>({name:r.name,def:r.def})),{uname:un.slice(0,60),dname:sol.name+' on Dataverse',prefix:(sol.prefix||'new').toLowerCase(),puname:sol.pubu||'forgemigration',pdname:sol.pub||'Forge migration',oprefix:sol.oprefix||'',connRef:conn,connRefName:'Dataverse ('+sol.name+')'});
+  dl(base+'.zip',await Suite.zip(files));setTimeout(()=>dl(base+' - report.md',FM.reportMd(chosen),'text/markdown'),400);toast('Import the .zip into your environment, then work through the report before turning the flows on')};
+ d.onchange=e=>{const c=e.target.closest('[data-pick]');if(c){c.checked?pick.add(c.dataset.pick):pick.delete(c.dataset.pick);return}
+  if(e.target.id==='dvc-conn'){const v=e.target.value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');if(v&&v!==conn){conn=v;const open=[...d.querySelectorAll('details')].map(x=>x.open);draw();d.querySelectorAll('details').forEach((x,i)=>x.open=open[i])}}};
+ d.onkeydown=e=>{if(e.key==='Escape')closeDlg(null)}}
+/* the solution overview frame */
+function solCard(sol){const sp=sol.flows.filter(f=>usesSp(sol,f.id)).length;
+ return`<h2>${esc(sol.name)}</h2><p class="sub">${[sol.ver&&'v'+sol.ver,sol.pub,sol.managed?'Managed':''].filter(Boolean).map(esc).join(' · ')}</p>`+kv([['Cloud flows',String(sol.flows.length)],['Using SharePoint lists',sp?String(sp):''],['Business rules',(sol.rules||[]).length?String(sol.rules.length):'']])+
+  (sp?`<h3>SharePoint to Dataverse</h3><p class="hint">${sp} flow${sp===1?' uses':'s use'} SharePoint lists. Convert them to copies that use your Dataverse tables.</p><div class="chips"><button class="btn sm pri" data-act="dvconv" data-s="${sol.key}">Convert flows to Dataverse…</button></div>`:'')}
 function findSuiteSol(key){for(const s of B.sols||[])if(s.suite===key||String(s.uname||'').toLowerCase()===key)return s;return null}
 async function suiteBoot(){if(!window.Suite)return;Suite.switcher('pc');Suite.links('pc',suiteGo);Suite.chip('pc',()=>B&&!B.training?{id:B.id,name:B.name,implicit:solKeysOf(B)}:null);const P=Suite.params();if(!P.suite&&!P.board&&!P.work)return;Suite.clearParams();suiteGo(P)}
 function solKeysOf(b){return(b.sols||[]).map(s=>s.suite||String(s.uname||'').toLowerCase()).filter(Boolean)}
@@ -2710,7 +2757,8 @@ async function suiteGo(P){const hasB=!!(P.board&&store.boards[P.board]);if(hasB&
  if(!sol)sol=await fromZip();if(!sol)return;
  if(P.flow){const fid=String(P.flow).toLowerCase();if(!sol.flows.some(f=>f.id===fid)){toast('That flow isn’t in the solution on this board');return}
   if(!await getDef(sol,fid)){sol=await fromZip();if(!sol)return}
-  await goStep(sol.key,fid,P.step||null)}
+  await goStep(sol.key,fid,P.step||null);if(P.convert)await convDlg(sol,[fid])}
+ else if(P.convert)await convDlg(sol,null)
  else if(P.open)focusAllOf(sol)}
 function focusAllOf(sol){const ps=procs().filter(p=>p.src&&p.src.sol===sol.key);const frs=ps.map(p=>poolOf(p.id)).filter(Boolean);if(frs.length)fit(frs,1)}
 let panelFlow=null;
@@ -2905,6 +2953,7 @@ async function act(a,el){const v=el&&el.dataset.v,s=el&&el.dataset.s,f=el&&el.da
   case'gsync':if(cloud){setStatus('saving');try{await flush();await cloud.pull();toast('Synced')}catch(e){setStatus('err');toast('Couldn’t sync just now')}}break;case'gout':if(G_.F){try{if(dirty.size)await flush()}catch(e){}await G_.F.signOut(G_.auth);toast('Signed out. Your boards stay on this device.')}break;
   case'bopen':case'bnew':case'bren':case'bdup':case'bdel':case'bfiles':case'bsample':case'bsol':boardAct(a,v);break;
   case'map':{const sol=findSol(s),fl=findFlow(s,f);if(sol&&fl)await mapFlow(sol,fl);break}
+  case'dvconv':{closeMenus();const sol=s?findSol(s):dvSolNow();if(!sol){toast('Import a solution with cloud flows first');break}await convDlg(sol,f?[f]:null);break}
   case'goflow':if(!goFlow(s,f)){const sol=findSol(s),fl=findFlow(s,f);if(sol&&fl)await mapFlow(sol,fl)}break;
   case'splist':spOpen(v);break;case'spcol':spOpen(v,el.dataset.c);break;case'spgo':spGo(el.dataset.p,v);break;case'spclose':spClose();break;case'spcsv':spCsv(v);break;
   case'sphl':if(spT){spT.hl=!spT.hl;applyDim();renderViews();renderSide()}break;case'spback':if(spT){sel.clear();drawOverlay();applyDim();renderSide()}break;

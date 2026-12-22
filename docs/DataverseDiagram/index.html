@@ -265,6 +265,8 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
   <button data-act="exp" data-v="md">Data dictionary<small>.md</small></button>
   <button data-act="exp" data-v="xrm">Excel for XrmToolBox Attributes Factory<small>.xlsx</small></button>
   <button data-act="exp" data-v="fv">Forms, views and business rules (solution)<small>.zip</small></button>
+  <button data-act="exp" data-v="mig" id="exp-mig">Migration map: SharePoint to Dataverse…</button>
+  <button data-act="exp" data-v="migdata" id="exp-migdata">Data move for Dataflows<small>.zip</small></button>
   <button data-act="exp" data-v="csv">Column list for Excel<small>.csv</small></button>
   <button data-act="exp" data-v="mmd">Mermaid ER for DevOps wiki<small>.md</small></button>
   <button data-act="exp" data-v="sql">SQL script (CREATE TABLE)<small>.sql</small></button>
@@ -463,6 +465,18 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 .md textarea{height:320px;padding:10px;font:12.5px/1.5 var(--mono);resize:vertical}
 .md .err{color:var(--err);margin:0;font-size:13px}.md .err:empty{display:none}
 .vlist{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px}
+.mig{max-height:58vh;overflow:auto;display:grid;gap:10px}
+.mig details{border:1px solid var(--line);border-radius:8px}
+.mig summary{display:flex;gap:8px;align-items:center;padding:8px 10px;cursor:pointer;font-weight:600}
+.mig summary input{font:12px var(--mono);flex:0 0 260px;width:260px;font-weight:400;height:28px;padding:2px 8px}
+.mig summary small{color:var(--muted);font-weight:400;margin-left:auto}
+.mig table{width:100%;border-collapse:collapse;font-size:12.5px}
+.mig th{text-align:left;color:var(--muted);font-weight:500;padding:4px 8px;border-top:1px solid var(--line)}
+.mig td{padding:3px 8px;border-top:1px solid var(--line);vertical-align:middle}
+.mig td code{font-size:11.5px}
+.mig td input{font:12px var(--mono);width:100%;min-width:150px;height:28px;padding:2px 8px}
+.mig tr.none td{color:var(--muted)}
+.mig tr.sys td{color:var(--muted);font-style:italic}
 .vlist label{display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink);padding:4px 6px}
 .vlist label code{color:var(--muted);font-size:11.5px;margin-left:auto}
 .rnr{display:grid;grid-template-columns:auto minmax(0,1.1fr) minmax(0,.9fr) auto minmax(0,1.2fr);align-items:center;gap:8px;padding:3px 6px}
@@ -526,8 +540,9 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="file" accept=".json,.txt,.dbml,.ppml,.zip,.xml,.sql,text/plain,application/json,application/zip,text/xml" hidden>
 
-<script src="../Forge/suite.js?v=2026121705"></script>
+<script src="../Forge/suite.js?v=2026122102"></script>
 <script src="../Forge/editor.js?v=2026122101"></script>
+<script src="../Forge/migrate.js?v=2026122104"></script>
 <script>
 {
 'use strict';
@@ -1435,7 +1450,7 @@ function resolveRefs(M){const X={tables:new Map(),choices:new Map(),sols:[]};con
   for(const c of M2.choices.values())if(!X.choices.has(c.key))X.choices.set(c.key,{...c,sol:rf.name})}
  for(const k of Object.keys(p.refs))if(!M.references.some(r=>nm(r.name)===k)){delete p.refs[k];changed=true}
  if(changed)touch();return X}
-function reparse(){const p=proj();M=parse(p.dsl);B=build(M,S(),resolveRefs(M));fvB=null;fvSt=null;B.issues.push(...fvLint());
+function reparse(){const p=proj();clearTimeout(migT);migT=setTimeout(migPublish,1200);M=parse(p.dsl);B=build(M,S(),resolveRefs(M));fvB=null;fvSt=null;B.issues.push(...fvLint());
  for(const n of B.notes)if(n.view&&!(p.views||[]).some(v=>sameView(v.name,n.view)))B.issues.push({ln:n.ln,msg:`Note ${n.id} is for view “${n.view}”, which doesn’t exist, so it shows in All tables`,sev:'warning'});
  issueMap={};const rk={error:3,warning:2,info:1};for(const i of B.issues)if(i.ln&&(rk[i.sev]>(rk[issueMap[i.ln]]||0)))issueMap[i.ln]=i.sev;
  paintCode();renderChecks();renderExplorer();fvB=null;if(fvOn)fvRender();else render();if(state.sel&&!selValid())state.sel=null;renderInspector();renderFoot();onCaret()}
@@ -1536,14 +1551,15 @@ function revealTable(name,col,quiet){let k=findTableKey(name);
  if(!visible().has(k))setView('all');
  const t=B.tables.get(k);const ck=col&&t.cols.find(c=>c.key===String(col).toLowerCase())?String(col).toLowerCase():null;
  select(ck?{k:'t',id:k,row:ck}:{k:'t',id:k});requestAnimationFrame(()=>{render();centreOn(k)});return true}
-async function suiteBoot(){if(!window.Suite)return;Suite.switcher('dd');Suite.links('dd',suiteGo);Suite.chip('dd',()=>{const p=proj();return p&&!p.training&&!p.sample?{id:p.id,name:p.name,implicit:p.suite?[p.suite]:[]}:null});const P=Suite.params();if(!P.suite&&!P.table&&!P.work&&!P.project)return;Suite.clearParams();suiteGo(P)}
+async function suiteBoot(){if(!window.Suite)return;Suite.switcher('dd');Suite.links('dd',suiteGo);Suite.chip('dd',()=>{const p=proj();return p&&!p.training&&!p.sample?{id:p.id,name:p.name,implicit:p.suite?[p.suite]:[]}:null});const P=Suite.params();if(!P.suite&&!P.table&&!P.work&&!P.project&&!P.mig&&!P.spimport)return;Suite.clearParams();suiteGo(P)}
 async function suiteGo(P){let opened=false;
  if(P.work&&P.new){const w=Suite.work(P.work);const p=newProject(w?w.name:'New diagram',blankDsl(B&&B.project.prefix||'new'));store.projects[p.id]=p;openProject(p.id);touch();if(w)Suite.addToWork(w.id,'dd',p.id);opened=true}
  if(P.project&&store.projects[P.project]){if(P.project!==store.cur)openProject(P.project);opened=true}
  if(P.suite&&!opened){const ex=Object.values(store.projects).filter(p=>!p.training&&!p.sample&&Suite.isLinked('dd',p.id,P.suite,p.suite===P.suite)).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
   if(ex&&!P.reimport){if(ex.id!==store.cur)openProject(ex.id)}
   else{const z=await Suite.zip(P.suite),ix=Suite.get(P.suite);if(z&&ix){try{await importSolutionBuf(z.buf,z.name,{indexed:ix})}catch(e){toast(e.message||'Couldn’t open that solution')}}else toast('That solution isn’t on this device any more. Import it again.')}}
- if(P.table)requestAnimationFrame(()=>revealTable(P.table,P.col))}
+ if(P.table)requestAnimationFrame(()=>revealTable(P.table,P.col));
+ if(P.spimport)setTimeout(spImportModal,200);else if(P.mig)setTimeout(migModal,200)}
 
 /* ---------- views ---------- */
 function renderViewbar(){const p=proj();const vs=p.views||[];const cv=curView();
@@ -1783,17 +1799,17 @@ const singular=s=>{s=String(s||'');return /[^aeiou]ies$/i.test(s)?s.slice(0,-3)+
 /* tables the workbook can hold: Dataverse tables as they are, SharePoint lists and SQL tables mapped to new Dataverse tables */
 const xrmCandidates=()=>[...B.tables.values()].filter(t=>t.defined).sort((a,b)=>a.display.localeCompare(b.display));
 const xrmDefault=t=>t.src!=='sql';
-function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],tables=[],map=[];const cmap=new Map(),rmap=new Map(),vmap=new Map();
+function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],tables=[],map=[];const cmap=new Map(),rmap=new Map(),vmap=new Map(),xinfo=new Map(),spids=new Map();
  const NP=opt.prefix?opt.prefix+'_':P;const mp=n=>n&&P&&NP!==P&&String(n).toLowerCase().startsWith(P)?NP+String(n).slice(P.length):n;
  const ob=(parseInt(B.project.optionprefix,10)||10000)*10000,nb=opt.optionprefix?(+opt.optionprefix)*10000:ob;const mv=v=>v>=ob&&v<ob+10000?v-ob+nb:v;
  const lookupBeh={parental:'Parental',referential:'Referential',restrict:'Referential, restrict delete',custom:'Custom'};
- const sel=opt.tables?new Set(opt.tables):null;const inc=t=>!!t&&t.defined&&(sel?sel.has(t.key):!t.src);
+ const sel=opt.tables?new Set(opt.tables):null;const inc=t=>!!t&&t.defined&&(sel?sel.has(t.key):!t.src)&&!ontoOf(t);
  const strip=s=>NP&&String(s).toLowerCase().startsWith(NP)?String(s).slice(NP.length):String(s);
  const sch=s=>NP+safeId(s,'item').toLowerCase().replace(/_+/g,'');
  // new schema names for the SharePoint lists and SQL tables that were picked
  const tmap=new Map(),ttaken=new Set([...B.tables.values()].filter(t=>!t.src).map(t=>String(mp(t.name)).toLowerCase()));
- for(const t of xrmCandidates())if(t.src&&inc(t)){const want=sch(singular(t.name)),got=uniqName(want,ttaken);tmap.set(t.key,got);if(got!==want)notes.push(`${t.display} became ${got}, because ${want} is already taken. Rename it in the workbook if you like.`)}
- const tn=k=>tmap.get(k)||mp((B.tables.get(k)||{name:k}).name);
+ for(const t of xrmCandidates())if(t.src&&inc(t)){const want=t.set.dv?String(t.set.dv).trim().toLowerCase():sch(singular(t.name)),got=uniqName(want,ttaken);tmap.set(t.key,got);if(got!==want)notes.push(`${t.display} became ${got}, because ${want} is already taken. Rename it in the workbook if you like.`)}
+ const tn=k=>tmap.get(k)||(ontoOf(B.tables.get(k))?ontoOf(B.tables.get(k)).name.toLowerCase():mp((B.tables.get(k)||{name:k}).name));
  // global choices: reuse one whose options match, or make one (opt.globals)
  const gkey=ls=>ls.map(l=>String(l).trim().toLowerCase()).join('\u0001');const gl=new Map(),gnames=new Set(),gmade=[];let greused=0;
  if(opt.globals){for(const ch of B.choices.values())if(!ch.local&&ch.opts.length){const nm=mp(ch.name);gnames.add(String(nm).toLowerCase());const k=gkey(ch.opts.map(o=>o.label));if(!gl.has(k))gl.set(k,{name:nm,P:ch.opts.map(o=>`${mv(o.value)}:${o.label}`).join('\n'),vals:ch.opts.map(o=>mv(o.value))})}
@@ -1804,23 +1820,26 @@ function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],t
   v.Q=g.name;v.P=g.P;if(g.uses)g.uses.push(`${TS}.${v.C}`)};
  const exists=k=>{const t=B.tables.get(k);return !t||!t.defined||t.std||t.ext};// standard, from another solution, or not ours to create
  const reach=k=>exists(k)&&!(B.tables.get(k)||{}).src||inc(B.tables.get(k));
- const lost=new Set();const warnMissing=(t,c,k)=>{const o=B.tables.get(k);if(!o||!o.defined||o.std||o.ext||inc(o))return;const id=t.key+'>'+k;if(lost.has(id))return;lost.add(id);
+ const lost=new Set();const warnMissing=(t,c,k)=>{const o=B.tables.get(k);if(!o||!o.defined||o.std||o.ext||inc(o)||ontoOf(o))return;const id=t.key+'>'+k;if(lost.has(id))return;lost.add(id);
   notes.push(o.src?`${t.name}.${c.name} points at ${o.name}, a ${SRCL[o.src]} ${o.src==='sp'?'list':'table'} you didn’t pick, so the lookup was left out.`:`${t.name}.${c.name} points at ${o.name}, which isn’t in this workbook. Create ${mp(o.name)} first or the lookup will fail.`)};
- for(const t of xrmCandidates())if(t.src&&!inc(t)&&!sel)notes.push(`${t.name} is a ${SRCL[t.src]} ${t.src==='sp'?'list':'table'}, so it was left out.`);
+ for(const t of xrmCandidates())if(t.src&&ontoOf(t)&&(!sel||sel.has(t.key)))notes.push(`${t.display} goes into the existing table ${ontoOf(t).name}, so it isn’t created here. Add any columns it’s missing in the maker portal.`);
+ for(const t of xrmCandidates())if(t.src&&!inc(t)&&!sel&&!ontoOf(t))notes.push(`${t.name} is a ${SRCL[t.src]} ${t.src==='sp'?'list':'table'}, so it was left out.`);
  for(const t of xrmCandidates().filter(inc).sort((a,b)=>a.name.localeCompare(b.name))){
   const conv=!!t.src,TS=tn(t.key),what=conv?(t.src==='sp'?'SharePoint list':'SQL table'):'';
   let prim=t.cols.find(c=>c.primary&&!(c.implicit&&!conv));
   if(conv&&!prim)prim=t.cols.find(c=>!c.pk&&!c.sys&&(c.type==='text'||c.type==='autonumber'));
   const cm=new Map();if(conv){cmap.set(t.key,{tn:TS,cols:cm});if(prim)cm.set(prim.key,NP+'name')}
-  const ctaken=new Set([NP+'name']);const cs=c=>{const n=sch(String(c.display||'').trim()||c.name);return uniqName(n+(['lookup','person'].includes(c.type)&&!/id$/i.test(n)?'id':''),ctaken)};
+  const ctaken=new Set([NP+'name',...(t.src==='sp'?[NP+'spitemid']:[])]);const cs=c=>{if(c.set.dv)return uniqName(String(c.set.dv).trim().toLowerCase(),ctaken);const n=sch(String(c.display||'').trim()||c.name);return uniqName(n+(['lookup','person'].includes(c.type)&&!/id$/i.test(n)?'id':''),ctaken)};
   if(conv){tables.push([TS,(t.own==='org'||t.own==='organization')?'Organization owned':'User owned',singular(t.display),t.set.plural||t.display,'No',NP+'name',prim?prim.display:'Name',prim&&+prim.arg?Math.min(+prim.arg,4000):100,prim?(prim.required||t.src==='sp'?'Yes':'No'):'No',[t.note,`From the ${what} “${t.display}”`].filter(Boolean).join('. ')]);
-   map.push([what,t.display,'','Table',TS,'','Table','']);if(prim)map.push([what,t.display,prim.name,TYPES[prim.type]?.[1]||prim.type,TS,NP+'name','Primary column','The table’s primary name column'])}
+   map.push([what,t.display,'','Table',TS,'','Table','']);if(prim){map.push([what,t.display,prim.name,TYPES[prim.type]?.[1]||prim.type,TS,NP+'name','Primary column','The table’s primary name column']);xinfo.set(t.key+'|'+prim.key,{primary:true,schema:NP+'name'})}
+   if(t.src==='sp'){const sv={...AF_DEF,A:'Process',B:'SharePoint ID',C:NP+'spitemid',D:'Whole number',W:'None',E:TS,F:'The item’s ID in the SharePoint list. Make it an alternate key so a data load updates rows instead of adding them twice, and so lookups can find their rows.',G:'Optional',_kind:'int'};rows.push(sv);spids.set(t.key,sv.C);
+    map.push([what,t.display,'ID','Number',TS,sv.C,'Whole number','Kept for the data move and for links that use the old ID']);if(!notes.some(n=>n.startsWith('Each SharePoint list gets')))notes.push(`Each SharePoint list gets a SharePoint ID column (${sv.C}). Add an alternate key on it in the maker portal before you load data, so reloads update rows and lookups can find their rows.`)}}
   else if(!t.std&&!t.ext)tables.push([mp(t.name),(t.own==='org'||t.own==='organization')?'Organization owned':'User owned',t.display,t.set.plural||plural(t.display),'No',prim?mp(prim.name):`${NP}name`,prim?prim.display:'Name',prim&&prim.arg?+prim.arg:100,prim?(prim.required?'Yes':'No'):'Yes',t.note||'']);
-  const mark=(c,v,note)=>{if(conv)map.push([what,t.display,c.name,TYPES[c.type]?.[1]||c.type,TS,v?v.C:'',v?v.D+(v.D==='Lookup'?' to '+v.AQ:''):'Left out',note||''])};
+  const mark=(c,v,note)=>{if(conv)xinfo.set(t.key+'|'+c.key,{v,note:note||''});if(conv)map.push([what,t.display,c.name,TYPES[c.type]?.[1]||c.type,TS,v?v.C:'',v?v.D+(v.D==='Lookup'?' to '+v.AQ:''):'Left out',note||''])};
   for(const c of t.cols){if(c.implicit&&!(conv&&c.primary)||c.pk||c.sys||c.ext)continue;if(c===prim&&(conv||(!t.std&&!t.ext)))continue;if(c.primary&&!t.std&&!t.ext&&!conv)continue;
    const v={...AF_DEF,A:'Process',B:c.display,C:conv?cs(c):mp(c.name),E:TS,F:c.note||'',G:c.required?'Business required':c.set.recommended?'Business recommended':'Optional',I:c.set.secured?'Yes':'No',J:c.set.audit?'Yes':'No'};let kind,mnote='';if(conv)cm.set(c.key,v.C);
    const relSchema=(one,col)=>NP+`${strip(one)}_${strip(TS)}_${strip(col)}`.replace(/_+/g,'_');
-   const manyRow=(other,label)=>{cm.delete(c.key);const nm=(NP+`${strip(TS)}_${strip(other)}_${strip(v.C).replace(/id$/,'')}`).slice(0,100);nn.push(['Process',nm,'Yes',TS,'Use plural name','','Details',10000,other,'Use plural name','','Details',10000]);if(conv)map.push([what,t.display,c.name,TYPES[c.type]?.[1]||c.type,TS,nm,'Many-to-many with '+other,`Holds several ${label}, so it’s a relationship on the Many-to-many sheet`])};
+   const manyRow=(other,label)=>{cm.delete(c.key);const nm=(NP+`${strip(TS)}_${strip(other)}_${strip(v.C).replace(/id$/,'')}`).slice(0,100);nn.push(['Process',nm,'Yes',TS,'Use plural name','','Details',10000,other,'Use plural name','','Details',10000]);if(conv)xinfo.set(t.key+'|'+c.key,{nn:nm,other,label});if(conv)map.push([what,t.display,c.name,TYPES[c.type]?.[1]||c.type,TS,nm,'Many-to-many with '+other,`Holds several ${label}, so it’s a relationship on the Many-to-many sheet`])};
    switch(c.type){
     case'text':case'email':case'phone':case'url':v.D='Single line of text';v.M={text:'Text',email:'Email',phone:'Phone',url:'URL'}[c.type];if(c.type==='text'&&c.arg)v.L=+c.arg||100;kind='text';break;
     case'autonumber':v.D='Single line of text';v.N=c.set.format||(/\{SEQNUM:\d+\}/.test(c.note)?c.note:`${(t.display.replace(/[^A-Za-z]/g,'').slice(0,3)||'REC').toUpperCase()}-{SEQNUM:5}`);v.F=c.set.format||!/\{SEQNUM/.test(c.note)?c.note:'';kind='text';break;
@@ -1841,7 +1860,7 @@ function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],t
      else if(xc){v.Q=xc.name;v.P=''}else if(ch&&ch.local){v.Q='';v.P=ch.opts.map(o=>`${mv(o.value)}:${o.label}`).join('\n')}else if(ch){v.Q=mp(ch.name);v.P=ch.opts.map(o=>`${mv(o.value)}:${o.label}`).join('\n')}else{v.P=`${nb}:${c.display}`;notes.push(`${t.name}.${c.name}: no ${conv?'options':'global choice'}, so a placeholder local option was added. Edit the Values cell before processing.`)}
      if(opt.globals&&(conv&&ch||ch&&ch.local))globalise(v,c,t,TS,vmap.get(t.key+'|'+c.key));break}
     case'customer':{v.D='Customer';const cr=B.rels.filter(r=>r.many===t.key&&r.mcol===c.key);v.AX=lookupBeh[(cr[0]||{}).beh]||'Referential';if(new Set(cr.map(r=>r.beh)).size>1)notes.push(`${t.name}.${c.name}: the template takes one behaviour for a customer column, so ${v.AX} is used for both account and contact. Adjust the other in the maker portal.`);kind='customer';break}
-    case'lookup':{const all=B.rels.filter(r=>r.kind==='N:1'&&r.many===t.key&&r.mcol===c.key);all.forEach(r=>warnMissing(t,c,r.one));const rs=all.filter(r=>{const o=B.tables.get(r.one);return !(o&&o.src)||inc(o)});
+    case'lookup':{const all=B.rels.filter(r=>r.kind==='N:1'&&r.many===t.key&&r.mcol===c.key);all.forEach(r=>warnMissing(t,c,r.one));const rs=all.filter(r=>{const o=B.tables.get(r.one);return !(o&&o.src)||inc(o)||ontoOf(o)});
      if(!rs.length){cm.delete(c.key);mark(c,null,'Points at a list or table that isn’t in this workbook');continue}
      if(conv&&c.set.multi&&rs.length===1){manyRow(tn(rs[0].one),'items');continue}
      rs.forEach((r,i)=>{const one=tn(r.one);const o={...v,D:rs.length>1?'Lookup (Multi table)':'Lookup',AQ:one,AX:lookupBeh[r.beh]||'Referential',BE:conv||tmap.has(r.one)?relSchema(one,v.C):mp(r.schema),AS:r.many===r.one?'Yes':'No'};o._kind='lookup';rows.push(o);if(conv||tmap.has(r.one))rmap.set(`${t.key}|${c.key}|${r.one}`,o.BE);if(!i)mark(c,o,'')});continue}
@@ -1857,8 +1876,86 @@ function xrmRows(opt){opt=opt||{};const P=B.P||'';const rows=[],notes=[],nn=[],t
  for(const r of B.rels)if(r.kind==='N:N'){const a=B.tables.get(r.many),b=B.tables.get(r.one);const okA=reach(r.many),okB=reach(r.one);
   if(!(sel?(inc(a)||inc(b)):true))continue;if(!okA||!okB){notes.push(`The many-to-many between ${r.many} and ${r.one} was left out: one side isn’t in this workbook.`);continue}
   const conv=tmap.has(r.many)||tmap.has(r.one);nn.push(['Process',conv?(NP+`${strip(tn(r.many))}_${strip(tn(r.one))}`).slice(0,100):mp(r.name||r.intersect),'Yes',tn(r.many),'Use plural name','','Details',10000,tn(r.one),'Use plural name','','Details',10000])}
- return{rows,notes,nn,tables,map,cmap,rmap,vmap,globals:opt.globals?{made:gmade,reused:greused}:null}}
+ return{rows,notes,nn,tables,map,cmap,rmap,vmap,xinfo,spids,tn,globals:opt.globals?{made:gmade,reused:greused}:null}}
 
+/* ---------- migration map (Forge/migrate.js) ----------
+   Every SharePoint list in this diagram, with the Dataverse table and columns the Attributes Factory export
+   makes from it. Saved for the other Forge apps whenever the diagram changes: Process Canvas converts flows
+   with it, App Atlas checks canvas apps against it, and Forge tracks the migration. */
+let migT=0;
+/* a SharePoint list whose dv: names a Dataverse table already in the diagram: it moves into that table */
+function ontoOf(t){if(!t||!t.src||!t.set||!t.set.dv)return null;const o=B.tables.get(String(t.set.dv).trim().toLowerCase());return o&&o.defined&&!o.src?o:null}
+const MIG_DDK={text:'text',email:'text',phone:'text',url:'text',autonumber:'text',guid:'text',metadata:'text',formula:'text',multiline:'multi',richtext:'multi',int:'int',duration:'int',language:'int',timezone:'int',bigint:'int',float:'float',decimal:'dec',rollup:'dec',currency:'money',yesno:'bool',dateonly:'date',datetime:'date',choice:'choice',choices:'choices',lookup:'lookup',customer:'lookup',owner:'lookup',file:'file',image:'image'};
+const migBare=n=>String(n||'').replace(/^[a-z0-9]+_/i,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+/* the column of an existing table a list column goes into: dv: first, then the same name or display name */
+function migMatch(c,o){const own=o.cols.filter(x=>!x.sys&&!x.pk&&!x.implicit||x.primary);if(c.set.dv){const k=String(c.set.dv).trim().toLowerCase();return o.cols.find(x=>x.key===k)||null}
+ const n=String(c.name).toLowerCase().replace(/[^a-z0-9]/g,''),d=String(c.display||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ return own.find(x=>migBare(x.name)===n)||own.find(x=>migBare(x.name)===d)||own.find(x=>String(x.display||'').toLowerCase().replace(/[^a-z0-9]/g,'')===d)||(String(c.name).toLowerCase()==='title'?own.find(x=>x.primary):null)||null}
+function migOnto(t,o,FM){const cols=[];const tn=o.name.toLowerCase();const used=new Set();
+ for(const c of t.cols){if(c.sys||c.pk)continue;const m=migMatch(c,o);const x={sp:c.name,title:c.display,type:c.type};
+  if(!m||used.has(m.key)){if(c.implicit)continue;x.kind='none';x.note=m?`${m.name} is already used by another column`:`No column in ${o.name} matches: pick one, or add it in the maker portal`;cols.push(x);continue}
+  used.add(m.key);x.dv=m.name.toLowerCase();x.dvType=(TYPES[m.type]||[])[1]||m.type;x.kind=MIG_DDK[m.type]||'text';
+  if(x.kind==='lookup'){const r=B.rels.find(r=>r.kind==='N:1'&&r.many===o.key&&r.mcol===m.key);if(r){const ot=B.tables.get(r.one);x.target=String(ot?ot.name:r.one).toLowerCase();x.targetSet=FM.entitySet(x.target)}if(x.target==='systemuser'&&c.type==='person')x.kind='person'}
+  if(c.type==='person'&&x.kind==='text')x.note='A person column going into a text column: flows write the email (or name) there';
+  if(c.type==='lookup'&&x.kind!=='lookup')x.note='A lookup going into a '+x.dvType.toLowerCase()+' column: flows write the related item’s title or ID there';
+  if((x.kind==='choice'||x.kind==='choices')&&m.arg){const ch=B.choices.get(String(m.arg).toLowerCase())||(B.extChoices&&B.extChoices.get(String(m.arg).toLowerCase()));if(ch&&ch.opts&&ch.opts.length){x.values={};for(const op of ch.opts)x.values[op.label]=+op.value}}
+  if((x.kind==='choice'||x.kind==='choices')&&!x.values)x.note='Options unknown: import the solution that defines this choice';
+  cols.push(x)}
+ const prim=o.cols.find(c=>c.primary);const spid=o.cols.find(c=>t.set.spid?c.key===String(t.set.spid).toLowerCase():/(spitemid|sharepointid|spid)$/i.test(c.name));
+ return{table:tn,set:o.set&&o.set.entityset?String(o.set.entityset):FM.entitySet(tn),primary:prim?prim.name.toLowerCase():'',primaryTitle:prim?prim.display:'Name',spid:spid?spid.name.toLowerCase():'',spidTitle:spid?spid.display:'',existing:true,cols}}
+const MIG_KIND={'Single line of text':'text','Multiple lines of text':'multi','Whole number':'int','Float number':'float','Decimal number':'dec','Money':'money','Two options':'bool','Date and time':'date','Choice':'choice','Choices':'choices','Lookup':'lookup','Lookup (Multi table)':'lookup','Customer':'lookup','File':'file','Image':'image'};
+function migMap(){if(!B||!window.ForgeMigrate)return null;const sps=xrmCandidates().filter(t=>t.src==='sp');if(!sps.length)return null;const pr=proj();const FM=window.ForgeMigrate;
+ const X=xrmRows({tables:[...new Set([...sps.map(t=>t.key),...((pr.xrmPick||{}).on||[])])],globals:!!pr.xrmGlobals});const P=B.P||'';
+ const lists=sps.map(t=>{const tn=X.tn(t.key);let primTitle='Name';const cols=[];
+  for(const c of t.cols){if(c.sys||c.pk)continue;const x=X.xinfo.get(t.key+'|'+c.key);const o={sp:c.name,title:c.display,type:c.type};
+   if(x&&x.primary){o.dv=x.schema;o.dvType='Single line of text (primary name)';o.kind='text';primTitle=c.display||'Name'}
+   else if(x&&x.nn){Object.assign(o,{kind:'nn',nn:x.nn,target:String(x.other).toLowerCase(),targetSet:FM.entitySet(x.other),dvType:'Many-to-many',note:`Holds several ${x.label}, so it’s a many-to-many relationship`})}
+   else if(x&&x.v){const v=x.v;o.dv=String(v.C).toLowerCase();o.dvType=v.D;o.kind=c.type==='person'?'person':MIG_KIND[v.D]||'text';
+    if(v.AQ){o.target=String(v.AQ).toLowerCase();o.targetSet=FM.entitySet(o.target)}if(x.note)o.note=x.note;
+    if(/^Choices?$/.test(v.D)&&v.P&&c.arg){o.values={};for(const ln of String(v.P).split('\n')){const i=ln.indexOf(':');if(i>0)o.values[ln.slice(i+1)]=+ln.slice(0,i)}}
+    if(/^Choices?$/.test(v.D)&&!o.values)o.note='Options unknown: list them in a Choice block in the code, so flows and data can map each label to its value'}
+   else{if(c.implicit)continue;o.kind='none';o.note=(x&&x.note)||'Not moved: no matching Dataverse column'}
+   cols.push(o)}
+  const al=t.set.alias?String(t.set.alias).split('|').map(s=>s.trim()).filter(Boolean):[];
+  const on=ontoOf(t);if(on)return{key:t.key,title:t.display,name:t.name,site:t.set.site||'',listid:t.set.listid||'',alias:al,...migOnto(t,on,FM)};
+  return{key:t.key,title:t.display,name:t.name,site:t.set.site||'',listid:t.set.listid||'',alias:al,table:tn,set:FM.entitySet(tn),primary:P+'name',primaryTitle:primTitle,spid:X.spids.get(t.key)||'',spidTitle:'SharePoint ID',cols}});
+ return{id:pr.id,name:pr.name,prefix:P,work:window.Suite&&Suite.worksFor?Suite.worksFor('dd',pr.id).map(w=>w.id):[],lists}}
+function migPublish(){if(!window.ForgeMigrate||!B)return;const pr=proj();if(!pr||pr.training)return;let m=null;try{m=migMap()}catch(e){console.warn('Migration map',e);return}
+ if(m)ForgeMigrate.put(m);else if(ForgeMigrate.get(pr.id))ForgeMigrate.drop(pr.id)}
+/* Export ▸ Migration map: the SharePoint lists, the Dataverse tables and columns they become, and the
+   files the other steps use. A Dataverse name typed here is saved in the code as dv: '…'. */
+/* the rows: one Power Query per list for Dataflows, in lookup order, with a read-me */
+async function migData(){if(!window.ForgeMigrate)return toast('The migration map didn’t load');const m=migMap();if(!m||!(m.lists||[]).length)return toast('No SharePoint lists in this diagram');
+ const qs=ForgeMigrate.dataflowM(m);const files=[['Read me.md',ForgeMigrate.dataflowReadme(m,qs)],...qs.map((q,i)=>[`${String(i+1).padStart(2,'0')} ${q.name}.pq`,q.m])];
+ try{await deliver(fname('zip').replace(/\.zip$/,' data move.zip'),await Suite.zip(files))}catch(e){toast('Couldn’t build the zip')}}
+function migModal(){closeMenus();if(!window.ForgeMigrate){toast('The migration map didn’t load');return}migPublish();const m0=migMap();
+ if(!m0){modal('Migration map',`<p style="margin:0">This diagram has no SharePoint lists yet. Use Import ▸ SharePoint lists… to bring them in, from the site or from a solution’s canvas apps, then come back here.</p>`,[{label:'Close',pri:true}]);return}
+ const KS={text:'Text',multi:'Multiple lines',int:'Whole number',float:'Float',dec:'Decimal',money:'Currency',bool:'Yes/No',date:'Date and time',choice:'Choice',choices:'Choices',lookup:'Lookup',person:'User lookup',nn:'Many-to-many',file:'File',image:'Image',none:'Not moved'};
+ const ty=x=>esc(TYPES[x]?.[1]||x);
+ const body=()=>{const m=migMap();let n=0,out=0;
+  const lists=m.lists.map(l=>{const t=B.tables.get(l.key);const rows=l.cols.map(c=>{n++;if(c.kind==='none')out++;const col=t&&t.cols.find(x=>x.name===c.sp);
+    const dvCell=c.kind==='nn'?`<code>${esc(c.nn)}</code>`:c.kind==='none'&&!l.existing?'—':`<input${l.existing?` list="migc-${esc(l.key)}" placeholder="Pick a column"`:''} data-t="${esc(l.key)}" data-c="${esc(col?col.key:'')}" value="${esc(c.dv||'')}" spellcheck="false"${c.dv===l.primary&&!l.existing?' disabled title="The primary name column is always prefix_name"':''}>`;
+    const what=c.kind==='lookup'||c.kind==='person'||c.kind==='nn'?`${KS[c.kind]} → <code>${esc(c.target||'')}</code>`:KS[c.kind]||esc(c.dvType||'');
+    const extra=c.values?Object.entries(c.values).map(([k,v])=>`${esc(k)} = ${v}`).join(', '):c.note?esc(c.note):'';
+    return`<tr class="${c.kind==='none'?'none':''}"><td>${esc(c.title)}<br><code>${esc(c.sp)}</code></td><td>${ty(c.type)}</td><td>${dvCell}</td><td>${what}</td><td>${extra}</td></tr>`}).join('');
+   const sysr=['id','created','modified','author','editor'].map(k=>ForgeMigrate.col(l,k)).filter(Boolean).map(c=>`<tr class="sys"><td>${esc(c.title)}<br><code>${esc(c.sp)}</code></td><td>${ty(c.type)}</td><td><code>${esc(c.dv||'')}</code></td><td>${KS[c.kind]||''}</td><td>${esc(c.note||'')}</td></tr>`).join('');
+   const on=l.existing&&B.tables.get(l.table);const dl=on?`<datalist id="migc-${esc(l.key)}">${on.cols.filter(x=>!x.sys&&!x.pk).map(x=>`<option value="${esc(x.name.toLowerCase())}">${esc(x.display)}</option>`).join('')}</datalist>`:'';
+   return`<details open><summary>${esc(l.title)} → <input list="mig-tables" data-t="${esc(l.key)}" data-tbl="1" value="${esc(l.table)}" spellcheck="false" title="A new table name, or pick a Dataverse table in this diagram"><small>${l.existing?'existing table · ':'new table · '}${l.cols.length} columns${l.alias.length?' · apps call it '+l.alias.map(esc).join(', '):''}</small></summary>
+    <table><tr><th>SharePoint column</th><th>Type</th><th>Dataverse column</th><th>Becomes</th><th>Notes</th></tr>${rows}${sysr}</table>${dl}</details>`}).join('');
+  const dts=[...B.tables.values()].filter(t=>t.defined&&!t.src&&!t.std).map(t=>`<option value="${esc(t.name.toLowerCase())}">${esc(t.display)}</option>`).join('');
+  return`${m.prefix?'':`<p class="iwarn" style="margin:0">This diagram has no publisher prefix, so the names below have none. Set it in <a href="#" data-mig="prefix">Diagram settings</a> first: Dataverse needs one, and the converted flows and data use these names.</p>`}<p style="margin:0">${m.lists.length} SharePoint list${m.lists.length===1?'':'s'} move to Dataverse with the names below, the same ones Export ▸ Excel for Attributes Factory creates. Process Canvas converts flows with this map, App Atlas checks canvas apps against it, and Forge tracks the move.${out?` ${out} of ${n} columns aren’t moved.`:''} Change a Dataverse name in its box: it’s saved in the code as <code>dv: '…'</code>. To move a list into a Dataverse table that already exists, import that table into this diagram and pick it as the list’s table: its columns are matched by name.</p><div class="mig">${lists}</div><datalist id="mig-tables">${dts}</datalist>`};
+ const md=modal('Migration map: SharePoint to Dataverse',body(),[
+  {label:'For migrate-to-dataverse (.md)',left:true,fn:()=>{deliver(fname('md').replace(/\.md$/,' migrate-to-dataverse.md'),ForgeMigrate.forSkill(migMap()));return false}},
+  {label:'Copy for migrate-to-dataverse',fn:()=>{copyText(ForgeMigrate.forSkill(migMap()));return false}},
+  {label:'Map (.json)',fn:()=>{deliver(fname('json').replace(/\.json$/,' migration map.json'),ForgeMigrate.toFile(migMap()));return false}},
+  {label:'Data move for Dataflows (.zip)',fn:()=>{migData();return false}},
+  {label:'Close',pri:true}],true);
+ md.addEventListener('click',e=>{if(e.target.closest('summary input'))e.preventDefault();if(e.target.closest('[data-mig=prefix]')){e.preventDefault();md.close();projectSettingsModal()}});
+ md.addEventListener('change',e=>{const i=e.target.closest('input[data-t]');if(!i)return;const t=B.tables.get(i.dataset.t);if(!t)return;const v=i.value.trim().toLowerCase();
+  if(v&&!/^[a-z][a-z0-9_]*$/.test(v)){toast('Use letters, numbers and _ only');i.value=i.defaultValue;return}
+  if(i.dataset.tbl){setLineSetting(t.ln,['dv'],v&&v!==i.defaultValue?v:null)}
+  else{const c=t.cols.find(x=>x.key===i.dataset.c);if(!c||!c.ln)return;setLineSetting(c.ln,['dv'],v||null)}
+  reparse();touch();render();migPublish();const op=[...$$('.mig details',md)].map(d=>d.open);const sc=$('.mig',md).scrollTop;$('.mbody',md).innerHTML=body();$$('.mig details',md).forEach((d,i)=>d.open=op[i]!==false);$('.mig',md).scrollTop=sc})}
 function xrmOptions(){return new Promise(res=>{const P0=B.project.prefix||'';const op0=String(B.project.optionprefix||'10000');let done=false;
  const ts=xrmCandidates();if(!ts.length){toast('There are no tables in this diagram yet');res(null);return}
  const v=curView();const pr=proj();const on=new Set((pr.xrmPick||{}).on||[]),off=new Set((pr.xrmPick||{}).off||[]);const pre=t=>on.has(t.key)?true:off.has(t.key)?false:xrmDefault(t);
@@ -1937,6 +2034,8 @@ async function doExport(k){closeMenus();if(!B)return;
  else if(k==='csv')deliver(fname('csv'),toCSV());
  else if(k==='sql')sqlExportModal();
  else if(k==='fv')fvExportModal();
+ else if(k==='mig')migModal();
+ else if(k==='migdata')migData();
  else if(k==='mmd')deliver(fname('md').replace(/\.md$/,' mermaid.md'),toMermaid());
  else if(k==='code')deliver(fname('txt'),proj().dsl);
  else if(k==='json'){const p=proj();deliver(fname('json'),JSON.stringify({format:'dataverse-diagram',version:1,name:p.name,dsl:p.dsl,layout:p.layout,views:p.views,s:p.s,fvids:p.fvids||undefined},null,2))}}
@@ -2103,7 +2202,7 @@ function spTarget(ref,lists){ref=String(ref||'').trim();if(!ref)return null;cons
  const g=normGuid(ref);return lists.find(l=>l.id&&l.id===g)||lists.find(l=>l.url&&l.url.toLowerCase()===ref.toLowerCase())||lists.find(l=>l.title.toLowerCase()===ref.replace(/^lists\//i,'').toLowerCase())||null}
 function spToDsl(sel,all,site,taken){const names=new Map();for(const l of sel)names.set(l,uniqName(safeId(l.title,'List'),taken));
  let tabs='',chs='';const st={lists:sel.length,cols:0,rels:0};
- for(const l of sel){const tn=names.get(l);const ts=['sharepoint'];if(site)ts.push('site: '+sq(site));const note=[l.template===101?'Document library':'',l.desc].filter(Boolean).join('. ');if(note)ts.push('note: '+sq(note));
+ for(const l of sel){const tn=names.get(l);const ts=['sharepoint'];const ls=l.site||site;if(ls)ts.push('site: '+sq(ls));if(l.id&&l.fromApp)ts.push('listid: '+l.id);if(l.alias&&l.alias.length)ts.push('alias: '+sq(l.alias.join(' | ')));const note=[l.template===101?'Document library':'',l.desc].filter(Boolean).join('. ');if(note)ts.push('note: '+sq(note));
   tabs+=`Table ${tn} ${dq(l.title)} [${ts.join(', ')}] {\n`;
   for(const f of l.fields.filter(spKeep)){st.cols++;let ty;const set=[];const nm=/^\w+$/.test(f.name)?f.name:safeId(f.name);
    switch(f.type){
@@ -2123,18 +2222,54 @@ function spToDsl(sel,all,site,taken){const names=new Map();for(const l of sel)na
  return{dsl:`// SharePoint lists${site?' from '+site:''}\n\n`+chs+tabs,stats:st}}
 const SP_REST='/_api/web/lists?$filter=Hidden%20eq%20false&$expand=Fields';
 function spSiteUrl(v){v=String(v||'').trim().replace(/[?#].*$/,'').replace(/\/(Lists|Shared%20Documents|Shared Documents|SitePages|_layouts)\/.*$/i,'').replace(/\/+$/,'');return /^https:\/\/[^/]+\.sharepoint\.(com|us|de|cn)(\/.*)?$/i.test(v)?v:''}
+/* SharePoint lists as a canvas app sees them: References/DataSources.json in each .msapp keeps every
+   list's columns (DataEntityMetadataJson). Choice options aren't in it, and a lookup names only the
+   column it shows (OdataQueryName List/Column), so its list is the one that has that column. */
+function spFromCanvasSources(sources){const lists=[];
+ for(const x of sources){if(!/sharepointonline/i.test(x.ApiId||'')||!x.DataEntityMetadataJson)continue;let m=null;
+  for(const v of Object.values(x.DataEntityMetadataJson)){try{m=typeof v==='string'?JSON.parse(v):v}catch(e){}if(m)break}
+  if(!m||!m.schema||!m.schema.items||!m.schema.items.properties)continue;const id=normGuid(m.name||x.TableName);
+  const had=lists.find(l=>l.id===id);if(had){if(x.Name&&!had.alias.includes(x.Name))had.alias.push(x.Name);continue}
+  const req=new Set(m.schema.items.required||[]);const P=m.schema.items.properties;const fields=[];
+  const user=o=>o&&o.properties&&('Claims' in o.properties||'Email' in o.properties||/DisplayName/.test(JSON.stringify(o['x-ms-displayFormat']||{})));
+  const choice=o=>o&&o['x-ms-capabilities']&&o['x-ms-capabilities']['x-ms-sp']&&o['x-ms-capabilities']['x-ms-sp'].IsChoice;
+  const opts=o=>{const v=o&&o.properties&&o.properties.Value;return v&&Array.isArray(v.enum)?v.enum.map(String):[]};
+  const target=o=>{const v=o&&o.properties&&o.properties.Value;const q=v&&v['x-ms-capabilities']&&v['x-ms-capabilities']['x-ms-sp']&&v['x-ms-capabilities']['x-ms-sp'].OdataQueryName;return q?String(q).split('/').pop():''};
+  for(const [k,o] of Object.entries(P)){if(!o||o['x-ms-visibility']==='internal'||/^[{@]|^OData__|#/.test(k))continue;
+   const f={name:k,title:o.title||k,type:'',required:req.has(k),hidden:false,ro:o['x-ms-permission']==='read-only',base:false,choices:[],list:'',max:+o.maxLength||0,fmt:1,rich:false,multi:false,desc:o.description||'',formula:'',showCol:''};
+   if(o.type==='array'){const it=o.items||{};f.multi=true;if(user(it))f.type='UserMulti';else if(choice(it)){f.type='MultiChoice';f.choices=opts(it)}else if(it.properties&&'Id' in it.properties){f.type='LookupMulti';f.showCol=target(it)}else f.type='Note'}
+   else if(o.type==='object'){if(user(o))f.type='User';else if(choice(o)){f.type='Choice';f.choices=opts(o)}else if(o.properties&&'Id' in o.properties){f.type='Lookup';f.showCol=target(o)}else f.type='Text'}
+   else if(o.type==='boolean')f.type='Boolean';
+   else if(o.type==='integer')f.type='Integer';
+   else if(o.type==='number')f.type='Number';
+   else if(o.type==='string'){if(o.format==='date-time')f.type='DateTime';else if(o.format==='date'){f.type='DateTime';f.fmt=0}else if(f.max)f.type='Text';else f.type='Note'}
+   else f.type='Text';
+   if(f.ro&&f.type!=='Lookup'&&f.type!=='LookupMulti')f.type=f.type==='Note'||f.type==='Text'?'Calculated':f.type;
+   fields.push(f)}
+  const url=/\/Lists\/([^/?#]+)/i.exec(m.webUrl||'');
+  lists.push({id,title:m.title||x.Name,template:/\/Lists\//i.test(m.webUrl||'')||!m.webUrl?100:101,hidden:false,desc:'',fields,alias:x.Name&&x.Name!==m.title?[x.Name]:[],site:String(x.DatasetName||'').replace(/\/+$/,''),url:url?decodeURIComponent(url[1]):'',fromApp:true})}
+ // a lookup's list: the one that has the column it shows
+ for(const l of lists)for(const f of l.fields)if(f.showCol){const t=lists.filter(o=>o.fields.some(g=>String(g.name).toLowerCase()===String(f.showCol).toLowerCase()));if(t.length===1)f.list=t[0].id;else if(t.length>1){const o=t.find(o=>o!==l)||t[0];f.list=o.id}}
+ return{lists}}
+async function spFromPackage(buf){const z=await Suite.readZip(buf);const apps=z.names.filter(n=>/\.msapp$/i.test(n));const srcs=[];
+ const read=async mz=>{const dn=mz.names.find(x=>/^references\/datasources\.json$/i.test(x));if(!dn)return;try{srcs.push(...(JSON.parse(await mz.text(dn)).DataSources||[]))}catch(e){}};
+ if(z.names.some(x=>/^references\/datasources\.json$/i.test(x)))await read(z);
+ for(const n of apps){try{await read(await Suite.readZip(await z.bytes(n)))}catch(e){}}
+ const r=spFromCanvasSources(srcs);if(!r.lists.length)throw new Error(apps.length?'None of the canvas apps in that file use a SharePoint list':'That file has no canvas apps. Choose a solution .zip or an .msapp that uses SharePoint lists.');return r}
 function spImportModal(){closeMenus();let site0='';try{site0=localStorage.getItem('dvdiagram.spsite')||''}catch(e){}
  const md=modal('Import SharePoint lists',`<p style="margin:0">Draw a site’s lists, their columns and the lookups between them. Nothing is sent anywhere: you copy the list details from SharePoint while signed in, and they’re read here in your browser.</p>
  <label>Site address<input id="sps" placeholder="https://contoso.sharepoint.com/sites/projects" value="${esc(site0)}" spellcheck="false" autocomplete="off"></label>
- <ol class="hint" style="margin:0;padding-left:18px;display:grid;gap:4px"><li><a id="spl" target="_blank" rel="noopener">Open this site’s list details ↗</a> <span id="spu"></span></li><li>Save the page that opens (Ctrl+S) and choose the file below, or select all of it (Ctrl+A), copy and paste it here.</li><li>A PnP site template (.xml) or the JSON from the same address works too.</li></ol>
+ <ol class="hint" style="margin:0;padding-left:18px;display:grid;gap:4px"><li><a id="spl" target="_blank" rel="noopener">Open this site’s list details ↗</a> <span id="spu"></span></li><li>Save the page that opens (Ctrl+S) and choose the file below, or select all of it (Ctrl+A), copy and paste it here.</li><li>A PnP site template (.xml) or the JSON from the same address works too.</li><li>No access to the site? Choose a solution .zip or .msapp instead: its canvas apps keep the columns of every list they use (but not choice options).</li></ol>
  <textarea id="spt" spellcheck="false" placeholder="Paste the list details here" style="height:180px"></textarea>
- <div style="display:flex;gap:8px;align-items:center"><button class="btn sm" id="spf" type="button">Choose file…</button><span class="hint" id="spn" style="margin:0"></span><input type="file" id="spfi" accept=".xml,.json,.txt,.atom,text/xml,application/json" hidden></div><p class="err" id="spe"></p>`,
+ <div style="display:flex;gap:8px;align-items:center"><button class="btn sm" id="spf" type="button">Choose file…</button><span class="hint" id="spn" style="margin:0"></span><input type="file" id="spfi" accept=".xml,.json,.txt,.atom,.zip,.msapp,text/xml,application/json,application/zip" hidden></div><p class="err" id="spe"></p>`,
  [{label:'Cancel'},{label:'Next',pri:true,fn:m=>{const site=spSiteUrl($('#sps',m).value);let r;try{r=spRead($('#spt',m).value)}catch(e){$('#spe',m).textContent=e.message;return false}
   try{if(site)localStorage.setItem('dvdiagram.spsite',site)}catch(e){}spPickModal(r,site)}}],true);
  const upd=()=>{const s=spSiteUrl($('#sps',md).value);const a=$('#spl',md);if(s){a.href=s+SP_REST;a.removeAttribute('aria-disabled');$('#spu',md).textContent=''}else{a.removeAttribute('href');a.setAttribute('aria-disabled','true');$('#spu',md).textContent=$('#sps',md).value.trim()?'(enter a https://…sharepoint.com site address)':'(enter the site address first)'}};
  $('#sps',md).addEventListener('input',upd);upd();
  $('#spf',md).onclick=()=>$('#spfi',md).click();
- $('#spfi',md).addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('#spt',md).value=await f.text();$('#spn',md).textContent=f.name;$('#spe',md).textContent=''});
+ $('#spfi',md).addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+  if(/\.(zip|msapp)$/i.test(f.name)){e.target.value='';try{const r=await spFromPackage(await f.arrayBuffer());const sites=[...new Set(r.lists.map(l=>l.site).filter(Boolean))];md.close();spPickModal(r,sites.length===1?sites[0]:'')}catch(err){$('#spe',md).textContent=err.message||'Couldn’t read that file'}return}
+  $('#spt',md).value=await f.text();$('#spn',md).textContent=f.name;$('#spe',md).textContent=''});
  return md}
 function spPickModal(r,site){const ls=r.lists.filter(l=>!l.hidden);
  if(r.fieldsOnly){const md=modal('Name this list',`<p style="margin:0">That holds the columns of one list. What’s the list called?</p><label>List name<input id="spln" value="List"></label>`,[{label:'Cancel'},{label:'Next',pri:true,fn:m=>{ls[0].title=$('#spln',m).value.trim()||'List';spFinish(ls,ls,site)}}]);setTimeout(()=>{const i=$('#spln',md);i.select()},40);return}
@@ -2464,6 +2599,7 @@ Table Invoice "Invoice" [sql, schema: 'dbo'] {
   ProjectId "Project" lookup(Projects)
 }</pre>
 <p><code>sharepoint</code> marks a list: it gets the ID and Title columns, and Created, Modified, Created By and Modified By as system columns. <code>sql</code> marks a database table: only the columns you write are shown, and <code>pk</code> marks the key (more than one for a composite key). Both skip the Dataverse naming checks, and lookups work between all three kinds. Extra types: person, metadata. Import ▾ reads a site’s lists or a CREATE TABLE script, and Export ▾ ▸ SQL script writes one.</p>
+<p><b>Moving lists to Dataverse:</b> Export ▾ ▸ Migration map shows the Dataverse table and column each list and column becomes, and Process Canvas, App Atlas and Forge use the same map. <code>dv: 'tba_week'</code> on a list or column sets its Dataverse name; <code>listid</code> and <code>alias: 'Name in the app | Other name'</code> (added when lists come from a solution’s canvas apps) help flows and apps find the list. Each list also gets a <code>prefix_spitemid</code> column that keeps the SharePoint ID. Export ▾ ▸ Data move for Dataflows gives one Power Query per list, in lookup order, to paste into a Dataflow that loads the rows.</p>
 <h4>Relationships</h4><p>A lookup column draws a one-to-many line on its own. <code>lookup(account|contact|rdp_project)</code> makes a multi-table (polymorphic) lookup with one line per target, and <code>customer</code> is the built-in account-or-contact lookup. Each target has its own behaviour: add a Ref for a single target to override it. Use Ref for extra ones and for many-to-many:</p><pre>Ref: rdp_task.rdp_ownerid > systemuser [behaviour: referential]
 Ref rdp_project_resource: rdp_project &lt;&gt; rdp_resource [intersect: rdp_project_resource]</pre>
 <h4>Choices</h4><pre>Choice rdp_ragstatus "RAG Status" {
