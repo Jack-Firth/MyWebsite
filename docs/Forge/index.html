@@ -140,7 +140,6 @@ a{color:var(--accent)}
 .dlg .acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
 .dlg label{display:block;font-size:13px;margin:0 0 10px}.dlg label input,.dlg label textarea{display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:6px;padding:7px 10px;background:var(--panel);font:inherit}
 .drop{position:fixed;inset:52px 0 0;z-index:90;background:color-mix(in srgb,var(--accent) 12%,transparent);border:2px dashed var(--accent);display:grid;place-items:center;font-weight:600;color:var(--accent);pointer-events:none}.drop[hidden]{display:none}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:9px 14px;border-radius:8px;font-size:13.5px;z-index:99;max-width:90vw}
 @media (max-width:900px){.code{position:absolute;left:0;top:0;bottom:0;width:min(100%,340px);z-index:25;box-shadow:8px 0 24px rgba(0,0,0,.15)}
  .side{position:absolute;right:0;top:0;bottom:0;width:min(100%,420px);z-index:25;box-shadow:-8px 0 24px rgba(0,0,0,.15)}}
 @media (max-width:600px){.sheet{padding:0 10px;margin-top:12px}.card{padding:14px}.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -328,10 +327,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-menu]');if
  const rw=e.target.closest('[data-rowm]');if(rw){e.stopPropagation();rowMenu(rw);openMenu($('#m-more'),rw);return}
  if(!e.target.closest('.menu'))closeMenus()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
-/* light, dark or the system's, kept per device like the other Forge apps */
-function setTheme(v){v=v==='light'||v==='dark'?v:'';try{if(v)localStorage.setItem('forge.theme',v);else localStorage.removeItem('forge.theme')}catch(e){}if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;themeUI()}
-function themeUI(){const t=document.documentElement.dataset.theme||'';document.querySelectorAll('button[data-th]').forEach(b=>b.classList.toggle('on',b.dataset.th===t))}
-document.addEventListener('click',e=>{const b=e.target.closest('button[data-th]');if(b)setTheme(b.dataset.th)});themeUI();
 
 function expMenu(){const s=sel&&(sel.k==='work'?Suite.work(sel.id):Suite.get(sel.id));
  $('#m-exp').innerHTML=`${s?`<button data-act="bkcur">Back up this ${sel.k==='work'?'project':'solution'}</button>`:''}<button data-act="bkall">Back up everything</button><div class="sep"></div><div class="hd">A backup holds projects, solutions, diagrams and boards</div>`}

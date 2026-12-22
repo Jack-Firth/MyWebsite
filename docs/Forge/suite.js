@@ -180,7 +180,58 @@ const LOGO={hub:'<rect x="2" y="2" width="9" height="9" rx="2" fill="#0f6cbd"/><
 const logo=(k,sz)=>`<svg class="suite-logo" width="${sz||22}" height="${sz||22}" viewBox="0 0 24 24" aria-hidden="true">${LOGO[k]||''}</svg>`;
 
 /* ---------- app switcher in each header ---------- */
-function switcher(cur){if(EMBED||document.getElementById('suite-sw'))return;const st=document.createElement('style');
+/* ---------- the parts every app's window shares ----------
+   Theme: one choice for the whole suite (forge.theme: light, dark or system), whichever app it's made in.
+   Buttons with data-th set it. An app that draws colours itself listens with Suite.theme.on(fn).
+   Keys: Ctrl+B hides or shows the left pane, Ctrl+Alt+B the details pane, ? opens help. */
+const THEME=(()=>{const K='forge.theme',subs=[],root=document.documentElement,ok=v=>v==='light'||v==='dark';
+ const get=()=>ok(root.dataset.theme)?root.dataset.theme:'';
+ const mark=()=>document.querySelectorAll('button[data-th]').forEach(b=>{const on=b.dataset.th===get();b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});
+ const show=v=>{if(ok(v))root.dataset.theme=v;else delete root.dataset.theme;mark();subs.forEach(f=>{try{f(get())}catch(e){console.warn(e)}})};
+ const set=v=>{try{localStorage.setItem(K,ok(v)?v:'system')}catch(e){}show(v)};
+ /* a choice made before the suite shared one is kept: the first app opened passes its own on */
+ const adopt=v=>{let c=null;try{c=localStorage.getItem(K)}catch(e){}if(c==null&&ok(v))set(v)};
+ addEventListener('storage',e=>{if(e.key===K)show(e.newValue)});
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-th]');if(b)set(b.dataset.th)});
+ return{get,set,adopt,mark,on:f=>subs.push(f)}})();
+const BASE=`.btn{font-weight:400}.btn.pri{font-weight:500}.btn[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}.btn:disabled{opacity:.5;cursor:default}
+.menu button,.menu label{font-size:14px}.menu .segr button{flex:1;width:auto;justify-content:center;padding:6px 8px;font-size:13px}.menu .segr button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.tabs button,.ltabs button{font-weight:500}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:120;max-width:min(560px,92vw);padding:9px 16px;border-radius:8px;background:var(--ink);color:var(--panel);font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.2)}.toast[hidden]{display:none}
+.zoom{position:absolute;right:14px;bottom:14px;z-index:10;display:flex;align-items:center;gap:0;padding:0;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.zoom>button{border:0;border-radius:0;background:none;color:var(--ink);height:36px;min-width:36px;padding:0 9px;font-size:14px;cursor:pointer;display:grid;place-items:center;white-space:nowrap}.zoom>button[hidden]{display:none}.zoom button:hover{background:var(--soft)}
+.zoom #zl{min-width:52px;font:12px var(--ui);color:var(--muted)}.zoom .sep{width:1px;height:36px;margin:0;background:var(--line);flex:none}
+.zoom .swipe{display:flex;align-items:center;gap:2px;padding:0 4px 0 10px}.zoom .swipe span{min-width:0;margin-right:4px;font:12px var(--ui);color:var(--muted);white-space:nowrap}
+.zoom .swipe button{display:flex;gap:5px;align-items:center;height:28px;min-width:0;padding:0 8px;border:0;border-radius:6px;background:none;font-size:12.5px;color:var(--muted);cursor:pointer}.zoom .swipe button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);font-weight:500}.zoom .swipe button:hover:not([aria-pressed=true]){background:var(--soft)}
+#mapb[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}
+.noswipe .zoom .swipe,.noswipe .zoom .swipe+.sep{display:none}
+@media (pointer:coarse){.zoom .swipe,.zoom .swipe+.sep{display:none}}@media (max-width:620px){.zoom .swipe span{display:none}}`;
+/* A header that runs out of room drops its less useful words one step at a time, so no button ends up
+   scrolled out of sight */
+const FIT=`.fit1 .st,.fit1 .stt{font-size:0;gap:0}.fit2 .brand span,.fit3 .suite-ch span,.fit3 #fvb span{display:none}.fit4 .acct{font-size:0;gap:0}.fit5 .btn:not(.ico){padding:0 8px}.fit5{gap:4px!important}.fit5 .pbtn{max-width:150px}`;
+function fitHeader(){const h=document.querySelector('header.top');if(!h)return;let w=0,busy=0;
+ const fit=()=>{busy=0;for(let i=1;i<=5;i++)h.classList.remove('fit'+i);for(let i=1;i<=5&&h.scrollWidth>h.clientWidth;i++)h.classList.add('fit'+i)};
+ const ask=()=>{if(!busy)busy=requestAnimationFrame(fit)};
+ new ResizeObserver(()=>{if(h.clientWidth!==w){w=h.clientWidth;ask()}}).observe(h);
+ new MutationObserver(ask).observe(h,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});ask();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(ask)}
+/* Dialogs take the focus when they open, so Escape closes them and Tab stays inside, whichever app made them */
+function dialogs(){const can='a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
+ const top=()=>[...document.querySelectorAll('.mb,.dlgb')].pop();
+ new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&n.matches('.mb,.dlgb')){const d=n.querySelector('[role=dialog]')||n;d.tabIndex=-1;d.style.outline='none';
+  setTimeout(()=>{if(n.isConnected&&top()===n&&!n.contains(document.activeElement))d.focus({preventScroll:true})},40)}}).observe(document.body,{childList:true});
+ document.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const n=top();if(!n)return;const f=[...n.querySelectorAll(can)].filter(x=>!x.disabled&&x.getClientRects().length);if(!f.length)return;const a=document.activeElement,i=f.indexOf(a);
+  if(e.shiftKey?i<=0:i===f.length-1||!n.contains(a)){e.preventDefault();f[e.shiftKey?f.length-1:0].focus()}})}
+const pick=(...ids)=>ids.map(i=>document.getElementById(i)).find(Boolean);
+function shell(){if(document.getElementById('suite-base'))return;const st=document.createElement('style');st.id='suite-base';st.textContent=BASE+FIT;
+ const own=document.querySelector('style');if(own)own.before(st);else document.head.appendChild(st);THEME.mark();fitHeader();dialogs();
+ const L=pick('codeb','lpb','leftb','listb'),R=pick('sideb','rpb'),H=pick('helpb')||document.querySelector('header.top [data-act=help]');
+ const tip=(b,k)=>{if(b&&!b.title.includes(k))b.title=(b.title||b.getAttribute('aria-label')||'')+` (${k})`};tip(L,'Ctrl+B');tip(R,'Ctrl+Alt+B');tip(H,'?');
+ const busy=()=>[...document.querySelectorAll('.mb,.dlgb,.dlg,.suite-pk')].some(n=>n.getClientRects().length);
+ document.addEventListener('keydown',e=>{const t=e.target,tag=t&&t.tagName,ed=t&&t.isContentEditable;
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.code==='KeyB'){if(ed||busy())return;const b=e.altKey?R:L;if(!b||b.hidden)return;e.preventDefault();e.stopPropagation();b.click();return}
+  if(e.key==='?'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!ed&&!/INPUT|TEXTAREA|SELECT/.test(tag||'')&&H&&!busy()){e.preventDefault();H.click()}},true)}
+
+function switcher(cur){shell();if(EMBED||document.getElementById('suite-sw'))return;const st=document.createElement('style');
  st.textContent=`.suite-sw{position:relative}.suite-sw>button{height:34px;width:34px;padding:0;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer;display:inline-grid;place-items:center;color:var(--ink)}
 .suite-sw>button:hover{background:var(--soft)}.suite-m{position:fixed;z-index:80;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.16);padding:6px;min-width:260px}
 .suite-m a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:6px;color:var(--ink);text-decoration:none}.suite-m a:hover{background:var(--soft)}.suite-m a.cur{background:var(--accent-soft)}
@@ -356,35 +407,42 @@ function chip(app,get){chipGet={app,get};const st=document.createElement('style'
 @media (max-width:700px){.suite-ch span{display:none}}`;document.head.appendChild(st);
  const pb=document.querySelector('header.top .pbtn');if(!pb)return;const b=document.createElement('button');b.type='button';b.className='btn suite-ch';b.id='suite-ch';b.setAttribute('aria-haspopup','true');pb.after(b);
  b.addEventListener('click',e=>{e.stopPropagation();chipMenu(b)});refreshChip();on(refreshChip)}
+/* A diagram or board can be in several projects and link to solutions. A plan or requirement set names
+   one project in its own code, so its app passes that project's name as c.work and c.set(name) to change it. */
+const KIND1={dd:'diagram',pc:'board',pp:'plan',rq:'requirement set'};
+const chipWorks=(app,c)=>c.set?works().filter(w=>c.work&&lc(w.name)===lc(c.work)):worksFor(app,c.id);
 function refreshChip(){const b=document.getElementById('suite-ch');if(!b||!chipGet)return;const c=chipGet.get();if(!c){b.hidden=true;return}b.hidden=false;
- const ws=worksFor(chipGet.app,c.id),ss=solsFor(chipGet.app,c.id,c.implicit);const me=chipGet.app==='dd'?'diagram':'board';
+ const ws=chipWorks(chipGet.app,c),ss=c.set?[]:solsFor(chipGet.app,c.id,c.implicit);const me=KIND1[chipGet.app];
  const ico=ws.length?'<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M1.8 4.2c0-.7.5-1.2 1.2-1.2h3l1.4 1.6H13c.7 0 1.2.5 1.2 1.2v6.4c0 .7-.5 1.2-1.2 1.2H3c-.7 0-1.2-.5-1.2-1.2z"/></svg>':'<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.8 2.8 0 014 4L11 8.5M9 11.5l-1.2 1.2a2.8 2.8 0 01-4-4L5 7.5"/></svg>';
  const names=[...ws.map(w=>w.name),...ss.map(s=>s.name)];
  b.classList.toggle('none',!names.length);b.innerHTML=ico+`<span>${names.length?esc(names[0])+(names.length>1?` +${names.length-1}`:''):'Add to a project'}</span> ▾`;
  b.title=names.length?[ws.length?'In '+ws.map(w=>w.name).join(', '):'',ss.length?'Linked to '+ss.map(s=>s.name).join(', '):''].filter(Boolean).join(' · '):`Group this ${me} with other work in a project, or link it to a solution`}
 let chM=null;function closeChip(){if(chM){chM.remove();chM=null}}
 document.addEventListener('click',e=>{if(chM&&!chM.contains(e.target))closeChip()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeChip()});
-function chipMenu(btn){if(chM&&chM.isConnected&&!chM.hidden){closeChip();return}closeChip();const app=chipGet.app,c=chipGet.get();if(!c)return;const oth=app==='dd'?'pc':'dd',me=app==='dd'?'diagram':'board',them=app==='dd'?'board':'diagram';
- const ws=worksFor(app,c.id),restW=works().filter(w=>!ws.some(x=>x.id===w.id));
- const ss=solsFor(app,c.id,c.implicit),rest=list().filter(s=>!ss.some(x=>x.key===s.key));const acts=[];const A=fn=>{acts.push(fn);return acts.length-1};
+function chipMenu(btn){if(chM&&chM.isConnected&&!chM.hidden){closeChip();return}closeChip();const app=chipGet.app,c=chipGet.get();if(!c)return;const oth=app==='dd'?'pc':'dd',me=KIND1[app],them=KIND1[oth];
+ const ws=chipWorks(app,c),restW=works().filter(w=>!ws.some(x=>x.id===w.id));
+ const ss=c.set?[]:solsFor(app,c.id,c.implicit),rest=c.set?[]:list().filter(s=>!ss.some(x=>x.key===s.key));const acts=[];const A=fn=>{acts.push(fn);return acts.length-1};
  const it=(fn,label,meta,cls)=>`<button type="button" data-i="${A(fn)}"${cls?` class="${cls}"`:''}><span>${label}</span>${meta?`<small>${meta}</small>`:''}</button>`;
  const parts=[];
  for(const w of ws){const W=workItems(w.id);let h=`<div class="hd">Project · ${esc(w.name)}</div>`;
   for(const x of W.diagrams)h+=app==='dd'&&x.id===c.id?it(()=>{},esc(x.name),'this diagram','cur'):it(()=>go('dd',{work:w.id,project:x.id}),esc(x.name),'diagram');
   for(const x of W.boards)h+=app==='pc'&&x.id===c.id?it(()=>{},esc(x.name),'this board','cur'):it(()=>go('pc',{work:w.id,board:x.id}),esc(x.name),'board');
+  for(const x of plansFor(w.id))h+=app==='pp'&&x.id===c.id?it(()=>{},esc(x.name),'this plan','cur'):it(()=>go('pp',{plan:x.id}),esc(x.name),'plan');
+  for(const x of reqsFor(w.id))h+=app==='rq'&&x.id===c.id?it(()=>{},esc(x.name),'this set','cur'):it(()=>go('rq',{set:x.id}),esc(x.name),'requirements');
   for(const x of W.sols)h+=it(()=>{location.href=url('hub',{sol:x.key})},esc(x.name),'solution');
-  h+=it(()=>go(oth,{work:w.id,new:1}),`New ${them} in this project`)+it(()=>{location.href=url('hub',{work:w.id})},'Open project in Forge')+it(()=>removeFromWork(w.id,app,c.id),`Take this ${me} out`);parts.push(h)}
+  for(const k of c.set?['dd','pc']:[oth])h+=it(()=>go(k,{work:w.id,new:1}),`New ${KIND1[k]} in this project`);
+  h+=it(()=>{location.href=url('hub',{work:w.id})},'Open project in Forge')+it(()=>c.set?c.set(null):removeFromWork(w.id,app,c.id),`Take this ${me} out`);parts.push(h)}
  for(const s of ss){const L=linked(s.key);const cp=oth==='dd'?L.diagrams:L.boards;let h=`<div class="hd">Solution · ${esc(s.name)}</div>`;
   for(const x of cp)h+=it(()=>go(oth,{suite:s.key,[oth==='dd'?'project':'board']:x.id}),esc(x.name),them);
   if(!cp.length)h+=it(()=>go(oth,{suite:s.key,[oth==='dd'?'reimport':'newboard']:1,open:1}),`New ${them} from this solution`);
   h+=it(()=>{location.href=url('hub',{sol:s.key})},'Open in Forge')+(!s.apps||s.apps.length?it(()=>go('aa',{suite:s.key}),'Apps in App Atlas'):'')+it(()=>unlink(s.key,app,c.id),`Unlink this ${me}`);parts.push(h)}
- parts.push(`<div class="hd">${ws.length?'Also add to a project':'Add this '+me+' to a project'}</div>`+restW.map(w=>it(()=>addToWork(w.id,app,c.id),esc(w.name))).join('')+
+ parts.push(`<div class="hd">${ws.length?(c.set?'Move to another project':'Also add to a project'):'Add this '+me+' to a project'}</div>`+restW.map(w=>it(()=>c.set?c.set(w.name):addToWork(w.id,app,c.id),esc(w.name))).join('')+
   `<button type="button" data-new="1"><span>New project…</span></button><form class="suite-nw" hidden><input aria-label="Project name" placeholder="Project name" maxlength="80"><button type="submit">Create</button></form>`);
  if(rest.length)parts.push(`<div class="hd">${ss.length?'Also link to a solution':'Link to a solution'}</div>`+rest.map(s=>it(()=>link(s.key,app,c.id),esc(s.name))).join(''));
  chM=document.createElement('div');chM.className='menu suite-cm';chM.setAttribute('role','menu');chM.innerHTML=parts.join('<div class="sep"></div>');document.body.appendChild(chM);
  const r=btn.getBoundingClientRect();chM.style.top=(r.bottom+6)+'px';chM.style.left=Math.max(8,Math.min(r.left,innerWidth-chM.offsetWidth-8))+'px';
  const fm=chM.querySelector('.suite-nw');
- fm.addEventListener('submit',e=>{e.preventDefault();const n=fm.querySelector('input').value.trim();if(!n)return;closeChip();try{createWork(n,'',[{a:app,id:c.id}])}catch(err){console.warn(err)}});
+ fm.addEventListener('submit',e=>{e.preventDefault();const n=fm.querySelector('input').value.trim();if(!n)return;closeChip();try{if(c.set){createWork(n,'');c.set(n)}else createWork(n,'',[{a:app,id:c.id}])}catch(err){console.warn(err)}});
  chM.addEventListener('click',e=>{const nb=e.target.closest('[data-new]');if(nb){nb.hidden=true;fm.hidden=false;const i=fm.querySelector('input');i.value=c.name||'';i.select();return}
   const b=e.target.closest('[data-i]');if(!b)return;const f=acts[+b.dataset.i];closeChip();f()})}
 
@@ -738,6 +796,6 @@ function dock(o){dockCss();
  layout(false);
  return{layout:()=>layout(false),side:id=>{const p=panes.find(q=>q.id===id);return p?(active?S[id].pos:p.home):null},reset:()=>{for(const q of panes)S[q.id]={pos:q.home};save();layout(true)},active:()=>active}}
 
-window.Suite={editWork,nav:NAV,dock,item,deleteItem,setOwner,workContents,deleteWorkAll,KIND,sampleWork,createSample,logo,wheelZoom,patch:PATCH,img:IMG,zip,align:ALIGN,works,work,workItems,plansFor,reqsFor,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
+window.Suite={theme:THEME,editWork,nav:NAV,dock,item,deleteItem,setOwner,workContents,deleteWorkAll,KIND,sampleWork,createSample,logo,wheelZoom,patch:PATCH,img:IMG,zip,align:ALIGN,works,work,workItems,plansFor,reqsFor,worksFor,createWork,renameWork,deleteWork,addToWork,removeFromWork,readZip,loadApps,parseApps,appUsage,refreshApps,chip,refreshChip,link,unlink,isLinked,solsFor,otherItems,peek,go,links,embedded:EMBED,closePeek,backup,restore,linked,indexZip,list,get,zip,remove,usage,flowsUsing,colCounts,relsFor,impact,search,findTable,resolveTable,url,open,params,clearParams,switcher,on,APPS,
  _test:{scanFlow,resolver,idents,exprRefs,normCol}};
 })();

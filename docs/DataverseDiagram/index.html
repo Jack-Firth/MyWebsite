@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dataverse Diagram</title>
-<script>try{const t=localStorage.getItem('dvdiagram.theme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem('forge.theme')??localStorage.getItem('dvdiagram.theme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1.5' y='2.5' width='9' height='8' rx='2' fill='%230f6cbd'/%3E%3Crect x='13.5' y='13.5' width='9' height='8' rx='2' fill='%23038387'/%3E%3Cpath d='M10.5 6.5h4a2 2 0 0 1 2 2v5' fill='none' stroke='%238764b8' stroke-width='1.8'/%3E%3C/svg%3E">
 <meta name="claude:search" content="A Dataverse and Power Platform entity relationship diagram designer in the style of dbdiagram.io. Write tables, columns, choices and lookups as code on the left and see a draggable diagram on the right with crow's-foot relationships, cascade behaviours, coloured headers, groups, sticky notes, diagram views and solution naming checks. Exports PNG, SVG, a Markdown data dictionary, Mermaid ER and a CSV column list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -79,7 +79,6 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 <style>
 /* ---------- Forms & views designer ---------- */
 #fvb[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent);font-weight:500}
-@media (max-width:1280px){#fvb .fvbt{display:none}}@media (max-width:1180px){.brand .bn{display:none}}
 #right.fvon>.vbar,#right.fvon>.stage{display:none}
 .fv{flex:1;min-height:0;display:grid;grid-template-columns:240px minmax(0,1fr) 290px;background:var(--bg)}
 .fv[hidden]{display:none}
@@ -192,7 +191,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 
 <header class="top">
   <div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="2.5" width="9" height="8" rx="2" fill="#0f6cbd"/><rect x="13.5" y="13.5" width="9" height="8" rx="2" fill="#038387"/><path d="M10.5 6.5h4a2 2 0 0 1 2 2v5" fill="none" stroke="#8764b8" stroke-width="1.8"/></svg><span class="bn">Dataverse Diagram</span></div>
-  <button class="btn ico" id="codeb" data-act="codepanel" aria-pressed="true" title="Show or hide the code (Ctrl+\\)" aria-label="Show or hide the code"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 3v14" stroke="currentColor" stroke-width="1.5"/><path class="fillp" d="M3 4h4v12H3z" fill="currentColor" opacity=".35"/></svg></button>
+  <button class="btn ico" id="codeb" data-act="codepanel" aria-pressed="true" title="Show or hide the code" aria-label="Show or hide the code"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 3v14" stroke="currentColor" stroke-width="1.5"/><path class="fillp" d="M3 4h4v12H3z" fill="currentColor" opacity=".35"/></svg></button>
   <button class="btn pbtn" data-menu="m-proj" aria-haspopup="true"><span id="pname">Project</span> ▾</button>
   <span class="st" id="st">On this device</span>
   <div class="sp"></div>
@@ -203,7 +202,8 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
   <button class="btn" data-menu="m-disp">Display ▾</button>
   <button class="btn" data-menu="m-imp">Import ▾</button>
   <button class="btn" data-menu="m-exp">Export ▾</button>
-  <button class="btn ico" data-act="help" aria-label="Syntax help">?</button>
+  <button class="btn ico" id="sideb" data-act="side" aria-pressed="false" title="Details panel" aria-label="Show or hide the details panel"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12.5 3v14" stroke="currentColor" stroke-width="1.5"/></svg></button>
+  <button class="btn ico" data-act="help" aria-label="Help" title="Help">?</button>
   <button class="btn acct" id="acct" data-act="acct" hidden></button>
 </header>
 <div class="menu" id="m-acct" hidden></div>
@@ -237,7 +237,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 </div>
 <div class="menu" id="m-disp" hidden>
   <div class="hd">Theme</div>
-  <div class="segr"><label><input type="radio" name="theme" data-set="theme" value=""> System</label><label><input type="radio" name="theme" data-set="theme" value="light"> Light</label><label><input type="radio" name="theme" data-set="theme" value="dark"> Dark</label></div>
+  <div class="segr" role="group" aria-label="Theme"><button data-th="">System</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
   <div class="sep"></div>
   <div class="hd">Column names</div>
   <label><input type="radio" name="names" data-set="names" value="logical"> Logical names</label>
@@ -364,21 +364,11 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 .stage{flex:1;position:relative;overflow:hidden;background-color:var(--canvas);background-image:radial-gradient(var(--dot) 1.1px,transparent 1.2px);background-size:20px 20px}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:none;user-select:none;-webkit-user-select:none}
 #cv:active{cursor:grabbing}
-.zoom{position:absolute;right:14px;bottom:14px;display:flex;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.08);overflow:hidden}
-.zoom button{border:0;background:none;height:36px;min-width:36px;padding:0 9px;cursor:pointer;display:grid;place-items:center;white-space:nowrap}
-.zoom button:hover{background:var(--soft)}.zoom #zl{font-size:12px;min-width:52px;color:var(--muted)}
-.zoom .sep{width:1px;background:var(--line)}
-.swipe{display:flex;align-items:center;gap:2px;padding:0 4px 0 10px}.swipe span{font-size:12px;color:var(--muted);margin-right:4px;white-space:nowrap}
-.swipe button{display:flex;gap:5px;align-items:center;height:28px;min-width:0;padding:0 8px;border-radius:6px;font-size:12.5px;color:var(--muted)}
-.swipe button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);font-weight:500}
-@media (pointer:coarse){.swipe,.swipe+.sep{display:none}}
-.noswipe .swipe,.noswipe .swipe+.sep{display:none}
-@media (max-width:620px){.swipe span{display:none}.zoom [data-act=legend],.zoom [data-act=legend]+.sep{display:none}}
+@media (max-width:620px){.zoom [data-act=legend],.zoom [data-act=legend]+.sep{display:none}}
 .mmap{position:absolute;left:14px;bottom:14px;width:220px;height:150px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.1);overflow:hidden}
 .mmap[hidden]{display:none}.mmap canvas{display:block;width:100%;height:100%;cursor:pointer;touch-action:none}
 .mmx{position:absolute;top:2px;right:2px;width:24px;height:24px;border:0;border-radius:6px;background:var(--panel);color:var(--muted);cursor:pointer;font-size:16px;line-height:1;opacity:.75}.mmx:hover{opacity:1;background:var(--soft)}
 .stage.map .legend{bottom:176px}
-#mapb[aria-pressed=true]{color:var(--accent);background:var(--accent-soft)}
 @media (max-width:620px){.mmap{width:160px;height:110px}.stage.map .legend{bottom:136px}}
 .legend{position:absolute;left:14px;bottom:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .legend[hidden]{display:none}.legend div{display:flex;align-items:center;gap:8px;padding:2px 0}
@@ -406,9 +396,9 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
       <button data-act="map" id="mapb" title="Overview map (M)" aria-pressed="false">Map</button><div class="sep"></div>
       <button data-act="legend" title="Relationship key">Key</button><div class="sep"></div>
       <button data-menu="m-arr" title="Auto-arrange options">Arrange ▾</button><div class="sep"></div>
-      <button data-act="zout" aria-label="Zoom out"><svg width="14" height="14"><path d="M2 7h10" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      <button data-act="zout" aria-label="Zoom out" title="Zoom out"><svg width="14" height="14"><path d="M2 7h10" stroke="currentColor" stroke-width="1.6"/></svg></button>
       <button id="zl" data-act="z100" title="Reset to 100% (1)">100%</button>
-      <button data-act="zin" aria-label="Zoom in"><svg width="14" height="14"><path d="M2 7h10M7 2v10" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="sep"></div>
+      <button data-act="zin" aria-label="Zoom in" title="Zoom in"><svg width="14" height="14"><path d="M2 7h10M7 2v10" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="sep"></div>
       <button data-act="fit" title="Fit to screen (0)" aria-label="Fit to screen"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <aside class="insp" id="insp" hidden></aside>
@@ -420,7 +410,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 
 <style>
 .insp{position:absolute;top:12px;right:12px;width:310px;max-height:calc(100% - 76px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.14);font-size:13px}
-.insp[hidden]{display:none}
+.insp[hidden]{display:none}.ovn{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin-bottom:10px}.ovn span{color:var(--muted)}.ovn b{font-weight:600}
 .ih{display:flex;gap:10px;align-items:flex-start;padding:14px 14px 12px;border-top:5px solid var(--hc,var(--accent));border-radius:10px 10px 0 0}
 .ih div{flex:1}.ih b{display:block;font-size:16px;line-height:1.25}.ih code{font-size:12px;color:var(--muted)}
 .x{border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--muted);width:32px;height:32px;border-radius:6px;flex:none}.x:hover{background:var(--soft)}
@@ -495,8 +485,6 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 .help{font-size:13.5px}.help pre{background:var(--soft);border-radius:8px;padding:10px 12px;overflow:auto;font:12.5px/1.55 var(--mono);margin:6px 0 0}
 .help h4{margin:10px 0 0}.help p{margin:4px 0}
 .fekeys{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;align-items:baseline;font-size:13px;margin:6px 0}.fekeys kbd{font:12px var(--mono);background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:1px 6px;justify-self:start}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:120;background:#201f1e;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
-.toast[hidden]{display:none}
 @media (max-width:820px){
   .app{grid-template-columns:minmax(0,1fr)}.split{display:none}
   .seg{display:flex}.brand{display:none}
@@ -1490,7 +1478,14 @@ $('#xq').addEventListener('input',renderExplorer);
 
 /* ---------- inspector ---------- */
 const swatches=(act,cur)=>`<div class="sw">${SWATCH.map(c=>`<button data-act="${act}" data-v="${c}" style="--c:${COLORS[c]}" title="${c}" aria-label="${c}" class="${String(cur).toLowerCase()===c?'on':''}"></button>`).join('')}</div>`;
-function renderInspector(){const el=$('#insp');const s=state.sel;if(!s||!B){el.hidden=true;return}const th=lastTh||theme();let h='';const vw=curView();const views=proj().views||[];
+/* The details panel opens with a selection. The header button hides it for good, or with nothing selected
+   shows an overview of the diagram. */
+let insOn=true,insOver=false;try{insOn=localStorage.getItem('dvdiagram.insp')!=='0'}catch(e){}
+function setInsp(v){insOn=v;insOver=v&&!state.sel;try{localStorage.setItem('dvdiagram.insp',v?'1':'0')}catch(e){}renderInspector()}
+function renderInspector(){const el=$('#insp');if(!B||!insOn&&!proj().training)el.hidden=true;else if(state.sel)inspectSel();else if(insOver)inspectAll(el);else el.hidden=true;$('#sideb').setAttribute('aria-pressed',String(!el.hidden))}
+function inspectAll(el){const own=[...B.tables.values()].filter(t=>t.defined&&!t.ext);const n=(k,l,l2)=>`<span>${l}</span><b>${k}</b>`;
+ el.innerHTML=`<div class="ih"><div><b>${esc(proj().name)}</b><code>${esc(curView()?curView().name:'All tables')}</code></div><button class="x" data-act="close" aria-label="Close">×</button></div><div class="isec"><div class="ovn">${n(own.length,'Tables')}${n(own.reduce((s,t)=>s+t.cols.length,0),'Columns')}${n(B.rels.length,'Relationships')}${n(B.groups.length,'Groups')}${n(B.notes.length,'Notes')}</div><p class="hint">Select a table, column, relationship, group or note to see and change its details here.</p></div>`;el.hidden=false}
+function inspectSel(){const el=$('#insp');const s=state.sel;const th=lastTh||theme();let h='';const vw=curView();const views=proj().views||[];
  if(s.k==='t'){const t=B.tables.get(s.id);if(!t){el.hidden=true;return}const hc=t.ghost?th.err:t.ext?col(t.color,'#5b6b7f'):(!t.defined)?th.std:col(t.color,SRCC[t.src]||th.accent);
   h+=`<div class="ih" style="--hc:${hc}"><div><b>${esc(t.display)}</b><code>${esc(t.name)}</code></div><button class="x" data-act="close" aria-label="Close">×</button></div><div class="isec"><div class="chips"><span class="chip">${t.ghost?'Not defined':t.src==='sp'?'SharePoint list':t.src==='sql'?'SQL table'+(t.set.schema&&t.set.schema!==true?` in ${esc(t.set.schema)}`:''):t.ext?`From “${esc(t.sol)}”${t.defined?', extended':''}`:t.std?(t.defined?'Standard, extended':'Standard table'):'Custom table'}</span>${B.excluded.has(t.key)?'<span class="chip">Not checked</span>':''}${t.src==='sp'&&/^https:\/\//.test(String(t.set.site||''))?`<a class="chip" href="${esc(String(t.set.site).replace(/\/+$/,'')+'/_layouts/15/viewlsts.aspx')}" target="_blank" rel="noopener">Site contents ↗</a>`:''}${t.defined&&!t.src?`<span class="chip">${t.own==='org'||t.own==='organization'?'Organisation owned':'User or team owned'}</span>`:''}<span class="chip">${t.cols.filter(c=>!c.sys).length} columns</span></div></div>`;
   if(t.defined)h+=`<div class="isec"><h4>Header colour</h4>${swatches('tcolor',t.color)}</div><div class="isec acts"><button class="btn sm" data-act="addcol">+ Column</button><button class="btn sm" data-act="goto" data-ln="${t.ln}">Go to code</button><button class="btn sm ico" data-act="tmore" aria-label="More actions" title="More">⋯</button></div>`;
@@ -1694,7 +1689,7 @@ function renderProjMenu(){const all=Object.values(store.projects).filter(p=>!p.t
 function syncDisp(){const s=S();const th=document.documentElement.dataset.theme||'';$$('#m-arr [data-act=arrange]').forEach(b=>b.classList.toggle('cur',b.dataset.v===s.arrange));$$('#m-disp [data-set],#m-arr [data-set]').forEach(i=>{if(i.dataset.set==='theme')i.checked=i.value===th;else if(i.type==='radio')i.checked=s[i.dataset.set]===i.value;else i.checked=!!s[i.dataset.set]})}
 $('#m-arr').addEventListener('change',e=>{const i=e.target.closest('[data-set]');if(!i)return;S()[i.dataset.set]=i.value;doArrange(S().arrange||'lr',true)});
 function doArrange(mode,keepMenu){const s=S();s.arrange=mode;const vis=visible();arrange(mode,vis);for(const r of B.rels)if(vis.has(r.many)&&vis.has(r.one))delete lay().e[r.id];for(const n of visNotes())delete lay().n[n.id];touch();render();fit();if(keepMenu)syncDisp();else toast({lr:'Arranged left to right',pipeline:'Arranged as a pipeline',snowflake:'Arranged as a snowflake',compact:'Arranged compactly'}[mode])}
-$('#m-disp').addEventListener('change',e=>{const i=e.target.closest('[data-set]');if(!i)return;if(i.dataset.set==='theme'){setTheme(i.value);return}const s=S();s[i.dataset.set]=i.type==='radio'?i.value:i.checked;touch();if(i.dataset.set==='system'||i.dataset.set==='keys')reparse();else{render();if(i.dataset.set==='order')renderInspector()}});
+$('#m-disp').addEventListener('change',e=>{const i=e.target.closest('[data-set]');if(!i)return;const s=S();s[i.dataset.set]=i.type==='radio'?i.value:i.checked;touch();if(i.dataset.set==='system'||i.dataset.set==='keys')reparse();else{render();if(i.dataset.set==='order')renderInspector()}});
 
 /* ---------- export ---------- */
 const dlP=(window.claude&&window.claude.use)?Promise.race([claude.use('downloads').catch(()=>null),new Promise(r=>setTimeout(()=>r(null),4000))]):Promise.resolve(null);
@@ -2517,7 +2512,7 @@ const ACT={
   l.innerHTML=`<div>${line(th.accent,'',2.2)} Parental</div><div>${line(th.edge,'',1.5)} Referential</div><div>${line(th.err,'',1.5)} Restrict delete</div><div>${line(th.warn,'6 4',1.5)} Custom</div><div>${line('#8764b8','7 4',1.6)} Many-to-many</div><div style="color:var(--muted);margin-top:4px">Crow’s foot = many side · ○ optional · ‖ required</div>`}},
  exp:el=>doExport(el.dataset.v),import:()=>{closeMenus();$('#file').click()},copycode:()=>{closeMenus();copyText(proj().dsl)},
  help:()=>showHelp(),tab:el=>{setTab(el.dataset.v);if(matchMedia('(max-width:820px)').matches)setPane('code')},pane:el=>setPane(el.dataset.v),
- goto:el=>{const ln=+el.dataset.ln;if(ln)gotoLine(ln)},noop:()=>{},close:()=>select(null),
+ goto:el=>{const ln=+el.dataset.ln;if(ln)gotoLine(ln)},noop:()=>{},close:()=>{insOver=false;select(null)},
  mgroup:()=>groupModal(selIds()),ungroup:()=>groupTables(selIds(),null),mdrop:el=>selectTables(selIds().filter(k=>k!==el.dataset.v)),
  munview:()=>{const v=curView();const ids=selIds();v.tables=v.tables.filter(k=>!ids.includes(k));state.sel=null;touch();renderViewbar();render();renderInspector()},
  mcolor:el=>{const ts=selIds().map(k=>B.tables.get(k)).filter(t=>t&&t.defined&&!t.ext).sort((a,b)=>b.ln-a.ln);for(const t of ts)setLineSetting(t.ln,['color','headercolor'],el.dataset.v);reparse()},
@@ -2538,6 +2533,7 @@ const ACT={
  acct:el=>acctMenu(el),gsync:async()=>{closeMenus();if(cloud&&cloud.pull){try{await flush();await cloud.pull();toast('Synced')}catch(e){toast('Couldn’t sync just now')}}},gout:async()=>{closeMenus();try{if(dirty.size)await flush()}catch(e){}await G_.F.signOut(G_.auth);toast('Signed out. Your diagrams stay on this device.')},
  files:()=>{closeMenus();filesModal()},
  pastecode:()=>{closeMenus();const md=modal('Paste code or DBML',`<p class="hint" style="margin:0">Paste Dataverse Diagram code or dbdiagram.io DBML. It opens as a new diagram.</p><label>Name<input id="pcn" value="Pasted diagram"></label><textarea id="pct" spellcheck="false" placeholder="Table rdp_project &quot;Project&quot; { … }"></textarea>`,[{label:'Cancel'},{label:'Create diagram',pri:true,fn:m=>{const t=$('#pct',m).value;if(!t.trim())return false;const p=newProject($('#pcn',m).value.trim()||'Pasted diagram',t);store.projects[p.id]=p;openProject(p.id);touch();toast('Diagram created')}}],true);setTimeout(()=>$('#pct',md).focus(),50)},
+ side:()=>setInsp($('#insp').hidden),
  codepanel:()=>setCode(document.body.classList.contains('nocode')),
  importsol:()=>{closeMenus();$('#file').click()},
  spimport:()=>spImportModal(),sqlpaste:()=>sqlPasteModal(),
@@ -2662,7 +2658,7 @@ Rule rdp_project "Reason when Red" {
 <h4>Colours</h4><p>blue, navy, teal, green, lime, gold, orange, red, pink, purple, brown, grey, or any #hex. Notes: yellow, blue, green, pink, purple, grey.</p>
 <h4>Your diagrams</h4><p>Project ▾ ▸ All diagrams (Ctrl + O) lists every diagram with search and sorting: open, rename, duplicate, download or delete them, one at a time or several at once. Deleting while signed in removes the diagram from your other devices too.</p>
 <h4>Importing a solution</h4><p>Import ▸ Power Platform solution reads an exported solution .zip (or its customizations.xml) and builds a new diagram: tables, columns, global and local choices, lookups with their cascade behaviour and relationship names, and many-to-many relationships. The publisher prefix and choice value prefix come from the solution. System columns are left out; anything else that couldn’t be brought across is listed at the end of the code.</p>
-<h4>Canvas</h4><p>The button at the top left (or Ctrl + \) hides the code to give the diagram the full width.</p><p><b>Line things up:</b> hold Ctrl while you drag a table, note or group and it snaps its edges or centre to the other tables and notes, with pink guides showing what it lines up with.</p><p><b>Swipe to: Zoom</b> (bottom right, the default): swipe or the mouse wheel zooms, and Shift + scroll or a sideways swipe moves. <b>Swipe to: Pan</b>: two-finger swipe or scroll moves around. Pinch or Ctrl + scroll always zooms. The setting is shared by every Forge app on this device. Drag empty space, drag with the middle or right mouse button, or hold Space and drag to move. Keys: arrows move around, + and − zoom, 1 resets to 100%, 0 or Shift + 1 fits everything, M shows or hides the map. In the map (bottom left), click to jump, drag the blue box to move, or scroll to zoom. Click a table or line to inspect it, double-click a table to jump to its code. Lines are right-angled: drag any middle segment to move it, double-click a segment to add a bend, and use Reset line to straighten it again. Arrow keys nudge the selected tables. <b>Several tables:</b> Shift+click (or Ctrl+click) adds or takes out a table, Shift+drag on empty canvas draws a box round them, Ctrl+A picks every table in view. Drag one to move them all, and use <b>New group</b> (Ctrl+G) or <b>Add to a group</b> in the details pane. Ctrl+Shift+G takes them out of their group. Standard tables such as account and systemuser appear automatically when you look them up.</p>
+<h4>Canvas</h4><p>The button at the top left (or Ctrl+B) hides the code to give the diagram the full width.</p><p><b>Line things up:</b> hold Ctrl while you drag a table, note or group and it snaps its edges or centre to the other tables and notes, with pink guides showing what it lines up with.</p><p><b>Swipe to: Zoom</b> (bottom right, the default): swipe or the mouse wheel zooms, and Shift + scroll or a sideways swipe moves. <b>Swipe to: Pan</b>: two-finger swipe or scroll moves around. Pinch or Ctrl + scroll always zooms. The setting is shared by every Forge app on this device. Drag empty space, drag with the middle or right mouse button, or hold Space and drag to move. Keys: arrows move around, + and − zoom, 1 resets to 100%, 0 or Shift + 1 fits everything, M shows or hides the map. In the map (bottom left), click to jump, drag the blue box to move, or scroll to zoom. Click a table or line to inspect it, double-click a table to jump to its code. Lines are right-angled: drag any middle segment to move it, double-click a segment to add a bend, and use Reset line to straighten it again. Arrow keys nudge the selected tables. <b>Several tables:</b> Shift+click (or Ctrl+click) adds or takes out a table, Shift+drag on empty canvas draws a box round them, Ctrl+A picks every table in view. Drag one to move them all, and use <b>New group</b> (Ctrl+G) or <b>Add to a group</b> in the details pane. Ctrl+Shift+G takes them out of their group. Standard tables such as account and systemuser appear automatically when you look them up.</p>
 </div>`,[{label:'Done',pri:true}],true)}
 
 /* ---------- training mode ----------
@@ -3499,7 +3495,7 @@ function fvRuleWorkflow(t,r,ver){const file=`${String(r.name).replace(/[^A-Za-z0
  return{file:'Workflows/'+file,xml:`<Workflow WorkflowId="{${r.id}}" Name="${esc(r.name)}" Description="${esc(r.desc||'')}"><XamlFileName>/Workflows/${esc(file)}</XamlFileName><Type>1</Type><Subprocess>0</Subprocess><Category>2</Category><Mode>1</Mode><Scope>4</Scope><OnDemand>0</OnDemand><TriggerOnCreate>0</TriggerOnCreate><TriggerOnDelete>0</TriggerOnDelete><AsyncAutodelete>0</AsyncAutodelete><SyncWorkflowLogOnFailure>0</SyncWorkflowLogOnFailure><StateCode>${r.on!==false?1:0}</StateCode><StatusCode>${r.on!==false?2:1}</StatusCode><RunAs>1</RunAs><IsTransacted>1</IsTransacted><IntroducedVersion>${esc(ver)}</IntroducedVersion><IsCustomizable>1</IsCustomizable><BusinessProcessType>0</BusinessProcessType><IsCustomProcessingStepAllowedForOtherPublishers>1</IsCustomProcessingStepAllowedForOtherPublishers><ProcessTriggerScope>2</ProcessTriggerScope><ModernFlowType>0</ModernFlowType><PrimaryEntity>${esc(t.name)}</PrimaryEntity><LocalizedNames><LocalizedName languagecode="1033" description="${esc(r.name)}" /></LocalizedNames><Descriptions><Description languagecode="1033" description="${esc(r.desc||'')}" /></Descriptions></Workflow>`,xaml:fvRuleXaml(t,r)}}
 
 /* ---------- start ---------- */
-function setTheme(v){v=v==='light'||v==='dark'?v:'';try{if(v)localStorage.setItem('dvdiagram.theme',v);else localStorage.removeItem('dvdiagram.theme')}catch(e){}if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme}
+Suite.theme.adopt(localStorage.getItem('dvdiagram.theme'));
 new MutationObserver(()=>render()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>render());
 loadLocal();

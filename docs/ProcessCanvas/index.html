@@ -6,6 +6,7 @@
 <title>Process Canvas</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='8' height='6' rx='2' fill='%230f6cbd'/%3E%3Cpath d='M17 9.5l4.5 4.5-4.5 4.5-4.5-4.5z' fill='%23ca5010'/%3E%3Crect x='2' y='16' width='8' height='6' rx='2' fill='%23038387'/%3E%3Cpath d='M6 8v8M10 19h3.5M10 5h7v4' fill='none' stroke='%238764b8' stroke-width='1.6'/%3E%3C/svg%3E">
 <meta name="claude:search" content="A Miro-style whiteboard for mapping business processes and Power Automate flows. Draw stickies, shapes, swimlanes, frames and connectors, or import a Dataverse solution zip and every cloud flow is laid out step by step like the designer, with conditions, loops, scopes, run-after paths, step details, review checks, a solution overview of flows and tables, and Markdown documentation.">
+<script>try{const t=localStorage.getItem('forge.theme')??localStorage.getItem('pcanvas.theme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -62,7 +63,6 @@ code,.mono{font-family:var(--mono)}
 .menu .mq{margin:4px 4px 6px;height:32px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--panel);width:calc(100% - 8px)}
 .menu .pl{max-height:min(60vh,520px);overflow:auto}.menu .pl button span{overflow:hidden;text-overflow:ellipsis}.menu .pl button.cur{background:var(--accent-soft)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-.noswipe .swipe,.noswipe .swipe+.zs{display:none}
 
 .main{position:relative;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;min-height:0}
 .code{width:var(--cw,360px);display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--panel);border-right:1px solid var(--line);min-height:0;position:relative;z-index:12}
@@ -139,8 +139,6 @@ code,.mono{font-family:var(--mono)}
 .it.shape .wn{position:absolute;right:-6px;top:-6px;min-width:16px;height:16px;border-radius:8px;background:var(--warn);color:#fff;font:600 10px/16px var(--ui);text-align:center;padding:0 4px}
 .mmap{position:absolute;left:68px;bottom:12px;z-index:10;width:220px;height:150px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.1);overflow:hidden}.mmap[hidden]{display:none}.mmap canvas{display:block;width:100%;height:100%;cursor:pointer;touch-action:none}
 .mmx{position:absolute;top:2px;right:2px;width:24px;height:24px;border:0;border-radius:6px;background:var(--panel);color:var(--muted);cursor:pointer;font-size:16px;line-height:1;opacity:.75}
-.swipe{display:flex;align-items:center;gap:2px;padding:0 2px 0 6px}.swipe span{font-size:12px;color:var(--muted);margin-right:2px;white-space:nowrap}.swipe button[aria-pressed=true],#mapb[aria-pressed=true]{background:var(--accent-soft)!important;color:var(--accent);font-weight:500}
-.zs{width:1px;height:20px;background:var(--line);margin:0 2px}@media (pointer:coarse){.swipe,.swipe+.zs{display:none}}@media (max-width:620px){.swipe span{display:none}.mmap{width:160px;height:110px}}
 .dlg.pal{place-items:start center;padding-top:12vh}.dlg.pal>div{width:min(620px,100%);gap:8px;padding:12px}.dlg.pal input{height:40px;border:1px solid var(--accent);border-radius:7px;padding:0 12px;background:var(--panel);font-size:15px}
 .pall{max-height:52vh;overflow:auto;display:grid}.pall button{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;align-items:baseline;border:0;background:none;text-align:left;padding:7px 8px;border-radius:6px;cursor:pointer}.pall button.on{background:var(--accent-soft)}
 .pall b{color:var(--muted);font-weight:400}.pall span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pall small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
@@ -202,8 +200,6 @@ code,.mono{font-family:var(--mono)}
 .rail button:hover{background:var(--soft)}.rail button.on{background:var(--accent-soft);color:var(--accent)}
 .rail button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
 .rail .sep{height:1px;background:var(--line);margin:3px 4px}
-.zoom{position:absolute;right:12px;bottom:12px;z-index:10;display:flex;align-items:center;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
-.zoom button{height:30px;min-width:30px;border:0;background:none;border-radius:5px;cursor:pointer;padding:0 6px}.zoom button:hover{background:var(--soft)}
 #zl{font:12px var(--mono);min-width:52px}
 
 .ctx{position:absolute;z-index:15;display:flex;align-items:center;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px;box-shadow:0 6px 20px rgba(0,0,0,.14);white-space:nowrap}
@@ -279,8 +275,6 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
 #empty .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;pointer-events:auto}
 .drop{position:absolute;inset:8px;border:2px dashed var(--accent);border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,transparent);z-index:30;display:grid;place-items:center;font-weight:600;color:var(--accent);pointer-events:none}
 .drop[hidden]{display:none}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:9px 16px;border-radius:8px;z-index:90;font-size:13px;max-width:min(560px,92vw);box-shadow:0 8px 24px rgba(0,0,0,.2)}
-.toast[hidden]{display:none}
 .dlg{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.32);display:grid;place-items:center;padding:16px}
 .dlg[hidden]{display:none}
 .dlg>div{background:var(--panel);border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.3);width:min(440px,100%);padding:20px;display:grid;gap:12px;max-height:86vh;overflow:auto}
@@ -344,7 +338,7 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
 </div>
 <div class="menu" id="m-disp" hidden>
   <div class="hd">Theme</div>
-  <div class="segr"><label><input type="radio" name="theme" data-set="theme" value=""> System</label><label><input type="radio" name="theme" data-set="theme" value="light"> Light</label><label><input type="radio" name="theme" data-set="theme" value="dark"> Dark</label></div>
+  <div class="segr" role="group" aria-label="Theme"><button data-th="">System</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
   <div class="sep"></div>
   <label><input type="checkbox" data-set="code"> Code pane<small>Ctrl+B</small></label>
   <label><input type="checkbox" data-set="side"> Details pane</label>
@@ -418,7 +412,7 @@ details.raw summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:
       <button data-act="redo" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 20 20"><path d="M13 5l3.5 3.5L13 12"/><path d="M16.5 8.5H8a4.5 4.5 0 000 9h3"/></svg></button>
     </div>
     <div class="mmap" id="mmap" hidden><canvas id="mmc" aria-label="Overview map. Click or drag to move around the board." role="img"></canvas><button class="mmx" data-act="mmap" aria-label="Hide map" title="Hide map (M)">×</button></div>
-    <div class="zoom"><div class="swipe" role="group" aria-label="Two-finger swipe and scroll wheel"><span>Swipe to</span><button data-act="swipe" data-v="pan" title="Two-finger swipe moves around. Pinch, or hold Ctrl, to zoom.">Pan</button><button data-act="swipe" data-v="zoom" title="Two-finger swipe or the mouse wheel zooms. Hold Shift, or swipe sideways, to move.">Zoom</button></div><span class="zs"></span><button data-act="mmap" id="mapb" title="Overview map (M)" aria-pressed="false">Map</button><span class="zs"></span><button data-act="zout" aria-label="Zoom out">−</button><button id="zl" data-act="z100" title="Reset to 100%">100%</button><button data-act="zin" aria-label="Zoom in">+</button><button data-act="fit" title="Fit to screen (Shift+1)" aria-label="Fit to screen"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button></div>
+    <div class="zoom"><div class="swipe" role="group" aria-label="Two-finger swipe and scroll wheel"><span>Swipe to</span><button data-act="swipe" data-v="pan" title="Two-finger swipe moves around. Pinch, or hold Ctrl, to zoom."><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v14M1 8h14M8 1 5.8 3.2M8 1l2.2 2.2M8 15l-2.2-2.2M8 15l2.2-2.2M1 8l2.2-2.2M1 8l2.2 2.2M15 8l-2.2-2.2M15 8l-2.2 2.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Pan</button><button data-act="swipe" data-v="zoom" title="Two-finger swipe or the mouse wheel zooms. Hold Shift, or swipe sideways, to move."><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.2 10.2 14.5 14.5M4.4 6.5h4.2M6.5 4.4v4.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Zoom</button></div><div class="sep"></div><button data-act="mmap" id="mapb" title="Overview map (M)" aria-pressed="false">Map</button><div class="sep"></div><button data-act="zout" aria-label="Zoom out" title="Zoom out"><svg width="14" height="14"><path d="M2 7h10" stroke="currentColor" stroke-width="1.6"/></svg></button><button id="zl" data-act="z100" title="Reset to 100% (1)">100%</button><button data-act="zin" aria-label="Zoom in" title="Zoom in"><svg width="14" height="14"><path d="M2 7h10M7 2v10" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="sep"></div><button data-act="fit" title="Fit to screen (0)" aria-label="Fit to screen"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <div class="ctx" id="ctx" hidden></div>
     <div id="empty" hidden>
       <h1>Map a process or a flow</h1>
@@ -1650,7 +1644,7 @@ function globalKey(e){const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();if(!$('
  if(e.altKey&&!c&&e.code==='KeyN'){e.preventDefault();newProcess();return true}
  if(c&&e.shiftKey&&k==='e'){e.preventDefault();toggleCode(true);codeTab('exp');$('#xq').focus();return true}
  if(c&&e.shiftKey&&k==='m'){e.preventDefault();toggleCode(true);codeTab('checks');return true}
- if(c&&!e.shiftKey&&k==='b'&&!(e.target&&e.target.isContentEditable)){e.preventDefault();toggleCode();return true}
+ 
  if(c&&!e.shiftKey&&k==='s'){e.preventDefault();saveLocal(true);if(cloud)flush();toast(cloud?'Saved to your account':'Saved on this device');return true}
  return false}
 
@@ -1727,12 +1721,12 @@ function initCode(){const ta=$('#src');
 <script>
 'use strict';
 /* ---------- Display menu, snippets, paste ---------- */
-let theme='';try{theme=localStorage.getItem('pcanvas.theme')||''}catch(e){}
 let swipeBtns=true;try{swipeBtns=localStorage.getItem('pcanvas.swipebtn')!=='0'}catch(e){}
-function applyTheme(){if(theme)document.documentElement.dataset.theme=theme;else delete document.documentElement.dataset.theme;ACC=null;drawMap()}
-function dispState(){const m=$('#m-disp');for(const r of m.querySelectorAll('[data-set=theme]'))r.checked=r.value===theme;
+function applyTheme(){ACC=null;drawMap()}
+Suite.theme.adopt(localStorage.getItem('pcanvas.theme'));Suite.theme.on(applyTheme);
+function dispState(){const m=$('#m-disp');
  const st={code:!$('#code').hidden,side:sideOn,map:mapOn,follow,swipe:swipeBtns,links:showLinks};for(const c of m.querySelectorAll('input[type=checkbox][data-set]'))c.checked=!!st[c.dataset.set]}
-function setDisp(k,v){if(k==='theme'){theme=v;try{localStorage.setItem('pcanvas.theme',v)}catch(e){}applyTheme();return}
+function setDisp(k,v){
  if(k==='code')toggleCode(v);else if(k==='side'){if(sideOn!==v)act('side')}else if(k==='map')setMap(v);else if(k==='follow'){follow=v;$('#follow').checked=v;try{localStorage.setItem('pcanvas.follow',v?'1':'0')}catch(e){}}
  else if(k==='links'){showLinks=v;try{localStorage.setItem('pcanvas.links',v?'1':'0')}catch(e){}drawLines()}
  else if(k==='swipe'){swipeBtns=v;document.body.classList.toggle('noswipe',!v);try{localStorage.setItem('pcanvas.swipebtn',v?'1':'0')}catch(e){}}}

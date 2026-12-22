@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Project Planner</title>
 <meta name="claude:search" content="Project Planner, a Forge app for planning Power Platform builds. You write a plan in PPML, a small planning markup, with streams, estimates such as ~6w, percentage task breakdowns, blockers, leave and RACI roles. It draws a working-day Gantt timeline and a RACI matrix, and can import processes and tables from a Forge project.">
-<script>try{const t=localStorage.getItem('projectplanner.theme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem('forge.theme')??localStorage.getItem('projectplanner.theme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1.5' y='2' width='10' height='5.5' rx='2' fill='%230f6cbd'/%3E%3Crect x='7' y='9.25' width='10.5' height='5.5' rx='2' fill='%23038387'/%3E%3Cpath d='M11.5 4.75H14v4.5M17.5 12h2.5v4' fill='none' stroke='%238764b8' stroke-width='1.8'/%3E%3Cpath d='M20 16.2l3.3 3.4-3.3 3.4-3.3-3.4z' fill='%23ca5010'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -270,7 +270,6 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 .prev{background:var(--canvas);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:12px/18px var(--mono);white-space:pre;overflow:auto;max-height:52vh;margin:0;tab-size:4}
 .dlg h4{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:12px 0 6px;font-weight:600}
 .syn,.keys{display:grid;grid-template-columns:minmax(0,52%) minmax(0,1fr);gap:0 20px;font-size:13px;margin:4px 0 6px}.syn>*,.keys>*{padding:7px 0;border-top:1px solid var(--line);line-height:1.45}.syn>:nth-child(-n+2),.keys>:nth-child(-n+2){border-top:0}.syn code{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:9px 14px;border-radius:8px;font-size:13.5px;z-index:99;max-width:90vw}
 @media (max-width:900px){.code{position:absolute;left:0;top:0;bottom:0;width:min(100%,380px);z-index:25;box-shadow:8px 0 24px rgba(0,0,0,.15)}
  .side{position:absolute;right:0;top:0;bottom:0;width:min(100%,360px);z-index:25;box-shadow:-8px 0 24px rgba(0,0,0,.15)}
  .imp{grid-template-columns:1fr}.syn,.keys{grid-template-columns:1fr}.syn>:nth-child(even),.keys>:nth-child(even){border-top:0;padding-top:0}.syn>:nth-child(2){padding-top:0}}
@@ -844,7 +843,8 @@ function newPlanObj(src){const now=Date.now(),m=/^\s*Plan\s+"([^"]*)"/m.exec(src
 const plan=()=>store.plans[store.cur];
 const recentPlans=()=>Object.values(store.plans).sort((a,b)=>(b.updated||0)-(a.updated||0));
 /* called after every parse: keeps the plan's text, name and Forge project in step */
-function savePlan(){const p=plan();if(!p)return true;const w=SRC&&SRC.work?SRC.work.id:null;
+let chipK='';function chipSync(p){const k=p.id+'|'+(M.forge||'');if(k!==chipK){chipK=k;if(LIVE)Suite.refreshChip()}}
+function savePlan(){const p=plan();if(!p)return true;chipSync(p);const w=SRC&&SRC.work?SRC.work.id:null;
  if(p.src===ed.value&&p.name===M.name&&p.work===w)return true;p.src=ed.value;p.name=M.name;p.work=w;p.updated=Date.now();const ok=persist();queueCloud(p.id);return ok}
 function openPlan(id){if(!store.plans[id])return;if(typeof trOn==='function'&&trOn())trExit('none');store.cur=id;persist();sel=null;ed.value=plan().src;ed.scrollTop=0;curLn=-1;reparse();setTimeout(toStart,0)}
 function createPlan(src){const p=newPlanObj(src);store.plans[p.id]=p;openPlan(p.id);return p}
@@ -1000,7 +1000,7 @@ function palette(pre){document.querySelector('.qo')?.remove();const b=document.c
  inp.oninput=()=>{i=0;draw()};inp.onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();i=(i+(e.key==='ArrowDown'?1:-1)+items.length)%Math.max(1,items.length);draw()}else if(e.key==='Enter'){e.preventDefault();go(i)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();b.remove();ed.focus()}};
  list.onmousedown=e=>{const t=e.target.closest('[data-j]');if(t){e.preventDefault();go(+t.dataset.j)}};b.onmousedown=e=>{if(e.target===b)b.remove()};draw();inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length)}
 document.addEventListener('keydown',e=>{const c=e.ctrlKey||e.metaKey;if(!c||e.altKey)return;const k=e.key.toLowerCase();
- if(k==='p'&&!e.shiftKey){e.preventDefault();palette('')}else if(k==='g'&&!e.shiftKey){e.preventDefault();palette(':')}else if(k==='b'&&!e.shiftKey&&!/INPUT/.test(document.activeElement?.tagName||'')){e.preventDefault();showLeft($('#left').hidden)}},true);
+ if(k==='p'&&!e.shiftKey){e.preventDefault();palette('')}else if(k==='g'&&!e.shiftKey){e.preventDefault();palette(':')}},true);
 
 /* ---------- render ---------- */
 const ZOOM={day:24,week:11,month:4};
@@ -1836,9 +1836,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!
 addEventListener('resize',()=>trPlace());
 
 /* light, dark or the system's, kept per device like the other Forge apps */
-function setTheme(v){v=v==='light'||v==='dark'?v:'';try{if(v)localStorage.setItem('projectplanner.theme',v);else localStorage.removeItem('projectplanner.theme')}catch(e){}if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;themeUI()}
-function themeUI(){const t=document.documentElement.dataset.theme||'';document.querySelectorAll('button[data-th]').forEach(b=>b.classList.toggle('on',b.dataset.th===t))}
-document.addEventListener('click',e=>{const b=e.target.closest('button[data-th]');if(b)setTheme(b.dataset.th)});themeUI();
+Suite.theme.adopt(localStorage.getItem('projectplanner.theme'));
 $('#helpb').onclick=helpDlg;
 /* resizable panes and task-name column, kept per device */
 function grip(el,{key,get,set,min,max,def,done}){const load=()=>{try{const w=+localStorage.getItem(key);if(w)set(Math.max(min(),Math.min(w,max())))}catch(e){}};if(el)load();
@@ -1859,7 +1857,7 @@ loadStore();let saved=null;if(TR.s.active){try{saved=localStorage.getItem(TRKEY)
 ed.value=saved||(TR.s.active?TRN_BASE():SAMPLE);
 if(innerWidth<=900){showLeft(false);showSide(false)}
 reparse();setTimeout(toStart,0);if(!TR.s.active)setTimeout(openFromForge,0);initCloud();
-if(window.Suite){const sw=$('[data-menu=m-sw]');if(sw)sw.remove();Suite.switcher('pp')}
+if(window.Suite){const sw=$('[data-menu=m-sw]');if(sw)sw.remove();Suite.switcher('pp');Suite.chip('pp',()=>{const p=plan();return p&&!trOn()?{id:p.id,name:p.name,work:M.forge,set:setForge}:null})}
 addEventListener('storage',e=>{if(e.key===LSK&&!(TR.s&&TR.s.active)){const c=store.cur;loadStore();store.cur=c;if(store.plans[c]&&store.plans[c].src!==ed.value){ed.value=store.plans[c].src;reparse()}}});
 if(TR.s.active&&trLesson())trStart(TR.s.lesson,true);else if(TR.s.active){TR.s.active=false;trSave();ed.value=plan().src;reparse()}
 }
