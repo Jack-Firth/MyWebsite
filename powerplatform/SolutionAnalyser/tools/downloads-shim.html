@@ -1,0 +1,8 @@
+<script>(()=>{const ok=/\.(gif|png|jpe?g|webp|mp4|webm|txt|json|md|docx|pptx|epub|csv|html|svg|pdf|xlsx|zip|ics)$/i;
+let dP=null;const get=()=>dP||(dP=window.claude&&window.claude.use?window.claude.use('downloads').catch(()=>null):Promise.resolve(null));
+setTimeout(get,0);const rv=URL.revokeObjectURL.bind(URL);URL.revokeObjectURL=u=>setTimeout(()=>rv(u),60000);
+const click=HTMLAnchorElement.prototype.click;
+HTMLAnchorElement.prototype.click=function(){const h=this.href||'';if(!this.hasAttribute('download')||!/^(blob|data):/.test(h))return click.call(this);
+let n=this.getAttribute('download')||'download';if(!ok.test(n))n+='.txt';
+fetch(h).then(r=>r.blob()).then(async b=>{const d=await get();if(!d)throw{code:'unavailable'};await d.save({filename:n,data:b})})
+.catch(e=>{if(!e||e.code!=='declined')console.warn('Solution Analyser test copy: download failed',e)})}})()</script>

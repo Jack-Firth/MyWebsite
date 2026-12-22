@@ -1,0 +1,34 @@
+// Solution Analyser: review a solution before it moves on, using the Solution Analyser apps.
+Process sa_review {
+	name: "Solution review and sign-off"
+	group: "Solution Analyser"
+	tags: "review"
+	links: "sa_capture"
+	owner: "Solution owner"
+	status: "To be"
+	lanes {
+		DEV: "Maker" [color: blue]
+		APP: "Solution Analyser apps" [color: purple]
+		REV: "Reviewer" [color: teal]
+		OWN: "Solution owner" [color: green]
+	}
+}
+
+\> #exp Export the solution from Development [DEV]
+-> #imp Import the zip into the Solution Analyser hub [DEV] {"type": "user", "table": "sa_solutionimport"}
++> #par Review in parallel
+	1> |Data model|
+		-> #dd Check tables, forms and views in Dataverse Diagram [APP] {"type": "user", "table": "sa_diagram"}
+	2> |Apps|
+		-> #aa Review screens and formulas in App Atlas [APP] {"type": "user", "table": "sa_appreview"}
+	3> |Flows|
+		-> #pc Map the cloud flows in Process Canvas [APP] {"type": "user", "table": "sa_processboard"}
+-> #req Trace requirements to what was built [REV] @dd @aa @pc {"type": "user", "table": "sa_requirementset"}
+G> #pass Everything signed off?
+	Y>
+		-> #sign Approve the version for Test [OWN] {"type": "user"}
+		P> Deploy with Pipelines [DEV] {"process": "sa_capture"}
+		/> Ready to deploy
+	N>
+		-> #fix Fix and export again [DEV] {"type": "user"}
+		G< @imp
