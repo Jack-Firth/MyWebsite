@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Project Planner</title>
 <meta name="claude:search" content="Project Planner, a Forge app for planning Power Platform builds. You write a plan in PPML, a small planning markup, with streams, estimates such as ~6w, percentage task breakdowns, blockers, leave and RACI roles. It draws a working-day Gantt timeline and a RACI matrix, and can import processes and tables from a Forge project.">
-<script>try{const t=localStorage.getItem('projectplanner.theme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem('forge.theme')??localStorage.getItem('projectplanner.theme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1.5' y='2' width='10' height='5.5' rx='2' fill='%230f6cbd'/%3E%3Crect x='7' y='9.25' width='10.5' height='5.5' rx='2' fill='%23038387'/%3E%3Cpath d='M11.5 4.75H14v4.5M17.5 12h2.5v4' fill='none' stroke='%238764b8' stroke-width='1.8'/%3E%3Cpath d='M20 16.2l3.3 3.4-3.3 3.4-3.3-3.4z' fill='%23ca5010'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -270,7 +270,6 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 .prev{background:var(--canvas);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:12px/18px var(--mono);white-space:pre;overflow:auto;max-height:52vh;margin:0;tab-size:4}
 .dlg h4{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:12px 0 6px;font-weight:600}
 .syn,.keys{display:grid;grid-template-columns:minmax(0,52%) minmax(0,1fr);gap:0 20px;font-size:13px;margin:4px 0 6px}.syn>*,.keys>*{padding:7px 0;border-top:1px solid var(--line);line-height:1.45}.syn>:nth-child(-n+2),.keys>:nth-child(-n+2){border-top:0}.syn code{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:9px 14px;border-radius:8px;font-size:13.5px;z-index:99;max-width:90vw}
 @media (max-width:900px){.code{position:absolute;left:0;top:0;bottom:0;width:min(100%,380px);z-index:25;box-shadow:8px 0 24px rgba(0,0,0,.15)}
  .side{position:absolute;right:0;top:0;bottom:0;width:min(100%,360px);z-index:25;box-shadow:-8px 0 24px rgba(0,0,0,.15)}
  .imp{grid-template-columns:1fr}.syn,.keys{grid-template-columns:1fr}.syn>:nth-child(even),.keys>:nth-child(even){border-top:0;padding-top:0}.syn>:nth-child(2){padding-top:0}}
@@ -382,8 +381,8 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 <div class="toast" id="toast" hidden></div>
 <aside class="trc" id="tr" hidden aria-label="Training mode"><div class="tr-hd" id="tr-hd" title="Drag to move. Double-click to put it back."><span class="k">Training</span><b id="tr-ti"></b><button data-tr="list" title="All lessons">Lessons</button><button data-tr="min" id="tr-mn" aria-label="Minimise">–</button><button data-tr="close" title="Leave training" aria-label="Leave training">×</button></div><div class="tr-dots" id="tr-dots"></div><div class="tr-bd" id="tr-bd" aria-live="polite"></div><div class="tr-st" id="tr-st" hidden></div><div class="tr-ft" id="tr-ft"></div></aside>
 <div class="pop" id="pop" hidden role="dialog" aria-label="Edit the plan"></div>
-<script src="../Forge/suite.js?v=2026122102"></script>
-<script src="../Forge/editor.js?v=2026122101"></script>
+<script src="../Forge/suite.js?v=2026122201"></script>
+<script src="../Forge/editor.js?v=2026122201"></script>
 <script>
 {
 'use strict';
@@ -406,7 +405,8 @@ const DAY=864e5;
 const dn=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);if(!m)return null;const t=Date.UTC(+m[1],+m[2]-1,+m[3]);return isNaN(t)?null:Math.round(t/DAY)};
 const iso=d=>new Date(d*DAY).toISOString().slice(0,10);
 const dow=d=>(d+4)%7;
-const fmt=(d,o)=>new Date(d*DAY).toLocaleDateString('en-GB',Object.assign({timeZone:'UTC',day:'numeric',month:'short'},o||{}));
+const FMTS=new Map();/* building a date formatter is slow, so each kind is made once */
+const fmt=(d,o)=>{if(!isFinite(d))return'–';const k=o?JSON.stringify(o):'';let f=FMTS.get(k);if(!f)FMTS.set(k,f=new Intl.DateTimeFormat('en-GB',Object.assign({timeZone:'UTC',day:'numeric',month:'short'},o||{})));return f.format(new Date(d*DAY))};
 const TODAY=(()=>{const n=new Date();return Math.round(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/DAY)})();
 /* ~6w, ~3d, ~0.5d; part days that aren't halves read as hours (8h is a day), so ~2h and ~6h round-trip */
 const dur=d=>{if(d>=5&&Math.abs(d/5-Math.round(d/5*2)/2)<.01)return (Math.round(d/5*2)/2)+'w';if(Math.abs(d*2-Math.round(d*2))<.01||d>=2)return (Math.round(d*2)/2)+'d';return Math.max(.5,Math.round(d*16)/2)+'h'};
@@ -843,7 +843,8 @@ function newPlanObj(src){const now=Date.now(),m=/^\s*Plan\s+"([^"]*)"/m.exec(src
 const plan=()=>store.plans[store.cur];
 const recentPlans=()=>Object.values(store.plans).sort((a,b)=>(b.updated||0)-(a.updated||0));
 /* called after every parse: keeps the plan's text, name and Forge project in step */
-function savePlan(){const p=plan();if(!p)return true;const w=SRC&&SRC.work?SRC.work.id:null;
+let chipK='';function chipSync(p){const k=p.id+'|'+(M.forge||'');if(k!==chipK){chipK=k;if(LIVE)Suite.refreshChip()}}
+function savePlan(){const p=plan();if(!p)return true;chipSync(p);const w=SRC&&SRC.work?SRC.work.id:null;
  if(p.src===ed.value&&p.name===M.name&&p.work===w)return true;p.src=ed.value;p.name=M.name;p.work=w;p.updated=Date.now();const ok=persist();queueCloud(p.id);return ok}
 function openPlan(id){if(!store.plans[id])return;if(typeof trOn==='function'&&trOn())trExit('none');store.cur=id;persist();sel=null;ed.value=plan().src;ed.scrollTop=0;curLn=-1;reparse();setTimeout(toStart,0)}
 function createPlan(src){const p=newPlanObj(src);store.plans[p.id]=p;openPlan(p.id);return p}
@@ -901,7 +902,8 @@ let M=null,sel=null,view='tl',zoom='day',showCrit=false,curLn=-1;
 const who=c=>M.people.find(p=>p.code===c);
 const ini=n=>n.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
 const TOK=/(\/\/.*$)|("(?:[^"\\]|\\.)*")|(\{.*\}\s*$)|\b(Plan|People|Off|Stream|RAID|Baseline)\b|^(\s*)(->|M>|!>|\*>|\+>|[RAID](?=\s))|(#[\w-]+)|(@[\w-]+)|(~\s*[\d.]+\s*(?:-\s*[\d.]+\s*)?[dwh]\b(?:\s*(?:±|\+-)\s*\d+%)?|\b\d+(?:\.\d+)?%)|(\d{4}-\d{2}-\d{2}(?:\s*\.\.\s*\d{4}-\d{2}-\d{2})?)|(\[[^\]]*\])|((?:\bafter|\bwith)(?=\s+@)|(?:\bstart|\buntil|\bon)(?=\s+\d{4}-)|\bdone\b|\bdoing\b|\baffects(?=\s+@)|\b(?:high|medium|low|closed)\s*$)|^(\s*)(\w+)(?=\s*:)/g;
-function hiLine(l){let out='',i=0,r;TOK.lastIndex=0;
+const hiLine=ForgeEditor.memo(hiLine0);
+function hiLine0(l){let out='',i=0,r;TOK.lastIndex=0;
  while((r=TOK.exec(l))){if(r[0]===''){TOK.lastIndex++;continue}out+=esc(l.slice(i,r.index));let h;
   if(r[1])h=`<span class="kc">${esc(r[1])}</span>`;else if(r[2])h=`<span class="kq">${esc(r[2])}</span>`;else if(r[3])h=`<span class="kl">${esc(r[3])}</span>`;
   else if(r[4])h=`<span class="kt">${r[4]}</span>`;else if(r[6])h=esc(r[5])+`<span class="${r[6]==='!>'?'kb':r[6]==='*>'?'kl':/^[RAID]$/.test(r[6])?'kt':'kg'}">${esc(r[6])}</span>`;
@@ -910,9 +912,9 @@ function hiLine(l){let out='',i=0,r;TOK.lastIndex=0;
   out+=h;i=r.index+r[0].length}return out+esc(l.slice(i))}
 function paint(){const L=ed.value.split('\n'),bad=new Map();(M?M.errs:[]).forEach(e=>{if(!bad.has(e.ln)||e.l==='error')bad.set(e.ln,e.l)});
  const H=L.map((l,i)=>{let h=hiLine(l)||' ';const b=bad.get(i);if(b)h=`<span class="${b==='error'?'ce':'cw'}">${h}</span>`;if(i===curLn)h=`<span class="ln-on">${h}</span>`;return h});
- $('#hl').innerHTML=ForgeEditor.view(ed,H).join('\n')+'\n';$('#gut').innerHTML=ForgeEditor.gutter(ed)}
+ ForgeEditor.paint(ed,$('#hl'),$('#gut'),H)}
 let pt=0;
-function reparse(){M_SRC=ed.value;try{M=parse(ed.value)}catch(e){console.error(e);M=parse('');M.errs.push({ln:0,l:'error',m:'Project Planner hit a problem reading this: '+e.message})}
+function reparse(){clearTimeout(pt);M_SRC=ed.value;try{M=parse(ed.value)}catch(e){console.error(e);M=parse('');M.errs.push({ln:0,l:'error',m:'Project Planner hit a problem reading this: '+e.message})}
  {const tr=typeof TR!=='undefined'&&TR.s.active;let ok=true;try{if(tr)localStorage.setItem(TRKEY,ed.value);else ok=savePlan()}catch(e){ok=false}statusUI(!ok)}
  $('#pname').textContent=M.name||'Untitled plan';
  if(sel&&!M.byId.has(sel))sel=null;paint();render()}
@@ -926,8 +928,7 @@ function goLine(ln,focus){const L=ed.value.split('\n');let p=0;for(let i=0;i<ln&
  if(focus){ed.focus({preventScroll:true});ed.setSelectionRange(p,p+(L[ln]||'').length)}curLn=ln;paint();const e=$('#ed');const y=ForgeEditor.viewLine(ed,ln)*20;if(y<e.scrollTop+20||y>e.scrollTop+e.clientHeight-60)e.scrollTop=y-e.clientHeight/3;$('#cpos').textContent='Ln '+(ln+1)}
 /* edit one line of code from the timeline, keeping the editor's own undo */
 function editLine(ln,fn){const L=ed.value.split('\n');if(ln<0||ln>=L.length)return;const old=L[ln],nw=fn(old);if(nw===old)return;
- let p=0;for(let i=0;i<ln;i++)p+=L[i].length+1;const sy=$('#ed').scrollTop;ed.focus({preventScroll:true});ed.setSelectionRange(p,p+old.length);
- if(!document.execCommand('insertText',false,nw))ed.setRangeText(nw);ed.blur();$('#ed').scrollTop=sy;reparse()}
+ let p=0;for(let i=0;i<ln;i++)p+=L[i].length+1;const sy=$('#ed').scrollTop;ForgeEditor.edit(ed,p,p+old.length,nw);ed.blur();$('#ed').scrollTop=sy;reparse()}
 function setTok(line,re,tok){const c=stripC(line),cm=line.slice(c.length);let body=c.replace(/\s+$/,'');const tr=c.slice(body.length);
  if(re.test(body))body=body.replace(re,tok);else{const k=body.search(/\s(\[|\{)/);body=k<0?body+' '+tok:body.slice(0,k)+' '+tok+body.slice(k)}return body+tr+cm}
 const RE={est:/~\s*[\d.]+\s*(?:-\s*[\d.]+\s*)?[dwh]\b(?:\s*(?:±|\+-)\s*\d+%)?|(?<!doing\s)\b\d+(?:\.\d+)?%/i,start:/\b(start|on)\s+\d{4}-\d{2}-\d{2}/,until:/\buntil\s+\d{4}-\d{2}-\d{2}/};
@@ -999,7 +1000,7 @@ function palette(pre){document.querySelector('.qo')?.remove();const b=document.c
  inp.oninput=()=>{i=0;draw()};inp.onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();i=(i+(e.key==='ArrowDown'?1:-1)+items.length)%Math.max(1,items.length);draw()}else if(e.key==='Enter'){e.preventDefault();go(i)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();b.remove();ed.focus()}};
  list.onmousedown=e=>{const t=e.target.closest('[data-j]');if(t){e.preventDefault();go(+t.dataset.j)}};b.onmousedown=e=>{if(e.target===b)b.remove()};draw();inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length)}
 document.addEventListener('keydown',e=>{const c=e.ctrlKey||e.metaKey;if(!c||e.altKey)return;const k=e.key.toLowerCase();
- if(k==='p'&&!e.shiftKey){e.preventDefault();palette('')}else if(k==='g'&&!e.shiftKey){e.preventDefault();palette(':')}else if(k==='b'&&!e.shiftKey&&!/INPUT/.test(document.activeElement?.tagName||'')){e.preventDefault();showLeft($('#left').hidden)}},true);
+ if(k==='p'&&!e.shiftKey){e.preventDefault();palette('')}else if(k==='g'&&!e.shiftKey){e.preventDefault();palette(':')}},true);
 
 /* ---------- render ---------- */
 const ZOOM={day:24,week:11,month:4};
@@ -1316,7 +1317,7 @@ function withPeople(text,lines){const L=text.split('\n'),i=L.findIndex(l=>/^\s*P
  if(i>=0){let j=i+1;while(j<L.length&&stripC(L[j]).trim()!=='}')j++;const keep=L.slice(i+1,j).filter(l=>l.trim());L.splice(i+1,j-(i+1),...keep,...lines);return L.join('\n')}
  const pi=L.findIndex(l=>/^\s*Plan\b/.test(stripC(l)));let at=0;if(pi>=0){at=pi+1;while(at<L.length&&stripC(L[at]).trim()!=='}')at++;at++}
  L.splice(at,0,...(at?['']:[]),'People {',...lines,'}','');return L.join('\n').replace(/\n{3,}/g,'\n\n')}
-function replaceAll(t){ed.focus({preventScroll:true});ed.select();if(!document.execCommand('insertText',false,t))ed.value=t;ed.blur();sel=null;reparse();$('#ed').scrollTop=0}
+function replaceAll(t){ForgeEditor.edit(ed,0,ed.value.length,t);ed.blur();sel=null;reparse();$('#ed').scrollTop=0}
 
 /* ---------- syntax and help ---------- */
 function syntaxDlg(){const b=document.createElement('div');b.className='dlgb';const row=(c,t)=>`<code>${hiLine(c)}</code><span>${t}</span>`;
@@ -1439,9 +1440,9 @@ $('#g').addEventListener('pointerup',()=>{if(!drag)return;const d=drag,x=d.x;dra
 const POP=$('#pop');let popCtx=null;
 const lnText=ln=>ed.value.split('\n')[ln]??'';
 function insertAfter(ln,lines){const L=ed.value.split('\n');let p=0;if(ln>=0){for(let i=0;i<=ln&&i<L.length;i++)p+=L[i].length+1;p=Math.min(p-1,ed.value.length)}
- const t=(ln<0?'':'\n')+lines.join('\n')+(ln<0?'\n':''),sy=$('#ed').scrollTop;ed.focus({preventScroll:true});ed.setSelectionRange(p,p);if(!document.execCommand('insertText',false,t))ed.setRangeText(t);ed.blur();$('#ed').scrollTop=sy;reparse()}
+ const t=(ln<0?'':'\n')+lines.join('\n')+(ln<0?'\n':''),sy=$('#ed').scrollTop;ForgeEditor.edit(ed,p,p,t);ed.blur();$('#ed').scrollTop=sy;reparse()}
 function removeLines(a,b){const L=ed.value.split('\n');let p=0;for(let i=0;i<a;i++)p+=L[i].length+1;let q=p;for(let i=a;i<=b;i++)q+=L[i].length+1;if(q>ed.value.length){q=ed.value.length;if(p>0)p--}
- ed.focus({preventScroll:true});ed.setSelectionRange(p,q);if(!document.execCommand('delete'))ed.setRangeText('');ed.blur();reparse()}
+ ForgeEditor.edit(ed,p,q,'');ed.blur();reparse()}
 const needsQ=n=>(' '+n).search(TAILRE)>=0||/["{}\[\]@~#]|\/\//.test(n)||/^\d{4}-/.test(n);
 const qn=n=>needsQ(n)?'"'+n.replace(/"/g,'”')+'"':n;
 const insTok=(rest,tok)=>{if(!tok)return rest.trim();const k=rest.search(/(^|\s)(\[|\{)/);return(k<0?rest+' '+tok:rest.slice(0,k)+' '+tok+' '+rest.slice(k).trimStart()).replace(/\s{2,}/g,' ').trim()};
@@ -1835,9 +1836,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!
 addEventListener('resize',()=>trPlace());
 
 /* light, dark or the system's, kept per device like the other Forge apps */
-function setTheme(v){v=v==='light'||v==='dark'?v:'';try{if(v)localStorage.setItem('projectplanner.theme',v);else localStorage.removeItem('projectplanner.theme')}catch(e){}if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;themeUI()}
-function themeUI(){const t=document.documentElement.dataset.theme||'';document.querySelectorAll('button[data-th]').forEach(b=>b.classList.toggle('on',b.dataset.th===t))}
-document.addEventListener('click',e=>{const b=e.target.closest('button[data-th]');if(b)setTheme(b.dataset.th)});themeUI();
+Suite.theme.adopt(localStorage.getItem('projectplanner.theme'));
 $('#helpb').onclick=helpDlg;
 /* resizable panes and task-name column, kept per device */
 function grip(el,{key,get,set,min,max,def,done}){const load=()=>{try{const w=+localStorage.getItem(key);if(w)set(Math.max(min(),Math.min(w,max())))}catch(e){}};if(el)load();
@@ -1858,8 +1857,9 @@ loadStore();let saved=null;if(TR.s.active){try{saved=localStorage.getItem(TRKEY)
 ed.value=saved||(TR.s.active?TRN_BASE():SAMPLE);
 if(innerWidth<=900){showLeft(false);showSide(false)}
 reparse();setTimeout(toStart,0);if(!TR.s.active)setTimeout(openFromForge,0);initCloud();
-if(window.Suite){const sw=$('[data-menu=m-sw]');if(sw)sw.remove();Suite.switcher('pp')}
-addEventListener('storage',e=>{if(e.key===LSK&&!(TR.s&&TR.s.active)){const c=store.cur;loadStore();store.cur=c;if(store.plans[c]&&store.plans[c].src!==ed.value){ed.value=store.plans[c].src;reparse()}}});
+if(window.Suite){const sw=$('[data-menu=m-sw]');if(sw)sw.remove();Suite.switcher('pp');Suite.chip('pp',()=>{const p=plan();return p&&!trOn()?{id:p.id,name:p.name,work:M.forge,set:setForge}:null})}
+/* saved in another window: take the newer items. The open one is only replaced when it changed there */
+Suite.sync(LSK,j=>{const c=store.cur,open=store.plans[c],ch=Suite.newer(store,j,'plans');if(!(TR.s&&TR.s.active)&&ch.includes(c)){if(store.plans[c]){if(store.plans[c].src!==ed.value){ed.value=store.plans[c].src;reparse()}}else if(recentPlans()[0])openPlan(recentPlans()[0].id);else store.plans[c]=open}});
 if(TR.s.active&&trLesson())trStart(TR.s.lesson,true);else if(TR.s.active){TR.s.active=false;trSave();ed.value=plan().src;reparse()}
 }
 </script>

@@ -6,6 +6,7 @@
 <title>App Atlas</title>
 <meta name="description" content="Map and review every app in a Power Platform solution: model-driven apps, canvas apps, custom pages and generative pages. Compare two versions of a solution. Runs in your browser; nothing is uploaded.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2.5' y='1.5' width='9' height='21' rx='2.2' fill='%23038387'/%3E%3Crect x='15' y='2.5' width='7.5' height='6' rx='2' fill='%230f6cbd'/%3E%3Crect x='15' y='15.5' width='7.5' height='6' rx='2' fill='%230f6cbd'/%3E%3Cpath d='M11.5 5.5h3.5M11.5 18.5h3.5' fill='none' stroke='%238764b8' stroke-width='1.8'/%3E%3C/svg%3E">
+<script>try{const t=localStorage.getItem('forge.theme')??((JSON.parse(localStorage.getItem('appatlas.v1')||'{}').prefs||{}).theme);if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -138,17 +139,13 @@ body.resizing{cursor:col-resize;user-select:none}
 
 .cv{position:relative;overflow:hidden;background-color:var(--canvas);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:20px 20px;cursor:grab;touch-action:none}
 .cv.pan{cursor:grabbing}
-.cv svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cv>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cv .nd{cursor:pointer}.cv.moving,.cv.moving .nd{cursor:move}
 .chips{position:absolute;top:0;left:0;right:0;display:flex;gap:6px;padding:8px 10px;right:var(--vsw,200px)!important;align-items:center;overflow-x:auto;scrollbar-width:none;background:linear-gradient(var(--canvas) 70%,transparent);z-index:3}
 .chip{height:30px;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:0 10px;display:inline-flex;align-items:center;gap:7px;cursor:pointer;white-space:nowrap;font-size:13px;flex:none}
 .chip:hover{background:var(--soft)}.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:500}
 .chip .ic{width:18px;height:18px;font-size:8.5px;border-radius:4px;margin:0}
 .chip .sd{width:7px;height:7px;border-radius:50%}
-.zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:2px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px;z-index:3;box-shadow:0 2px 8px rgba(0,0,0,.06)}
-.zoom button{border:0;background:none;height:28px;min-width:30px;border-radius:5px;cursor:pointer;font-size:15px}.zoom button:hover{background:var(--soft)}.zoom span{font:12px var(--mono);min-width:46px;text-align:center;color:var(--muted)}
-.zoom .swipe{display:flex;align-items:center;gap:2px;padding:0 2px 0 6px}.zoom .swipe span{font:12px var(--ui,inherit);min-width:0;margin-right:2px;white-space:nowrap}.zoom .swipe button{font-size:12.5px;padding:0 8px;color:var(--muted)}.zoom .swipe button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);font-weight:500}
-.zs{width:1px;height:20px;background:var(--line);margin:0 2px}@media (pointer:coarse){.zoom .swipe,.zoom .swipe+.zs{display:none}}@media (max-width:620px){.zoom .swipe span{display:none}}
 .legend[hidden]{display:none}.legend{position:absolute;left:12px;bottom:12px;display:flex;gap:12px;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;z-index:3;flex-wrap:wrap;max-width:60%}
 .legend i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:5px}
 .welcome{position:absolute;inset:0;display:grid;place-items:center;padding:20px;z-index:4;background:var(--canvas)}
@@ -224,8 +221,6 @@ body.resizing{cursor:col-resize;user-select:none}
 .sign{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:6px;font-size:13px}.sign b{color:var(--ok)}
 .prog{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin:6px 0 2px}.prog i{display:block;height:100%;background:var(--ok)}
 
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:9px 16px;border-radius:8px;z-index:90;font-size:13px;max-width:min(560px,92vw);box-shadow:0 8px 24px rgba(0,0,0,.2)}
-.toast[hidden]{display:none}
 .dlgb{position:fixed;inset:0;background:rgba(0,0,0,.35);display:grid;place-items:center;z-index:95;padding:16px}
 .dlg{background:var(--panel);border-radius:10px;max-width:520px;width:100%;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.25);max-height:88vh;overflow:auto}
 .dlg h2{font-size:17px;margin:0 0 10px}.dlg p{margin:0 0 10px}.dlg .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
@@ -260,7 +255,7 @@ html.suite-embedded .acct{display:none}
 <div class="menu" id="m-forge" hidden></div>
 <div class="menu" id="m-disp" hidden>
   <div class="hd">Theme</div>
-  <div class="segr"><label><input type="radio" name="theme" value="">System</label><label><input type="radio" name="theme" value="light">Light</label><label><input type="radio" name="theme" value="dark">Dark</label></div>
+  <div class="segr" role="group" aria-label="Theme"><button data-th="">System</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
   <div class="sep"></div>
   <label><input type="checkbox" id="o-data"> Data sources and flows on the map</label>
   <label><input type="checkbox" id="o-tips"> Tips in Checks</label>
@@ -313,7 +308,7 @@ html.suite-embedded .acct{display:none}
     <div class="pv" id="pv" hidden></div>
     <div class="vsw" id="vsw" hidden></div>
     <div class="legend" id="legend" hidden></div>
-    <div class="zoom"><div class="swipe" role="group" aria-label="Two-finger swipe and scroll wheel"><span>Swipe to</span><button data-act="swipe" data-v="pan" title="Two-finger swipe moves around. Pinch, or hold Ctrl, to zoom.">Pan</button><button data-act="swipe" data-v="zoom" title="Two-finger swipe or the mouse wheel zooms. Hold Shift, or swipe sideways, to move.">Zoom</button></div><span class="zs"></span><button data-act="zout" aria-label="Zoom out">−</button><span id="zl">100%</span><button data-act="zin" aria-label="Zoom in">+</button><button data-act="fit" aria-label="Fit to screen" title="Fit (0)">⤢</button><button data-act="relayout" id="rlay" hidden aria-label="Put the cards back" title="Put the cards back where App Atlas placed them">↺</button></div>
+    <div class="zoom"><div class="swipe" role="group" aria-label="Two-finger swipe and scroll wheel"><span>Swipe to</span><button data-act="swipe" data-v="pan" title="Two-finger swipe moves around. Pinch, or hold Ctrl, to zoom."><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v14M1 8h14M8 1 5.8 3.2M8 1l2.2 2.2M8 15l-2.2-2.2M8 15l2.2-2.2M1 8l2.2-2.2M1 8l2.2 2.2M15 8l-2.2-2.2M15 8l-2.2 2.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Pan</button><button data-act="swipe" data-v="zoom" title="Two-finger swipe or the mouse wheel zooms. Hold Shift, or swipe sideways, to move."><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.2 10.2 14.5 14.5M4.4 6.5h4.2M6.5 4.4v4.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Zoom</button></div><div class="sep"></div><button data-act="zout" aria-label="Zoom out" title="Zoom out"><svg width="14" height="14"><path d="M2 7h10" stroke="currentColor" stroke-width="1.6"/></svg></button><button id="zl" data-act="z100" title="Reset to 100% (1)">100%</button><button data-act="zin" aria-label="Zoom in" title="Zoom in"><svg width="14" height="14"><path d="M2 7h10M7 2v10" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="sep"></div><button data-act="fit" title="Fit to screen (0)" aria-label="Fit to screen"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button data-act="relayout" id="rlay" hidden aria-label="Put the cards back" title="Put the cards back where App Atlas placed them">↺</button></div>
     <div class="welcome" id="welcome"></div>
   </section>
   <aside class="rp" id="rp" aria-label="Details"><div class="rhd"><b>Details</b><button data-act="rpane" aria-label="Close panel">×</button></div><div class="rb" id="rb"></div></aside>
@@ -323,7 +318,7 @@ html.suite-embedded .acct{display:none}
 <input type="file" id="rfile" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="../Forge/suite.js?v=2026122102"></script>
+<script src="../Forge/suite.js?v=2026122201"></script>
 <script src="../Forge/screens.js?v=2026121703"></script>
 <script src="../Forge/migrate.js?v=2026122104"></script>
 <script>
@@ -352,6 +347,7 @@ function load(){try{const j=JSON.parse(localStorage.getItem(LSK)||'null');if(j&&
 let store=load();
 function saveStore(){try{localStorage.setItem(LSK,JSON.stringify(store))}catch(e){toast('This browser’s storage is full, so the review couldn’t be saved')}}
 const prefs=()=>store.prefs;
+Suite.sync(LSK,j=>{if(!j.reviews||JSON.stringify(j.reviews)===JSON.stringify(store.reviews))return;store.reviews=j.reviews;if(S.M&&document.activeElement.tagName!=='TEXTAREA')renderAll()});
 function review(key){const r=store.reviews[key]=store.reviews[key]||{updated:0,d:{},sign:{}};r.d=r.d||{};r.sign=r.sign||{};return r}
 function decOf(appKey,f){const r=store.reviews[S.key];return r&&r.d&&r.d[appKey+'|'+f.key]||null}
 function setDec(appKey,f,d,note){const r=review(S.key);const k=appKey+'|'+f.key;if(!d)delete r.d[k];else r.d[k]={d,note:note||'',when:Date.now(),by:who()};r.updated=Date.now();saveStore();queueCloud(S.key)}
@@ -898,9 +894,8 @@ function forgeMenu(m){const s=S.key&&Suite.get(S.key);if(!s){m.innerHTML=`<a dat
  ${nt?`<a href="${esc(Suite.url('dd',{suite:S.key,open:1}))}">${Suite.logo('dd',22)}Tables in Dataverse Diagram<small>${nt}</small></a>`:''}
  ${nf?`<a href="${esc(Suite.url('pc',{suite:S.key,open:1}))}">${Suite.logo('pc',22)}Flows in Process Canvas<small>${nf}</small></a>`:''}
  ${a&&(tabs.size||flows.size)?`<div class="sep"></div><div class="hd">Used by ${esc(a.name)}</div>${[...tabs].slice(0,12).map(t=>`<a href="${esc(Suite.url('dd',{suite:S.key,table:t}))}">${Suite.logo('dd',22)}${esc(S.M.tables[t].display)}</a>`).join('')}${tabs.size>12?`<div class="hd">and ${tabs.size-12} more tables</div>`:''}${[...flows].slice(0,8).map(f=>`<a href="${esc(Suite.url('pc',{suite:S.key,flow:f}))}">${Suite.logo('pc',22)}${esc(S.M.flows[f]?S.M.flows[f].name:f)}</a>`).join('')}`:''}`}
-function dispMenu(m){const t=prefs().theme||'';m.querySelectorAll('input[name=theme]').forEach(i=>i.checked=i.value===t);$('#o-data').checked=prefs().data!==false;$('#o-tips').checked=prefs().tips!==false;$('#o-legend').checked=!!prefs().legend}
+function dispMenu(m){$('#o-data').checked=prefs().data!==false;$('#o-tips').checked=prefs().tips!==false;$('#o-legend').checked=!!prefs().legend}
 function acctMenu(m){const u=G_.user;m.innerHTML=u?`<div class="who">${esc(u.displayName||u.email)}</div><div class="hd" style="padding-top:0">${esc(u.email||'')}</div><div class="sep"></div><button data-act="sync">Sync reviews now</button><button data-act="signout">Sign out</button>`:''}
-function applyTheme(){const t=prefs().theme||'';if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}
 
 /* ---------- dialogs ---------- */
 function dialog(title,html,buttons){return new Promise(res=>{const b=document.createElement('div');b.className='dlgb';b.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2>${html}<div class="acts">${buttons.map((x,i)=>`<button class="btn ${x.cls||''}" data-i="${i}">${esc(x.label)}</button>`).join('')}</div></div>`;
@@ -1016,7 +1011,7 @@ document.addEventListener('click',async e=>{const t=e.target;
  else if(A==='cm-add'){const t=$('#cmt');const v=t&&t.value.trim();if(!v){t&&t.focus();return}const a=curApp();cmAdd(a.key,S.sel||'app',v);detailsUI();drawMap(false);const nt=$('#cmt');if(nt)nt.focus()}
  else if(A==='cm-del'){const a=curApp();cmDel(a.key,S.sel||'app',act.dataset.cid);detailsUI();drawMap(false)}
  else if(A==='focus')setFocus(act.dataset.id);else if(A==='unfocus')setFocus(null);
- else if(A==='fit')fitMap();else if(A==='relayout')resetLayout();else if(A==='swipe'){Suite.nav.setSwipe(act.dataset.v);toast(Suite.nav.swipeTip())}else if(A==='zin')zoomAt(1.2);else if(A==='zout')zoomAt(1/1.2);
+ else if(A==='fit')fitMap();else if(A==='relayout')resetLayout();else if(A==='swipe'){Suite.nav.setSwipe(act.dataset.v);toast(Suite.nav.swipeTip())}else if(A==='z100')zoomAt(1/cam.k);else if(A==='zin')zoomAt(1.2);else if(A==='zout')zoomAt(1/1.2);
  else if(A==='exp-img')expImg();else if(A==='exp-imgall')expImgAll();else if(A==='exp-copy')expCopy();else if(A==='exp-md')expMD();else if(A==='exp-csv')expCSV();else if(A==='exp-rev')expReview();else if(A==='imp-rev')$('#rfile').click();
  else if(A==='forge')location.href=Suite.url('hub',{sol:S.key});
  else if(A==='forget'){const vs=(await versionsOf(S.key)).filter(v=>v!==S.ver&&v!==(Suite.get(S.key)||{}).ver);if(!vs.length){toast('Only the current version is stored');return}
@@ -1033,7 +1028,6 @@ document.addEventListener('click',async e=>{const t=e.target;
  else if(A==='signout'){G_.F&&G_.F.signOut(G_.auth)}
  else if(A==='sync'){if(cloud){setBusy('Syncing reviews…');try{await cloud.pull();await flush()}catch(e){cloudErr=true}finally{setBusy(null)}}}});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.name==='theme'){prefs().theme=t.value;saveStore();applyTheme();drawMap(false);return}
  if(t.id==='o-data'){prefs().data=t.checked;saveStore();drawMap(true);return}
  if(t.id==='o-tips'){prefs().tips=t.checked;saveStore();renderAll();return}
  if(t.id==='o-legend'){prefs().legend=t.checked;saveStore();drawMap(false);return}
@@ -1089,7 +1083,7 @@ addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>drawMap(false));
 
 /* ---------- start ---------- */
-applyTheme();if(prefs().lp===false)setPane('lp',false);if(prefs().rp===false||innerWidth<1100)setPane('rp',false);if(innerWidth<760)setPane('lp',false);
+Suite.theme.adopt(prefs().theme);Suite.theme.on(()=>{if(S.M)drawMap(false)});if(prefs().lp===false)setPane('lp',false);if(prefs().rp===false||innerWidth<1100)setPane('rp',false);if(innerWidth<760)setPane('lp',false);
 Suite.switcher('aa');
 Suite.links('aa',p=>{if(p.suite&&(p.suite!==S.key||p.ver&&p.ver!==S.ver))openSolution(p.suite,p.ver,{app:p.app,node:p.node});else if(p.app)switchApp(p.app,p.node)});
 Suite.on(()=>{if(!S.M)welcomeUI()});

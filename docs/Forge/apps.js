@@ -177,11 +177,14 @@ async function readCanvasApp(C,z,readZip,M,prog){prog=prog||(()=>{});const name=
   if(yaml[s.Name])n.code.push({title:s.Name+'.pa.yaml',lang:'yaml',text:yaml[s.Name]});else n.code.push({title:s.Name,lang:'fx',text:own.map(fxText).join('\n\n')});
   for(const c of own.slice(1)){const cn=N({id:'ctl:'+c.name,kind:'control',name:c.name,parent:c.parent===s.Name?n.id:'ctl:'+c.parent,props:{Control:c.tpl+(c.variant?' · '+c.variant:''),Formulas:Object.keys(c.rules).length}});cn.ctl=c;cn.code.push({title:c.name,lang:'fx',text:fxText(c)})}}
  // what each formula touches
- const dsRx=ds.map(d=>({d,rx:idRx(d.name)}));const nodeOf=c=>app.nodes.find(n=>n.id===(c.screen==='App'?'app':c.name===c.screen?'scr:'+c.name:'ctl:'+c.name));
+ const dsRx=ds.map(d=>({d,rx:idRx(d.name),cols:Object.entries(d.cols).map(([c,dl])=>({c,q:dl?`'${dl}'`:'',rx:/^\w+$/.test(c)?null:new RegExp(`(^|[^\\w])${c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}(?![\\w])`,'i')}))}));
+ const byId=new Map();for(const n of app.nodes)if(!byId.has(n.id))byId.set(n.id,n);const nodeOf=c=>byId.get(c.screen==='App'?'app':c.name===c.screen?'scr:'+c.name:'ctl:'+c.name);
+ let lap=performance.now();
  const sets={},ctx={},cols={},reads={};
- for(const r of all){const node=nodeOf(r.c);if(!node)continue;const scrNode=r.c.screen==='App'?node:app.nodes.find(n=>n.id==='scr:'+r.c.screen);
+ for(const r of all){if(performance.now()-lap>40){await tick();lap=performance.now()}/* let the page breathe on big apps */
+  const node=nodeOf(r.c);if(!node)continue;const scrNode=r.c.screen==='App'?node:byId.get('scr:'+r.c.screen);let words=null;
   for(const m of r.ns.matchAll(/\bNavigate\s*\(\s*('([^']+)'|[A-Za-z_]\w*)/g)){const tgt=m[2]||m[1];if(byName.has(tgt)&&scrNode&&scrNode.kind!=='comp'&&scrNode.id!=='scr:'+tgt)app.edges.push({a:scrNode.id,b:'scr:'+tgt,kind:'nav',from:node.id,prop:r.p})}
-  for(const {d,rx} of dsRx)if(rx.test(r.ns)){const cs=[];if(d.table){for(const [c,dl] of Object.entries(d.cols)){if(new RegExp(`(^|[^\\w])${c}(?![\\w])`,'i').test(r.ns)||(dl&&r.ns.includes(`'${dl}'`)))cs.push(c)}node.uses.push({t:d.table,c:cs,ds:d.name,p:r.p})}
+  for(const {d,rx,cols} of dsRx)if(rx.test(r.ns)){const cs=[];if(d.table){words=words||new Set(r.ns.toLowerCase().match(/\w+/g)||[]);for(const k of cols)if((k.rx?k.rx.test(r.ns):words.has(k.c))||k.q&&r.ns.includes(k.q))cs.push(k.c);node.uses.push({t:d.table,c:cs,ds:d.name,p:r.p})}
    if(scrNode&&scrNode!==node)scrNode.dsUse=(scrNode.dsUse||new Set()).add(d.name);node.dsUse=(node.dsUse||new Set()).add(d.name)}
   for(const m of r.ns.matchAll(/\b(Set)\s*\(\s*([A-Za-z_]\w*)(?![\w(])(?!\s*\()/g))(sets[m[2]]=sets[m[2]]||[]).push(node.id);
   for(const m of r.ns.matchAll(/\b(ClearCollect|Collect)\s*\(\s*([A-Za-z_]\w*)(?![\w(])(?!\s*\()/g))(cols[m[2]]=cols[m[2]]||[]).push(node.id);

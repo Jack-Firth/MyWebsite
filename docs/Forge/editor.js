@@ -31,6 +31,13 @@
    text, in whole-text positions; going to a position inside a fold opens it. The app paints its highlight and
    line numbers through ForgeEditor.view(ta, htmlLines) and ForgeEditor.gutter(ta, i => [class, html]), and
    scrolls with ForgeEditor.viewLine(ta, line) so folded lines above don't count.
+
+   Editing from code: ForgeEditor.edit(ta, from, to, text) replaces part of the text (whole-text positions) as one
+   undo step and one 'input' event, touching only the part that differs. Don't call execCommand('insertText') with
+   several lines yourself: browsers send two input events per line, and an app that repaints on each one hangs.
+
+   Painting: ForgeEditor.paint(ta, hl, gutter, htmlLines, fmt) draws the highlight and the line numbers and only
+   touches the lines that changed. ForgeEditor.memo(fn) remembers a line's highlight so it's worked out once.
 */
 (function(){
 'use strict';
@@ -53,6 +60,39 @@ const MK='\u200D\u200C\u200D',MKRE=/\u200D\u200C\u200D([\u200C\u200D]{12})/g,MKL
 const enc=id=>MK+Array.from({length:12},(_,i)=>(id>>(11-i))&1?'\u200D':'\u200C').join('');
 const dec=s=>[...s].reduce((n,c)=>n*2+(c==='\u200D'?1:0),0);
 const REG=new Map();let UID=0;
+/* ---------- one edit, one input event ---------- */
+let hush=null;const NSTART=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'selectionStart');
+addEventListener('input',e=>{if(hush&&e.target===hush&&e.isTrusted)e.stopImmediatePropagation()},true);
+const told=(ta,type)=>ta.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:type||'insertText'}));
+/* types over the native selection so Ctrl+Z takes it back in one go. False if the browser wouldn't (box hidden, say) */
+function typeIn(ta,t){if(document.activeElement!==ta)return false;let ok=false;const was=hush,P=HTMLTextAreaElement.prototype,at=NSTART.get.call(ta)+t.length;hush=ta;
+ try{if(t==='')ok=document.execCommand('delete',false);
+  else ok=t.includes('\n')&&document.execCommand('insertHTML',false,t.replace(/&/g,'&amp;').replace(/</g,'&lt;'))||document.execCommand('insertText',false,t);
+  /* insertHTML leaves the caret before a line break at the very end */
+  if(ok&&t&&NSTART.get.call(ta)!==at)P.setSelectionRange.call(ta,at,at)}catch(e){}
+ hush=was;if(ok)told(ta,t===''?'deleteContentBackward':'insertText');return ok}
+/* the part of old that differs from t: [from, to, new text] */
+function trim(old,t){const m=Math.min(old.length,t.length);let a=0,b=0;while(a<m&&old.charCodeAt(a)===t.charCodeAt(a))a++;
+ while(b<m-a&&old.charCodeAt(old.length-1-b)===t.charCodeAt(t.length-1-b))b++;
+ const low=c=>c>=0xDC00&&c<0xE000;while(a>0&&(low(old.charCodeAt(a))||low(t.charCodeAt(a))))a--;while(b>0&&low(t.charCodeAt(t.length-b)))b--;
+ return[a,old.length-b,t.slice(a,t.length-b)]}
+function edit(ta,a,b,t){t=String(t==null?'':t).replace(/\r\n?/g,'\n');const [x,y,n]=trim(ta.value.slice(a,b),t);if(x===y&&!n)return false;
+ const x0=ta._forgeEditor,go=()=>{let ok=false;if(ta.offsetParent!==null){ta.focus({preventScroll:true});ta.setSelectionRange(a+x,a+y);ok=typeIn(ta,n)}if(!ok){ta.setRangeText(n,a+x,a+y,'end');told(ta)}ta.setSelectionRange(a+t.length,a+t.length)};
+ if(x0)x0.quietly(go);else go();return true}
+/* ---------- painting: one <div> per line, and only the lines that changed are touched ---------- */
+function patch(el,N,wrap){const O=el._fe;
+ if(!O||el.childElementCount!==O.length){el.innerHTML=N.map(wrap).join('');el._fe=N;return}
+ let a=0,e0=O.length,e1=N.length;const m=Math.min(e0,e1);while(a<m&&O[a]===N[a])a++;while(e0>a&&e1>a&&O[e0-1]===N[e1-1]){e0--;e1--}
+ el._fe=N;if(a===e0&&a===e1)return;
+ if(e0-a===e1-a){const d=[];for(let i=a;i<e0;i++)if(O[i]!==N[i])d.push(i);
+  if(d.length<=300){const K=el.children,R=d.map(i=>K[i]);d.forEach((i,k)=>{R[k].outerHTML=wrap(N[i])});return}}
+ if(e0-a+e1-a>4000||e0-a>O.length/2&&O.length>200){el.innerHTML=N.map(wrap).join('');return}
+ const K=el.children,ref=K[e0]||null;for(let i=e0-1;i>=a;i--)K[i].remove();
+ const h=N.slice(a,e1).map(wrap).join('');if(ref)ref.insertAdjacentHTML('beforebegin',h);else el.insertAdjacentHTML('beforeend',h)}
+const hlWrap=h=>`<div class="fe-l">${h}\n</div>`,asIs=h=>h;
+function paint(ta,hl,gut,H,fmt){const x=ta._forgeEditor;patch(hl,x?x.view(H):H,hlWrap);if(gut)patch(gut,gutterRows(ta,fmt),asIs)}
+function memo(fn){let M=new Map();return l=>{let h=M.get(l);if(h===undefined){if(M.size>20000)M=new Map();h=fn(l);M.set(l,h)}return h}}
+function gutterRows(ta,fmt){const x=ta._forgeEditor;if(x)return x.gutterRows(fmt);const n=(ta.value.match(/\n/g)||[]).length+1,h=[];for(let i=0;i<n;i++){const f=fmt?fmt(i):null,[c,t]=Array.isArray(f)?f:['',f==null?String(i+1):f];h.push(`<div class="fe-g${c?' '+c:''}">${t}</div>`)}return h}
 let box=null;const mctx=document.createElement('canvas').getContext('2d');
 function popup(){if(box)return box;const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
  box=document.createElement('div');box.className='fe-sug';box.hidden=true;box.setAttribute('role','listbox');box.setAttribute('aria-label','Suggestions');document.body.appendChild(box);return box}
@@ -110,8 +150,8 @@ function attach(ta,o){o=o||{};const IND=o.indent||'\t';const strip=o.strip||(l=>
  function lineStartF(L,ln){let a=0;for(let i=0;i<ln;i++)a+=L[i].length+1;return a}
  function keepScroll(fn){const els=[];for(let el=ta;el&&el!==document.documentElement;el=el.parentElement)els.push([el,el.scrollTop,el.scrollLeft]);fn();for(const [el,t,l] of els){el.scrollTop=t;el.scrollLeft=l}}
  let fbusy=false;
- function editNative(a,b,t){keepScroll(()=>{busy=fbusy=true;let ok=false;if(ta.offsetParent!==null){ta.focus({preventScroll:true});nsel(a,b);try{ok=document.execCommand('insertText',false,t)}catch(e){}}
-  if(!ok){P.setRangeText.call(ta,t,a,b,'end');ta.dispatchEvent(new Event('input',{bubbles:true}))}busy=fbusy=false})}
+ function editNative(a,b,t){keepScroll(()=>{busy=fbusy=true;let ok=false;if(ta.offsetParent!==null){ta.focus({preventScroll:true});nsel(a,b);ok=typeIn(ta,t)}
+  if(!ok){P.setRangeText.call(ta,t,a,b,'end');told(ta)}busy=fbusy=false})}
  function withSel(fn){const a=ta.selectionStart,b=ta.selectionEnd,d=ta.selectionDirection;fn();return[a,b,d]}
  function fold(ln){const m=model(),L=m.full.split('\n');if(ln==null)ln=foldTarget(L);if(ln==null||m.heads.has(ln))return false;const e=ranges(L).get(ln);if(e==null)return false;
   const a=lineStartF(L,ln)+L[ln].length,b=lineStartF(L,e)+L[e].length,id=newChunk(m.full.slice(a,b),L[ln]);
@@ -149,9 +189,9 @@ function attach(ta,o){o=o||{};const IND=o.indent||'\t';const strip=o.strip||(l=>
  ta.addEventListener('click',e=>{if(plain()||ns()!==ne())return;const v=nv(),p=ns();let le=v.indexOf('\n',p);if(le<0)le=v.length;if(p!==le)return;const ls=v.lastIndexOf('\n',p-1)+1;MKRE.lastIndex=0;const r=MKRE.exec(v.slice(ls,le));if(!r)return;
   const st=getComputedStyle(ta),tab=+st.tabSize||4;mctx.font=`${st.fontSize} ${st.fontFamily}`;const cw=mctx.measureText('MMMMMMMMMM').width/10,col=v.slice(ls,le).replace(MKRE,'').replace(/\t/g,' '.repeat(tab)).length;
   const x=e.clientX-ta.getBoundingClientRect().left-parseFloat(st.paddingLeft)+(/(auto|scroll)/.test(st.overflowX)?ta.scrollLeft:0);if(x>col*cw+2)unfoldId(dec(r[1]))});
- function gutterHTML(fmt){const m=model(),L=m.full.split('\n'),R=ranges(L);let h='';
+ function gutterRows(fmt){const m=model(),L=m.full.split('\n'),R=ranges(L),h=[];
   for(let i=0;i<L.length;i++){if(m.vmap&&m.vmap[i]<0)continue;const f=fmt?fmt(i):null,[cls,txt]=Array.isArray(f)?f:['',f==null?String(i+1):f],fo=!!(m.heads&&m.heads.has(i));
-   h+=`<div class="fe-g${cls?' '+cls:''}">${txt}${fo||R.has(i)?`<b class="fe-ch${fo?' fc':''}" data-fe="${uid}" data-fold="${i}" title="${fo?'Unfold':'Fold'} (Ctrl+Shift+${fo?']':'['})"></b>`:''}</div>`}return h}
+   h.push(`<div class="fe-g${cls?' '+cls:''}">${txt}${fo||R.has(i)?`<b class="fe-ch${fo?' fc':''}" data-fe="${uid}" data-fold="${i}" title="${fo?'Unfold':'Fold'} (Ctrl+Shift+${fo?']':'['})"></b>`:''}</div>`)}return h}
  function viewHTML(H){const m=model();if(!m.hid.length)return H;const out=[];
   for(let i=0;i<H.length;i++){if(m.vmap[i]<0)continue;const id=m.heads.get(i);let h=H[i];
    if(id!=null){const n=(chunks.get(id)||{hid:''}).hid.split('\n').length-1;h+=`<span class="fe-pill" title="${n} folded line${n===1?'':'s'}: click to open">⋯</span>`}out.push(h)}return out}
@@ -168,16 +208,16 @@ function attach(ta,o){o=o||{};const IND=o.indent||'\t';const strip=o.strip||(l=>
   else{const p=ta.selectionStart;if(p<cur.a||p>cur.b+d){SN=null;return}}
   cur.b+=d;SN.stops.forEach((t,k)=>{if(k!==SN.i&&t.a>=cur.a&&(t.a>cur.a||k>SN.i)){t.a+=d;t.b+=d}})}
  /* edits go through insertText so Ctrl+Z works; our own edits don't open suggestions */
- function insert(t){ta.focus({preventScroll:true});if(t===''&&ta.selectionStart===ta.selectionEnd)return;busy=true;let ok=false;try{ok=document.execCommand(t===''?'delete':'insertText',false,t)}catch(e){}
-  if(!ok){ta.setRangeText(t,ta.selectionStart,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input',{bubbles:true}))}busy=false}
- function replace(a,b,t,s0,s1){ta.setSelectionRange(a,b);insert(t);if(s0!=null)ta.setSelectionRange(s0,s1)}
+ function insert(t){ta.focus({preventScroll:true});if(t===''&&ta.selectionStart===ta.selectionEnd)return;quietly(()=>{if(!typeIn(ta,t)){ta.setRangeText(t,ta.selectionStart,ta.selectionEnd,'end');told(ta)}});reveal(ta.selectionStart)}
+ function quietly(fn){const was=busy;busy=true;try{fn()}finally{busy=was}}
+ function replace(a,b,t,s0,s1){edit(ta,a,b,t);if(s0!=null)ta.setSelectionRange(s0,s1)}
  function selLines(){const v=ta.value,s0=ta.selectionStart,s1=ta.selectionEnd,a=v.lastIndexOf('\n',s0-1)+1,e=s1>s0&&v[s1-1]==='\n'?s1-1:s1;let b=v.indexOf('\n',e);if(b<0)b=v.length;if(!plain())for(const h of model().hid)if(h.f===b){b=h.f+h.len;break}return[a,b]}
  function moveLines(dir){const v=ta.value,[a,b]=selLines(),s0=ta.selectionStart,s1=ta.selectionEnd,blk=v.slice(a,b);
   if(dir<0){if(a===0)return;const pa=v.lastIndexOf('\n',a-2)+1,prev=v.slice(pa,a-1),d=prev.length+1;replace(pa,b,blk+'\n'+prev,s0-d,s1-d)}
   else{if(b>=v.length)return;let ne=v.indexOf('\n',b+1);if(ne<0)ne=v.length;const next=v.slice(b+1,ne),d=next.length+1;replace(a,ne,next+'\n'+blk,s0+d,s1+d)}act('move')}
  function copyLines(dir){const v=ta.value,[a,b]=selLines(),s0=ta.selectionStart,s1=ta.selectionEnd,blk=v.slice(a,b);
   if(dir>0)replace(b,b,'\n'+blk,s0+blk.length+1,s1+blk.length+1);else replace(a,a,blk+'\n',s0,s1);act('copy')}
- function deleteLines(){const v=ta.value;let [a,b]=selLines();if(b<v.length)b++;else if(a>0)a--;ta.setSelectionRange(a,b);busy=true;let ok=false;try{ok=document.execCommand('delete')}catch(e){}busy=false;if(!ok)insert('');
+ function deleteLines(){const v=ta.value;let [a,b]=selLines();if(b<v.length)b++;else if(a>0)a--;ta.setSelectionRange(a,b);insert('');
   const p=Math.min(a+(v[a]==='\n'&&a>0?1:0),ta.value.length);ta.setSelectionRange(p,p);act('delete')}
  function newLine(above){const v=ta.value,[a,b]=selLines(),line=v.slice(a,b);let ind=/^[\t ]*/.exec(line)[0];if(above){replace(a,a,ind+'\n',a+ind.length,a+ind.length);return}
   if(indentAfter(line))ind+=IND;const t='\n'+ind;replace(b,b,t,b+t.length,b+t.length)}
@@ -218,7 +258,7 @@ function attach(ta,o){o=o||{};const IND=o.indent||'\t';const strip=o.strip||(l=>
  function suggest(force){if(!o.suggest){close();return}const c=ctx(force);let r=null;if(c)try{r=o.suggest(c)}catch(e){console.warn('ForgeEditor suggest',e)}
   if(!r||!r.items||!r.items.length){close();return}let items=r.items.slice(0,40);
   const typed=c.value.slice(r.from,r.to);if(!force&&items.length===1&&!items[0].snip&&(items[0].ins||items[0].label)===typed){close();return}
-  S={from:r.from,to:r.to,items,i:0,force:!!force};draw();if(force)act('suggest')}
+  S={from:r.from,to:r.to,items,i:0,force:!!force};reveal(c.pos);draw();if(force)act('suggest')}
  function draw(){if(!S){B.hidden=true;return}const v=nv(),fr=toView(S.from),ls=v.lastIndexOf('\n',fr-1)+1,li=v.slice(0,fr).split('\n').length-1;
   const st=getComputedStyle(ta),tab=+st.tabSize||4,col=v.slice(ls,fr).replace(/\t/g,' '.repeat(tab)).length;mctx.font=`${st.fontSize} ${st.fontFamily}`;
   const cw=mctx.measureText('MMMMMMMMMM').width/10,rc=ta.getBoundingClientRect(),lh=lineH();
@@ -285,7 +325,7 @@ function attach(ta,o){o=o||{};const IND=o.indent||'\t';const strip=o.strip||(l=>
  B.addEventListener('mousedown',e=>{if(B._owner!==api)return;const b=e.target.closest('[data-si]');e.preventDefault();if(b)accept(+b.dataset.si)});
  if(o.gutter)o.gutter.classList.add('fe-gut');
  const api={suggest,close,get open(){return !!S},toggleComment,moveLines,copyLines,deleteLines,insert,shiftLines,selectNext,align,
-  fold,unfold,foldAll,unfoldAll,toggleFold:ln=>model().heads.has(ln)?unfold(ln):fold(ln),get folded(){return !plain()},view:viewHTML,gutter:gutterHTML,viewLine,get snippet(){return !!SN}};
+  fold,unfold,foldAll,unfoldAll,toggleFold:ln=>model().heads.has(ln)?unfold(ln):fold(ln),get folded(){return !plain()},quietly,view:viewHTML,gutterRows,gutter:f=>gutterRows(f).join(''),viewLine,get snippet(){return !!SN}};
  REG.set(uid,api);ta._forgeEditor=api;return api}
 
 /* Split lines into cells and pad them so the cells line up. Leading indent and the text inside cells are kept;
@@ -323,8 +363,8 @@ function rank(items,q,fields){return items.map(x=>({x,s:match(q,...(fields?field
 /* fold arrows in any gutter */
 document.addEventListener('mousedown',e=>{const b=e.target.closest&&e.target.closest('.fe-ch[data-fe]');if(!b)return;e.preventDefault();e.stopPropagation();const x=REG.get(+b.dataset.fe);if(x)x.toggleFold(+b.dataset.fold)},true);
 const of=ta=>ta&&ta._forgeEditor||null;
-window.ForgeEditor={attach,KEYS,match,rank,alignLines,of,
+window.ForgeEditor={attach,edit,paint,memo,KEYS,match,rank,alignLines,of,
  view:(ta,H)=>{const x=of(ta);return x?x.view(H):H},
- gutter:(ta,fmt)=>{const x=of(ta);if(x)return x.gutter(fmt);const n=(ta.value.match(/\n/g)||[]).length+1;let h='';for(let i=0;i<n;i++){const f=fmt?fmt(i):null,[c,t]=Array.isArray(f)?f:['',f==null?String(i+1):f];h+=`<div class="fe-g${c?' '+c:''}">${t}</div>`}return h},
+ gutter:(ta,fmt)=>gutterRows(ta,fmt).join(''),
  viewLine:(ta,ln)=>{const x=of(ta);return x?x.viewLine(ln):ln}};
 })();

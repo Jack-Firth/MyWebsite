@@ -140,7 +140,6 @@ a{color:var(--accent)}
 .dlg .acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
 .dlg label{display:block;font-size:13px;margin:0 0 10px}.dlg label input,.dlg label textarea{display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:6px;padding:7px 10px;background:var(--panel);font:inherit}
 .drop{position:fixed;inset:52px 0 0;z-index:90;background:color-mix(in srgb,var(--accent) 12%,transparent);border:2px dashed var(--accent);display:grid;place-items:center;font-weight:600;color:var(--accent);pointer-events:none}.drop[hidden]{display:none}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:9px 14px;border-radius:8px;font-size:13.5px;z-index:99;max-width:90vw}
 @media (max-width:900px){.code{position:absolute;left:0;top:0;bottom:0;width:min(100%,340px);z-index:25;box-shadow:8px 0 24px rgba(0,0,0,.15)}
  .side{position:absolute;right:0;top:0;bottom:0;width:min(100%,420px);z-index:25;box-shadow:-8px 0 24px rgba(0,0,0,.15)}}
 @media (max-width:600px){.sheet{padding:0 10px;margin-top:12px}.card{padding:14px}.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -193,7 +192,7 @@ a{color:var(--accent)}
 </div>
 <div class="drop" id="drop" hidden>Drop a solution .zip or a backup file</div>
 <div class="toast" id="toast" hidden></div>
-<script src="suite.js?v=2026122102"></script>
+<script src="suite.js?v=2026122201"></script>
 <script src="migrate.js?v=2026122104"></script>
 <script>
 {
@@ -328,10 +327,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-menu]');if
  const rw=e.target.closest('[data-rowm]');if(rw){e.stopPropagation();rowMenu(rw);openMenu($('#m-more'),rw);return}
  if(!e.target.closest('.menu'))closeMenus()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
-/* light, dark or the system's, kept per device like the other Forge apps */
-function setTheme(v){v=v==='light'||v==='dark'?v:'';try{if(v)localStorage.setItem('forge.theme',v);else localStorage.removeItem('forge.theme')}catch(e){}if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;themeUI()}
-function themeUI(){const t=document.documentElement.dataset.theme||'';document.querySelectorAll('button[data-th]').forEach(b=>b.classList.toggle('on',b.dataset.th===t))}
-document.addEventListener('click',e=>{const b=e.target.closest('button[data-th]');if(b)setTheme(b.dataset.th)});themeUI();
 
 function expMenu(){const s=sel&&(sel.k==='work'?Suite.work(sel.id):Suite.get(sel.id));
  $('#m-exp').innerHTML=`${s?`<button data-act="bkcur">Back up this ${sel.k==='work'?'project':'solution'}</button>`:''}<button data-act="bkall">Back up everything</button><div class="sep"></div><div class="hd">A backup holds projects, solutions, diagrams and boards</div>`}
@@ -353,7 +348,7 @@ const APPN={dd:'Dataverse Diagram',pc:'Process Canvas',pp:'Project Planner',rq:'
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 async function deleteWork(id){const w=Suite.work(id);if(!w)return;const all=Suite.workContents(w.id);
  if(!all.length){const ok=await dialog(`Delete “${w.name}”?`,'<p>The project is empty, so only the project goes.</p>',[{label:'Cancel',v:null},{label:'Delete project',cls:'pri danger',v:'one'}]);if(ok){await Suite.deleteWorkAll(w.id,false);toast('Deleted '+w.name)}return}
- const v=await dialog(`Delete “${w.name}”?`,`<p>${w.sample?'This is the sample project. ':''}It holds:</p><ul>${all.slice(0,10).map(x=>`<li>${esc(cap(KN[x.a]))}: ${esc(x.name)}</li>`).join('')}${all.length>10?`<li>and ${all.length-10} more</li>`:''}</ul><p><b>Project only</b> keeps them in their apps. <b>Project and its work</b> deletes them from this device too, and from your account the next time you sign in to each app. That can’t be undone, so back up first if you might want them back.</p><p>Close Dataverse Diagram and Process Canvas in other tabs first, or they may save a deleted diagram or board again.</p>`,
+ const v=await dialog(`Delete “${w.name}”?`,`<p>${w.sample?'This is the sample project. ':''}It holds:</p><ul>${all.slice(0,10).map(x=>`<li>${esc(cap(KN[x.a]))}: ${esc(x.name)}</li>`).join('')}${all.length>10?`<li>and ${all.length-10} more</li>`:''}</ul><p><b>Project only</b> keeps them in their apps. <b>Project and its work</b> deletes them from this device too, and from your account the next time you sign in to each app. That can’t be undone, so back up first if you might want them back.</p>`,
   [{label:'Cancel',v:null},{label:'Back up first',v:'bk'},{label:'Project only',v:'one'},{label:'Project and its work',cls:'pri danger',v:'all'}]);
  if(!v)return;if(v==='bk'){await doBackup([],w.name,[w.id]);return deleteWork(id)}
  const n=await Suite.deleteWorkAll(w.id,v==='all');toast(v==='all'?`Deleted ${w.name} and ${pl(n,'item')} in it`:'Deleted '+w.name+'. Its work is still in each app');if(cur)showImpact(cur.t,cur.c)}
@@ -373,12 +368,12 @@ async function removeSol(key){const s=Suite.get(key);if(!s)return;const L=Suite.
 const day=()=>new Date().toISOString().slice(0,10);
 const fname=s=>String(s).replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim()||'Forge';
 async function doBackup(keys,name,works){try{const j=await Suite.backup(keys,works);const blob=new Blob([JSON.stringify(j)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${fname(name)} backup ${day()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
- const nw=j.work?Object.keys(j.work).length:0;toast(`Backed up ${nw?pl(nw,'project')+', ':''}${pl(j.sols.length,'solution')}, ${pl(j.diagrams.length,'diagram')} and ${pl(j.boards.length,'board')}`);return true}catch(e){toast(e.message||'Couldn’t make the backup',6000);return false}}
+ const nw=j.work?Object.keys(j.work).length:0;toast(`Backed up ${nw?pl(nw,'project')+', ':''}${pl(j.sols.length,'solution')}, ${pl(j.diagrams.length,'diagram')}, ${pl(j.boards.length,'board')}, ${pl((j.plans||[]).length,'plan')} and ${pl((j.reqSets||[]).length,'requirement set')}`);return true}catch(e){toast(e.message||'Couldn’t make the backup',6000);return false}}
 function backupCurrent(){if(!sel)return;if(sel.k==='work'){const w=Suite.work(sel.id);if(w)doBackup([],w.name,[w.id])}else{const s=Suite.get(sel.id);if(s)doBackup([s.key],s.name)}}
 async function doRestore(file){let j;try{j=JSON.parse(await file.text())}catch(e){toast(file.name+' isn’t a backup file',6000);return}
  if(!j||j.kind!=='forge-suite-backup'){toast(file.name+' isn’t a Forge backup file',6000);return}
  const nw=j.work?Object.keys(j.work).length:0;
- const ok=await dialog('Restore this backup?',`<p>From ${esc(new Date(j.when).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}))}: ${nw?pl(nw,'project')+', ':''}${pl(j.sols.length,'solution')}, ${pl(j.diagrams.length,'diagram')}, ${pl(j.boards.length,'board')}, ${pl((j.plans||[]).length,'plan')} and ${pl((j.reqSets||[]).length,'requirement set')}.</p><p>It’s added to what’s here. If something here has been edited since the backup, the newer one is kept.</p><p><b>Close Dataverse Diagram, Process Canvas, Project Planner and Requirements in any other tabs first</b>, or they may save over the restored work.</p>`,[{label:'Cancel',v:null},{label:'Restore',cls:'pri',v:1}]);if(!ok)return;
+ const ok=await dialog('Restore this backup?',`<p>From ${esc(new Date(j.when).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}))}: ${nw?pl(nw,'project')+', ':''}${pl(j.sols.length,'solution')}, ${pl(j.diagrams.length,'diagram')}, ${pl(j.boards.length,'board')}, ${pl((j.plans||[]).length,'plan')} and ${pl((j.reqSets||[]).length,'requirement set')}.</p><p>It’s added to what’s here. If something here has been edited since the backup, the newer one is kept.</p>`,[{label:'Cancel',v:null},{label:'Restore',cls:'pri',v:1}]);if(!ok)return;
  try{toast('Restoring…',20000);const r=await Suite.restore(j);toast(`Restored ${r.works?pl(r.works,'project')+', ':''}${pl(r.sols,'solution')}, ${pl(r.diagrams,'diagram')}, ${pl(r.boards,'board')}, ${pl(r.plans||0,'plan')} and ${pl(r.reqSets||0,'requirement set')}${r.kept?`. Kept ${r.kept} that ${r.kept===1?'is':'are'} newer on this device`:''}`,6000)}catch(e){toast(e.message||'Couldn’t restore that backup',6000)}
  render();if(cur)showImpact(cur.t,cur.c)}
 async function importFiles(files){for(const f of files){if(/\.json$/i.test(f.name)){await doRestore(f);continue}if(!/\.zip$/i.test(f.name)){toast(f.name+' isn’t a .zip or a backup file');continue}

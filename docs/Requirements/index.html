@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Requirements</title>
 <meta name="claude:search" content="Requirements, a Forge app for gathering and tracking requirements for a Power Platform build. You write them in RQML, a small markup with epics, requirements, user stories, non-functional requirements, acceptance criteria, MoSCoW priority, status, open questions, assumptions and decisions. It shows them as a list, a status board, a traceability matrix to Process Canvas processes, Dataverse Diagram tables and Project Planner tasks, and a questions log.">
-<script>try{const t=localStorage.getItem('requirements.theme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem('forge.theme')??localStorage.getItem('requirements.theme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1.5' y='2' width='9' height='5.5' rx='2' fill='%230f6cbd'/%3E%3Crect x='1.5' y='9.25' width='9' height='5.5' rx='2' fill='%230f6cbd'/%3E%3Crect x='1.5' y='16.5' width='9' height='5.5' rx='2' fill='%23038387'/%3E%3Cpath d='M10.5 4.75H14v14.5h-3.5M10.5 12h6.5' fill='none' stroke='%238764b8' stroke-width='1.8'/%3E%3Cpath d='M20 8.6l3.4 3.4-3.4 3.4-3.4-3.4z' fill='%23ca5010'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -163,7 +163,6 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 .prev{background:var(--canvas);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:12px/18px var(--mono);white-space:pre;overflow:auto;max-height:52vh;margin:0;tab-size:4}
 .dlg h4{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:12px 0 6px;font-weight:600}
 .syn,.keys{display:grid;grid-template-columns:minmax(0,52%) minmax(0,1fr);gap:0 20px;font-size:13px;margin:4px 0 6px}.syn>*,.keys>*{padding:7px 0;border-top:1px solid var(--line);line-height:1.45}.syn>:nth-child(-n+2),.keys>:nth-child(-n+2){border-top:0}.syn code{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:9px 14px;border-radius:8px;font-size:13.5px;z-index:99;max-width:90vw}
 @media (max-width:900px){.code{position:absolute;left:0;top:0;bottom:0;width:min(100%,380px);z-index:25;box-shadow:8px 0 24px rgba(0,0,0,.15)}
  .side{position:absolute;right:0;top:0;bottom:0;width:min(100%,360px);z-index:25;box-shadow:-8px 0 24px rgba(0,0,0,.15)}
  .imp{grid-template-columns:1fr}.syn,.keys{grid-template-columns:1fr}.syn>:nth-child(even),.keys>:nth-child(even){border-top:0;padding-top:0}.syn>:nth-child(2){padding-top:0}}
@@ -174,7 +173,6 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 .ck b{font:500 12px var(--mono);white-space:nowrap}.ck.error b{color:var(--err)}.ck.warn b{color:var(--warn)}.ck.info b{color:var(--accent)}
 .ck .fix{margin-left:auto;flex:none;border:1px solid var(--line);border-radius:5px;padding:1px 7px;font-size:12px;color:var(--accent);background:var(--panel)}
 .okc{color:var(--ok);padding:8px}
-.pbtn .dot{background:var(--rq)}
 /* the views share one sheet on the dotted canvas */
 .sheet{padding:18px 22px 70px;min-width:min-content}
 .fbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px;position:sticky;left:22px;max-width:calc(100vw - 60px)}
@@ -214,7 +212,7 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 .rt tr.ep .ladd{opacity:.7}
 .kd2{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;font:700 10.5px var(--mono);color:#fff;flex:none;vertical-align:-5px;margin-right:6px}
 .kd2.R{background:var(--accent)}.kd2.U{background:var(--rq)}.kd2.N{background:var(--pp)}.kd2.Q{background:var(--pc)}.kd2.A{background:#8a8886}.kd2.D{background:var(--aa)}
-.pri{display:inline-block;font:600 11px var(--ui);padding:1px 7px;border-radius:4px;white-space:nowrap}
+.pri:not(.btn){display:inline-block;font:600 11px var(--ui);padding:1px 7px;border-radius:4px;white-space:nowrap}
 .pri.must{background:var(--err);color:#fff}.pri.should{background:color-mix(in srgb,var(--warn) 20%,var(--panel));color:var(--warn)}
 .pri.could{background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--accent)}.pri.wont{background:var(--soft);color:var(--muted)}.pri.none{background:none;color:var(--muted);border:1px dashed var(--line)}
 .st{display:inline-flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap}.st::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c,var(--muted))}
@@ -280,7 +278,7 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
   <button class="btn ico" data-menu="m-sw" title="Switch app" aria-label="Switch app"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="currentColor"><rect x="1" y="1" width="4" height="4" rx="1"/><rect x="6" y="1" width="4" height="4" rx="1"/><rect x="11" y="1" width="4" height="4" rx="1"/><rect x="1" y="6" width="4" height="4" rx="1"/><rect x="6" y="6" width="4" height="4" rx="1"/><rect x="11" y="6" width="4" height="4" rx="1"/><rect x="1" y="11" width="4" height="4" rx="1"/><rect x="6" y="11" width="4" height="4" rx="1"/><rect x="11" y="11" width="4" height="4" rx="1"/></g></svg></button>
   <div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" id="logo"></svg><span class="hide-sm">Requirements</span></div>
   <button class="btn ico" id="leftb" aria-pressed="true" title="Code, checks and sources" aria-label="Show or hide the code pane"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 3v14" stroke="currentColor" stroke-width="1.5"/></svg></button>
-  <button class="btn pbtn" data-menu="m-proj" title="Requirement sets" aria-haspopup="true"><span class="dot"></span><span id="pname">Requirements</span> ▾</button>
+  <button class="btn pbtn" data-menu="m-proj" title="Requirement sets" aria-haspopup="true"><span id="pname">Requirements</span> ▾</button>
   <span class="stt" id="stt" title="Requirement sets are kept in this browser. Sign in to keep them in your account too">On this device</span>
   <div class="sp"></div>
   <button class="btn pri" data-act="add" title="Add a requirement (N)">+ Requirement</button>
@@ -357,8 +355,8 @@ body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-ev
 </div>
 <div class="toast" id="toast" hidden></div>
 <div class="pop" id="pop" hidden role="dialog" aria-label="Edit a requirement"></div>
-<script src="../Forge/suite.js?v=2026122102"></script>
-<script src="../Forge/editor.js?v=2026122101"></script>
+<script src="../Forge/suite.js?v=2026122201"></script>
+<script src="../Forge/editor.js?v=2026122201"></script>
 <script>
 {
 'use strict';
@@ -436,7 +434,7 @@ function parse(src){const L=src.replace(/\r/g,'').split('\n');
   if(!blk&&(k=/^Epic\s+(?:#([\w-]+)\s+)?"([^"]*)"\s*(?:\[([^\]]*)\])?\s*\{$/.exec(s))){blk='epic';epic={name:k[2],key:k[1]||'',owner:(k[3]||'').trim(),prefix:'',pln:-1,ln,end:-1,items:[]};m.epics.push(epic);last=null;continue}
   if(!blk&&/^(Requirements|People|Sources|Epic)\b/.test(s)){err(ln,'error',/^Epic/.test(s)?'Write an epic as Epic "Name" {':'Open the block with {');continue}
   if(blk==='head'){const kv=/^(\w+)\s*:\s*(.*)$/.exec(s);if(!kv){err(ln,'error','Settings here look like key: value');continue}const key=kv[1].toLowerCase(),v=unq(kv[2]);
-   if(key==='forge')m.forge=v;else if(key==='prefix')m.prefix=v.replace(/[^A-Za-z0-9]/g,'')||'REQ';else if(key==='owner')m.owner=v;else if(key==='plan')m.plan=v;else if(key==='version')m.version=v;else if(key==='name')m.name=v;else err(ln,'warn',`“${kv[1]}” isn’t a setting. Use forge, prefix, owner, plan or version`);continue}
+   if(key==='forge'){m.forge=v;m.forgeLn=ln}else if(key==='prefix')m.prefix=v.replace(/[^A-Za-z0-9]/g,'')||'REQ';else if(key==='owner')m.owner=v;else if(key==='plan')m.plan=v;else if(key==='version')m.version=v;else if(key==='name')m.name=v;else err(ln,'warn',`“${kv[1]}” isn’t a setting. Use forge, prefix, owner, plan or version`);continue}
   if(blk==='people'){const p=/^([A-Za-z][\w-]*)\s*:\s*"([^"]*)"\s*(?:\[([^\]]*)\])?$/.exec(s);if(!p){err(ln,'error','Write a person as CODE: "Name" [Role]');continue}
    if(m.people.some(x=>x.code===p[1]))err(ln,'error',`${p[1]} is already in People`);m.people.push({code:p[1],name:p[2],role:(p[3]||'').trim(),ln});continue}
   if(blk==='sources'){const p=/^#([\w-]+)\s+"([^"]*)"(.*)$/.exec(s);if(!p){err(ln,'error','Write a source as #id "Name" 2026-11-20 [people]');continue}
@@ -641,7 +639,8 @@ function persist(){try{localStorage.setItem(LSK,JSON.stringify(store));return tr
 function newSetObj(src){const now=Date.now(),m=/^\s*Requirements\s+"([^"]*)"/m.exec(src||'');return{id:nid(),name:m?m[1]:'Requirements',src:src||'',work:null,created:now,updated:now}}
 const cur=()=>store.sets[store.cur];
 const recentSets=()=>Object.values(store.sets).sort((a,b)=>(b.updated||0)-(a.updated||0));
-function saveSet(){const p=cur();if(!p)return true;const w=SRC&&SRC.work?SRC.work.id:null;
+let chipK='';function chipSync(p){const k=p.id+'|'+(M.forge||'');if(k!==chipK){chipK=k;if(LIVE)Suite.refreshChip()}}
+function saveSet(){const p=cur();if(!p)return true;chipSync(p);const w=SRC&&SRC.work?SRC.work.id:null;
  if(p.src===ed.value&&p.name===M.name&&p.work===w)return true;p.src=ed.value;p.name=M.name;p.work=w;p.updated=Date.now();const ok=persist();queueCloud(p.id);return ok}
 function openSet(id){if(!store.sets[id])return;store.cur=id;persist();sel=null;ed.value=cur().src;ed.scrollTop=0;curLn=-1;reparse()}
 function createSet(src){const p=newSetObj(src);store.sets[p.id]=p;openSet(p.id);return p}
@@ -668,7 +667,8 @@ async function deleteSet(){const p=cur();const ok=await askDlg({title:`Delete �
  if(!Object.keys(store.sets).length){const n=newSetObj(BLANK());store.sets[n.id]=n}store.cur=recentSets()[0].id;persist();openSet(store.cur);toast('Deleted the set')}
 async function pickForge(){if(!LIVE){toast('Open Requirements from Forge to trace to your own projects. This copy uses the built-in Outage Request example');return}
  const ws=Suite.works();if(!ws.length){toast('There are no Forge projects on this device yet. Make one in Forge first');return}
- const v=await askDlg({title:'Trace to a Forge project',text:'pc:, dd:, pp: and aa: point at the boards, diagrams, plans and solutions in this project.',options:ws.map(w=>w.name),value:M.forge||ws[0].name,ok:'Use this project'});if(!v)return;setHead('forge',`"${v.replace(/"/g,'”')}"`)}
+ const v=await askDlg({title:'Trace to a Forge project',text:'pc:, dd:, pp: and aa: point at the boards, diagrams, plans and solutions in this project.',options:ws.map(w=>w.name),value:M.forge||ws[0].name,ok:'Use this project'});if(v)setForge(v)}
+function setForge(name){if(name)return setHead('forge',`"${name.replace(/"/g,'”')}"`);const L=ed.value.split('\n'),i=M.forgeLn;if(i!=null){L.splice(i,1);replaceAll(L.join('\n'))}}
 /* writes key: value into the Requirements block */
 function setHead(key,val){const L=ed.value.split('\n');let h=L.findIndex(l=>/^\s*Requirements\b.*\{\s*$/.test(stripC(l)));
  if(h<0){L.unshift(`Requirements "${M.name}" {`,'}','');h=0}let e=h+1;while(e<L.length&&stripC(L[e]).trim()!=='}')e++;
@@ -717,7 +717,8 @@ const AVC=['#0f6cbd','#038387','#8764b8','#ca5010','#498205','#c239b3','#986f0b'
 const avc=c=>AVC[[...String(c)].reduce((n,ch)=>n+ch.charCodeAt(0),0)%AVC.length];
 const av=c=>{const p=who(c);return `<i class="av" style="background:${avc(c)}" title="${esc(p?`${p.name}${p.role?' · '+p.role:''}`:c)}">${esc(c.slice(0,3))}</i>`};
 const TOK=/(\/\/.*$)|((?:pc|dd|pp|aa):(?:"[^"]*"|[^\s"]+))|("(?:[^"\\]|\\.)*")|(\{.*\}\s*$)|\b(Requirements|People|Sources|Epic)\b|^(\s*)(R>|U>|N>|\?>|A>|D>|AC>)|\b([A-Z][A-Za-z0-9]*-\d+[a-z]?)\b|(#[\w-]+)|(@[\w.-]+)|(\d{4}-\d{2}-\d{2})|(\[[^\]]*\])|\b(must|should|could|wont)\b(?=\s|$)|\b(draft|review|agreed|building|built|tested|done|rejected|parked|open|answered|closed|confirmed|wrong|proposed|reversed|pass|fail)\s*(?=$|\s(?:from|needs|pc:|dd:|pp:|aa:|#|\d{4}-|\{|\[|must|should|could|wont))|\b(from|needs)(?=\s+@)|^(\s*)(\w+)(?=\s*:)/g;
-function hiLine(l){let out='',i=0,r;TOK.lastIndex=0;
+const hiLine=ForgeEditor.memo(hiLine0);
+function hiLine0(l){let out='',i=0,r;TOK.lastIndex=0;
  while((r=TOK.exec(l))){if(r[0]===''){TOK.lastIndex++;continue}out+=esc(l.slice(i,r.index));let h;
   if(r[1])h=`<span class="kc">${esc(r[1])}</span>`;else if(r[2])h=`<span class="kf">${esc(r[2])}</span>`;else if(r[3])h=`<span class="kq">${esc(r[3])}</span>`;else if(r[4])h=`<span class="kl">${esc(r[4])}</span>`;
   else if(r[5])h=`<span class="kt">${r[5]}</span>`;else if(r[7])h=esc(r[6])+`<span class="${r[7]==='?>'?'kg':r[7]==='AC>'?'ks':r[7]==='A>'||r[7]==='D>'?'kl':'kt'}">${esc(r[7])}</span>`;
@@ -727,9 +728,9 @@ function hiLine(l){let out='',i=0,r;TOK.lastIndex=0;
   out+=h;i=r.index+r[0].length}return out+esc(l.slice(i))}
 function paint(){const L=ed.value.split('\n'),bad=new Map();(M?M.errs:[]).forEach(e=>{if(e.l==='info')return;if(!bad.has(e.ln)||e.l==='error')bad.set(e.ln,e.l)});
  const H=L.map((l,i)=>{let h=hiLine(l)||' ';const b=bad.get(i);if(b)h=`<span class="${b==='error'?'ce':'cw'}">${h}</span>`;if(i===curLn)h=`<span class="ln-on">${h}</span>`;return h});
- $('#hl').innerHTML=ForgeEditor.view(ed,H).join('\n')+'\n';$('#gut').innerHTML=ForgeEditor.gutter(ed)}
+ ForgeEditor.paint(ed,$('#hl'),$('#gut'),H)}
 let pt=0,M_SRC=null;
-function reparse(keepScroll){M_SRC=ed.value;try{M=parse(ed.value)}catch(e){console.error(e);M=parse('');M.errs.push({ln:0,l:'error',m:'Requirements hit a problem reading this: '+e.message})}
+function reparse(keepScroll){clearTimeout(pt);M_SRC=ed.value;try{M=parse(ed.value)}catch(e){console.error(e);M=parse('');M.errs.push({ln:0,l:'error',m:'Requirements hit a problem reading this: '+e.message})}
  useForge(M.forge);if(M.forge&&SRC.missing)M.errs.push({ln:M.head,l:'warn',m:`There’s no Forge project called “${M.forge}” on this device`});
  if(M.forge&&!SRC.missing)for(const x of M.items)for(const t of x.tr)if(!resolve(t))M.errs.push({ln:x.ln,l:'warn',m:`${t.a}:${t.ref} isn’t in the Forge project`,fix:'trace:'+t.a});
  else if(!M.forge&&M.items.some(x=>x.tr.length))M.errs.push({ln:M.head<0?0:M.head,l:'info',m:'Add forge: "<project>" to the Requirements block so traces open the other apps',fix:'forge'});
@@ -748,10 +749,9 @@ function goLine(ln,focus){const L=ed.value.split('\n');let p=0;for(let i=0;i<ln&
 /* edits from the views go through the textarea, so Ctrl+Z undoes them */
 function spliceLines(a,del,ins){const L=ed.value.split('\n');let p=0;for(let i=0;i<a&&i<L.length;i++)p+=L[i].length+1;
  const oldLen=L.slice(a,a+del).join('\n').length+(del&&a+del<L.length?1:0);const txt=ins.length?ins.join('\n')+(del&&a+del<L.length||!del&&a<L.length?'\n':''):'';
- const sy=$('#ed').scrollTop;ed.focus({preventScroll:true});ed.setSelectionRange(Math.min(p,ed.value.length),Math.min(p+oldLen,ed.value.length));
- if(!document.execCommand('insertText',false,txt))ed.setRangeText(txt);ed.blur();$('#ed').scrollTop=sy;reparse()}
+ const sy=$('#ed').scrollTop;const n=ed.value.length;ForgeEditor.edit(ed,Math.min(p,n),Math.min(p+oldLen,n),txt);ed.blur();$('#ed').scrollTop=sy;reparse()}
 function editLine(ln,fn){const L=ed.value.split('\n');if(ln<0||ln>=L.length)return;const old=L[ln],nw=fn(old);if(nw===old)return;spliceLines(ln,1,[nw])}
-function replaceAll(t){ed.focus({preventScroll:true});ed.select();if(!document.execCommand('insertText',false,t))ed.value=t;ed.blur();sel=null;reparse();$('#ed').scrollTop=0}
+function replaceAll(t){ForgeEditor.edit(ed,0,ed.value.length,t);ed.blur();sel=null;reparse();$('#ed').scrollTop=0}
 /* an item line written back the canonical way: marker ID text [people] priority status date from needs traces #tags {json} */
 const RESERVED=new RegExp(`\\s(must|should|could|wont|${[...ALLST].join('|')}|\\d{4}-\\d{2}-\\d{2}|#[\\w-]+|\\[[^\\]]*\\]|(?:pc|dd|pp|aa):\\S+|\\{.*)\\s*$`,'i');
 function fmtItem(x,indent){const t=String(x.title||'').trim();const q=x.quoted||RESERVED.test(' '+t)||/\s(from|needs)\s+@/.test(' '+t)||/^"/.test(t);
@@ -836,7 +836,7 @@ const trChips=x=>`<span class="trs">${x.tr.map((t,i)=>{const r=M.forge?resolve(t
 function shown(x){if(hideOff&&x.off)return false;if(filt.k&&(filt.k==='req'?!REQK.has(x.kind):x.kind!==filt.k))return false;if(filt.p&&(x.pri||'none')!==filt.p)return false;if(filt.s&&x.st!==filt.s)return false;
  if(filt.q){const q=filt.q.toLowerCase();const hay=[x.id,x.title,...x.ac.map(a=>a.text),...x.notes.map(n=>n.text),x.answer,...x.tags,...x.by,x.owner,...x.tr.map(t=>t.ref),x.epic?x.epic.name:''].join(' ').toLowerCase();if(!hay.includes(q))return false}return true}
 function fbar(withKind){const n=M.items.filter(shown).length;
- return `<div class="fbar"><input type="search" id="fq" placeholder="Filter: text, ID, person, tag…" value="${esc(filt.q)}" aria-label="Filter">
+ return `<div class="fbar"><input type="search" id="fq" placeholder="Filter…" title="Text, ID, person or tag" value="${esc(filt.q)}" aria-label="Filter">
  ${withKind?`<select id="fk" aria-label="Kind"><option value="">Everything</option><option value="req"${filt.k==='req'?' selected':''}>Requirements and stories</option>${Object.entries(KN).map(([k,v])=>`<option value="${k}"${filt.k===k?' selected':''}>${v}s</option>`).join('')}</select>`:''}
  <select id="fp" aria-label="Priority"><option value="">Any priority</option>${[...PRI,'none'].map(p=>`<option value="${p}"${filt.p===p?' selected':''}>${PRIL[p]}</option>`).join('')}</select>
  <select id="fs" aria-label="Status"><option value="">Any status</option>${[...new Set([...ST.R,...ST.Q,...ST.A,...ST.D])].map(s=>`<option value="${s}"${filt.s===s?' selected':''}>${STL[s]}</option>`).join('')}</select>
@@ -1009,7 +1009,7 @@ function autoPeople(skipLn){if(autoBusy||!M)return;if(M_SRC!==ed.value){clearTim
  autoBusy=true;try{setAll(L.join('\n'));if(had){let q=0;for(let i=0;i<nl2;i++)q+=L[i].length+1;q+=Math.min(col,(L[nl2]||'').length);ed.focus({preventScroll:true});ed.setSelectionRange(q,q);curLn=nl2}}finally{autoBusy=false}
  if(adds.length)toast(`Added ${adds.map(p=>p.name===p.code?p.code:`${p.name} (${p.code})`).join(', ')} to People${adds.some(p=>p.name===p.code)?'. Give them a name there':''}`)}
 /* replaces the whole code as one undo step, keeping the scroll */
-function setAll(t){const sy=$('#ed').scrollTop;ed.focus({preventScroll:true});ed.select();if(!document.execCommand('insertText',false,t))ed.value=t;ed.blur();$('#ed').scrollTop=sy;reparse()}
+function setAll(t){const sy=$('#ed').scrollTop;ForgeEditor.edit(ed,0,ed.value.length,t);ed.blur();$('#ed').scrollTop=sy;reparse()}
 /* ---------- epics: rename, own ID prefix, renumber ---------- */
 const reEsc=v=>String(v).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 /* new IDs for items that don't use their epic's prefix; every mention of the old ID in the code follows */
@@ -1304,9 +1304,7 @@ function helpDlg(){const keys=[['N','Add a requirement'],['↑ ↓','Move betwee
  <div class="acts"><button class="btn" id="hsyn">RQML syntax</button><button class="btn pri" data-x>Got it</button></div>`,true).querySelector('#hsyn').onclick=syntaxDlg}
 $('#helpb').onclick=helpDlg;
 /* light, dark or the system's, kept per device like the other Forge apps */
-function setTheme(v){v=v==='light'||v==='dark'?v:'';try{if(v)localStorage.setItem('requirements.theme',v);else localStorage.removeItem('requirements.theme')}catch(e){}if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;themeUI()}
-function themeUI(){const t=document.documentElement.dataset.theme||'';$$('button[data-th]').forEach(b=>b.classList.toggle('on',b.dataset.th===t))}
-document.addEventListener('click',e=>{const b=e.target.closest('button[data-th]');if(b)setTheme(b.dataset.th)});themeUI();
+Suite.theme.adopt(localStorage.getItem('requirements.theme'));
 
 /* ---------- resizable panes, kept per device ---------- */
 function grip(el,{key,get,set,min,max,def}){try{const w=+localStorage.getItem(key);if(w)set(Math.max(min(),Math.min(w,max())))}catch(e){}
@@ -1331,10 +1329,11 @@ loadStore();ed.value=cur().src;
 try{const v=localStorage.getItem('requirements.view');if(v&&['list','board','trace','qs'].includes(v)){view=v;$$('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}}catch(e){}
 if(innerWidth<=900){showLeft(false);showSide(false)}
 reparse();initCloud();
-if(LIVE){const sw=$('[data-menu=m-sw]');if(sw&&Suite.APPS&&Suite.APPS.rq){sw.remove();Suite.switcher('rq')}
+if(LIVE){const sw=$('[data-menu=m-sw]');if(sw&&Suite.APPS&&Suite.APPS.rq){sw.remove();Suite.switcher('rq');Suite.chip('rq',()=>{const p=cur();return p?{id:p.id,name:p.name,work:M.forge,set:setForge}:null})}
  try{Suite.links('rq',suiteGo)}catch(e){}const P=Suite.params();if(P.set||P.work||P.req){Suite.clearParams();suiteGo(P)}
  Suite.on(forgeStale);addEventListener('storage',e=>{if(!e.key||/^(pcanvas|dvdiagram|forgesuite|projectplanner)/.test(e.key))forgeStale()})}
-addEventListener('storage',e=>{if(e.key===LSK){const c=store.cur;loadStore();store.cur=c;if(store.sets[c]&&store.sets[c].src!==ed.value){ed.value=store.sets[c].src;reparse()}}});
+/* saved in another window: take the newer items. The open one is only replaced when it changed there */
+Suite.sync(LSK,j=>{const c=store.cur,open=store.sets[c],ch=Suite.newer(store,j,'sets');if(ch.includes(c)){if(store.sets[c]){if(store.sets[c].src!==ed.value){ed.value=store.sets[c].src;reparse()}}else if(recentSets()[0])openSet(recentSets()[0].id);else store.sets[c]=open}});
 }
 </script>
 <script>

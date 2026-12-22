@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dataverse Diagram</title>
-<script>try{const t=localStorage.getItem('dvdiagram.theme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem('forge.theme')??localStorage.getItem('dvdiagram.theme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1.5' y='2.5' width='9' height='8' rx='2' fill='%230f6cbd'/%3E%3Crect x='13.5' y='13.5' width='9' height='8' rx='2' fill='%23038387'/%3E%3Cpath d='M10.5 6.5h4a2 2 0 0 1 2 2v5' fill='none' stroke='%238764b8' stroke-width='1.8'/%3E%3C/svg%3E">
 <meta name="claude:search" content="A Dataverse and Power Platform entity relationship diagram designer in the style of dbdiagram.io. Write tables, columns, choices and lookups as code on the left and see a draggable diagram on the right with crow's-foot relationships, cascade behaviours, coloured headers, groups, sticky notes, diagram views and solution naming checks. Exports PNG, SVG, a Markdown data dictionary, Mermaid ER and a CSV column list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -79,7 +79,6 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 <style>
 /* ---------- Forms & views designer ---------- */
 #fvb[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent);font-weight:500}
-@media (max-width:1280px){#fvb .fvbt{display:none}}@media (max-width:1180px){.brand .bn{display:none}}
 #right.fvon>.vbar,#right.fvon>.stage{display:none}
 .fv{flex:1;min-height:0;display:grid;grid-template-columns:240px minmax(0,1fr) 290px;background:var(--bg)}
 .fv[hidden]{display:none}
@@ -192,7 +191,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 
 <header class="top">
   <div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="2.5" width="9" height="8" rx="2" fill="#0f6cbd"/><rect x="13.5" y="13.5" width="9" height="8" rx="2" fill="#038387"/><path d="M10.5 6.5h4a2 2 0 0 1 2 2v5" fill="none" stroke="#8764b8" stroke-width="1.8"/></svg><span class="bn">Dataverse Diagram</span></div>
-  <button class="btn ico" id="codeb" data-act="codepanel" aria-pressed="true" title="Show or hide the code (Ctrl+\\)" aria-label="Show or hide the code"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 3v14" stroke="currentColor" stroke-width="1.5"/><path class="fillp" d="M3 4h4v12H3z" fill="currentColor" opacity=".35"/></svg></button>
+  <button class="btn ico" id="codeb" data-act="codepanel" aria-pressed="true" title="Show or hide the code" aria-label="Show or hide the code"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 3v14" stroke="currentColor" stroke-width="1.5"/><path class="fillp" d="M3 4h4v12H3z" fill="currentColor" opacity=".35"/></svg></button>
   <button class="btn pbtn" data-menu="m-proj" aria-haspopup="true"><span id="pname">Project</span> ▾</button>
   <span class="st" id="st">On this device</span>
   <div class="sp"></div>
@@ -203,7 +202,8 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
   <button class="btn" data-menu="m-disp">Display ▾</button>
   <button class="btn" data-menu="m-imp">Import ▾</button>
   <button class="btn" data-menu="m-exp">Export ▾</button>
-  <button class="btn ico" data-act="help" aria-label="Syntax help">?</button>
+  <button class="btn ico" id="sideb" data-act="side" aria-pressed="false" title="Details panel" aria-label="Show or hide the details panel"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12.5 3v14" stroke="currentColor" stroke-width="1.5"/></svg></button>
+  <button class="btn ico" data-act="help" aria-label="Help" title="Help">?</button>
   <button class="btn acct" id="acct" data-act="acct" hidden></button>
 </header>
 <div class="menu" id="m-acct" hidden></div>
@@ -237,7 +237,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 </div>
 <div class="menu" id="m-disp" hidden>
   <div class="hd">Theme</div>
-  <div class="segr"><label><input type="radio" name="theme" data-set="theme" value=""> System</label><label><input type="radio" name="theme" data-set="theme" value="light"> Light</label><label><input type="radio" name="theme" data-set="theme" value="dark"> Dark</label></div>
+  <div class="segr" role="group" aria-label="Theme"><button data-th="">System</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
   <div class="sep"></div>
   <div class="hd">Column names</div>
   <label><input type="radio" name="names" data-set="names" value="logical"> Logical names</label>
@@ -299,7 +299,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 .cnt{font-size:11px;background:var(--err);color:#fff;border-radius:9px;padding:0 6px;line-height:17px}.cnt:empty{display:none}
 .pane{flex:1;min-height:0;display:none;flex-direction:column}.pane.on{display:flex}
 .edw{flex:1;min-height:0;display:grid;grid-template-columns:46px minmax(0,1fr);position:relative;background:var(--panel)}
-.gut{overflow:hidden;font:12px/20px var(--mono);color:var(--muted);text-align:right;padding:10px 16px 0 0;user-select:none;border-right:1px solid var(--line);background:var(--soft)}
+.gut{overflow:hidden;font:12px/20px var(--mono);color:var(--muted);text-align:right;padding:10px 16px 0 0;user-select:none;}
 .gut div{position:relative;height:20px}
 .gut .g-error::before,.gut .g-warning::before,.gut .g-info::before{content:"";position:absolute;left:6px;top:6px;width:8px;height:8px;border-radius:50%}
 .gut .g-error::before{background:var(--err)}.gut .g-warning::before{background:var(--warn)}.gut .g-info::before{background:var(--info);opacity:.6}
@@ -364,21 +364,11 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 .stage{flex:1;position:relative;overflow:hidden;background-color:var(--canvas);background-image:radial-gradient(var(--dot) 1.1px,transparent 1.2px);background-size:20px 20px}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:none;user-select:none;-webkit-user-select:none}
 #cv:active{cursor:grabbing}
-.zoom{position:absolute;right:14px;bottom:14px;display:flex;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.08);overflow:hidden}
-.zoom button{border:0;background:none;height:36px;min-width:36px;padding:0 9px;cursor:pointer;display:grid;place-items:center;white-space:nowrap}
-.zoom button:hover{background:var(--soft)}.zoom #zl{font-size:12px;min-width:52px;color:var(--muted)}
-.zoom .sep{width:1px;background:var(--line)}
-.swipe{display:flex;align-items:center;gap:2px;padding:0 4px 0 10px}.swipe span{font-size:12px;color:var(--muted);margin-right:4px;white-space:nowrap}
-.swipe button{display:flex;gap:5px;align-items:center;height:28px;min-width:0;padding:0 8px;border-radius:6px;font-size:12.5px;color:var(--muted)}
-.swipe button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);font-weight:500}
-@media (pointer:coarse){.swipe,.swipe+.sep{display:none}}
-.noswipe .swipe,.noswipe .swipe+.sep{display:none}
-@media (max-width:620px){.swipe span{display:none}.zoom [data-act=legend],.zoom [data-act=legend]+.sep{display:none}}
+@media (max-width:620px){.zoom [data-act=legend],.zoom [data-act=legend]+.sep{display:none}}
 .mmap{position:absolute;left:14px;bottom:14px;width:220px;height:150px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.1);overflow:hidden}
 .mmap[hidden]{display:none}.mmap canvas{display:block;width:100%;height:100%;cursor:pointer;touch-action:none}
 .mmx{position:absolute;top:2px;right:2px;width:24px;height:24px;border:0;border-radius:6px;background:var(--panel);color:var(--muted);cursor:pointer;font-size:16px;line-height:1;opacity:.75}.mmx:hover{opacity:1;background:var(--soft)}
 .stage.map .legend{bottom:176px}
-#mapb[aria-pressed=true]{color:var(--accent);background:var(--accent-soft)}
 @media (max-width:620px){.mmap{width:160px;height:110px}.stage.map .legend{bottom:136px}}
 .legend{position:absolute;left:14px;bottom:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .legend[hidden]{display:none}.legend div{display:flex;align-items:center;gap:8px;padding:2px 0}
@@ -406,9 +396,9 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
       <button data-act="map" id="mapb" title="Overview map (M)" aria-pressed="false">Map</button><div class="sep"></div>
       <button data-act="legend" title="Relationship key">Key</button><div class="sep"></div>
       <button data-menu="m-arr" title="Auto-arrange options">Arrange ▾</button><div class="sep"></div>
-      <button data-act="zout" aria-label="Zoom out"><svg width="14" height="14"><path d="M2 7h10" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      <button data-act="zout" aria-label="Zoom out" title="Zoom out"><svg width="14" height="14"><path d="M2 7h10" stroke="currentColor" stroke-width="1.6"/></svg></button>
       <button id="zl" data-act="z100" title="Reset to 100% (1)">100%</button>
-      <button data-act="zin" aria-label="Zoom in"><svg width="14" height="14"><path d="M2 7h10M7 2v10" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="sep"></div>
+      <button data-act="zin" aria-label="Zoom in" title="Zoom in"><svg width="14" height="14"><path d="M2 7h10M7 2v10" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="sep"></div>
       <button data-act="fit" title="Fit to screen (0)" aria-label="Fit to screen"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <aside class="insp" id="insp" hidden></aside>
@@ -420,7 +410,7 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 
 <style>
 .insp{position:absolute;top:12px;right:12px;width:310px;max-height:calc(100% - 76px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.14);font-size:13px}
-.insp[hidden]{display:none}
+.insp[hidden]{display:none}.ovn{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin-bottom:10px}.ovn span{color:var(--muted)}.ovn b{font-weight:600}
 .ih{display:flex;gap:10px;align-items:flex-start;padding:14px 14px 12px;border-top:5px solid var(--hc,var(--accent));border-radius:10px 10px 0 0}
 .ih div{flex:1}.ih b{display:block;font-size:16px;line-height:1.25}.ih code{font-size:12px;color:var(--muted)}
 .x{border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--muted);width:32px;height:32px;border-radius:6px;flex:none}.x:hover{background:var(--soft)}
@@ -495,8 +485,6 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 .help{font-size:13.5px}.help pre{background:var(--soft);border-radius:8px;padding:10px 12px;overflow:auto;font:12.5px/1.55 var(--mono);margin:6px 0 0}
 .help h4{margin:10px 0 0}.help p{margin:4px 0}
 .fekeys{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;align-items:baseline;font-size:13px;margin:6px 0}.fekeys kbd{font:12px var(--mono);background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:1px 6px;justify-self:start}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:120;background:#201f1e;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
-.toast[hidden]{display:none}
 @media (max-width:820px){
   .app{grid-template-columns:minmax(0,1fr)}.split{display:none}
   .seg{display:flex}.brand{display:none}
@@ -540,8 +528,8 @@ body.nocode .app{grid-template-columns:minmax(0,1fr)}body.nocode .left,body.noco
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="file" accept=".json,.txt,.dbml,.ppml,.zip,.xml,.sql,text/plain,application/json,application/zip,text/xml" hidden>
 
-<script src="../Forge/suite.js?v=2026122102"></script>
-<script src="../Forge/editor.js?v=2026122101"></script>
+<script src="../Forge/suite.js?v=2026122201"></script>
+<script src="../Forge/editor.js?v=2026122201"></script>
 <script src="../Forge/migrate.js?v=2026122104"></script>
 <script>
 {
@@ -844,10 +832,19 @@ const sameView=(a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().
 /* Notes with view: 'Name' show only in that view. The rest, and any whose view no longer exists, show in All tables. */
 function visNotes(){if(!B)return[];const v=curView();const vs=proj().views||[];return B.notes.filter(n=>v?sameView(n.view,v.name):!n.view||!vs.some(x=>sameView(x.name,n.view)))}
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.projects){store.projects=j.projects;store.cur=j.cur;store.deleted=j.deleted||{}}}catch(e){}}
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}}
+/* Everything is stored under one key, so edits and drags save together a moment after the last one, and at once
+   when the window is left */
+let lsT=0,lsFull=false;
+function saveLocal(){clearTimeout(lsT);lsT=0;try{localStorage.setItem(LS,JSON.stringify(store));lsFull=false}catch(e){if(!lsFull){lsFull=true;toast('This browser’s storage is full, so changes aren’t being saved. Export a backup, then delete diagrams you no longer need')}}}
+function saveSoon(){clearTimeout(lsT);lsT=setTimeout(saveLocal,300)}
+const saveNow=()=>{if(lsT)saveLocal()};
+addEventListener('pagehide',saveNow);addEventListener('blur',saveNow);document.addEventListener('visibilitychange',saveNow);
+Suite.sync(LS,j=>{const open=proj(),ch=Suite.newer(store,j,'projects');if(!ch.includes(store.cur)||open&&open.training)return;
+ if(!proj()){const r=Object.values(store.projects).filter(p=>!p.training).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];if(!r){store.projects[open.id]=open;return}store.cur=r.id}
+ openProject(store.cur)});
 function setStatus(k){const el=$('#st');el.className='st '+({cloud:'ok',saving:'busy',err:'bad'}[k]||'');el.textContent={local:'On this device',cloud:cloud&&cloud.kind==='google'?'Saved to your Google account':'Saved to your account',saving:'Saving…',err:'Couldn’t sync, saved on this device'}[k]||k}
 const dirty=new Set();let saveT=0,writing=false;
-function touch(){const p=proj();p.updated=Date.now();p.sample=false;dirty.add(p.id);saveLocal();if(cloud){setStatus('saving');clearTimeout(saveT);saveT=setTimeout(flush,1500)}}
+function touch(){const p=proj();p.updated=Date.now();p.sample=false;dirty.add(p.id);saveSoon();if(cloud){setStatus('saving');clearTimeout(saveT);saveT=setTimeout(flush,1500)}}
 async function flush(){if(!cloud){setStatus('local');return}if(writing){clearTimeout(saveT);saveT=setTimeout(flush,800);return}writing=true;let ok=true,big=null;
  for(const id of [...dirty]){dirty.delete(id);const p=store.projects[id];if(!p||p.training)continue;try{await cloud.save(p)}catch(e){ok=false;dirty.add(id);if(e&&e.big)big=p.name}}
  writing=false;setStatus(ok?'cloud':'err');if(big)toast(`“${big}” is too big to sync, so it’s only saved on this device`)}
@@ -995,7 +992,7 @@ const blankDsl=pre=>`Project "New solution" {\n  prefix: ${pre}\n}\n\nTable ${pr
 /* ---------- measuring ---------- */
 const mctx=document.createElement('canvas').getContext('2d');
 const mcache=new Map();
-const tw=(t,f)=>{const k=f+'\u0000'+t;let v=mcache.get(k);if(v==null){mctx.font=f;v=mctx.measureText(t).width;if(mcache.size>8000)mcache.clear();mcache.set(k,v)}return v};
+const tw=(t,f)=>{const k=f+'\u0000'+t;let v=mcache.get(k);if(v==null){mctx.font=f;v=mctx.measureText(t).width;if(mcache.size>40000)mcache.clear();mcache.set(k,v)}return v};
 const F_ROW=`400 12.5px ${FONT}`,F_ROWB=`600 12.5px ${FONT}`,F_TY=`400 11px ${MONO}`,F_H1=`600 14px ${FONT}`,F_H2=`400 11px ${MONO}`,F_NOTE=`400 13px ${FONT}`;
 const typeLbl=c=>{switch(c.type){case'text':return c.arg?`text(${c.arg})`:'text';case'lookup':return '→ '+(c.arg||'?');case'customer':return '→ '+(c.arg||'account|contact');case'owner':return '→ owner';case'person':return '→ person';case'choice':return c.arg?`choice · ${c.arg}`:'choice';case'choices':return c.arg?`choices · ${c.arg}`:'choices';default:return c.type+(c.arg?`(${c.arg})`:'')}};
 function colsShown(t){const keys=S().keys||lay().c[t.key];return colOrder(keys?t.cols.filter(c=>c.pk||c.primary||(c.targets&&c.targets.length&&!c.sys)||c.implied):t.cols)}
@@ -1086,7 +1083,9 @@ function rowY(g,ck){const i=g.rows[ck];return i==null?g.y+HDR/2:g.y+HDR+i*ROW+RO
 /* ---------- theme ---------- */
 const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
 const cv=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
-function theme(){return lastTh={tb:cv('--tb'),alt:cv('--tb-alt'),line:cv('--tb-line'),ink:cv('--ink'),muted:cv('--muted'),accent:cv('--accent'),edge:cv('--edge'),std:cv('--std'),err:cv('--err'),warn:cv('--warn'),nn:'#8764b8',canvas:cv('--canvas')}}
+/* reading a colour makes the browser restyle the page, so they're read once per theme */
+const darkMQ=matchMedia('(prefers-color-scheme:dark)');let thKey='';
+function theme(){const k=(document.documentElement.dataset.theme||'')+'|'+darkMQ.matches;if(lastTh&&thKey===k)return lastTh;thKey=k;return lastTh={tb:cv('--tb'),alt:cv('--tb-alt'),line:cv('--tb-line'),ink:cv('--ink'),muted:cv('--muted'),accent:cv('--accent'),edge:cv('--edge'),std:cv('--std'),err:cv('--err'),warn:cv('--warn'),nn:'#8764b8',canvas:cv('--canvas')}}
 
 /* ---------- drawing ---------- */
 function ctxNow(){const s=state.sel,R=B.rels;const focus=s&&s.k==='t'?s.id:state.hover;const hotR=new Set();
@@ -1096,7 +1095,7 @@ function ctxNow(){const s=state.sel,R=B.rels;const focus=s&&s.k==='t'?s.id:state
  if(s&&s.k==='t'){near.add(s.id);if(s.row)hotRows.add(s.id+'|'+s.row)}
  return lastCtx={hotR,hotRows,near,handles:s&&s.k==='r'?s.id:null,dim:!!s&&(s.k==='t'||s.k==='r'),sel:s&&s.k==='t'?s.id:null,cursor:state.cursor,gsel:s&&s.k==='g'?s.id:null,nsel:s&&s.k==='n'?s.id:null,msel:s&&s.k==='m'?new Set(s.ids):null}}
 const plainCtx=()=>({handles:null,hotR:new Set(),hotRows:new Set(),near:new Set(),dim:false,sel:null,cursor:null,gsel:null,nsel:null,msel:null});
-function tableSVG(t,g,th,cx){const s=S();const W=g.w,H=g.h;const dim=cx.dim&&!cx.near.has(t.key);const sel=cx.sel===t.key||!!(cx.msel&&cx.msel.has(t.key));
+function tableSVG(t,g,th,cx,lite){const s=S();const W=g.w,H=g.h;const dim=cx.dim&&!cx.near.has(t.key);const sel=cx.sel===t.key||!!(cx.msel&&cx.msel.has(t.key));
  const hc=t.ghost?th.err:(!t.defined&&t.std)?th.std:t.ext?col(t.color,'#5b6b7f'):col(t.color,SRCC[t.src]||th.accent);
  let o=`<g data-t="${esc(t.key)}" transform="translate(${g.x},${g.y})"${dim?' opacity=".4"':''}>`;
  o+=`<rect width="${W}" height="${H}" rx="8" fill="${th.tb}" filter="url(#sh)"/>`;
@@ -1107,7 +1106,8 @@ function tableSVG(t,g,th,cx){const s=S();const W=g.w,H=g.h;const dim=cx.dim&&!cx
  const badge=t.ghost?'Missing':t.src?SRCL[t.src]:t.ext?'↗ '+shortSol(t.sol):(!t.defined&&t.std)?'Standard':t.std?'Std + custom':(t.own==='org'||t.own==='organization')?'Org':'User';
  const bw=tw(badge,`500 10.5px ${FONT}`)+14;o+=`<rect x="${W-PADX-bw}" y="11" width="${bw}" height="18" rx="9" fill="#fff" fill-opacity=".2"/><text x="${W-PADX-bw/2}" y="24" text-anchor="middle" font-size="10.5" font-weight="500" fill="#fff">${badge}</text>`;
  if(t.note)o+=`<g data-h="1"><circle cx="${W-PADX-bw-14}" cy="20" r="7.5" fill="#fff" fill-opacity=".25"/><text x="${W-PADX-bw-14}" y="24" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">i</text></g>`;
- g.cols.forEach((c,i)=>{const y=HDR+i*ROW;const hot=cx.hotRows.has(t.key+'|'+c.key);
+ if(lite&&g.cols.length)o+=`<path d="${g.cols.map((c,i)=>`M${PADX},${HDR+i*ROW+13}h${i%3===1?W*.45|0:W*.6|0}`).join('')}" stroke="${th.muted}" stroke-opacity=".22" stroke-width="7"/>`;
+ (lite?[]:g.cols).forEach((c,i)=>{const y=HDR+i*ROW;const hot=cx.hotRows.has(t.key+'|'+c.key);
   if(hot)o+=`<rect x="1" y="${y}" width="${W-2}" height="${ROW}" fill="${alpha(th.accent,.13)}"/>`;else if(i%2)o+=`<rect x="1" y="${y}" width="${W-2}" height="${ROW}" fill="${th.alt}"/>`;
   const [L,cc]=CAT[TYPES[c.type]?TYPES[c.type][0]:'text'];
   o+=`<rect x="${PADX}" y="${y+5}" width="18" height="16" rx="4" fill="${alpha(cc,.15)}"/><text x="${PADX+9}" y="${y+17}" text-anchor="middle" font-size="10" font-weight="700" fill="${cc}" ${MONOA}>${L}</text>`;
@@ -1139,7 +1139,8 @@ function edgeGeom(r){const A=G[r.many],Bg=G[r.one];if(!A||!Bg)return null;const 
  let best=-1,mid=[(x1+x2)/2,(ya+yb)/2];for(let k=1;k<pts.length-2;k++){const L=Math.abs(pts[k+1][0]-pts[k][0])+Math.abs(pts[k+1][1]-pts[k][1]);if(L>best){best=L;mid=[(pts[k][0]+pts[k+1][0])/2,(pts[k][1]+pts[k+1][1])/2]}}
  return{d:rpoly(pts,8),pts,c,custom,x1,ya,s1,x2,yb,s2,mid}}
 const crow=(x,y,s)=>{const t=x+s*15;return `M${t},${y}L${x},${y-7}M${t},${y}L${x},${y}M${t},${y}L${x},${y+7}`};
-function edgesSVG(th,cx){let o='';for(const r of B.rels){const e=edgeGeom(r);if(!e)continue;const hot=cx.hotR.has(r.id);const dim=cx.dim&&!hot;
+const edgesSVG=(th,cx)=>edgeList(th,cx).map(x=>x[1]).join('');
+function edgeList(th,cx){const out=[];for(const r of B.rels){let o='';const e=edgeGeom(r);if(!e)continue;const hot=cx.hotR.has(r.id);const dim=cx.dim&&!hot;
  let c,w,dash='';if(r.kind==='N:N'){c=th.nn;w=1.6;dash='7 4'}else{c=r.beh==='parental'?th.accent:r.beh==='restrict'?th.err:r.beh==='custom'?th.warn:th.edge;w=r.beh==='parental'?2.2:1.5;if(r.beh==='custom')dash='6 4'}
  if(hot)w+=1;
  o+=`<g data-r="${esc(r.id)}"${dim?' opacity=".22"':''}><path d="${e.d}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="14"/><path d="${e.d}" fill="none" stroke="${c}" stroke-width="${w}"${dash?` stroke-dasharray="${dash}"`:''}/>`;
@@ -1151,7 +1152,7 @@ function edgesSVG(th,cx){let o='';for(const r of B.rels){const e=edgeGeom(r);if(
  o+=`<path d="${m}" fill="none" stroke="${c}" stroke-width="1.5"/>${circ}`;
  if(S().labels||hot){const lb=r.kind==='N:N'?'N:N':BEHL[r.beh].replace(' delete','');const lw=tw(lb,`600 10px ${FONT}`)+12;
   o+=`<rect x="${e.mid[0]-lw/2}" y="${e.mid[1]-9}" width="${lw}" height="18" rx="9" fill="${th.tb}" stroke="${c}" stroke-width="1"/><text x="${e.mid[0]}" y="${e.mid[1]+3.5}" text-anchor="middle" font-size="10" font-weight="600" fill="${c}">${lb}</text>`}
- o+=segs.join('')+'</g>'}return o}
+ out.push([r.id,o+segs.join('')+'</g>'])}return out}
 function groupsSVG(th,cx){GG=[];let o='';const vis=visible();B.groups.forEach((g,gi)=>{const m=g.tables.filter(k=>vis.has(k)&&G[k]);if(!m.length)return;
  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const k of m){const a=G[k];x0=Math.min(x0,a.x);y0=Math.min(y0,a.y);x1=Math.max(x1,a.x+a.w);y1=Math.max(y1,a.y+a.h)}
  x0-=24;y0-=50;x1+=24;y1+=24;const c=col(g.color,th.muted);const sel=cx.gsel===gi;GG.push({x:x0,y:y0,w:x1-x0,h:y1-y0,c});
@@ -1165,12 +1166,19 @@ function notesSVG(th,cx){NG={};let o='';const L=lay().n;let i=0;for(const n of v
 function bbox(skipNotes){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add=(x,y,w,h)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+w);y1=Math.max(y1,y+h)};
  for(const k in G){const g=G[k];add(g.x,g.y,g.w,g.h)}for(const g of GG)add(g.x,g.y,g.w,g.h);if(!skipNotes)for(const k in NG){const n=NG[k];add(n.x,n.y,n.w,n.h)}
  return x0>x1?null:{x:x0,y:y0,w:x1-x0,h:y1-y0}}
+/* Big diagrams (over 600 rows) draw rows only for tables on screen, and none when zoomed out too far to read them.
+   Null on smaller ones: every table is drawn in full. */
+let fullKey=null;
+function fullSet(ks){let n=0;for(const k of ks)n+=G[k].cols.length;if(n<=600)return null;const s=new Set();if(cam.k<.3)return s;
+ const v=viewRect(),mx=v.w*.3+200,my=v.h*.3+200;for(const k of ks){const g=G[k];if(g.x<v.x+v.w+mx&&g.x+g.w>v.x-mx&&g.y<v.y+v.h+my&&g.y+g.h>v.y-my)s.add(k)}return s}
+function camDraw(){if(fullKey==null||!B||drag&&/^[tgn]$/.test(drag.k))return;const s=fullSet([...visible()].filter(k=>G[k]));if(s&&[...s].join()!==fullKey)schedule()}
 function render(){if(!B)return;const th=theme();computeGeo();const cx=ctxNow();
- $('#lt').innerHTML=[...visible()].map(k=>tableSVG(B.tables.get(k),G[k],th,cx)).join('');
- $('#lg').innerHTML=groupsSVG(th,cx);$('#le').innerHTML=edgesSVG(th,cx);$('#ln').innerHTML=notesSVG(th,cx);
+ const ks=[...visible()],full=fullSet(ks);fullKey=full&&[...full].join();
+ Suite.patch($('#lt'),ks.map(k=>[k,tableSVG(B.tables.get(k),G[k],th,cx,full&&!full.has(k))]));
+ Suite.patch.html($('#lg'),groupsSVG(th,cx));Suite.patch($('#le'),edgeList(th,cx));Suite.patch.html($('#ln'),notesSVG(th,cx));
  $('#empty').hidden=visible().size>0||visNotes().length>0;
  const v=visible();const rc=B.rels.filter(r=>v.has(r.many)&&v.has(r.one)).length;$('#vinfo').textContent=`${v.size} table${v.size===1?'':'s'} · ${rc} relationship${rc===1?'':'s'}`;drawMap()}
-function liteEdges(){if(!lastTh||!lastCtx)return;$('#le').innerHTML=edgesSVG(lastTh,lastCtx);$('#lg').innerHTML=groupsSVG(lastTh,lastCtx);drawMap()}
+function liteEdges(){if(!lastTh||!lastCtx)return;Suite.patch($('#le'),edgeList(lastTh,lastCtx));Suite.patch.html($('#lg'),groupsSVG(lastTh,lastCtx));drawMap()}
 /* ---------- overview map ---------- */
 let mapOn=(()=>{try{const v=localStorage.getItem('dvdiagram.map');return v==null?!matchMedia('(max-width:820px)').matches:v==='1'}catch(e){return true}})();
 let MM=null,mmDrag=null,mmRaf=0;
@@ -1212,7 +1220,7 @@ const svg=$('#cv');
 const pt=e=>{const r=svg.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
 const world=p=>({x:(p.x-cam.x)/cam.k,y:(p.y-cam.y)/cam.k});
 let camT=0;
-function applyCam(){$('#world').setAttribute('transform',`translate(${cam.x},${cam.y}) scale(${cam.k})`);drawMap();const st=$('#stage');const s=20*cam.k;st.style.backgroundSize=`${s}px ${s}px`;st.style.backgroundPosition=`${cam.x}px ${cam.y}px`;$('#zl').textContent=Math.round(cam.k*100)+'%';
+function applyCam(){$('#world').setAttribute('transform',`translate(${cam.x},${cam.y}) scale(${cam.k})`);drawMap();camDraw();const st=$('#stage');const s=20*cam.k;st.style.backgroundSize=`${s}px ${s}px`;st.style.backgroundPosition=`${cam.x}px ${cam.y}px`;$('#zl').textContent=Math.round(cam.k*100)+'%';
  clearTimeout(camT);camT=setTimeout(()=>{try{localStorage.setItem('dvdiagram.cam.'+store.cur+'.'+(proj().view||'all'),JSON.stringify(cam))}catch(e){}},300)}
 function zoomAt(p,f){const k=clamp(cam.k*f,.1,3);cam.x=p.x-(p.x-cam.x)*k/cam.k;cam.y=p.y-(p.y-cam.y)*k/cam.k;cam.k=k;applyCam()}
 function zoomTo(k){zoomAt({x:svg.clientWidth/2,y:svg.clientHeight/2},k/cam.k)}
@@ -1256,8 +1264,8 @@ function ddMove(e){if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,pt(e));
  let wx=dx/cam.k,wy=dy/cam.k;
  if(/^[tgn]$/.test(drag.k)){drag.le={clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId};({wx,wy}=alignMove(e,wx,wy))}
  if(drag.k==='seg'){const c=drag.orig.slice();c[drag.i]+=drag.i%2===0?wx:wy;lay().e[drag.id]=c;if(!state.sel||state.sel.id!==drag.id){state.sel={k:'r',id:drag.id};lastCtx=ctxNow()}liteEdges();return}
- if(drag.k==='t'||drag.k==='g'){for(const k of drag.ids){const o=drag.orig[k];G[k].x=o.x+wx;G[k].y=o.y+wy;svg.querySelector(`[data-t="${CSS.escape(k)}"]`)?.setAttribute('transform',`translate(${G[k].x},${G[k].y})`)}liteEdges()}
- else if(drag.k==='n'){const q=lay().n[drag.id];q.x=drag.orig.x+wx;q.y=drag.orig.y+wy;svg.querySelector(`[data-n="${CSS.escape(drag.id)}"]`)?.setAttribute('transform',`translate(${q.x},${q.y})`)}}
+ if(drag.k==='t'||drag.k==='g'){for(const k of drag.ids){const o=drag.orig[k];G[k].x=o.x+wx;G[k].y=o.y+wy;Suite.patch.stale($('#lt'),k);svg.querySelector(`[data-t="${CSS.escape(k)}"]`)?.setAttribute('transform',`translate(${G[k].x},${G[k].y})`)}liteEdges()}
+ else if(drag.k==='n'){const q=lay().n[drag.id];q.x=drag.orig.x+wx;q.y=drag.orig.y+wy;$('#ln')._ph=null;svg.querySelector(`[data-n="${CSS.escape(drag.id)}"]`)?.setAttribute('transform',`translate(${q.x},${q.y})`)}}
 function endPtr(e){ptrs.delete(e.pointerId);if(!drag)return;const d=drag;if(d.k==='pinch'){if(!ptrs.size)drag=null;return}drag=null;$('#lag').innerHTML='';const snap=d.al?Math.round:snap0;
  if(d.k==='seg'){if(d.moved){lay().e[d.id]=lay().e[d.id].map(snap);touch();render();renderInspector()}else select({k:'r',id:d.id});return}
  if(d.k==='box'){svg.querySelectorAll('.boxhit').forEach(n=>n.classList.remove('boxhit'));if(d.moved&&d.b)selectTables([...d.keep,...boxHits(d.b)]);return}
@@ -1341,20 +1349,19 @@ function boxHits(b){if(b.w+b.h<6)return[];const out=[];for(const k of visible())
 const ed=$('#ed'),hl=$('#hl'),gut=$('#gutin');
 const KW=new Set(['table','choice','enum','group','tablegroup','ref','note','project','reference','uses','form','view','rule','tab','section','if','then','else','subgrid','timeline','header','sort','find']);
 const FL=new Set(['pk','primary','required','req','pn','searchable','audit','recommended','unique','nocheck','new','secured','readonly','nolabel','hidden','default','auto','off','asc','desc','and','or','show','hide','require','optional','lock','unlock','set']);
-function hiLine(l){let out='',m,first=true;const re=/(\/\/.*$)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|(#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b)|(-?\d+(?:\.\d+)?\b)|([A-Za-z_][\w]*)|(\s+)|([^\sA-Za-z_"'#\d]+|.)/g;
+const hiLine=ForgeEditor.memo(hiLine0);
+function hiLine0(l){let out='',m,first=true;const re=/(\/\/.*$)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|(#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b)|(-?\d+(?:\.\d+)?\b)|([A-Za-z_][\w]*)|(\s+)|([^\sA-Za-z_"'#\d]+|.)/g;
  while((m=re.exec(l))){const [tk,com,str,hex,num,word,ws]=m;if(!tk){re.lastIndex++;continue}
   if(com)out+=`<i class="c">${esc(com)}</i>`;else if(str)out+=`<i class="s">${esc(str)}</i>`;else if(hex)out+=`<i class="hx" style="--sw:${hex}">${hex}</i>`;else if(num)out+=`<i class="n">${num}</i>`;
   else if(word){const lw=word.toLowerCase();if(first&&KW.has(lw))out+=`<i class="k">${word}</i>`;else if(/^\s*:/.test(l.slice(re.lastIndex)))out+=`<i class="y">${word}</i>`;else if(TYPES[lw]||ALIAS[lw])out+=`<i class="t">${word}</i>`;else if(FL.has(lw))out+=`<i class="f">${word}</i>`;else out+=word}
   else out+=esc(tk);if(!ws)first=false}return out}
 let issueMap={};
-function paintCode(){const lines=ed.value.split('\n');hl.innerHTML=ForgeEditor.view(ed,lines.map(hiLine)).join('\n')+'\n ';
- gut.innerHTML=ForgeEditor.gutter(ed,i=>{const s=issueMap[i+1];return[s?'g-'+s:'',String(i+1)]});syncScroll()}
+function paintCode(){const lines=ed.value.split('\n');ForgeEditor.paint(ed,hl,gut,lines.map(hiLine),i=>{const s=issueMap[i+1];return[s?'g-'+s:'',String(i+1)]});syncScroll()}
 function syncScroll(){hl.style.transform=`translate(${-ed.scrollLeft}px,${-ed.scrollTop}px)`;gut.style.transform=`translateY(${-ed.scrollTop}px)`}
 ed.addEventListener('scroll',syncScroll);
 let parseT=0;
 function onInput(){paintCode();proj().dsl=ed.value;touch();clearTimeout(parseT);parseT=setTimeout(reparse,220)}
 ed.addEventListener('input',onInput);
-function ins(t){let ok=false;try{ok=document.execCommand('insertText',false,t)}catch(e){}if(!ok){ed.setRangeText(t,ed.selectionStart,ed.selectionEnd,'end');onInput()}}
 ed.addEventListener('keydown',e=>{
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveLocal();if(cloud)flush();toast(cloud?'Saved to your account':'Saved on this device')}});
 const caretLine=()=>ed.value.slice(0,ed.selectionStart).split('\n').length;
@@ -1417,8 +1424,7 @@ function onCaret(){if(!B)return;const ln=caretLine();let hit=null;for(const t of
 ed.addEventListener('keyup',onCaret);ed.addEventListener('click',onCaret);
 const lineStart=ln=>{const L=ed.value.split('\n');let o=0;for(let i=0;i<ln-1&&i<L.length;i++)o+=L[i].length+1;return o};
 function edVisible(){return ed.offsetParent!==null}
-function replaceRange(a,b,text){if(edVisible()){ed.focus({preventScroll:true});ed.setSelectionRange(a,b);let ok=false;try{ok=document.execCommand('insertText',false,text)}catch(e){}if(ok)return}
- ed.setRangeText(text,a,b,'end');onInput()}
+function replaceRange(a,b,text){ForgeEditor.edit(ed,a,b,text)}
 function gotoLineKeep(ln){if(!edVisible())return;const a=lineStart(ln);ed.scrollTop=Math.max(0,(ForgeEditor.viewLine(ed,ln-1)-5)*20);syncScroll()}
 function gotoLine(ln){if(!ln)return;trHook('goto');if(document.body.classList.contains('nocode'))setCode(true);if(matchMedia('(max-width:820px)').matches)setPane('code');setTab('code');const a=lineStart(ln);const L=ed.value.split('\n');ed.focus({preventScroll:true});ed.setSelectionRange(a,a+(L[ln-1]||'').length);ed.scrollTop=Math.max(0,(ForgeEditor.viewLine(ed,ln-1)-5)*20);syncScroll();onCaret()}
 const fmtVal=v=>/^[#\w.-]+$/.test(String(v))?String(v):`'${String(v).replace(/'/g,"\\'")}'`;
@@ -1450,7 +1456,7 @@ function resolveRefs(M){const X={tables:new Map(),choices:new Map(),sols:[]};con
   for(const c of M2.choices.values())if(!X.choices.has(c.key))X.choices.set(c.key,{...c,sol:rf.name})}
  for(const k of Object.keys(p.refs))if(!M.references.some(r=>nm(r.name)===k)){delete p.refs[k];changed=true}
  if(changed)touch();return X}
-function reparse(){const p=proj();clearTimeout(migT);migT=setTimeout(migPublish,1200);M=parse(p.dsl);B=build(M,S(),resolveRefs(M));fvB=null;fvSt=null;B.issues.push(...fvLint());
+function reparse(){const p=proj();clearTimeout(parseT);clearTimeout(migT);migT=setTimeout(migPublish,1200);M=parse(p.dsl);B=build(M,S(),resolveRefs(M));fvB=null;fvSt=null;B.issues.push(...fvLint());
  for(const n of B.notes)if(n.view&&!(p.views||[]).some(v=>sameView(v.name,n.view)))B.issues.push({ln:n.ln,msg:`Note ${n.id} is for view “${n.view}”, which doesn’t exist, so it shows in All tables`,sev:'warning'});
  issueMap={};const rk={error:3,warning:2,info:1};for(const i of B.issues)if(i.ln&&(rk[i.sev]>(rk[issueMap[i.ln]]||0)))issueMap[i.ln]=i.sev;
  paintCode();renderChecks();renderExplorer();fvB=null;if(fvOn)fvRender();else render();if(state.sel&&!selValid())state.sel=null;renderInspector();renderFoot();onCaret()}
@@ -1481,7 +1487,14 @@ $('#xq').addEventListener('input',renderExplorer);
 
 /* ---------- inspector ---------- */
 const swatches=(act,cur)=>`<div class="sw">${SWATCH.map(c=>`<button data-act="${act}" data-v="${c}" style="--c:${COLORS[c]}" title="${c}" aria-label="${c}" class="${String(cur).toLowerCase()===c?'on':''}"></button>`).join('')}</div>`;
-function renderInspector(){const el=$('#insp');const s=state.sel;if(!s||!B){el.hidden=true;return}const th=lastTh||theme();let h='';const vw=curView();const views=proj().views||[];
+/* The details panel opens with a selection. The header button hides it for good, or with nothing selected
+   shows an overview of the diagram. */
+let insOn=true,insOver=false;try{insOn=localStorage.getItem('dvdiagram.insp')!=='0'}catch(e){}
+function setInsp(v){insOn=v;insOver=v&&!state.sel;try{localStorage.setItem('dvdiagram.insp',v?'1':'0')}catch(e){}renderInspector()}
+function renderInspector(){const el=$('#insp');if(!B||!insOn&&!proj().training)el.hidden=true;else if(state.sel)inspectSel();else if(insOver)inspectAll(el);else el.hidden=true;$('#sideb').setAttribute('aria-pressed',String(!el.hidden))}
+function inspectAll(el){const own=[...B.tables.values()].filter(t=>t.defined&&!t.ext);const n=(k,l,l2)=>`<span>${l}</span><b>${k}</b>`;
+ el.innerHTML=`<div class="ih"><div><b>${esc(proj().name)}</b><code>${esc(curView()?curView().name:'All tables')}</code></div><button class="x" data-act="close" aria-label="Close">×</button></div><div class="isec"><div class="ovn">${n(own.length,'Tables')}${n(own.reduce((s,t)=>s+t.cols.length,0),'Columns')}${n(B.rels.length,'Relationships')}${n(B.groups.length,'Groups')}${n(B.notes.length,'Notes')}</div><p class="hint">Select a table, column, relationship, group or note to see and change its details here.</p></div>`;el.hidden=false}
+function inspectSel(){const el=$('#insp');const s=state.sel;const th=lastTh||theme();let h='';const vw=curView();const views=proj().views||[];
  if(s.k==='t'){const t=B.tables.get(s.id);if(!t){el.hidden=true;return}const hc=t.ghost?th.err:t.ext?col(t.color,'#5b6b7f'):(!t.defined)?th.std:col(t.color,SRCC[t.src]||th.accent);
   h+=`<div class="ih" style="--hc:${hc}"><div><b>${esc(t.display)}</b><code>${esc(t.name)}</code></div><button class="x" data-act="close" aria-label="Close">×</button></div><div class="isec"><div class="chips"><span class="chip">${t.ghost?'Not defined':t.src==='sp'?'SharePoint list':t.src==='sql'?'SQL table'+(t.set.schema&&t.set.schema!==true?` in ${esc(t.set.schema)}`:''):t.ext?`From “${esc(t.sol)}”${t.defined?', extended':''}`:t.std?(t.defined?'Standard, extended':'Standard table'):'Custom table'}</span>${B.excluded.has(t.key)?'<span class="chip">Not checked</span>':''}${t.src==='sp'&&/^https:\/\//.test(String(t.set.site||''))?`<a class="chip" href="${esc(String(t.set.site).replace(/\/+$/,'')+'/_layouts/15/viewlsts.aspx')}" target="_blank" rel="noopener">Site contents ↗</a>`:''}${t.defined&&!t.src?`<span class="chip">${t.own==='org'||t.own==='organization'?'Organisation owned':'User or team owned'}</span>`:''}<span class="chip">${t.cols.filter(c=>!c.sys).length} columns</span></div></div>`;
   if(t.defined)h+=`<div class="isec"><h4>Header colour</h4>${swatches('tcolor',t.color)}</div><div class="isec acts"><button class="btn sm" data-act="addcol">+ Column</button><button class="btn sm" data-act="goto" data-ln="${t.ln}">Go to code</button><button class="btn sm ico" data-act="tmore" aria-label="More actions" title="More">⋯</button></div>`;
@@ -1685,7 +1698,7 @@ function renderProjMenu(){const all=Object.values(store.projects).filter(p=>!p.t
 function syncDisp(){const s=S();const th=document.documentElement.dataset.theme||'';$$('#m-arr [data-act=arrange]').forEach(b=>b.classList.toggle('cur',b.dataset.v===s.arrange));$$('#m-disp [data-set],#m-arr [data-set]').forEach(i=>{if(i.dataset.set==='theme')i.checked=i.value===th;else if(i.type==='radio')i.checked=s[i.dataset.set]===i.value;else i.checked=!!s[i.dataset.set]})}
 $('#m-arr').addEventListener('change',e=>{const i=e.target.closest('[data-set]');if(!i)return;S()[i.dataset.set]=i.value;doArrange(S().arrange||'lr',true)});
 function doArrange(mode,keepMenu){const s=S();s.arrange=mode;const vis=visible();arrange(mode,vis);for(const r of B.rels)if(vis.has(r.many)&&vis.has(r.one))delete lay().e[r.id];for(const n of visNotes())delete lay().n[n.id];touch();render();fit();if(keepMenu)syncDisp();else toast({lr:'Arranged left to right',pipeline:'Arranged as a pipeline',snowflake:'Arranged as a snowflake',compact:'Arranged compactly'}[mode])}
-$('#m-disp').addEventListener('change',e=>{const i=e.target.closest('[data-set]');if(!i)return;if(i.dataset.set==='theme'){setTheme(i.value);return}const s=S();s[i.dataset.set]=i.type==='radio'?i.value:i.checked;touch();if(i.dataset.set==='system'||i.dataset.set==='keys')reparse();else{render();if(i.dataset.set==='order')renderInspector()}});
+$('#m-disp').addEventListener('change',e=>{const i=e.target.closest('[data-set]');if(!i)return;const s=S();s[i.dataset.set]=i.type==='radio'?i.value:i.checked;touch();if(i.dataset.set==='system'||i.dataset.set==='keys')reparse();else{render();if(i.dataset.set==='order')renderInspector()}});
 
 /* ---------- export ---------- */
 const dlP=(window.claude&&window.claude.use)?Promise.race([claude.use('downloads').catch(()=>null),new Promise(r=>setTimeout(()=>r(null),4000))]):Promise.resolve(null);
@@ -2040,6 +2053,8 @@ async function doExport(k){closeMenus();if(!B)return;
  else if(k==='code')deliver(fname('txt'),proj().dsl);
  else if(k==='json'){const p=proj();deliver(fname('json'),JSON.stringify({format:'dataverse-diagram',version:1,name:p.name,dsl:p.dsl,layout:p.layout,views:p.views,s:p.s,fvids:p.fvids||undefined},null,2))}}
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ /* SharePoint's list feed and PnP templates are .xml too */
+ if(/\.xml$/i.test(f.name)){const x=await f.text();if(!/<ImportExportXml\b/i.test(x)&&/<feed\b|<pnp:|ProvisioningSchema|<List\b/i.test(x)){const md=spImportModal();$('#spt',md).value=x;$('#spn',md).textContent=f.name;$('footer .pri',md).click();return}}
  if(/\.(zip|xml)$/i.test(f.name)){toast('Reading the solution…');try{await importSolution(f)}catch(err){toast(err.message||'Couldn’t import that solution')}return}
  const text=await f.text();let p;
  if(/\.sql$/i.test(f.name)||(!/^\s*[\[{]/.test(text)&&/\bcreate\s+table\b/i.test(text)&&!/^\s*table\s+\S+\s*(\"[^\"]*\"\s*)?(\[[^\]]*\]\s*)?\{/im.test(text))){sqlImport(text,f.name.replace(/\.\w+$/,''));return}
@@ -2508,7 +2523,7 @@ const ACT={
   l.innerHTML=`<div>${line(th.accent,'',2.2)} Parental</div><div>${line(th.edge,'',1.5)} Referential</div><div>${line(th.err,'',1.5)} Restrict delete</div><div>${line(th.warn,'6 4',1.5)} Custom</div><div>${line('#8764b8','7 4',1.6)} Many-to-many</div><div style="color:var(--muted);margin-top:4px">Crow’s foot = many side · ○ optional · ‖ required</div>`}},
  exp:el=>doExport(el.dataset.v),import:()=>{closeMenus();$('#file').click()},copycode:()=>{closeMenus();copyText(proj().dsl)},
  help:()=>showHelp(),tab:el=>{setTab(el.dataset.v);if(matchMedia('(max-width:820px)').matches)setPane('code')},pane:el=>setPane(el.dataset.v),
- goto:el=>{const ln=+el.dataset.ln;if(ln)gotoLine(ln)},noop:()=>{},close:()=>select(null),
+ goto:el=>{const ln=+el.dataset.ln;if(ln)gotoLine(ln)},noop:()=>{},close:()=>{insOver=false;select(null)},
  mgroup:()=>groupModal(selIds()),ungroup:()=>groupTables(selIds(),null),mdrop:el=>selectTables(selIds().filter(k=>k!==el.dataset.v)),
  munview:()=>{const v=curView();const ids=selIds();v.tables=v.tables.filter(k=>!ids.includes(k));state.sel=null;touch();renderViewbar();render();renderInspector()},
  mcolor:el=>{const ts=selIds().map(k=>B.tables.get(k)).filter(t=>t&&t.defined&&!t.ext).sort((a,b)=>b.ln-a.ln);for(const t of ts)setLineSetting(t.ln,['color','headercolor'],el.dataset.v);reparse()},
@@ -2529,6 +2544,7 @@ const ACT={
  acct:el=>acctMenu(el),gsync:async()=>{closeMenus();if(cloud&&cloud.pull){try{await flush();await cloud.pull();toast('Synced')}catch(e){toast('Couldn’t sync just now')}}},gout:async()=>{closeMenus();try{if(dirty.size)await flush()}catch(e){}await G_.F.signOut(G_.auth);toast('Signed out. Your diagrams stay on this device.')},
  files:()=>{closeMenus();filesModal()},
  pastecode:()=>{closeMenus();const md=modal('Paste code or DBML',`<p class="hint" style="margin:0">Paste Dataverse Diagram code or dbdiagram.io DBML. It opens as a new diagram.</p><label>Name<input id="pcn" value="Pasted diagram"></label><textarea id="pct" spellcheck="false" placeholder="Table rdp_project &quot;Project&quot; { … }"></textarea>`,[{label:'Cancel'},{label:'Create diagram',pri:true,fn:m=>{const t=$('#pct',m).value;if(!t.trim())return false;const p=newProject($('#pcn',m).value.trim()||'Pasted diagram',t);store.projects[p.id]=p;openProject(p.id);touch();toast('Diagram created')}}],true);setTimeout(()=>$('#pct',md).focus(),50)},
+ side:()=>setInsp($('#insp').hidden),
  codepanel:()=>setCode(document.body.classList.contains('nocode')),
  importsol:()=>{closeMenus();$('#file').click()},
  spimport:()=>spImportModal(),sqlpaste:()=>sqlPasteModal(),
@@ -2653,7 +2669,7 @@ Rule rdp_project "Reason when Red" {
 <h4>Colours</h4><p>blue, navy, teal, green, lime, gold, orange, red, pink, purple, brown, grey, or any #hex. Notes: yellow, blue, green, pink, purple, grey.</p>
 <h4>Your diagrams</h4><p>Project ▾ ▸ All diagrams (Ctrl + O) lists every diagram with search and sorting: open, rename, duplicate, download or delete them, one at a time or several at once. Deleting while signed in removes the diagram from your other devices too.</p>
 <h4>Importing a solution</h4><p>Import ▸ Power Platform solution reads an exported solution .zip (or its customizations.xml) and builds a new diagram: tables, columns, global and local choices, lookups with their cascade behaviour and relationship names, and many-to-many relationships. The publisher prefix and choice value prefix come from the solution. System columns are left out; anything else that couldn’t be brought across is listed at the end of the code.</p>
-<h4>Canvas</h4><p>The button at the top left (or Ctrl + \) hides the code to give the diagram the full width.</p><p><b>Line things up:</b> hold Ctrl while you drag a table, note or group and it snaps its edges or centre to the other tables and notes, with pink guides showing what it lines up with.</p><p><b>Swipe to: Zoom</b> (bottom right, the default): swipe or the mouse wheel zooms, and Shift + scroll or a sideways swipe moves. <b>Swipe to: Pan</b>: two-finger swipe or scroll moves around. Pinch or Ctrl + scroll always zooms. The setting is shared by every Forge app on this device. Drag empty space, drag with the middle or right mouse button, or hold Space and drag to move. Keys: arrows move around, + and − zoom, 1 resets to 100%, 0 or Shift + 1 fits everything, M shows or hides the map. In the map (bottom left), click to jump, drag the blue box to move, or scroll to zoom. Click a table or line to inspect it, double-click a table to jump to its code. Lines are right-angled: drag any middle segment to move it, double-click a segment to add a bend, and use Reset line to straighten it again. Arrow keys nudge the selected tables. <b>Several tables:</b> Shift+click (or Ctrl+click) adds or takes out a table, Shift+drag on empty canvas draws a box round them, Ctrl+A picks every table in view. Drag one to move them all, and use <b>New group</b> (Ctrl+G) or <b>Add to a group</b> in the details pane. Ctrl+Shift+G takes them out of their group. Standard tables such as account and systemuser appear automatically when you look them up.</p>
+<h4>Canvas</h4><p>The button at the top left (or Ctrl+B) hides the code to give the diagram the full width.</p><p><b>Line things up:</b> hold Ctrl while you drag a table, note or group and it snaps its edges or centre to the other tables and notes, with pink guides showing what it lines up with.</p><p><b>Swipe to: Zoom</b> (bottom right, the default): swipe or the mouse wheel zooms, and Shift + scroll or a sideways swipe moves. <b>Swipe to: Pan</b>: two-finger swipe or scroll moves around. Pinch or Ctrl + scroll always zooms. The setting is shared by every Forge app on this device. Drag empty space, drag with the middle or right mouse button, or hold Space and drag to move. Keys: arrows move around, + and − zoom, 1 resets to 100%, 0 or Shift + 1 fits everything, M shows or hides the map. In the map (bottom left), click to jump, drag the blue box to move, or scroll to zoom. Click a table or line to inspect it, double-click a table to jump to its code. Lines are right-angled: drag any middle segment to move it, double-click a segment to add a bend, and use Reset line to straighten it again. Arrow keys nudge the selected tables. <b>Several tables:</b> Shift+click (or Ctrl+click) adds or takes out a table, Shift+drag on empty canvas draws a box round them, Ctrl+A picks every table in view. Drag one to move them all, and use <b>New group</b> (Ctrl+G) or <b>Add to a group</b> in the details pane. Ctrl+Shift+G takes them out of their group. Standard tables such as account and systemuser appear automatically when you look them up.</p>
 </div>`,[{label:'Done',pri:true}],true)}
 
 /* ---------- training mode ----------
@@ -3490,7 +3506,7 @@ function fvRuleWorkflow(t,r,ver){const file=`${String(r.name).replace(/[^A-Za-z0
  return{file:'Workflows/'+file,xml:`<Workflow WorkflowId="{${r.id}}" Name="${esc(r.name)}" Description="${esc(r.desc||'')}"><XamlFileName>/Workflows/${esc(file)}</XamlFileName><Type>1</Type><Subprocess>0</Subprocess><Category>2</Category><Mode>1</Mode><Scope>4</Scope><OnDemand>0</OnDemand><TriggerOnCreate>0</TriggerOnCreate><TriggerOnDelete>0</TriggerOnDelete><AsyncAutodelete>0</AsyncAutodelete><SyncWorkflowLogOnFailure>0</SyncWorkflowLogOnFailure><StateCode>${r.on!==false?1:0}</StateCode><StatusCode>${r.on!==false?2:1}</StatusCode><RunAs>1</RunAs><IsTransacted>1</IsTransacted><IntroducedVersion>${esc(ver)}</IntroducedVersion><IsCustomizable>1</IsCustomizable><BusinessProcessType>0</BusinessProcessType><IsCustomProcessingStepAllowedForOtherPublishers>1</IsCustomProcessingStepAllowedForOtherPublishers><ProcessTriggerScope>2</ProcessTriggerScope><ModernFlowType>0</ModernFlowType><PrimaryEntity>${esc(t.name)}</PrimaryEntity><LocalizedNames><LocalizedName languagecode="1033" description="${esc(r.name)}" /></LocalizedNames><Descriptions><Description languagecode="1033" description="${esc(r.desc||'')}" /></Descriptions></Workflow>`,xaml:fvRuleXaml(t,r)}}
 
 /* ---------- start ---------- */
-function setTheme(v){v=v==='light'||v==='dark'?v:'';try{if(v)localStorage.setItem('dvdiagram.theme',v);else localStorage.removeItem('dvdiagram.theme')}catch(e){}if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme}
+Suite.theme.adopt(localStorage.getItem('dvdiagram.theme'));
 new MutationObserver(()=>render()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>render());
 loadLocal();
