@@ -717,7 +717,8 @@ const AVC=['#0f6cbd','#038387','#8764b8','#ca5010','#498205','#c239b3','#986f0b'
 const avc=c=>AVC[[...String(c)].reduce((n,ch)=>n+ch.charCodeAt(0),0)%AVC.length];
 const av=c=>{const p=who(c);return `<i class="av" style="background:${avc(c)}" title="${esc(p?`${p.name}${p.role?' · '+p.role:''}`:c)}">${esc(c.slice(0,3))}</i>`};
 const TOK=/(\/\/.*$)|((?:pc|dd|pp|aa):(?:"[^"]*"|[^\s"]+))|("(?:[^"\\]|\\.)*")|(\{.*\}\s*$)|\b(Requirements|People|Sources|Epic)\b|^(\s*)(R>|U>|N>|\?>|A>|D>|AC>)|\b([A-Z][A-Za-z0-9]*-\d+[a-z]?)\b|(#[\w-]+)|(@[\w.-]+)|(\d{4}-\d{2}-\d{2})|(\[[^\]]*\])|\b(must|should|could|wont)\b(?=\s|$)|\b(draft|review|agreed|building|built|tested|done|rejected|parked|open|answered|closed|confirmed|wrong|proposed|reversed|pass|fail)\s*(?=$|\s(?:from|needs|pc:|dd:|pp:|aa:|#|\d{4}-|\{|\[|must|should|could|wont))|\b(from|needs)(?=\s+@)|^(\s*)(\w+)(?=\s*:)/g;
-function hiLine(l){let out='',i=0,r;TOK.lastIndex=0;
+const hiLine=ForgeEditor.memo(hiLine0);
+function hiLine0(l){let out='',i=0,r;TOK.lastIndex=0;
  while((r=TOK.exec(l))){if(r[0]===''){TOK.lastIndex++;continue}out+=esc(l.slice(i,r.index));let h;
   if(r[1])h=`<span class="kc">${esc(r[1])}</span>`;else if(r[2])h=`<span class="kf">${esc(r[2])}</span>`;else if(r[3])h=`<span class="kq">${esc(r[3])}</span>`;else if(r[4])h=`<span class="kl">${esc(r[4])}</span>`;
   else if(r[5])h=`<span class="kt">${r[5]}</span>`;else if(r[7])h=esc(r[6])+`<span class="${r[7]==='?>'?'kg':r[7]==='AC>'?'ks':r[7]==='A>'||r[7]==='D>'?'kl':'kt'}">${esc(r[7])}</span>`;
@@ -727,9 +728,9 @@ function hiLine(l){let out='',i=0,r;TOK.lastIndex=0;
   out+=h;i=r.index+r[0].length}return out+esc(l.slice(i))}
 function paint(){const L=ed.value.split('\n'),bad=new Map();(M?M.errs:[]).forEach(e=>{if(e.l==='info')return;if(!bad.has(e.ln)||e.l==='error')bad.set(e.ln,e.l)});
  const H=L.map((l,i)=>{let h=hiLine(l)||' ';const b=bad.get(i);if(b)h=`<span class="${b==='error'?'ce':'cw'}">${h}</span>`;if(i===curLn)h=`<span class="ln-on">${h}</span>`;return h});
- $('#hl').innerHTML=ForgeEditor.view(ed,H).join('\n')+'\n';$('#gut').innerHTML=ForgeEditor.gutter(ed)}
+ ForgeEditor.paint(ed,$('#hl'),$('#gut'),H)}
 let pt=0,M_SRC=null;
-function reparse(keepScroll){M_SRC=ed.value;try{M=parse(ed.value)}catch(e){console.error(e);M=parse('');M.errs.push({ln:0,l:'error',m:'Requirements hit a problem reading this: '+e.message})}
+function reparse(keepScroll){clearTimeout(pt);M_SRC=ed.value;try{M=parse(ed.value)}catch(e){console.error(e);M=parse('');M.errs.push({ln:0,l:'error',m:'Requirements hit a problem reading this: '+e.message})}
  useForge(M.forge);if(M.forge&&SRC.missing)M.errs.push({ln:M.head,l:'warn',m:`There’s no Forge project called “${M.forge}” on this device`});
  if(M.forge&&!SRC.missing)for(const x of M.items)for(const t of x.tr)if(!resolve(t))M.errs.push({ln:x.ln,l:'warn',m:`${t.a}:${t.ref} isn’t in the Forge project`,fix:'trace:'+t.a});
  else if(!M.forge&&M.items.some(x=>x.tr.length))M.errs.push({ln:M.head<0?0:M.head,l:'info',m:'Add forge: "<project>" to the Requirements block so traces open the other apps',fix:'forge'});
@@ -748,10 +749,9 @@ function goLine(ln,focus){const L=ed.value.split('\n');let p=0;for(let i=0;i<ln&
 /* edits from the views go through the textarea, so Ctrl+Z undoes them */
 function spliceLines(a,del,ins){const L=ed.value.split('\n');let p=0;for(let i=0;i<a&&i<L.length;i++)p+=L[i].length+1;
  const oldLen=L.slice(a,a+del).join('\n').length+(del&&a+del<L.length?1:0);const txt=ins.length?ins.join('\n')+(del&&a+del<L.length||!del&&a<L.length?'\n':''):'';
- const sy=$('#ed').scrollTop;ed.focus({preventScroll:true});ed.setSelectionRange(Math.min(p,ed.value.length),Math.min(p+oldLen,ed.value.length));
- if(!document.execCommand('insertText',false,txt))ed.setRangeText(txt);ed.blur();$('#ed').scrollTop=sy;reparse()}
+ const sy=$('#ed').scrollTop;const n=ed.value.length;ForgeEditor.edit(ed,Math.min(p,n),Math.min(p+oldLen,n),txt);ed.blur();$('#ed').scrollTop=sy;reparse()}
 function editLine(ln,fn){const L=ed.value.split('\n');if(ln<0||ln>=L.length)return;const old=L[ln],nw=fn(old);if(nw===old)return;spliceLines(ln,1,[nw])}
-function replaceAll(t){ed.focus({preventScroll:true});ed.select();if(!document.execCommand('insertText',false,t))ed.value=t;ed.blur();sel=null;reparse();$('#ed').scrollTop=0}
+function replaceAll(t){ForgeEditor.edit(ed,0,ed.value.length,t);ed.blur();sel=null;reparse();$('#ed').scrollTop=0}
 /* an item line written back the canonical way: marker ID text [people] priority status date from needs traces #tags {json} */
 const RESERVED=new RegExp(`\\s(must|should|could|wont|${[...ALLST].join('|')}|\\d{4}-\\d{2}-\\d{2}|#[\\w-]+|\\[[^\\]]*\\]|(?:pc|dd|pp|aa):\\S+|\\{.*)\\s*$`,'i');
 function fmtItem(x,indent){const t=String(x.title||'').trim();const q=x.quoted||RESERVED.test(' '+t)||/\s(from|needs)\s+@/.test(' '+t)||/^"/.test(t);
@@ -1009,7 +1009,7 @@ function autoPeople(skipLn){if(autoBusy||!M)return;if(M_SRC!==ed.value){clearTim
  autoBusy=true;try{setAll(L.join('\n'));if(had){let q=0;for(let i=0;i<nl2;i++)q+=L[i].length+1;q+=Math.min(col,(L[nl2]||'').length);ed.focus({preventScroll:true});ed.setSelectionRange(q,q);curLn=nl2}}finally{autoBusy=false}
  if(adds.length)toast(`Added ${adds.map(p=>p.name===p.code?p.code:`${p.name} (${p.code})`).join(', ')} to People${adds.some(p=>p.name===p.code)?'. Give them a name there':''}`)}
 /* replaces the whole code as one undo step, keeping the scroll */
-function setAll(t){const sy=$('#ed').scrollTop;ed.focus({preventScroll:true});ed.select();if(!document.execCommand('insertText',false,t))ed.value=t;ed.blur();$('#ed').scrollTop=sy;reparse()}
+function setAll(t){const sy=$('#ed').scrollTop;ForgeEditor.edit(ed,0,ed.value.length,t);ed.blur();$('#ed').scrollTop=sy;reparse()}
 /* ---------- epics: rename, own ID prefix, renumber ---------- */
 const reEsc=v=>String(v).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 /* new IDs for items that don't use their epic's prefix; every mention of the old ID in the code follows */

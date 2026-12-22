@@ -1465,8 +1465,7 @@ function hlCode(){const ta=$('#src');if(!ta)return;const bad=new Map();for(const
   if(inC){const e=l.indexOf('*/');if(e<0)h=`<span class="kc">${esc(l)}</span>`;else{inC=false;h=`<span class="kc">${esc(l.slice(0,e+2))}</span>`+esc(l.slice(e+2))}}
   else{const s0=l.indexOf('/*');if(s0>=0&&!(st.jd>0)){const e=l.indexOf('*/',s0+2);const pre=hlStep(l.slice(0,s0),st);if(e<0){inC=true;h=pre+`<span class="kc">${esc(l.slice(s0))}</span>`}else h=pre+`<span class="kc">${esc(l.slice(s0,e+2))}</span>`+esc(l.slice(e+2))}else h=hlStep(l,st)}
   const b=bad.get(i+1);return b?`<span class="${b==='error'?'ce':'cw'}">${h||' '}</span>`:h});
- $('#hl').innerHTML=ForgeEditor.view(ta,H).join('\n')+'\n ';
- $('#gut').innerHTML=ForgeEditor.gutter(ta);$('#cins').hidden=!!ta.value.trim()}
+ ForgeEditor.paint(ta,$('#hl'),$('#gut'),H);$('#cins').hidden=!!ta.value.trim()}
 
 function showCodeErrs(){const el=$('#cerr');if(!el)return;const es=[...codeErrs].sort((a,b)=>a.ln-b.ln);const pr=curProc();
  el.innerHTML=es.length?es.map(e=>`<button class="${e.l}" data-ln="${e.ln}"><b>Line ${e.ln}</b> ${esc(e.m)}</button>`).join(''):(pr&&(pr.code||'').trim()?'<span class="okc">No problems</span>':'');el.hidden=!el.innerHTML;
@@ -1474,7 +1473,7 @@ function showCodeErrs(){const el=$('#cerr');if(!el)return;const es=[...codeErrs]
 const lineH=()=>parseFloat(getComputedStyle($('#src')).lineHeight)||20;
 function codeGoto(ln,pid){if(pid&&pid!==curPid)setActive(pid);const ta=$('#src'),ed=$('#ed');if(!ta)return;if($('#code').hidden)toggleCode(true);codeTab('code');const ls=ta.value.split('\n');let s=0;for(let i=0;i<ln-1&&i<ls.length;i++)s+=ls[i].length+1;
  ta.focus({preventScroll:true});ta.setSelectionRange(s,s+(ls[ln-1]||'').length);ed.scrollTop=Math.max(0,(ForgeEditor.viewLine(ta,ln-1)-4)*lineH());onCaret()}
-function insText(t){const ta=$('#src');ta.focus();let ok=false;try{ok=document.execCommand('insertText',false,t)}catch(e){}if(!ok){ta.setRangeText(t,ta.selectionStart,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input'))}}
+function insText(t){const ta=$('#src');ta.focus();ForgeEditor.edit(ta,ta.selectionStart,ta.selectionEnd,t)}
 function shiftLines(out){const ta=$('#src'),v=ta.value,a=v.lastIndexOf('\n',ta.selectionStart-1)+1;let b=v.indexOf('\n',ta.selectionEnd-(ta.selectionEnd>ta.selectionStart&&v[ta.selectionEnd-1]==='\n'?1:0));if(b<0)b=v.length;
  const blk=v.slice(a,b),nb=blk.split('\n').map(l=>out?l.replace(/^(\t| {1,4})/,''):'\t'+l).join('\n');ta.setSelectionRange(a,b);insText(nb);ta.setSelectionRange(a,a+nb.length)}
 let codeSnapT=0;

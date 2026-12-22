@@ -901,7 +901,8 @@ let M=null,sel=null,view='tl',zoom='day',showCrit=false,curLn=-1;
 const who=c=>M.people.find(p=>p.code===c);
 const ini=n=>n.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
 const TOK=/(\/\/.*$)|("(?:[^"\\]|\\.)*")|(\{.*\}\s*$)|\b(Plan|People|Off|Stream|RAID|Baseline)\b|^(\s*)(->|M>|!>|\*>|\+>|[RAID](?=\s))|(#[\w-]+)|(@[\w-]+)|(~\s*[\d.]+\s*(?:-\s*[\d.]+\s*)?[dwh]\b(?:\s*(?:±|\+-)\s*\d+%)?|\b\d+(?:\.\d+)?%)|(\d{4}-\d{2}-\d{2}(?:\s*\.\.\s*\d{4}-\d{2}-\d{2})?)|(\[[^\]]*\])|((?:\bafter|\bwith)(?=\s+@)|(?:\bstart|\buntil|\bon)(?=\s+\d{4}-)|\bdone\b|\bdoing\b|\baffects(?=\s+@)|\b(?:high|medium|low|closed)\s*$)|^(\s*)(\w+)(?=\s*:)/g;
-function hiLine(l){let out='',i=0,r;TOK.lastIndex=0;
+const hiLine=ForgeEditor.memo(hiLine0);
+function hiLine0(l){let out='',i=0,r;TOK.lastIndex=0;
  while((r=TOK.exec(l))){if(r[0]===''){TOK.lastIndex++;continue}out+=esc(l.slice(i,r.index));let h;
   if(r[1])h=`<span class="kc">${esc(r[1])}</span>`;else if(r[2])h=`<span class="kq">${esc(r[2])}</span>`;else if(r[3])h=`<span class="kl">${esc(r[3])}</span>`;
   else if(r[4])h=`<span class="kt">${r[4]}</span>`;else if(r[6])h=esc(r[5])+`<span class="${r[6]==='!>'?'kb':r[6]==='*>'?'kl':/^[RAID]$/.test(r[6])?'kt':'kg'}">${esc(r[6])}</span>`;
@@ -910,9 +911,9 @@ function hiLine(l){let out='',i=0,r;TOK.lastIndex=0;
   out+=h;i=r.index+r[0].length}return out+esc(l.slice(i))}
 function paint(){const L=ed.value.split('\n'),bad=new Map();(M?M.errs:[]).forEach(e=>{if(!bad.has(e.ln)||e.l==='error')bad.set(e.ln,e.l)});
  const H=L.map((l,i)=>{let h=hiLine(l)||' ';const b=bad.get(i);if(b)h=`<span class="${b==='error'?'ce':'cw'}">${h}</span>`;if(i===curLn)h=`<span class="ln-on">${h}</span>`;return h});
- $('#hl').innerHTML=ForgeEditor.view(ed,H).join('\n')+'\n';$('#gut').innerHTML=ForgeEditor.gutter(ed)}
+ ForgeEditor.paint(ed,$('#hl'),$('#gut'),H)}
 let pt=0;
-function reparse(){M_SRC=ed.value;try{M=parse(ed.value)}catch(e){console.error(e);M=parse('');M.errs.push({ln:0,l:'error',m:'Project Planner hit a problem reading this: '+e.message})}
+function reparse(){clearTimeout(pt);M_SRC=ed.value;try{M=parse(ed.value)}catch(e){console.error(e);M=parse('');M.errs.push({ln:0,l:'error',m:'Project Planner hit a problem reading this: '+e.message})}
  {const tr=typeof TR!=='undefined'&&TR.s.active;let ok=true;try{if(tr)localStorage.setItem(TRKEY,ed.value);else ok=savePlan()}catch(e){ok=false}statusUI(!ok)}
  $('#pname').textContent=M.name||'Untitled plan';
  if(sel&&!M.byId.has(sel))sel=null;paint();render()}
@@ -926,8 +927,7 @@ function goLine(ln,focus){const L=ed.value.split('\n');let p=0;for(let i=0;i<ln&
  if(focus){ed.focus({preventScroll:true});ed.setSelectionRange(p,p+(L[ln]||'').length)}curLn=ln;paint();const e=$('#ed');const y=ForgeEditor.viewLine(ed,ln)*20;if(y<e.scrollTop+20||y>e.scrollTop+e.clientHeight-60)e.scrollTop=y-e.clientHeight/3;$('#cpos').textContent='Ln '+(ln+1)}
 /* edit one line of code from the timeline, keeping the editor's own undo */
 function editLine(ln,fn){const L=ed.value.split('\n');if(ln<0||ln>=L.length)return;const old=L[ln],nw=fn(old);if(nw===old)return;
- let p=0;for(let i=0;i<ln;i++)p+=L[i].length+1;const sy=$('#ed').scrollTop;ed.focus({preventScroll:true});ed.setSelectionRange(p,p+old.length);
- if(!document.execCommand('insertText',false,nw))ed.setRangeText(nw);ed.blur();$('#ed').scrollTop=sy;reparse()}
+ let p=0;for(let i=0;i<ln;i++)p+=L[i].length+1;const sy=$('#ed').scrollTop;ForgeEditor.edit(ed,p,p+old.length,nw);ed.blur();$('#ed').scrollTop=sy;reparse()}
 function setTok(line,re,tok){const c=stripC(line),cm=line.slice(c.length);let body=c.replace(/\s+$/,'');const tr=c.slice(body.length);
  if(re.test(body))body=body.replace(re,tok);else{const k=body.search(/\s(\[|\{)/);body=k<0?body+' '+tok:body.slice(0,k)+' '+tok+body.slice(k)}return body+tr+cm}
 const RE={est:/~\s*[\d.]+\s*(?:-\s*[\d.]+\s*)?[dwh]\b(?:\s*(?:±|\+-)\s*\d+%)?|(?<!doing\s)\b\d+(?:\.\d+)?%/i,start:/\b(start|on)\s+\d{4}-\d{2}-\d{2}/,until:/\buntil\s+\d{4}-\d{2}-\d{2}/};
@@ -1316,7 +1316,7 @@ function withPeople(text,lines){const L=text.split('\n'),i=L.findIndex(l=>/^\s*P
  if(i>=0){let j=i+1;while(j<L.length&&stripC(L[j]).trim()!=='}')j++;const keep=L.slice(i+1,j).filter(l=>l.trim());L.splice(i+1,j-(i+1),...keep,...lines);return L.join('\n')}
  const pi=L.findIndex(l=>/^\s*Plan\b/.test(stripC(l)));let at=0;if(pi>=0){at=pi+1;while(at<L.length&&stripC(L[at]).trim()!=='}')at++;at++}
  L.splice(at,0,...(at?['']:[]),'People {',...lines,'}','');return L.join('\n').replace(/\n{3,}/g,'\n\n')}
-function replaceAll(t){ed.focus({preventScroll:true});ed.select();if(!document.execCommand('insertText',false,t))ed.value=t;ed.blur();sel=null;reparse();$('#ed').scrollTop=0}
+function replaceAll(t){ForgeEditor.edit(ed,0,ed.value.length,t);ed.blur();sel=null;reparse();$('#ed').scrollTop=0}
 
 /* ---------- syntax and help ---------- */
 function syntaxDlg(){const b=document.createElement('div');b.className='dlgb';const row=(c,t)=>`<code>${hiLine(c)}</code><span>${t}</span>`;
@@ -1439,9 +1439,9 @@ $('#g').addEventListener('pointerup',()=>{if(!drag)return;const d=drag,x=d.x;dra
 const POP=$('#pop');let popCtx=null;
 const lnText=ln=>ed.value.split('\n')[ln]??'';
 function insertAfter(ln,lines){const L=ed.value.split('\n');let p=0;if(ln>=0){for(let i=0;i<=ln&&i<L.length;i++)p+=L[i].length+1;p=Math.min(p-1,ed.value.length)}
- const t=(ln<0?'':'\n')+lines.join('\n')+(ln<0?'\n':''),sy=$('#ed').scrollTop;ed.focus({preventScroll:true});ed.setSelectionRange(p,p);if(!document.execCommand('insertText',false,t))ed.setRangeText(t);ed.blur();$('#ed').scrollTop=sy;reparse()}
+ const t=(ln<0?'':'\n')+lines.join('\n')+(ln<0?'\n':''),sy=$('#ed').scrollTop;ForgeEditor.edit(ed,p,p,t);ed.blur();$('#ed').scrollTop=sy;reparse()}
 function removeLines(a,b){const L=ed.value.split('\n');let p=0;for(let i=0;i<a;i++)p+=L[i].length+1;let q=p;for(let i=a;i<=b;i++)q+=L[i].length+1;if(q>ed.value.length){q=ed.value.length;if(p>0)p--}
- ed.focus({preventScroll:true});ed.setSelectionRange(p,q);if(!document.execCommand('delete'))ed.setRangeText('');ed.blur();reparse()}
+ ForgeEditor.edit(ed,p,q,'');ed.blur();reparse()}
 const needsQ=n=>(' '+n).search(TAILRE)>=0||/["{}\[\]@~#]|\/\//.test(n)||/^\d{4}-/.test(n);
 const qn=n=>needsQ(n)?'"'+n.replace(/"/g,'”')+'"':n;
 const insTok=(rest,tok)=>{if(!tok)return rest.trim();const k=rest.search(/(^|\s)(\[|\{)/);return(k<0?rest+' '+tok:rest.slice(0,k)+' '+tok+' '+rest.slice(k).trimStart()).replace(/\s{2,}/g,' ').trim()};
