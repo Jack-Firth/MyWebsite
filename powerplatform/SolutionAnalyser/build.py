@@ -1,6 +1,6 @@
 """Build Solution Analyser from the website's Forge apps.
 
-    python3 build.py [--out dist] [--version 2.0.0.1] [--label "master @ abc1234"]
+    python3 build.py [--out dist] [--version 2.0.0.2] [--label "master @ abc1234"]
 
 Writes, under --out (default ./dist):
   webresources/   the apps as Dataverse web resources (sa_/SolutionAnalyser/<App>/...)
@@ -158,7 +158,7 @@ def gid(*parts):
     return str(uuid.UUID(hashlib.md5(('solutionanalyser|' + '|'.join(parts)).encode()).hexdigest()))
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--out', default=os.path.join(HERE, 'dist')); ap.add_argument('--version', default='2.0.0.1')
+    ap = argparse.ArgumentParser(); ap.add_argument('--out', default=os.path.join(HERE, 'dist')); ap.add_argument('--version', default='2.0.0.2')
     ap.add_argument('--label', default=None); ap.add_argument('--skip-model', action='store_true')
     a = ap.parse_args()
     label = a.label or subprocess.run(['git', '-C', REPO, 'log', '-1', '--format=%h %cd', '--date=format:%d %b'], capture_output=True, text=True).stdout.strip()

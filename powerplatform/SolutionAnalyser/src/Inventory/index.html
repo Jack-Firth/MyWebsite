@@ -40,7 +40,7 @@ a{color:var(--accent)}
 .menu .hd{font-size:12px;color:var(--muted);padding:6px 10px 2px}
 .menu .segr{display:flex;gap:2px;padding:2px 4px}.menu .segr button{flex:1;justify-content:center;padding:6px 10px;font-size:13px;width:auto}.menu .segr button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .menu small,.menu kbd{margin-left:auto;color:var(--muted);font:12px var(--mono)}
-.main{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;min-height:0}
+.main{position:relative;display:grid;grid-template:minmax(0,1fr)/auto minmax(0,1fr) auto;min-height:0}
 /* left: projects and solutions */
 .code{width:320px;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--panel);border-right:1px solid var(--line);min-height:0;position:relative;z-index:12}
 .code[hidden]{display:none}
@@ -53,7 +53,7 @@ a{color:var(--accent)}
 .xi{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;padding:6px 8px;border-radius:6px;cursor:pointer;border:0;background:none;width:100%;text-align:left}.xi:hover{background:var(--soft)}.xi.on{background:var(--accent-soft)}
 .xi .d{width:10px;height:10px;border-radius:3px;grid-row:span 2}.xi span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xi small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xn{font-size:13px;color:var(--muted);padding:10px}
-#cv{grid-column:2}.main>.side{grid-column:3}
+#cv{grid-column:2;overflow:auto;min-height:0}.main>.side{grid-column:3}
 .side{width:400px;border-left:1px solid var(--line);background:var(--panel);display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
 .side[hidden]{display:none}
 .tabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line)}
