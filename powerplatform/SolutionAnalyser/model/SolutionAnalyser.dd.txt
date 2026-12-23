@@ -6,7 +6,7 @@
 Project "Solution Analyser" {
   prefix: sa
   optionprefix: 41730
-  note: 'Solution Analyser keeps the work of its six apps in Dataverse, and records what is deployed where for auto documentation'
+  note: 'Solution Analyser is the Solution Inventory, version 2: it fills itself in by scanning each environment, and keeps the work of the analysis apps beside it'
 }
 
 // ---------------------------------------------------------------- choices
@@ -66,6 +66,44 @@ Choice sa_componenttype "Component Type" {
   EnvironmentVariable = 417300012 "Environment variable"
   ConnectionReference = 417300013 "Connection reference"
   Other = 417300014
+  AutomatedFlow = 417300015 "Automated flow"
+  ScheduledFlow = 417300016 "Scheduled flow"
+  InstantFlow = 417300017 "Instant flow"
+  CustomPage = 417300018 "Custom page"
+  ReusableComponent = 417300019 "Component"
+  Report = 417300020
+  Dashboard = 417300021
+  Workspace = 417300022
+  Process = 417300023 "Process or business rule"
+  CustomConnector = 417300024 "Custom connector"
+  Copilot = 417300025 "Copilot agent"
+}
+
+Choice sa_product "Product" {
+  PowerApps = 417300000 "Power Apps" [color: purple]
+  PowerAutomate = 417300001 "Power Automate" [color: blue]
+  PowerBI = 417300002 "Power BI" [color: orange]
+  Dataverse = 417300003 [color: green]
+  CopilotStudio = 417300004 "Copilot Studio" [color: teal]
+}
+
+Choice sa_securitygrouptype "Security Group Type" {
+  DataverseTeam = 417300000 "Dataverse team"
+  Environment = 417300001
+  M365 = 417300002 "Microsoft 365"
+}
+
+Choice sa_filledby "Filled In By" {
+  Scan = 417300000 [color: blue]
+  Person = 417300001 "By hand" [color: grey]
+  SolutionInventory = 417300002 "Solution Inventory" [color: teal]
+  SolutionZip = 417300003 "Solution zip" [color: purple]
+}
+
+Choice sa_scanstatus "Scan Status" {
+  Waiting = 417300000 [color: orange]
+  Processed = 417300001 [color: green]
+  Failed = 417300002 [color: red]
 }
 
 Choice sa_changetype "Change Type" {
@@ -171,20 +209,75 @@ Table sa_usersetting "User Setting" [ownership: user, color: grey, note: 'One pe
 
 // ---------------------------------------------------------------- deployments, for auto documentation
 
-Table sa_environment "Environment" [ownership: user, color: navy, note: 'A Power Platform environment Solution Analyser tracks'] {
+Table sa_solution "Solution" [ownership: user, color: teal, note: 'One row per solution, however many environments it is in. The scan fills in the facts; purpose and stakeholder are yours'] {
   sa_name "Name" text(400) [primary, required]
-  sa_ppenvironmentid "Environment ID" text(100) [required, note: 'The Power Platform environment GUID']
-  sa_url "URL" url
-  sa_type "Type" choice(sa_environmenttype)
+  sa_uniquename "Unique Name" text(200) [note: 'How the scan recognises the solution']
+  sa_purpose "Solution Purpose" multiline(4000)
+  sa_stakeholder "Key Stakeholder" text(200)
+  sa_link "Link" url
+  sa_publisher "Publisher" text(200)
+  sa_latestversion "Latest Version" text(50)
+  sa_devenvironmentid "Development Environment" lookup(sa_environment) [relationship: sa_solution_devenvironment, note: 'Where it is built: found by the scan']
+  sa_deployenvironmentid "Deployment Environment" lookup(sa_environment) [relationship: sa_solution_deployenvironment, note: 'Production: found by the scan']
+  sa_lastdeployedon "Last Deployed On" datetime
+  sa_componentcount "Components" int
+  sa_filledby "Filled In By" choice(sa_filledby)
+}
+
+Table sa_installation "Installed Solution" [ownership: user, color: teal, note: 'Which version of a solution is in which environment now'] {
+  sa_name "Name" text(400) [primary, required]
+  sa_solutionid "Solution" lookup(sa_solution) [required]
+  sa_environmentid "Environment" lookup(sa_environment) [required]
+  sa_version "Version" text(50)
+  sa_packagetype "Package Type" choice(sa_packagetype)
+  sa_installedon "Installed On" datetime
+  sa_modifiedon "Changed On" datetime
+  sa_lastseenon "Last Seen On" datetime
+  sa_ppsolutionid "Solution ID" text(100)
+  sa_components "Component List (JSON)" multiline(1048576) [note: 'What was in it at the last scan, to spot what changed at the next one']
+}
+
+Table sa_component "Component" [ownership: user, color: teal, note: 'An app, flow, report or other part of a solution'] {
+  sa_name "Name" text(400) [primary, required]
+  sa_solutionid "Solution" lookup(sa_solution)
+  sa_environmentid "Environment" lookup(sa_environment)
+  sa_product "Product" choice(sa_product)
+  sa_componenttype "Type" choice(sa_componenttype)
+  sa_description "Description" multiline(4000)
+  sa_componentowner "Component Owner" text(300)
+  sa_link "Link (DEV)" url
+  sa_linkprod "Link (PROD)" url
+  sa_state "State" text(100) [note: 'On or off, for flows, in Production if it is there']
+  sa_connectors "Connectors" text(2000)
+  sa_objectid "Object ID" text(100)
+  sa_filledby "Filled In By" choice(sa_filledby)
+}
+
+Table sa_environment "Environment" [ownership: user, color: navy, note: 'A Power Platform environment. Give it a URL and the scan fills in the rest it can'] {
+  sa_name "Name" text(400) [primary, required]
+  sa_url "Environment URL" url [note: 'https://yourorg.crm.dynamics.com']
+  sa_type "Environment Type" choice(sa_environmenttype)
+  sa_purpose "Environment Purpose" multiline(4000)
+  sa_owner "Environment Owner" text(200)
+  sa_requestedby "Requested By" text(200)
+  sa_requestedon "Requested On" dateonly
+  sa_ppenvironmentid "Environment ID" text(100) [note: 'The Power Platform environment ID. Needed for links to the maker portal']
+  sa_securitygroup "Environment Security Group" text(200)
+  sa_adminsecuritygroup "Environment Admin Security Group" text(1000)
+  sa_link "Link" url
   sa_region "Region" text(100)
   sa_version "Dataverse Version" text(50)
+  sa_scanrequestedon "Scan Requested On" datetime [note: 'Setting this starts a scan']
   sa_lastscannedon "Last Scanned On" datetime
+  sa_scanresult "Last Scan Result" multiline(4000)
+  sa_filledby "Filled In By" choice(sa_filledby)
 }
 
 Table sa_solutionversion "Solution Version" [ownership: user, color: navy, note: 'One version of one solution, the first time it is seen anywhere'] {
   sa_name "Name" text(400) [primary, required, note: 'Unique name and version, e.g. RenewablesDigitalProductsModel 1.0.0.64']
   sa_uniquename "Unique Name" text(200) [required]
   sa_version "Version" text(50) [required]
+  sa_solutionid "Solution" lookup(sa_solution)
   sa_packagetype "Package Type" choice(sa_packagetype)
   sa_publisher "Publisher" text(200)
   sa_firstseenon "First Seen On" datetime
@@ -195,8 +288,10 @@ Table sa_solutionversion "Solution Version" [ownership: user, color: navy, note:
 
 Table sa_deployment "Deployment" [ownership: user, color: navy, note: 'A solution going into an environment, from solution history or a pipeline run'] {
   sa_name "Name" text(400) [primary, required]
-  sa_environmentid "Environment" lookup(sa_environment) [required]
-  sa_solutionversionid "Solution Version" lookup(sa_solutionversion) [required]
+  sa_solutionid "Solution" lookup(sa_solution)
+  sa_environmentid "Environment" lookup(sa_environment)
+  sa_solutionversionid "Solution Version" lookup(sa_solutionversion)
+  sa_description "Description" multiline(4000)
   sa_previousversionid "Previous Version" lookup(sa_solutionversion) [relationship: sa_deployment_previousversion]
   sa_method "Method" choice(sa_deploymentmethod)
   sa_operation "Operation" choice(sa_operation)
@@ -204,14 +299,19 @@ Table sa_deployment "Deployment" [ownership: user, color: navy, note: 'A solutio
   sa_startedon "Started On" datetime
   sa_completedon "Completed On" datetime
   sa_deployedbyid "Deployed By" lookup(systemuser)
+  sa_deployedbyname "Deployed By (Name)" text(200) [note: 'For people who are not users of this environment']
   sa_sourcetable "Source Table" text(100) [note: 'deploymentstagerun (Pipelines) or msdyn_solutionhistory (other imports)']
   sa_sourceid "Source Record ID" text(100)
   sa_result "Result" multiline(100000)
 }
 
-Table sa_componentchange "Component Change" [ownership: user, color: navy, note: 'What one deployment added, changed or removed'] {
+Table sa_componentchange "Component Change" [ownership: user, color: navy, note: 'The history of a component: what was added, changed or removed, when and by which deployment. Entries can be added by hand too'] {
   sa_name "Name" text(400) [primary, required]
-  sa_deploymentid "Deployment" lookup(sa_deployment) [required]
+  sa_deploymentid "Deployment" lookup(sa_deployment)
+  sa_componentid "Component Record" lookup(sa_component)
+  sa_solutionid "Solution" lookup(sa_solution)
+  sa_environmentid "Environment" lookup(sa_environment)
+  sa_changedon "Changed On" datetime
   sa_componenttype "Component Type" choice(sa_componenttype)
   sa_changetype "Change" choice(sa_changetype)
   sa_componentname "Component" text(400)
@@ -229,6 +329,89 @@ Table sa_releasenote "Release Note" [ownership: user, color: navy, note: 'Docume
   sa_body "Body (Markdown)" multiline(1048576)
 }
 
+Table sa_securitygroup "Security Group" [ownership: user, color: purple] {
+  sa_name "Name" text(400) [primary, required]
+  sa_description "Description" multiline(4000)
+  sa_type "Security Group Type" choice(sa_securitygrouptype)
+  sa_groupid "Security Group ID" text(200) [note: 'The Entra object ID']
+  sa_link "Security Group URL" url
+  sa_solutionid "Solution" lookup(sa_solution)
+  sa_environmentid "Environment" lookup(sa_environment)
+  sa_filledby "Filled In By" choice(sa_filledby)
+}
+
+Table sa_securityrole "Security Role" [ownership: user, color: purple] {
+  sa_name "Name" text(400) [primary, required]
+  sa_description "Description" multiline(4000)
+  sa_link "Security Role URL" url
+  sa_securitygroupid "Security Group" lookup(sa_securitygroup) [note: 'The Dataverse team that has this role']
+  sa_solutionid "Solution" lookup(sa_solution)
+  sa_environmentid "Environment" lookup(sa_environment)
+  sa_objectid "Object ID" text(100)
+  sa_filledby "Filled In By" choice(sa_filledby)
+}
+
+Table sa_serviceaccount "Service Account" [ownership: user, color: purple] {
+  sa_name "Name" text(400) [primary, required]
+  sa_email "Email" text(400)
+  sa_description "Description" multiline(4000)
+  sa_objectid "Object ID" text(200)
+  sa_link "Account Link" url
+  sa_solutionid "Solution" lookup(sa_solution)
+  sa_environmentid "Environment" lookup(sa_environment)
+  sa_filledby "Filled In By" choice(sa_filledby)
+}
+
+Table sa_sharedmailbox "Shared Mailbox" [ownership: user, color: purple, plural: "Shared Mailboxes"] {
+  sa_name "Name" text(400) [primary, required]
+  sa_email "Email" text(400)
+  sa_description "Description" multiline(4000)
+  sa_mailboxowner "Mailbox Owner" text(400)
+  sa_solutionid "Solution" lookup(sa_solution)
+  sa_environmentid "Environment" lookup(sa_environment)
+  sa_filledby "Filled In By" choice(sa_filledby)
+}
+
+Table sa_document "Related Document" [ownership: user, color: orange] {
+  sa_name "Name" text(400) [primary, required]
+  sa_description "Description" multiline(4000)
+  sa_link "Link" url
+  sa_solutionid "Solution" lookup(sa_solution)
+  sa_componentid "Component" lookup(sa_component)
+  sa_filledby "Filled In By" choice(sa_filledby)
+}
+
+Table sa_lesson "Lesson Learned" [ownership: user, color: orange, plural: "Lessons Learned"] {
+  sa_name "Title" text(400) [primary, required]
+  sa_description "Description" multiline(10000)
+  sa_bestpractice "Best Practice" multiline(20000)
+  sa_link "Document Link" url
+  sa_solutionid "Solution" lookup(sa_solution)
+  sa_componentid "Component" lookup(sa_component)
+  sa_environmentid "Environment" lookup(sa_environment)
+  sa_filledby "Filled In By" choice(sa_filledby)
+}
+
+Table sa_usefullink "Useful Link" [ownership: user, color: orange] {
+  sa_name "Name" text(400) [primary, required]
+  sa_description "Description" multiline(4000)
+  sa_link "Link" url
+  sa_solutionid "Solution" lookup(sa_solution)
+  sa_filledby "Filled In By" choice(sa_filledby)
+}
+
+Table sa_scan "Scan Result" [ownership: user, color: grey, note: 'What a scan read from an environment, waiting to be worked into the inventory. Removed once it has been'] {
+  sa_name "Name" text(400) [primary, required]
+  sa_environmentid "Environment" lookup(sa_environment)
+  sa_run "Run" text(100) [required]
+  sa_kind "Kind" text(100) [required]
+  sa_scope "Scope" text(200)
+  sa_count "Rows" int
+  sa_status "Status" choice(sa_scanstatus)
+  sa_scannedon "Scanned On" datetime
+  sa_data "Data (JSON)" multiline(1048576)
+}
+
 Group "Saved work" [color: blue] {
   sa_project, sa_solutionimport, sa_diagram, sa_processboard, sa_plan, sa_requirementset, sa_appreview
   note: 'What the apps save. One row per item; the JSON column holds it whole and the readable columns sit beside it'
@@ -236,13 +419,23 @@ Group "Saved work" [color: blue] {
 Group "App storage" [color: grey] {
   sa_storeditem, sa_usersetting
 }
+Group "Inventory" [color: teal] {
+  sa_solution, sa_installation, sa_component, sa_environment
+  note: 'Filled in by the scan'
+}
+Group "Access" [color: purple] {
+  sa_securitygroup, sa_securityrole, sa_serviceaccount, sa_sharedmailbox
+}
+Group "Knowledge" [color: orange] {
+  sa_document, sa_lesson, sa_usefullink
+}
 Group "Deployments" [color: navy] {
-  sa_environment, sa_solutionversion, sa_deployment, sa_componentchange, sa_releasenote
-  note: 'Filled in by the Solution Analyser flows from msdyn_solutionhistory and the Pipelines tables in each environment'
+  sa_solutionversion, sa_deployment, sa_componentchange, sa_releasenote, sa_scan
+  note: 'Built from msdyn_solutionhistory and the Pipelines tables in each environment'
 }
 
-Note app 'Model-driven app “Solution Analyser” (sa_SolutionAnalyser). Site map: Tools (Solution Analyser hub, App Atlas, Dataverse Diagram, Process Canvas, Project Planner, Requirements: one web resource page each), Saved work (Projects, Solution Imports, Diagrams, Process Boards, Plans, Requirement Sets, App Reviews), Deployments (Environments, Solution Versions, Deployments, Component Changes, Release Notes), Settings (User Settings, Stored Items)' [color: blue, width: 360]
-Note roles 'Security roles. Solution Analyser User: create, read, write and delete their own saved work and settings (user level); read deployments (organisation). Solution Analyser Admin: everything at organisation level, including deployments and other people’s work' [color: purple, width: 360]
+Note app 'Model-driven app “Solution Analyser” (sa_SolutionAnalyser). Site map: Inventory (the Inventory page, then Solutions, Environments, Installed Solutions, Apps | Flows | Reports), Access, Deployments, Knowledge, Tools (one web resource page each), Saved work, Settings' [color: blue, width: 360]
+Note roles 'Security roles. Solution Analyser User: create, read, write and delete their own saved work and settings (user level); read the whole inventory and add to it (organisation). Solution Analyser Admin: everything at organisation level. The person or account that runs scans needs Admin' [color: purple, width: 360]
 
 // ---------------------------------------------------------------- forms
 
@@ -408,23 +601,123 @@ Form sa_usersetting "User Setting" [type: main] {
   }
 }
 
+Form sa_solution "Solution" [type: main] {
+  header: sa_latestversion, sa_lastdeployedon, ownerid
+  Tab "General" {
+    Section "Solution" [fields: 2] {
+      sa_name, sa_stakeholder
+      sa_purpose
+    }
+    Section "Found by the scan" [fields: 2] {
+      sa_uniquename, sa_publisher
+      sa_devenvironmentid, sa_deployenvironmentid
+      sa_componentcount, sa_link
+    }
+    Section "Where it is installed" {
+      subgrid sa_installation.sa_solutionid "Installed in" [view: "Active Installed Solutions"]
+    }
+  }
+  Tab "Components" {
+    Section "Components" {
+      subgrid sa_component.sa_solutionid "Components" [view: "Active Components"]
+    }
+  }
+  Tab "Deployments" {
+    Section "Deployments" {
+      subgrid sa_deployment.sa_solutionid "Deployments" [view: "Recent Deployments"]
+    }
+  }
+  Tab "Access" {
+    Section "Access" {
+      subgrid sa_securityrole.sa_solutionid "Security roles" [view: "Active Security Roles"]
+      subgrid sa_securitygroup.sa_solutionid "Security groups" [view: "Active Security Groups"]
+      subgrid sa_serviceaccount.sa_solutionid "Service accounts" [view: "Active Service Accounts"]
+      subgrid sa_sharedmailbox.sa_solutionid "Shared mailboxes" [view: "Active Shared Mailboxes"]
+    }
+  }
+  Tab "Related Documents" {
+    Section "Documents" {
+      subgrid sa_document.sa_solutionid "Related documents" [view: "Active Related Documents"]
+      subgrid sa_usefullink.sa_solutionid "Useful links" [view: "Active Useful Links"]
+      subgrid sa_lesson.sa_solutionid "Lessons learned" [view: "Active Lessons Learned"]
+    }
+  }
+  Tab "Notes" {
+    Section "Notes" {
+      timeline
+    }
+  }
+}
+Form sa_installation "Installed Solution" [type: main] {
+  Tab "General" {
+    Section "Installed solution" [fields: 2] {
+      sa_name, sa_version
+      sa_solutionid, sa_environmentid
+      sa_packagetype, sa_installedon
+      sa_modifiedon, sa_lastseenon
+    }
+  }
+}
+Form sa_component "Component" [type: main] {
+  header: sa_product, sa_componenttype, sa_state
+  Tab "General" {
+    Section "Component" [fields: 2] {
+      sa_name, sa_componentowner
+      sa_product, sa_componenttype
+      sa_solutionid, sa_environmentid
+      sa_link, sa_linkprod
+      sa_description
+      sa_connectors, sa_objectid
+    }
+  }
+  Tab "Related Documents" {
+    Section "Documents" {
+      subgrid sa_document.sa_componentid "Related documents" [view: "Active Related Documents"]
+    }
+  }
+  Tab "History" {
+    Section "History" {
+      subgrid sa_componentchange.sa_componentid "History" [view: "Active Component Changes"]
+    }
+  }
+  Tab "Notes" {
+    Section "Notes" {
+      timeline
+    }
+  }
+}
+
 Form sa_environment "Environment" [type: main] {
   header: sa_type, sa_lastscannedon
   Tab "General" {
     Section "Environment" [fields: 2] {
       sa_name, sa_type
-      sa_ppenvironmentid, sa_url
+      sa_url, sa_ppenvironmentid
+      sa_purpose
+      sa_owner, sa_link
+      sa_requestedby, sa_requestedon
+      sa_securitygroup, sa_adminsecuritygroup
       sa_region, sa_version
     }
-    Section "Deployments" {
+    Section "Scan" [fields: 2] {
+      sa_scanrequestedon, sa_lastscannedon
+      sa_scanresult
+    }
+    Section "What is in it" {
+      subgrid sa_installation.sa_environmentid "Installed solutions" [view: "Active Installed Solutions"]
       subgrid sa_deployment.sa_environmentid "Deployments" [view: "Recent Deployments"]
+    }
+  }
+  Tab "Notes" {
+    Section "Notes" {
+      timeline
     }
   }
 }
 Form sa_environment "Quick create" [type: quick create] {
   Tab "General" {
     Section "Environment" {
-      sa_name, sa_ppenvironmentid, sa_url, sa_type
+      sa_name, sa_url, sa_type, sa_scanrequestedon
     }
   }
 }
@@ -452,9 +745,11 @@ Form sa_deployment "Deployment" [type: main] {
   Tab "General" {
     Section "Deployment" [fields: 2] {
       sa_name, sa_status
-      sa_environmentid, sa_solutionversionid
-      sa_previousversionid, sa_operation
-      sa_method, sa_deployedbyid
+      sa_solutionid, sa_environmentid
+      sa_solutionversionid, sa_previousversionid
+      sa_operation, sa_method
+      sa_deployedbyid, sa_deployedbyname
+      sa_description
       sa_startedon, sa_completedon
     }
     Section "What changed" {
@@ -478,6 +773,8 @@ Form sa_componentchange "Component Change" [type: main] {
       sa_name, sa_deploymentid
       sa_componenttype, sa_changetype
       sa_componentname, sa_tablename
+      sa_solutionid, sa_environmentid
+      sa_componentid, sa_changedon
       sa_objectid
     }
     Section "Details" {
@@ -495,6 +792,130 @@ Form sa_releasenote "Release Note" [type: main] {
     }
     Section "Body" {
       sa_body
+    }
+  }
+}
+
+Form sa_securitygroup "Security Group" [type: main] {
+  header: ownerid
+  Tab "General" {
+    Section "Security Group" [fields: 2] {
+      sa_name, sa_type
+      sa_groupid, sa_link
+      sa_solutionid, sa_environmentid
+      sa_description
+    }
+  }
+  Tab "Notes" {
+    Section "Notes" {
+      timeline
+    }
+  }
+}
+Form sa_securityrole "Security Role" [type: main] {
+  header: ownerid
+  Tab "General" {
+    Section "Security Role" [fields: 2] {
+      sa_name, sa_securitygroupid
+      sa_solutionid, sa_environmentid
+      sa_link
+      sa_description
+    }
+  }
+  Tab "Notes" {
+    Section "Notes" {
+      timeline
+    }
+  }
+}
+Form sa_serviceaccount "Service Account" [type: main] {
+  header: ownerid
+  Tab "General" {
+    Section "Service Account" [fields: 2] {
+      sa_name, sa_email
+      sa_objectid, sa_link
+      sa_solutionid, sa_environmentid
+      sa_description
+    }
+  }
+  Tab "Notes" {
+    Section "Notes" {
+      timeline
+    }
+  }
+}
+Form sa_sharedmailbox "Shared Mailbox" [type: main] {
+  header: ownerid
+  Tab "General" {
+    Section "Shared Mailbox" [fields: 2] {
+      sa_name, sa_email
+      sa_mailboxowner
+      sa_solutionid, sa_environmentid
+      sa_description
+    }
+  }
+  Tab "Notes" {
+    Section "Notes" {
+      timeline
+    }
+  }
+}
+Form sa_document "Related Document" [type: main] {
+  header: ownerid
+  Tab "General" {
+    Section "Related Document" [fields: 2] {
+      sa_name, sa_link
+      sa_solutionid, sa_componentid
+      sa_description
+    }
+  }
+  Tab "Notes" {
+    Section "Notes" {
+      timeline
+    }
+  }
+}
+Form sa_lesson "Lesson Learned" [type: main] {
+  header: ownerid
+  Tab "General" {
+    Section "Lesson Learned" [fields: 2] {
+      sa_name, sa_link
+      sa_description
+      sa_bestpractice
+      sa_solutionid, sa_componentid
+      sa_environmentid
+    }
+  }
+  Tab "Notes" {
+    Section "Notes" {
+      timeline
+    }
+  }
+}
+Form sa_usefullink "Useful Link" [type: main] {
+  header: ownerid
+  Tab "General" {
+    Section "Useful Link" [fields: 2] {
+      sa_name, sa_link
+      sa_solutionid
+      sa_description
+    }
+  }
+  Tab "Notes" {
+    Section "Notes" {
+      timeline
+    }
+  }
+}
+Form sa_scan "Scan Result" [type: main] {
+  header: ownerid
+  Tab "General" {
+    Section "Scan Result" [fields: 2] {
+      sa_name, sa_status
+      sa_environmentid, sa_scannedon
+      sa_kind, sa_scope
+      sa_run, sa_count
+      sa_data
     }
   }
 }
@@ -576,13 +997,119 @@ View sa_usersetting "Active User Settings" [filter: active, default] {
   sort: sa_itemkey asc
 }
 
+View sa_solution "Active Solutions" [filter: active, default] {
+  sa_name 260
+  sa_latestversion 100
+  sa_devenvironmentid 160
+  sa_deployenvironmentid 160
+  sa_lastdeployedon 140
+  sa_stakeholder 140
+  sa_purpose 260
+  sa_link 140
+  sort: sa_name asc
+}
+View sa_installation "Active Installed Solutions" [filter: active, default] {
+  sa_solutionid 180
+  sa_environmentid 160
+  sa_version 100
+  sa_packagetype 100
+  sa_installedon 140
+  sa_lastseenon 140
+  sort: sa_solutionid asc
+}
+View sa_component "Active Components" [filter: active, default] {
+  sa_name 260
+  sa_product 110
+  sa_componenttype 130
+  sa_description 220
+  sa_solutionid 180
+  sa_state 80
+  sa_componentowner 140
+  sa_link 140
+  sa_linkprod 140
+  sort: sa_name asc
+}
 View sa_environment "Active Environments" [filter: active, default] {
-  sa_name 220
+  sa_name 260
   sa_type 110
-  sa_url 260
-  sa_region 100
+  sa_purpose 240
+  sa_owner 140
+  sa_url 240
+  sa_region 90
   sa_lastscannedon 140
   sort: sa_name asc
+}
+View sa_securitygroup "Active Security Groups" [filter: active, default] {
+  sa_name 260
+  sa_description 220
+  sa_solutionid 180
+  sa_environmentid 160
+  sa_type 130
+  sa_groupid 200
+  sa_filledby 110
+  sort: sa_name asc
+}
+View sa_securityrole "Active Security Roles" [filter: active, default] {
+  sa_name 260
+  sa_description 220
+  sa_environmentid 160
+  sa_solutionid 180
+  sa_securitygroupid 180
+  sa_filledby 110
+  sort: sa_name asc
+}
+View sa_serviceaccount "Active Service Accounts" [filter: active, default] {
+  sa_name 260
+  sa_email 220
+  sa_objectid 220
+  sa_description 200
+  sa_solutionid 180
+  sa_filledby 110
+  sort: sa_name asc
+}
+View sa_sharedmailbox "Active Shared Mailboxes" [filter: active, default] {
+  sa_name 260
+  sa_email 220
+  sa_description 200
+  sa_mailboxowner 140
+  sa_environmentid 160
+  sa_solutionid 180
+  sa_filledby 110
+  sort: sa_name asc
+}
+View sa_document "Active Related Documents" [filter: active, default] {
+  sa_name 260
+  sa_description 240
+  sa_link 220
+  sa_componentid 160
+  sa_solutionid 180
+  sort: sa_name asc
+}
+View sa_lesson "Active Lessons Learned" [filter: active, default] {
+  sa_name 260
+  sa_description 260
+  sa_environmentid 160
+  sa_solutionid 180
+  sa_componentid 160
+  sa_link 160
+  sort: sa_name asc
+}
+View sa_usefullink "Active Useful Links" [filter: active, default] {
+  sa_name 260
+  sa_description 240
+  sa_solutionid 180
+  sa_link 240
+  sa_filledby 110
+  sort: sa_name asc
+}
+View sa_scan "Active Scan Results" [filter: active, default] {
+  sa_name 260
+  sa_environmentid 160
+  sa_kind 110
+  sa_count 70
+  sa_status 100
+  sa_scannedon 140
+  sort: sa_scannedon desc
 }
 View sa_solutionversion "Active Solution Versions" [filter: active, default] {
   sa_name 260
@@ -615,8 +1142,11 @@ View sa_componentchange "Active Component Changes" [filter: active, default] {
   sa_componenttype 140
   sa_changetype 100
   sa_tablename 140
+  sa_solutionid 160
+  sa_environmentid 140
+  sa_changedon 140
   sa_deploymentid 220
-  sort: sa_componenttype asc
+  sort: sa_changedon desc
 }
 View sa_releasenote "Active Release Notes" [filter: active, default] {
   sa_name 280

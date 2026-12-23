@@ -1,0 +1,27 @@
+// Solution Analyser: write release notes from a deployment and its component changes.
+Process sa_autodoc {
+	name: "Write release notes"
+	group: "Solution Analyser"
+	tags: "auto documentation"
+	links: "sa_inventory"
+	owner: "Platform team"
+	status: "To be"
+	lanes {
+		APP: "Inventory page" [color: blue]
+		SA: "Solution Analyser tables" [color: navy]
+		OWN: "Solution owner" [color: green]
+	}
+}
+
+\> #go New deployment found [APP] {"trigger": "message", "from": "sa_inventory"}
+-> #gather Gather the deployment, version and changes [APP] {"type": "service", "reads": "sa_deployment, sa_solutionversion, sa_componentchange, sa_environment"}
+-> #draft Write the note: what changed, where, by whom [APP] {"type": "script", "sections": ["Summary", "Apps", "Cloud flows", "Tables, columns and choices", "Security", "To check"]}
+D> Release Note [SA] {"table": "sa_releasenote"}
+G> #prod Deployed to Production?
+	Y>
+		-> #review Review the draft [OWN] {"type": "user", "sla": "2 working days"}
+		-> #pub Edit and publish the note [OWN] {"type": "user", "sets": "sa_status = Published"}
+		/> Release notes published
+	N>
+		-> #auto Publish automatically [APP] {"type": "service", "sets": "sa_status = Published"}
+		/> Environment history updated

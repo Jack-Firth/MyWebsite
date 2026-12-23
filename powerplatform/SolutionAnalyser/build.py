@@ -1,6 +1,6 @@
 """Build Solution Analyser from the website's Forge apps.
 
-    python3 build.py [--out dist] [--version 1.0.0.0] [--label "master @ abc1234"]
+    python3 build.py [--out dist] [--version 2.0.0.0] [--label "master @ abc1234"]
 
 Writes, under --out (default ./dist):
   webresources/   the apps as Dataverse web resources (sa_/SolutionAnalyser/<App>/...)
@@ -22,8 +22,9 @@ import argparse, base64, hashlib, json, os, re, shutil, subprocess, sys, uuid, z
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 DOCS = os.path.join(REPO, 'docs')
-APPS = ['Forge', 'AppAtlas', 'DataverseDiagram', 'ProcessCanvas', 'ProjectPlanner', 'Requirements']
-TITLES = {'Forge': 'Solution Analyser', 'AppAtlas': 'App Atlas', 'DataverseDiagram': 'Dataverse Diagram',
+INVENTORY = 'Inventory'  # Solution Inventory V2: written for this solution (src/Inventory), not copied from the website
+APPS = [INVENTORY, 'Forge', 'AppAtlas', 'DataverseDiagram', 'ProcessCanvas', 'ProjectPlanner', 'Requirements']
+TITLES = {INVENTORY: 'Inventory', 'Forge': 'Solution Analyser', 'AppAtlas': 'App Atlas', 'DataverseDiagram': 'Dataverse Diagram',
           'ProcessCanvas': 'Process Canvas', 'ProjectPlanner': 'Project Planner', 'Requirements': 'Requirements'}
 WR_ROOT = 'sa_/SolutionAnalyser'
 SKIP = re.compile(r'(\.md|fb\.js|\.png|\.jpe?g)$', re.I)
@@ -78,6 +79,14 @@ def transform_js(s):
     for f in APPS: s = s.replace(f"path:'{f}/'", f"path:'{f}/index.html'")
     return s
 
+# the Inventory joins the app switcher of every app
+INV_LOGO = '<rect x="1.5" y="2" width="21" height="5.5" rx="2" fill="#0f6cbd"/><rect x="1.5" y="9.25" width="9.5" height="5.5" rx="2" fill="#038387"/><rect x="13" y="9.25" width="9.5" height="5.5" rx="2" fill="#038387"/><rect x="1.5" y="16.5" width="9.5" height="5.5" rx="2" fill="#ca5010"/><path d="M13.5 19.2l2.8 2.6 5.4-5.2" fill="none" stroke="#8764b8" stroke-width="1.8"/>'
+def add_inventory(s):
+    a, b = 'const APPS={hub:', 'const LOGO={hub:'
+    if s.count(a) != 1 or s.count(b) != 1: raise SystemExit('Forge/suite.js has changed: the Inventory can no longer be added to its app list')
+    return (s.replace(a, "const APPS={iv:{name:'Inventory',path:'Inventory/index.html',desc:'What is where, and what changed'},hub:")
+             .replace(b, "const LOGO={iv:'" + INV_LOGO + "',hub:"))
+
 def leftover_google(s):
     return sorted(set(m.group(0) for m in re.finditer(r'.{0,30}(google|firebase|gstatic|FBX).{0,30}', s, re.I)))
 
@@ -85,15 +94,17 @@ def build_apps(out):
     """Copy the apps into out/<App>/ transformed, plus out/shared/."""
     problems = []
     for app in APPS:
-        src = os.path.join(DOCS, app)
+        base = os.path.join(HERE, 'src') if app == INVENTORY else DOCS; src = os.path.join(base, app)
         for root, _, files in os.walk(src):
             for fn in files:
                 if SKIP.search(fn): continue
-                p = os.path.join(root, fn); rel = os.path.relpath(p, DOCS); dst = os.path.join(out, rel)
+                p = os.path.join(root, fn); rel = os.path.relpath(p, base); dst = os.path.join(out, rel)
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
                 s = open(p, encoding='utf-8').read()
                 depth = rel.count(os.sep)
                 s = transform_html(s, depth) if fn.endswith('.html') else transform_js(s) if fn.endswith('.js') else s
+                if rel == os.path.join('Forge', 'suite.js'): s = add_inventory(s)
+                if app == INVENTORY: s = s.replace('__LOGO__', INV_LOGO)
                 left = leftover_google(s)
                 if left: problems.append((rel, left))
                 open(dst, 'w', encoding='utf-8').write(s)
@@ -119,6 +130,7 @@ SHIM = open(os.path.join(HERE, 'tools', 'downloads-shim.html'), encoding='utf-8'
 
 TEST_TITLES = {'Forge': 'Solution Analyser (test)', **{k: f'SA {v} (test)' for k, v in TITLES.items() if k != 'Forge'}}
 BLURBS = {
+    'Inventory': 'Test copy of the Inventory in Solution Analyser: which version of every Power Platform solution is in which environment, with apps, flows, roles, deployments, release notes and what needs attention, filled in by scanning. Shows a made-up tenant; data stays in this browser.',
     'Forge': 'Test copy of the Solution Analyser hub for Power Platform: import a solution zip, group diagrams, boards, plans and requirements into projects, and see links and impact across the apps. Data stays in this browser.',
     'AppAtlas': 'Test copy of App Atlas in Solution Analyser: map the canvas, model-driven and generative page apps in a Power Platform solution, review screens and controls, and trace data sources.',
     'DataverseDiagram': 'Test copy of Dataverse Diagram in Solution Analyser: an entity relationship diagram editor for Dataverse tables, columns, relationships, forms and views, written as code.',
@@ -146,7 +158,7 @@ def gid(*parts):
     return str(uuid.UUID(hashlib.md5(('solutionanalyser|' + '|'.join(parts)).encode()).hexdigest()))
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--out', default=os.path.join(HERE, 'dist')); ap.add_argument('--version', default='1.0.0.0')
+    ap = argparse.ArgumentParser(); ap.add_argument('--out', default=os.path.join(HERE, 'dist')); ap.add_argument('--version', default='2.0.0.0')
     ap.add_argument('--label', default=None); ap.add_argument('--skip-model', action='store_true')
     a = ap.parse_args()
     label = a.label or subprocess.run(['git', '-C', REPO, 'log', '-1', '--format=%h %cd', '--date=format:%d %b'], capture_output=True, text=True).stdout.strip()
@@ -158,6 +170,8 @@ def main():
     model = solution.read_model(os.path.join(HERE, 'model', 'SolutionAnalyser.dd.txt'), os.path.join(a.out, 'model.json'))
     z = solution.build(model, web, os.path.join(a.out, 'solution'), a.version, WR_ROOT, TITLES)
     print('Built', z)
+    import flows  # noqa: E402  (tools/flows.py)
+    print('Built', flows.build(a.out, a.version))
 
 if __name__ == '__main__':
     main()

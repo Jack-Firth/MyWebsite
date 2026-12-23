@@ -21,7 +21,7 @@ const DD = path.resolve(__dirname, '../../../docs/DataverseDiagram/index.html');
   const r = await page.evaluate(async (code) => {
     const store = __dd.store; const p = newProject('Solution Analyser', code); store.projects[p.id] = p; openProject(p.id); reparse(); const B = __dd.B;
     await new Promise(r => setTimeout(r, 600));
-    const tables = [...B.tables.values()].filter(t => !t.std && !t.ext).map(t => ({ name: t.name, key: t.key, display: t.display, settings: t.settings, note: t.note,
+    const tables = [...B.tables.values()].filter(t => !t.std && !t.ext).map(t => ({ name: t.name, key: t.key, display: t.display, settings: t.set, note: t.note,
       cols: t.cols.filter(c => !c.implicit).map(c => ({ name: c.name, key: c.key, display: c.display, type: c.type, arg: c.arg, required: c.required, primary: c.primary, note: c.note, set: c.set })) }));
     const rels = B.rels.map(r => ({ kind: r.kind, many: r.many, mcol: r.mcol, one: r.one, schema: r.schema, beh: r.beh, req: r.req, lbl: r.lbl }));
     const choices = [...B.choices.values()].map(c => ({ name: c.name, key: c.key, display: c.display, local: c.local, opts: c.opts.map(o => ({ name: o.name, label: o.label, value: o.value, color: o.color })) }));

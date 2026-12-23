@@ -1,0 +1,28 @@
+// Solution Analyser: read every environment, every night or when someone asks.
+// Process Canvas: Import ▸ BPNL file, or Paste BPNL. Or import SolutionAnalyser.board.json for all four processes.
+Process sa_scan {
+	name: "Scan every environment"
+	group: "Solution Analyser"
+	tags: "inventory, automated"
+	links: "sa_inventory"
+	owner: "Platform team"
+	status: "To be"
+	lanes {
+		FLOW: "Solution Analyser flows" [color: purple]
+		TGT: "Each environment (Dataverse)" [color: teal]
+		SA: "Solution Analyser tables" [color: navy]
+	}
+}
+
+\> #night Every night at 02:00 [FLOW] {"trigger": "schedule", "flow": "Solution Analyser - Scan every night"}
+	*> "Scan now" on the Inventory page, or adding an environment by URL, asks for the same scan straight away [color: blue]
+-> #ask Ask for a scan of each environment with a URL [FLOW] {"type": "service", "table": "sa_environment", "sets": "sa_scanrequestedon", "loop": "each environment"}
+-> #sols Read the installed solutions [TGT] {"type": "service", "reads": "solution", "flow": "Solution Analyser - Scan an environment", "action": "List rows from selected environment"}
+-> #comps Read the components of each of our solutions [TGT] {"type": "service", "reads": "msdyn_solutioncomponentsummary", "loop": "each solution"}
+-> #hist Read the deployments [TGT] {"type": "service", "reads": "msdyn_solutionhistory"}
+-> #more Read cloud flows, security groups, roles and service accounts [TGT] {"type": "service", "reads": "workflow, team, role, systemuser"}
+-> #pipe Read pipeline runs, on the pipelines host [TGT] {"type": "service", "reads": "deploymentenvironment, deploymentstagerun"}
+-> #save Save what was read, and note anything that couldn't be [FLOW] {"type": "service", "table": "sa_scan"}
+D> Scans [SA] {"table": "sa_scan"}
+P> Fill the inventory [FLOW] {"process": "sa_inventory"}
+/> Scan finished

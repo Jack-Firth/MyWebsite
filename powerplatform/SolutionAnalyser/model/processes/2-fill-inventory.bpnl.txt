@@ -1,0 +1,31 @@
+// Solution Analyser: work a scan into the inventory. Runs in the Inventory page (src/Inventory/core.js) when anyone opens it.
+Process sa_inventory {
+	name: "Fill the inventory"
+	group: "Solution Analyser"
+	tags: "inventory, automated"
+	links: "sa_scan, sa_autodoc"
+	owner: "Platform team"
+	status: "To be"
+	lanes {
+		APP: "Inventory page" [color: blue]
+		SA: "Solution Analyser tables" [color: navy]
+		OWN: "Solution owner" [color: green]
+	}
+}
+
+\> #open Someone opens the Inventory [APP]
+-> #take Pick up finished scans [APP] {"type": "service", "table": "sa_scan"}
+-> #sol Add or update solutions, versions and what is installed where [APP] {"type": "service", "table": "sa_solution, sa_solutionversion, sa_installation"}
+-> #part Add or update apps, flows, reports and other components [APP] {"type": "service", "table": "sa_component", "rule": "Never writes over a description, owner or link that is filled in"}
+-> #dep Add each deployment once [APP] {"type": "service", "table": "sa_deployment", "rule": "A pipeline run and its solution history are one deployment"}
+-> #acc Add security groups, roles, service accounts, mailboxes and sites [APP] {"type": "service", "table": "sa_securitygroup, sa_securityrole, sa_serviceaccount, sa_sharedmailbox, sa_usefullink"}
+D> Inventory [SA] {"table": "sa_solution"}
+G> #new Anything different since the last scan?
+	Y>
+		-> #chg Record each component added, updated, renamed or removed [APP] {"type": "script", "table": "sa_componentchange"}
+		P> Write release notes [APP] {"process": "sa_autodoc"}
+	N>
+		-> #none Stamp the scan date [APP] {"type": "service", "table": "sa_environment", "sets": "sa_lastscannedon"}
+-> #att Show what needs attention [APP] @chg @none {"type": "script", "checks": ["Failed imports", "Flows that are off", "Unmanaged outside Development", "Production behind", "Environments not scanned", "No purpose or stakeholder"]}
+-> #fill Fill in what only a person knows [OWN] {"type": "user", "sets": "purpose, key stakeholder, owners, documents, lessons learned"}
+/> Inventory up to date
