@@ -1,7 +1,7 @@
 {
- "id": "ine7qg2ogeu",
+ "id": "omfa82ca8dw",
  "name": "Solution Analyser processes",
- "updated": 1798035108468,
+ "updated": 1798037804101,
  "items": [
   {
    "id": "grp_1riijhj",
@@ -16,9 +16,9 @@
    "text": "Solution Analyser"
   },
   {
-   "id": "gp7svjdlrogg6_pool",
+   "id": "gpmu63h86a8ew_pool",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "pool": 1,
    "t": "frame",
    "x": 0,
@@ -34,9 +34,9 @@
    "grp": "Solution Analyser"
   },
   {
-   "id": "gp7svjdlrogg6_lane_1w6a5um",
+   "id": "gpmu63h86a8ew_lane_1w6a5um",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "t": "frame",
    "lane": true,
    "x": 0,
@@ -47,9 +47,9 @@
    "text": "Inventory page"
   },
   {
-   "id": "gp7svjdlrogg6_lane_tdu11g",
+   "id": "gpmu63h86a8ew_lane_tdu11g",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "t": "frame",
    "lane": true,
    "x": 0,
@@ -60,9 +60,9 @@
    "text": "Solution Analyser tables"
   },
   {
-   "id": "gp7svjdlrogg6_lane_63m545",
+   "id": "gpmu63h86a8ew_lane_63m545",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "t": "frame",
    "lane": true,
    "x": 0,
@@ -73,9 +73,9 @@
    "text": "Solution owner"
   },
   {
-   "id": "gpx5zxytyogf3_pool",
+   "id": "gpvd1ftc9a8e2_pool",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "pool": 1,
    "t": "frame",
    "x": 0,
@@ -91,9 +91,9 @@
    "grp": "Solution Analyser"
   },
   {
-   "id": "gpx5zxytyogf3_lane_2f4jde",
+   "id": "gpvd1ftc9a8e2_lane_2f4jde",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "t": "frame",
    "lane": true,
    "x": 0,
@@ -104,9 +104,9 @@
    "text": "Solution Analyser flows"
   },
   {
-   "id": "gpx5zxytyogf3_lane_n3rhb1",
+   "id": "gpvd1ftc9a8e2_lane_n3rhb1",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "t": "frame",
    "lane": true,
    "x": 0,
@@ -117,9 +117,9 @@
    "text": "Each environment (Dataverse)"
   },
   {
-   "id": "gpx5zxytyogf3_lane_tdu11g",
+   "id": "gpvd1ftc9a8e2_lane_tdu11g",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "t": "frame",
    "lane": true,
    "x": 0,
@@ -130,9 +130,9 @@
    "text": "Solution Analyser tables"
   },
   {
-   "id": "gp5oaqa3loggv_pool",
+   "id": "gpzuprh3wa8fh_pool",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "pool": 1,
    "t": "frame",
    "x": 0,
@@ -147,9 +147,9 @@
    "grp": "Solution Analyser"
   },
   {
-   "id": "gp5oaqa3loggv_lane_1gyvonb",
+   "id": "gpzuprh3wa8fh_lane_1gyvonb",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "t": "frame",
    "lane": true,
    "x": 0,
@@ -160,9 +160,9 @@
    "text": "Maker"
   },
   {
-   "id": "gp5oaqa3loggv_lane_1fxaqa5",
+   "id": "gpzuprh3wa8fh_lane_1fxaqa5",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "t": "frame",
    "lane": true,
    "x": 0,
@@ -173,9 +173,9 @@
    "text": "Solution Analyser apps"
   },
   {
-   "id": "gp5oaqa3loggv_lane_oz4j0a",
+   "id": "gpzuprh3wa8fh_lane_oz4j0a",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "t": "frame",
    "lane": true,
    "x": 0,
@@ -186,9 +186,9 @@
    "text": "Reviewer"
   },
   {
-   "id": "gp5oaqa3loggv_lane_63m545",
+   "id": "gpzuprh3wa8fh_lane_63m545",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "t": "frame",
    "lane": true,
    "x": 0,
@@ -199,9 +199,9 @@
    "text": "Solution owner"
   },
   {
-   "id": "gp6vthu8poggl_pool",
+   "id": "gpyahea20a8f8_pool",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "pool": 1,
    "t": "frame",
    "x": 1761,
@@ -216,9 +216,9 @@
    "grp": "Solution Analyser"
   },
   {
-   "id": "gp6vthu8poggl_lane_1w6a5um",
+   "id": "gpyahea20a8f8_lane_1w6a5um",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "t": "frame",
    "lane": true,
    "x": 1761,
@@ -229,9 +229,9 @@
    "text": "Inventory page"
   },
   {
-   "id": "gp6vthu8poggl_lane_tdu11g",
+   "id": "gpyahea20a8f8_lane_tdu11g",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "t": "frame",
    "lane": true,
    "x": 1761,
@@ -242,9 +242,9 @@
    "text": "Solution Analyser tables"
   },
   {
-   "id": "gp6vthu8poggl_lane_63m545",
+   "id": "gpyahea20a8f8_lane_63m545",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "t": "frame",
    "lane": true,
    "x": 1761,
@@ -255,9 +255,9 @@
    "text": "Solution owner"
   },
   {
-   "id": "gp7svjdlrogg6_zhgjdl",
+   "id": "gpmu63h86a8ew_zhgjdl",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "zhgjdl",
    "gl": "Inventory page",
    "ln": 16,
@@ -274,9 +274,9 @@
    "lb": "b"
   },
   {
-   "id": "gp7svjdlrogg6_1vsmeh6",
+   "id": "gpmu63h86a8ew_1vsmeh6",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "1vsmeh6",
    "gl": "Inventory page",
    "ln": 17,
@@ -307,9 +307,9 @@
    "ic": "service"
   },
   {
-   "id": "gp7svjdlrogg6_9u35o7",
+   "id": "gpmu63h86a8ew_9u35o7",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "9u35o7",
    "gl": "Inventory page",
    "ln": 18,
@@ -340,9 +340,9 @@
    "ic": "service"
   },
   {
-   "id": "gp7svjdlrogg6_lkqkh0",
+   "id": "gpmu63h86a8ew_lkqkh0",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "lkqkh0",
    "gl": "Inventory page",
    "ln": 19,
@@ -378,9 +378,9 @@
    "ic": "service"
   },
   {
-   "id": "gp7svjdlrogg6_12lg0iw",
+   "id": "gpmu63h86a8ew_12lg0iw",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "12lg0iw",
    "gl": "Inventory page",
    "ln": 20,
@@ -416,9 +416,9 @@
    "ic": "service"
   },
   {
-   "id": "gp7svjdlrogg6_fu64a8",
+   "id": "gpmu63h86a8ew_fu64a8",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "fu64a8",
    "gl": "Inventory page",
    "ln": 21,
@@ -449,9 +449,9 @@
    "ic": "service"
   },
   {
-   "id": "gp7svjdlrogg6_1jhfen2",
+   "id": "gpmu63h86a8ew_1jhfen2",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "1jhfen2",
    "gl": "Solution Analyser tables",
    "ln": 22,
@@ -475,9 +475,9 @@
    "c": "white"
   },
   {
-   "id": "gp7svjdlrogg6_bqolvn",
+   "id": "gpmu63h86a8ew_bqolvn",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "bqolvn",
    "gl": "Solution Analyser tables",
    "ln": 23,
@@ -494,9 +494,9 @@
    "lb": "a"
   },
   {
-   "id": "gp7svjdlrogg6_11jbmr5",
+   "id": "gpmu63h86a8ew_11jbmr5",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "11jbmr5",
    "gl": "Inventory page",
    "ln": 25,
@@ -527,9 +527,9 @@
    "ic": "script"
   },
   {
-   "id": "gp7svjdlrogg6_1j98ed1",
+   "id": "gpmu63h86a8ew_1j98ed1",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "1j98ed1",
    "gl": "Inventory page",
    "ln": 26,
@@ -554,9 +554,9 @@
    "sp": 1
   },
   {
-   "id": "gp7svjdlrogg6_1smnc47",
+   "id": "gpmu63h86a8ew_1smnc47",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "1smnc47",
    "gl": "Inventory page",
    "ln": 28,
@@ -592,9 +592,9 @@
    "ic": "service"
   },
   {
-   "id": "gp7svjdlrogg6_cf4vay",
+   "id": "gpmu63h86a8ew_cf4vay",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "cf4vay",
    "gl": "Inventory page",
    "ln": 29,
@@ -632,9 +632,9 @@
    "ic": "script"
   },
   {
-   "id": "gp7svjdlrogg6_1s8txns",
+   "id": "gpmu63h86a8ew_1s8txns",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "1s8txns",
    "gl": "Solution owner",
    "ln": 30,
@@ -665,9 +665,9 @@
    "ic": "user"
   },
   {
-   "id": "gp7svjdlrogg6_1lq7kr3",
+   "id": "gpmu63h86a8ew_1lq7kr3",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "1lq7kr3",
    "gl": "Solution owner",
    "ln": 31,
@@ -683,102 +683,102 @@
    "lb": "b"
   },
   {
-   "id": "gp7svjdlrogg6_e1w0eixw",
+   "id": "gpmu63h86a8ew_e1w0eixw",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "zhgjdl>1vsmeh6:seq:1",
    "t": "line",
    "a": {
-    "id": "gp7svjdlrogg6_zhgjdl",
+    "id": "gpmu63h86a8ew_zhgjdl",
     "s": "r"
    },
    "b": {
-    "id": "gp7svjdlrogg6_1vsmeh6",
+    "id": "gpmu63h86a8ew_1vsmeh6",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp7svjdlrogg6_e1hacy7r",
+   "id": "gpmu63h86a8ew_e1hacy7r",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "1vsmeh6>9u35o7:seq:1",
    "t": "line",
    "a": {
-    "id": "gp7svjdlrogg6_1vsmeh6",
+    "id": "gpmu63h86a8ew_1vsmeh6",
     "s": "r"
    },
    "b": {
-    "id": "gp7svjdlrogg6_9u35o7",
+    "id": "gpmu63h86a8ew_9u35o7",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp7svjdlrogg6_eevm4dc",
+   "id": "gpmu63h86a8ew_eevm4dc",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "9u35o7>lkqkh0:seq:1",
    "t": "line",
    "a": {
-    "id": "gp7svjdlrogg6_9u35o7",
+    "id": "gpmu63h86a8ew_9u35o7",
     "s": "r"
    },
    "b": {
-    "id": "gp7svjdlrogg6_lkqkh0",
+    "id": "gpmu63h86a8ew_lkqkh0",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp7svjdlrogg6_eywons8",
+   "id": "gpmu63h86a8ew_eywons8",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "lkqkh0>12lg0iw:seq:1",
    "t": "line",
    "a": {
-    "id": "gp7svjdlrogg6_lkqkh0",
+    "id": "gpmu63h86a8ew_lkqkh0",
     "s": "r"
    },
    "b": {
-    "id": "gp7svjdlrogg6_12lg0iw",
+    "id": "gpmu63h86a8ew_12lg0iw",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp7svjdlrogg6_e1ehpexr",
+   "id": "gpmu63h86a8ew_e1ehpexr",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "12lg0iw>fu64a8:seq:1",
    "t": "line",
    "a": {
-    "id": "gp7svjdlrogg6_12lg0iw",
+    "id": "gpmu63h86a8ew_12lg0iw",
     "s": "r"
    },
    "b": {
-    "id": "gp7svjdlrogg6_fu64a8",
+    "id": "gpmu63h86a8ew_fu64a8",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp7svjdlrogg6_e1nvd7vo",
+   "id": "gpmu63h86a8ew_e1nvd7vo",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "fu64a8>1jhfen2:data:1",
    "t": "line",
    "a": {
-    "id": "gp7svjdlrogg6_fu64a8",
+    "id": "gpmu63h86a8ew_fu64a8",
     "s": "r"
    },
    "b": {
-    "id": "gp7svjdlrogg6_1jhfen2",
+    "id": "gpmu63h86a8ew_1jhfen2",
     "s": "l"
    },
    "st": "elbow",
@@ -786,17 +786,17 @@
    "dash": "dot"
   },
   {
-   "id": "gp7svjdlrogg6_e1ggqrg0",
+   "id": "gpmu63h86a8ew_e1ggqrg0",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "1jhfen2>bqolvn:data:1",
    "t": "line",
    "a": {
-    "id": "gp7svjdlrogg6_1jhfen2",
+    "id": "gpmu63h86a8ew_1jhfen2",
     "s": "r"
    },
    "b": {
-    "id": "gp7svjdlrogg6_bqolvn",
+    "id": "gpmu63h86a8ew_bqolvn",
     "s": "l"
    },
    "st": "elbow",
@@ -804,17 +804,17 @@
    "dash": "dot"
   },
   {
-   "id": "gp7svjdlrogg6_e1ha2qzx",
+   "id": "gpmu63h86a8ew_e1ha2qzx",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "bqolvn>11jbmr5:seq:1",
    "t": "line",
    "a": {
-    "id": "gp7svjdlrogg6_bqolvn",
+    "id": "gpmu63h86a8ew_bqolvn",
     "s": "r"
    },
    "b": {
-    "id": "gp7svjdlrogg6_11jbmr5",
+    "id": "gpmu63h86a8ew_11jbmr5",
     "s": "l"
    },
    "st": "elbow",
@@ -822,34 +822,34 @@
    "lbl": "Yes"
   },
   {
-   "id": "gp7svjdlrogg6_efqghl7",
+   "id": "gpmu63h86a8ew_efqghl7",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "11jbmr5>1j98ed1:seq:1",
    "t": "line",
    "a": {
-    "id": "gp7svjdlrogg6_11jbmr5",
+    "id": "gpmu63h86a8ew_11jbmr5",
     "s": "r"
    },
    "b": {
-    "id": "gp7svjdlrogg6_1j98ed1",
+    "id": "gpmu63h86a8ew_1j98ed1",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp7svjdlrogg6_eqay3u4",
+   "id": "gpmu63h86a8ew_eqay3u4",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "bqolvn>1smnc47:seq:1",
    "t": "line",
    "a": {
-    "id": "gp7svjdlrogg6_bqolvn",
+    "id": "gpmu63h86a8ew_bqolvn",
     "s": "r"
    },
    "b": {
-    "id": "gp7svjdlrogg6_1smnc47",
+    "id": "gpmu63h86a8ew_1smnc47",
     "s": "l"
    },
    "st": "elbow",
@@ -857,68 +857,68 @@
    "lbl": "No"
   },
   {
-   "id": "gp7svjdlrogg6_eo0t0e2",
+   "id": "gpmu63h86a8ew_eo0t0e2",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "bqolvn>cf4vay:seq:1",
    "t": "line",
    "a": {
-    "id": "gp7svjdlrogg6_bqolvn",
+    "id": "gpmu63h86a8ew_bqolvn",
     "s": "r"
    },
    "b": {
-    "id": "gp7svjdlrogg6_cf4vay",
+    "id": "gpmu63h86a8ew_cf4vay",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp7svjdlrogg6_ejn21jx",
+   "id": "gpmu63h86a8ew_ejn21jx",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "cf4vay>1s8txns:seq:1",
    "t": "line",
    "a": {
-    "id": "gp7svjdlrogg6_cf4vay",
+    "id": "gpmu63h86a8ew_cf4vay",
     "s": "r"
    },
    "b": {
-    "id": "gp7svjdlrogg6_1s8txns",
+    "id": "gpmu63h86a8ew_1s8txns",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp7svjdlrogg6_e18x7uev",
+   "id": "gpmu63h86a8ew_e18x7uev",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "1s8txns>1lq7kr3:seq:1",
    "t": "line",
    "a": {
-    "id": "gp7svjdlrogg6_1s8txns",
+    "id": "gpmu63h86a8ew_1s8txns",
     "s": "r"
    },
    "b": {
-    "id": "gp7svjdlrogg6_1lq7kr3",
+    "id": "gpmu63h86a8ew_1lq7kr3",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp7svjdlrogg6_e1icijfm",
+   "id": "gpmu63h86a8ew_e1icijfm",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "cf4vay>11jbmr5:seq:1",
    "t": "line",
    "a": {
-    "id": "gp7svjdlrogg6_cf4vay",
+    "id": "gpmu63h86a8ew_cf4vay",
     "s": "b"
    },
    "b": {
-    "id": "gp7svjdlrogg6_11jbmr5",
+    "id": "gpmu63h86a8ew_11jbmr5",
     "s": "b"
    },
    "st": "elbow",
@@ -926,17 +926,17 @@
    "bend": "max"
   },
   {
-   "id": "gp7svjdlrogg6_e1wh8xjz",
+   "id": "gpmu63h86a8ew_e1wh8xjz",
    "g": 1,
-   "gp": "p7svjdlrogg6",
+   "gp": "pmu63h86a8ew",
    "gk": "cf4vay>1smnc47:seq:1",
    "t": "line",
    "a": {
-    "id": "gp7svjdlrogg6_cf4vay",
+    "id": "gpmu63h86a8ew_cf4vay",
     "s": "b"
    },
    "b": {
-    "id": "gp7svjdlrogg6_1smnc47",
+    "id": "gpmu63h86a8ew_1smnc47",
     "s": "b"
    },
    "st": "elbow",
@@ -944,9 +944,9 @@
    "bend": "max"
   },
   {
-   "id": "gpx5zxytyogf3_1dlfsjf",
+   "id": "gpvd1ftc9a8e2_1dlfsjf",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "1dlfsjf",
    "gl": "Solution Analyser flows",
    "ln": 17,
@@ -981,9 +981,9 @@
    ]
   },
   {
-   "id": "gpx5zxytyogf3_115utzd",
+   "id": "gpvd1ftc9a8e2_115utzd",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "115utzd",
    "gl": "Solution Analyser flows",
    "ln": 18,
@@ -998,9 +998,9 @@
    "c": "blue"
   },
   {
-   "id": "gpx5zxytyogf3_1w5v4bc",
+   "id": "gpvd1ftc9a8e2_1w5v4bc",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "1w5v4bc",
    "gl": "Solution Analyser flows",
    "ln": 19,
@@ -1035,19 +1035,36 @@
    "h": 64,
    "t": "shape",
    "fs": "s",
-   "text": "Ask for a scan of each environment with a URL",
+   "text": "Ask for a scan of each relevant environment with a URL",
    "k": "round",
    "c": "white",
    "ic": "service",
    "loop": 1
   },
   {
-   "id": "gpx5zxytyogf3_13k4dtu",
+   "id": "gpvd1ftc9a8e2_kmn9hl",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
+   "gk": "kmn9hl",
+   "gl": "Solution Analyser flows",
+   "ln": 20,
+   "x": 284,
+   "y": 884,
+   "w": 150,
+   "h": 116,
+   "t": "shape",
+   "fs": "s",
+   "text": "Environments and solutions left out under \"What's relevant\" on the Inventory page are not read",
+   "k": "note",
+   "c": "blue"
+  },
+  {
+   "id": "gpvd1ftc9a8e2_13k4dtu",
+   "g": 1,
+   "gp": "pvd1ftc9a8e2",
    "gk": "13k4dtu",
    "gl": "Each environment (Dataverse)",
-   "ln": 20,
+   "ln": 21,
    "sid": "sols",
    "js": {
     "type": "service",
@@ -1088,12 +1105,12 @@
    ]
   },
   {
-   "id": "gpx5zxytyogf3_nf2lst",
+   "id": "gpvd1ftc9a8e2_nf2lst",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "nf2lst",
    "gl": "Each environment (Dataverse)",
-   "ln": 21,
+   "ln": 22,
    "sid": "comps",
    "js": {
     "type": "service",
@@ -1120,19 +1137,19 @@
    "h": 64,
    "t": "shape",
    "fs": "s",
-   "text": "Read the components of each of our solutions",
+   "text": "Read the components of each relevant solution",
    "k": "round",
    "c": "white",
    "ic": "service",
    "loop": 1
   },
   {
-   "id": "gpx5zxytyogf3_ywokr5",
+   "id": "gpvd1ftc9a8e2_ywokr5",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "ywokr5",
    "gl": "Each environment (Dataverse)",
-   "ln": 22,
+   "ln": 23,
    "sid": "hist",
    "js": {
     "type": "service",
@@ -1160,12 +1177,12 @@
    "ic": "service"
   },
   {
-   "id": "gpx5zxytyogf3_1c6soak",
+   "id": "gpvd1ftc9a8e2_1c6soak",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "1c6soak",
    "gl": "Each environment (Dataverse)",
-   "ln": 23,
+   "ln": 24,
    "sid": "more",
    "js": {
     "type": "service",
@@ -1193,12 +1210,12 @@
    "ic": "service"
   },
   {
-   "id": "gpx5zxytyogf3_bzjxq5",
+   "id": "gpvd1ftc9a8e2_bzjxq5",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "bzjxq5",
    "gl": "Each environment (Dataverse)",
-   "ln": 24,
+   "ln": 25,
    "sid": "pipe",
    "js": {
     "type": "service",
@@ -1226,12 +1243,12 @@
    "ic": "service"
   },
   {
-   "id": "gpx5zxytyogf3_1piz60o",
+   "id": "gpvd1ftc9a8e2_1piz60o",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "1piz60o",
    "gl": "Solution Analyser flows",
-   "ln": 25,
+   "ln": 26,
    "sid": "save",
    "js": {
     "type": "service",
@@ -1259,12 +1276,12 @@
    "ic": "service"
   },
   {
-   "id": "gpx5zxytyogf3_1v4f1bg",
+   "id": "gpvd1ftc9a8e2_1v4f1bg",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "1v4f1bg",
    "gl": "Solution Analyser tables",
-   "ln": 26,
+   "ln": 27,
    "js": {
     "table": "sa_scan"
    },
@@ -1285,12 +1302,12 @@
    "c": "white"
   },
   {
-   "id": "gpx5zxytyogf3_1cv8jqa",
+   "id": "gpvd1ftc9a8e2_1cv8jqa",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "1cv8jqa",
    "gl": "Solution Analyser flows",
-   "ln": 27,
+   "ln": 28,
    "js": {
     "process": "sa_inventory"
    },
@@ -1312,12 +1329,12 @@
    "sp": 1
   },
   {
-   "id": "gpx5zxytyogf3_1o407dg",
+   "id": "gpvd1ftc9a8e2_1o407dg",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "1o407dg",
    "gl": "Solution Analyser flows",
-   "ln": 28,
+   "ln": 29,
    "x": 2137,
    "y": 1088,
    "w": 44,
@@ -1330,152 +1347,168 @@
    "lb": "b"
   },
   {
-   "id": "gpx5zxytyogf3_e115z2dr",
+   "id": "gpvd1ftc9a8e2_e115z2dr",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "1dlfsjf>115utzd:assoc:1",
    "t": "line",
    "a": {
-    "id": "gpx5zxytyogf3_1dlfsjf"
+    "id": "gpvd1ftc9a8e2_1dlfsjf"
    },
    "b": {
-    "id": "gpx5zxytyogf3_115utzd"
+    "id": "gpvd1ftc9a8e2_115utzd"
    },
    "st": "straight",
    "ah": "none",
    "dash": "dot"
   },
   {
-   "id": "gpx5zxytyogf3_enr9cm3",
+   "id": "gpvd1ftc9a8e2_enr9cm3",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "1dlfsjf>1w5v4bc:seq:1",
    "t": "line",
    "a": {
-    "id": "gpx5zxytyogf3_1dlfsjf",
+    "id": "gpvd1ftc9a8e2_1dlfsjf",
     "s": "r"
    },
    "b": {
-    "id": "gpx5zxytyogf3_1w5v4bc",
+    "id": "gpvd1ftc9a8e2_1w5v4bc",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gpx5zxytyogf3_e19musnx",
+   "id": "gpvd1ftc9a8e2_e105l18k",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
+   "gk": "1w5v4bc>kmn9hl:assoc:1",
+   "t": "line",
+   "a": {
+    "id": "gpvd1ftc9a8e2_1w5v4bc"
+   },
+   "b": {
+    "id": "gpvd1ftc9a8e2_kmn9hl"
+   },
+   "st": "straight",
+   "ah": "none",
+   "dash": "dot"
+  },
+  {
+   "id": "gpvd1ftc9a8e2_e19musnx",
+   "g": 1,
+   "gp": "pvd1ftc9a8e2",
    "gk": "1w5v4bc>13k4dtu:seq:1",
    "t": "line",
    "a": {
-    "id": "gpx5zxytyogf3_1w5v4bc",
+    "id": "gpvd1ftc9a8e2_1w5v4bc",
     "s": "r"
    },
    "b": {
-    "id": "gpx5zxytyogf3_13k4dtu",
+    "id": "gpvd1ftc9a8e2_13k4dtu",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gpx5zxytyogf3_e1pa9kr8",
+   "id": "gpvd1ftc9a8e2_e1pa9kr8",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "13k4dtu>nf2lst:seq:1",
    "t": "line",
    "a": {
-    "id": "gpx5zxytyogf3_13k4dtu",
+    "id": "gpvd1ftc9a8e2_13k4dtu",
     "s": "r"
    },
    "b": {
-    "id": "gpx5zxytyogf3_nf2lst",
+    "id": "gpvd1ftc9a8e2_nf2lst",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gpx5zxytyogf3_e19iu9u5",
+   "id": "gpvd1ftc9a8e2_e19iu9u5",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "nf2lst>ywokr5:seq:1",
    "t": "line",
    "a": {
-    "id": "gpx5zxytyogf3_nf2lst",
+    "id": "gpvd1ftc9a8e2_nf2lst",
     "s": "r"
    },
    "b": {
-    "id": "gpx5zxytyogf3_ywokr5",
+    "id": "gpvd1ftc9a8e2_ywokr5",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gpx5zxytyogf3_eq2wthg",
+   "id": "gpvd1ftc9a8e2_eq2wthg",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "ywokr5>1c6soak:seq:1",
    "t": "line",
    "a": {
-    "id": "gpx5zxytyogf3_ywokr5",
+    "id": "gpvd1ftc9a8e2_ywokr5",
     "s": "r"
    },
    "b": {
-    "id": "gpx5zxytyogf3_1c6soak",
+    "id": "gpvd1ftc9a8e2_1c6soak",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gpx5zxytyogf3_e2qb6db",
+   "id": "gpvd1ftc9a8e2_e2qb6db",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "1c6soak>bzjxq5:seq:1",
    "t": "line",
    "a": {
-    "id": "gpx5zxytyogf3_1c6soak",
+    "id": "gpvd1ftc9a8e2_1c6soak",
     "s": "r"
    },
    "b": {
-    "id": "gpx5zxytyogf3_bzjxq5",
+    "id": "gpvd1ftc9a8e2_bzjxq5",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gpx5zxytyogf3_emw2j72",
+   "id": "gpvd1ftc9a8e2_emw2j72",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "bzjxq5>1piz60o:seq:1",
    "t": "line",
    "a": {
-    "id": "gpx5zxytyogf3_bzjxq5",
+    "id": "gpvd1ftc9a8e2_bzjxq5",
     "s": "r"
    },
    "b": {
-    "id": "gpx5zxytyogf3_1piz60o",
+    "id": "gpvd1ftc9a8e2_1piz60o",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gpx5zxytyogf3_e6y24fi",
+   "id": "gpvd1ftc9a8e2_e6y24fi",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "1piz60o>1v4f1bg:data:1",
    "t": "line",
    "a": {
-    "id": "gpx5zxytyogf3_1piz60o",
+    "id": "gpvd1ftc9a8e2_1piz60o",
     "s": "r"
    },
    "b": {
-    "id": "gpx5zxytyogf3_1v4f1bg",
+    "id": "gpvd1ftc9a8e2_1v4f1bg",
     "s": "l"
    },
    "st": "elbow",
@@ -1483,17 +1516,17 @@
    "dash": "dot"
   },
   {
-   "id": "gpx5zxytyogf3_ek87rzb",
+   "id": "gpvd1ftc9a8e2_ek87rzb",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "1v4f1bg>1cv8jqa:data:1",
    "t": "line",
    "a": {
-    "id": "gpx5zxytyogf3_1v4f1bg",
+    "id": "gpvd1ftc9a8e2_1v4f1bg",
     "s": "r"
    },
    "b": {
-    "id": "gpx5zxytyogf3_1cv8jqa",
+    "id": "gpvd1ftc9a8e2_1cv8jqa",
     "s": "l"
    },
    "st": "elbow",
@@ -1501,26 +1534,26 @@
    "dash": "dot"
   },
   {
-   "id": "gpx5zxytyogf3_e13atgdr",
+   "id": "gpvd1ftc9a8e2_e13atgdr",
    "g": 1,
-   "gp": "px5zxytyogf3",
+   "gp": "pvd1ftc9a8e2",
    "gk": "1cv8jqa>1o407dg:seq:1",
    "t": "line",
    "a": {
-    "id": "gpx5zxytyogf3_1cv8jqa",
+    "id": "gpvd1ftc9a8e2_1cv8jqa",
     "s": "r"
    },
    "b": {
-    "id": "gpx5zxytyogf3_1o407dg",
+    "id": "gpvd1ftc9a8e2_1o407dg",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp5oaqa3loggv_p5dxzy",
+   "id": "gpzuprh3wa8fh_p5dxzy",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "p5dxzy",
    "gl": "Maker",
    "ln": 17,
@@ -1537,9 +1570,9 @@
    "lb": "b"
   },
   {
-   "id": "gp5oaqa3loggv_3kqhcz",
+   "id": "gpzuprh3wa8fh_3kqhcz",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "3kqhcz",
    "gl": "Maker",
    "ln": 18,
@@ -1570,9 +1603,9 @@
    "ic": "user"
   },
   {
-   "id": "gp5oaqa3loggv_9jae5q",
+   "id": "gpzuprh3wa8fh_9jae5q",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "9jae5q",
    "gl": "Maker",
    "ln": 19,
@@ -1589,9 +1622,9 @@
    "lb": "a"
   },
   {
-   "id": "gp5oaqa3loggv_f2p5xd",
+   "id": "gpzuprh3wa8fh_f2p5xd",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "f2p5xd",
    "gl": "Solution Analyser apps",
    "ln": 21,
@@ -1622,9 +1655,9 @@
    "ic": "user"
   },
   {
-   "id": "gp5oaqa3loggv_1pwpqx3",
+   "id": "gpzuprh3wa8fh_1pwpqx3",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "1pwpqx3",
    "gl": "Solution Analyser apps",
    "ln": 23,
@@ -1655,9 +1688,9 @@
    "ic": "user"
   },
   {
-   "id": "gp5oaqa3loggv_11e12l4",
+   "id": "gpzuprh3wa8fh_11e12l4",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "11e12l4",
    "gl": "Solution Analyser apps",
    "ln": 25,
@@ -1688,9 +1721,9 @@
    "ic": "user"
   },
   {
-   "id": "gp5oaqa3loggv_1t88x5",
+   "id": "gpzuprh3wa8fh_1t88x5",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "1t88x5",
    "gl": "Reviewer",
    "ln": 26,
@@ -1721,9 +1754,9 @@
    "ic": "user"
   },
   {
-   "id": "gp5oaqa3loggv_xhfkgk",
+   "id": "gpzuprh3wa8fh_xhfkgk",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "xhfkgk",
    "gl": "Reviewer",
    "ln": 27,
@@ -1740,9 +1773,9 @@
    "lb": "a"
   },
   {
-   "id": "gp5oaqa3loggv_dyxh4o",
+   "id": "gpzuprh3wa8fh_dyxh4o",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "dyxh4o",
    "gl": "Solution owner",
    "ln": 29,
@@ -1768,9 +1801,9 @@
    "ic": "user"
   },
   {
-   "id": "gp5oaqa3loggv_12lg0iw",
+   "id": "gpzuprh3wa8fh_12lg0iw",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "12lg0iw",
    "gl": "Maker",
    "ln": 30,
@@ -1801,9 +1834,9 @@
    "ic": "user"
   },
   {
-   "id": "gp5oaqa3loggv_1dqcbwi",
+   "id": "gpzuprh3wa8fh_1dqcbwi",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "1dqcbwi",
    "gl": "Maker",
    "ln": 31,
@@ -1819,9 +1852,9 @@
    "lb": "b"
   },
   {
-   "id": "gp5oaqa3loggv_1bpr5da",
+   "id": "gpzuprh3wa8fh_1bpr5da",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "1bpr5da",
    "gl": "Maker",
    "ln": 33,
@@ -1847,51 +1880,51 @@
    "ic": "user"
   },
   {
-   "id": "gp5oaqa3loggv_e16ypyj5",
+   "id": "gpzuprh3wa8fh_e16ypyj5",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "p5dxzy>3kqhcz:seq:1",
    "t": "line",
    "a": {
-    "id": "gp5oaqa3loggv_p5dxzy",
+    "id": "gpzuprh3wa8fh_p5dxzy",
     "s": "r"
    },
    "b": {
-    "id": "gp5oaqa3loggv_3kqhcz",
+    "id": "gpzuprh3wa8fh_3kqhcz",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp5oaqa3loggv_ezwkakg",
+   "id": "gpzuprh3wa8fh_ezwkakg",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "3kqhcz>9jae5q:seq:1",
    "t": "line",
    "a": {
-    "id": "gp5oaqa3loggv_3kqhcz",
+    "id": "gpzuprh3wa8fh_3kqhcz",
     "s": "r"
    },
    "b": {
-    "id": "gp5oaqa3loggv_9jae5q",
+    "id": "gpzuprh3wa8fh_9jae5q",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp5oaqa3loggv_e1rcknvv",
+   "id": "gpzuprh3wa8fh_e1rcknvv",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "9jae5q>f2p5xd:seq:1",
    "t": "line",
    "a": {
-    "id": "gp5oaqa3loggv_9jae5q",
+    "id": "gpzuprh3wa8fh_9jae5q",
     "s": "b"
    },
    "b": {
-    "id": "gp5oaqa3loggv_f2p5xd",
+    "id": "gpzuprh3wa8fh_f2p5xd",
     "s": "l"
    },
    "st": "elbow",
@@ -1899,17 +1932,17 @@
    "lbl": "Data model"
   },
   {
-   "id": "gp5oaqa3loggv_e187j2ls",
+   "id": "gpzuprh3wa8fh_e187j2ls",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "9jae5q>1pwpqx3:seq:1",
    "t": "line",
    "a": {
-    "id": "gp5oaqa3loggv_9jae5q",
+    "id": "gpzuprh3wa8fh_9jae5q",
     "s": "b"
    },
    "b": {
-    "id": "gp5oaqa3loggv_1pwpqx3",
+    "id": "gpzuprh3wa8fh_1pwpqx3",
     "s": "l"
    },
    "st": "elbow",
@@ -1917,17 +1950,17 @@
    "lbl": "Apps"
   },
   {
-   "id": "gp5oaqa3loggv_ex4vidq",
+   "id": "gpzuprh3wa8fh_ex4vidq",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "9jae5q>11e12l4:seq:1",
    "t": "line",
    "a": {
-    "id": "gp5oaqa3loggv_9jae5q",
+    "id": "gpzuprh3wa8fh_9jae5q",
     "s": "b"
    },
    "b": {
-    "id": "gp5oaqa3loggv_11e12l4",
+    "id": "gpzuprh3wa8fh_11e12l4",
     "s": "l"
    },
    "st": "elbow",
@@ -1935,51 +1968,51 @@
    "lbl": "Flows"
   },
   {
-   "id": "gp5oaqa3loggv_ej8p4fq",
+   "id": "gpzuprh3wa8fh_ej8p4fq",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "9jae5q>1t88x5:seq:1",
    "t": "line",
    "a": {
-    "id": "gp5oaqa3loggv_9jae5q",
+    "id": "gpzuprh3wa8fh_9jae5q",
     "s": "b"
    },
    "b": {
-    "id": "gp5oaqa3loggv_1t88x5",
+    "id": "gpzuprh3wa8fh_1t88x5",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp5oaqa3loggv_esk8xwu",
+   "id": "gpzuprh3wa8fh_esk8xwu",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "1t88x5>xhfkgk:seq:1",
    "t": "line",
    "a": {
-    "id": "gp5oaqa3loggv_1t88x5",
+    "id": "gpzuprh3wa8fh_1t88x5",
     "s": "r"
    },
    "b": {
-    "id": "gp5oaqa3loggv_xhfkgk",
+    "id": "gpzuprh3wa8fh_xhfkgk",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp5oaqa3loggv_ea1os7o",
+   "id": "gpzuprh3wa8fh_ea1os7o",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "xhfkgk>dyxh4o:seq:1",
    "t": "line",
    "a": {
-    "id": "gp5oaqa3loggv_xhfkgk",
+    "id": "gpzuprh3wa8fh_xhfkgk",
     "s": "b"
    },
    "b": {
-    "id": "gp5oaqa3loggv_dyxh4o",
+    "id": "gpzuprh3wa8fh_dyxh4o",
     "s": "l"
    },
    "st": "elbow",
@@ -1987,51 +2020,51 @@
    "lbl": "Yes"
   },
   {
-   "id": "gp5oaqa3loggv_e1r87zh7",
+   "id": "gpzuprh3wa8fh_e1r87zh7",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "dyxh4o>12lg0iw:seq:1",
    "t": "line",
    "a": {
-    "id": "gp5oaqa3loggv_dyxh4o",
+    "id": "gpzuprh3wa8fh_dyxh4o",
     "s": "r"
    },
    "b": {
-    "id": "gp5oaqa3loggv_12lg0iw",
+    "id": "gpzuprh3wa8fh_12lg0iw",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp5oaqa3loggv_e1urjlfq",
+   "id": "gpzuprh3wa8fh_e1urjlfq",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "12lg0iw>1dqcbwi:seq:1",
    "t": "line",
    "a": {
-    "id": "gp5oaqa3loggv_12lg0iw",
+    "id": "gpzuprh3wa8fh_12lg0iw",
     "s": "r"
    },
    "b": {
-    "id": "gp5oaqa3loggv_1dqcbwi",
+    "id": "gpzuprh3wa8fh_1dqcbwi",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp5oaqa3loggv_e10gnp11",
+   "id": "gpzuprh3wa8fh_e10gnp11",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "xhfkgk>1bpr5da:seq:1",
    "t": "line",
    "a": {
-    "id": "gp5oaqa3loggv_xhfkgk",
+    "id": "gpzuprh3wa8fh_xhfkgk",
     "s": "r"
    },
    "b": {
-    "id": "gp5oaqa3loggv_1bpr5da",
+    "id": "gpzuprh3wa8fh_1bpr5da",
     "s": "l"
    },
    "st": "elbow",
@@ -2039,17 +2072,17 @@
    "lbl": "No"
   },
   {
-   "id": "gp5oaqa3loggv_e1gsnf3o",
+   "id": "gpzuprh3wa8fh_e1gsnf3o",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "1bpr5da>3kqhcz:seq:1",
    "t": "line",
    "a": {
-    "id": "gp5oaqa3loggv_1bpr5da",
+    "id": "gpzuprh3wa8fh_1bpr5da",
     "s": "b"
    },
    "b": {
-    "id": "gp5oaqa3loggv_3kqhcz",
+    "id": "gpzuprh3wa8fh_3kqhcz",
     "s": "b"
    },
    "st": "elbow",
@@ -2057,17 +2090,17 @@
    "bend": "max"
   },
   {
-   "id": "gp5oaqa3loggv_eskeju8",
+   "id": "gpzuprh3wa8fh_eskeju8",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "1t88x5>f2p5xd:seq:1",
    "t": "line",
    "a": {
-    "id": "gp5oaqa3loggv_1t88x5",
+    "id": "gpzuprh3wa8fh_1t88x5",
     "s": "b"
    },
    "b": {
-    "id": "gp5oaqa3loggv_f2p5xd",
+    "id": "gpzuprh3wa8fh_f2p5xd",
     "s": "b"
    },
    "st": "elbow",
@@ -2075,17 +2108,17 @@
    "bend": "max"
   },
   {
-   "id": "gp5oaqa3loggv_e1itym4x",
+   "id": "gpzuprh3wa8fh_e1itym4x",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "1t88x5>1pwpqx3:seq:1",
    "t": "line",
    "a": {
-    "id": "gp5oaqa3loggv_1t88x5",
+    "id": "gpzuprh3wa8fh_1t88x5",
     "s": "b"
    },
    "b": {
-    "id": "gp5oaqa3loggv_1pwpqx3",
+    "id": "gpzuprh3wa8fh_1pwpqx3",
     "s": "b"
    },
    "st": "elbow",
@@ -2093,17 +2126,17 @@
    "bend": "max"
   },
   {
-   "id": "gp5oaqa3loggv_ebylg43",
+   "id": "gpzuprh3wa8fh_ebylg43",
    "g": 1,
-   "gp": "p5oaqa3loggv",
+   "gp": "pzuprh3wa8fh",
    "gk": "1t88x5>11e12l4:seq:1",
    "t": "line",
    "a": {
-    "id": "gp5oaqa3loggv_1t88x5",
+    "id": "gpzuprh3wa8fh_1t88x5",
     "s": "b"
    },
    "b": {
-    "id": "gp5oaqa3loggv_11e12l4",
+    "id": "gpzuprh3wa8fh_11e12l4",
     "s": "b"
    },
    "st": "elbow",
@@ -2111,9 +2144,9 @@
    "bend": "max"
   },
   {
-   "id": "gp6vthu8poggl_15ciqsf",
+   "id": "gpyahea20a8f8_15ciqsf",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "gk": "15ciqsf",
    "gl": "Inventory page",
    "ln": 16,
@@ -2145,9 +2178,9 @@
    "ic": "receive"
   },
   {
-   "id": "gp6vthu8poggl_t07o02",
+   "id": "gpyahea20a8f8_t07o02",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "gk": "t07o02",
    "gl": "Inventory page",
    "ln": 17,
@@ -2178,9 +2211,9 @@
    "ic": "service"
   },
   {
-   "id": "gp6vthu8poggl_1poa036",
+   "id": "gpyahea20a8f8_1poa036",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "gk": "1poa036",
    "gl": "Inventory page",
    "ln": 18,
@@ -2218,9 +2251,9 @@
    "ic": "script"
   },
   {
-   "id": "gp6vthu8poggl_1cg5e1n",
+   "id": "gpyahea20a8f8_1cg5e1n",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "gk": "1cg5e1n",
    "gl": "Solution Analyser tables",
    "ln": 19,
@@ -2244,9 +2277,9 @@
    "c": "white"
   },
   {
-   "id": "gp6vthu8poggl_wvxj0g",
+   "id": "gpyahea20a8f8_wvxj0g",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "gk": "wvxj0g",
    "gl": "Solution Analyser tables",
    "ln": 20,
@@ -2263,9 +2296,9 @@
    "lb": "a"
   },
   {
-   "id": "gp6vthu8poggl_1gycell",
+   "id": "gpyahea20a8f8_1gycell",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "gk": "1gycell",
    "gl": "Solution owner",
    "ln": 22,
@@ -2296,9 +2329,9 @@
    "ic": "user"
   },
   {
-   "id": "gp6vthu8poggl_1h7l0j6",
+   "id": "gpyahea20a8f8_1h7l0j6",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "gk": "1h7l0j6",
    "gl": "Solution owner",
    "ln": 23,
@@ -2329,9 +2362,9 @@
    "ic": "user"
   },
   {
-   "id": "gp6vthu8poggl_1i7s3en",
+   "id": "gpyahea20a8f8_1i7s3en",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "gk": "1i7s3en",
    "gl": "Solution owner",
    "ln": 24,
@@ -2347,9 +2380,9 @@
    "lb": "b"
   },
   {
-   "id": "gp6vthu8poggl_16kpbt2",
+   "id": "gpyahea20a8f8_16kpbt2",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "gk": "16kpbt2",
    "gl": "Inventory page",
    "ln": 26,
@@ -2380,9 +2413,9 @@
    "ic": "service"
   },
   {
-   "id": "gp6vthu8poggl_i3ssin",
+   "id": "gpyahea20a8f8_i3ssin",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "gk": "i3ssin",
    "gl": "Inventory page",
    "ln": 27,
@@ -2398,51 +2431,51 @@
    "lb": "b"
   },
   {
-   "id": "gp6vthu8poggl_e1i6nxpv",
+   "id": "gpyahea20a8f8_e1i6nxpv",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "gk": "15ciqsf>t07o02:seq:1",
    "t": "line",
    "a": {
-    "id": "gp6vthu8poggl_15ciqsf",
+    "id": "gpyahea20a8f8_15ciqsf",
     "s": "r"
    },
    "b": {
-    "id": "gp6vthu8poggl_t07o02",
+    "id": "gpyahea20a8f8_t07o02",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp6vthu8poggl_ea6hlwt",
+   "id": "gpyahea20a8f8_ea6hlwt",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "gk": "t07o02>1poa036:seq:1",
    "t": "line",
    "a": {
-    "id": "gp6vthu8poggl_t07o02",
+    "id": "gpyahea20a8f8_t07o02",
     "s": "r"
    },
    "b": {
-    "id": "gp6vthu8poggl_1poa036",
+    "id": "gpyahea20a8f8_1poa036",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp6vthu8poggl_e99l7oa",
+   "id": "gpyahea20a8f8_e99l7oa",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "gk": "1poa036>1cg5e1n:data:1",
    "t": "line",
    "a": {
-    "id": "gp6vthu8poggl_1poa036",
+    "id": "gpyahea20a8f8_1poa036",
     "s": "r"
    },
    "b": {
-    "id": "gp6vthu8poggl_1cg5e1n",
+    "id": "gpyahea20a8f8_1cg5e1n",
     "s": "l"
    },
    "st": "elbow",
@@ -2450,17 +2483,17 @@
    "dash": "dot"
   },
   {
-   "id": "gp6vthu8poggl_e1nsax9s",
+   "id": "gpyahea20a8f8_e1nsax9s",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "gk": "1cg5e1n>wvxj0g:data:1",
    "t": "line",
    "a": {
-    "id": "gp6vthu8poggl_1cg5e1n",
+    "id": "gpyahea20a8f8_1cg5e1n",
     "s": "r"
    },
    "b": {
-    "id": "gp6vthu8poggl_wvxj0g",
+    "id": "gpyahea20a8f8_wvxj0g",
     "s": "l"
    },
    "st": "elbow",
@@ -2468,17 +2501,17 @@
    "dash": "dot"
   },
   {
-   "id": "gp6vthu8poggl_e1hseamm",
+   "id": "gpyahea20a8f8_e1hseamm",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "gk": "wvxj0g>1gycell:seq:1",
    "t": "line",
    "a": {
-    "id": "gp6vthu8poggl_wvxj0g",
+    "id": "gpyahea20a8f8_wvxj0g",
     "s": "b"
    },
    "b": {
-    "id": "gp6vthu8poggl_1gycell",
+    "id": "gpyahea20a8f8_1gycell",
     "s": "l"
    },
    "st": "elbow",
@@ -2486,51 +2519,51 @@
    "lbl": "Yes"
   },
   {
-   "id": "gp6vthu8poggl_e113x7rk",
+   "id": "gpyahea20a8f8_e113x7rk",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "gk": "1gycell>1h7l0j6:seq:1",
    "t": "line",
    "a": {
-    "id": "gp6vthu8poggl_1gycell",
+    "id": "gpyahea20a8f8_1gycell",
     "s": "r"
    },
    "b": {
-    "id": "gp6vthu8poggl_1h7l0j6",
+    "id": "gpyahea20a8f8_1h7l0j6",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp6vthu8poggl_exf55a1",
+   "id": "gpyahea20a8f8_exf55a1",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "gk": "1h7l0j6>1i7s3en:seq:1",
    "t": "line",
    "a": {
-    "id": "gp6vthu8poggl_1h7l0j6",
+    "id": "gpyahea20a8f8_1h7l0j6",
     "s": "r"
    },
    "b": {
-    "id": "gp6vthu8poggl_1i7s3en",
+    "id": "gpyahea20a8f8_1i7s3en",
     "s": "l"
    },
    "st": "elbow",
    "ah": "end"
   },
   {
-   "id": "gp6vthu8poggl_e55jdpt",
+   "id": "gpyahea20a8f8_e55jdpt",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "gk": "wvxj0g>16kpbt2:seq:1",
    "t": "line",
    "a": {
-    "id": "gp6vthu8poggl_wvxj0g",
+    "id": "gpyahea20a8f8_wvxj0g",
     "s": "r"
    },
    "b": {
-    "id": "gp6vthu8poggl_16kpbt2",
+    "id": "gpyahea20a8f8_16kpbt2",
     "s": "l"
    },
    "st": "elbow",
@@ -2538,17 +2571,17 @@
    "lbl": "No"
   },
   {
-   "id": "gp6vthu8poggl_e1kiqfei",
+   "id": "gpyahea20a8f8_e1kiqfei",
    "g": 1,
-   "gp": "p6vthu8poggl",
+   "gp": "pyahea20a8f8",
    "gk": "16kpbt2>i3ssin:seq:1",
    "t": "line",
    "a": {
-    "id": "gp6vthu8poggl_16kpbt2",
+    "id": "gpyahea20a8f8_16kpbt2",
     "s": "r"
    },
    "b": {
-    "id": "gp6vthu8poggl_i3ssin",
+    "id": "gpyahea20a8f8_i3ssin",
     "s": "l"
    },
    "st": "elbow",
@@ -2558,8 +2591,8 @@
  "sols": [],
  "procs": [
   {
-   "id": "px5zxytyogf3",
-   "code": "// Solution Analyser: read every environment, every night or when someone asks.\n// Process Canvas: Import ▸ BPNL file, or Paste BPNL. Or import SolutionAnalyser.board.json for all four processes.\nProcess sa_scan {\n\tname: \"Scan every environment\"\n\tgroup: \"Solution Analyser\"\n\ttags: \"inventory, automated\"\n\tlinks: \"sa_inventory\"\n\towner: \"Platform team\"\n\tstatus: \"To be\"\n\tlanes {\n\t\tFLOW: \"Solution Analyser flows\" [color: purple]\n\t\tTGT: \"Each environment (Dataverse)\" [color: teal]\n\t\tSA: \"Solution Analyser tables\" [color: navy]\n\t}\n}\n\n\\> #night Every night at 02:00 [FLOW] {\"trigger\": \"schedule\", \"flow\": \"Solution Analyser - Scan every night\"}\n\t*> \"Scan now\" on the Inventory page, or adding an environment by URL, asks for the same scan straight away [color: blue]\n-> #ask Ask for a scan of each environment with a URL [FLOW] {\"type\": \"service\", \"table\": \"sa_environment\", \"sets\": \"sa_scanrequestedon\", \"loop\": \"each environment\"}\n-> #sols Read the installed solutions [TGT] {\"type\": \"service\", \"reads\": \"solution\", \"flow\": \"Solution Analyser - Scan an environment\", \"action\": \"List rows from selected environment\"}\n-> #comps Read the components of each of our solutions [TGT] {\"type\": \"service\", \"reads\": \"msdyn_solutioncomponentsummary\", \"loop\": \"each solution\"}\n-> #hist Read the deployments [TGT] {\"type\": \"service\", \"reads\": \"msdyn_solutionhistory\"}\n-> #more Read cloud flows, security groups, roles and service accounts [TGT] {\"type\": \"service\", \"reads\": \"workflow, team, role, systemuser\"}\n-> #pipe Read pipeline runs, on the pipelines host [TGT] {\"type\": \"service\", \"reads\": \"deploymentenvironment, deploymentstagerun\"}\n-> #save Save what was read, and note anything that couldn't be [FLOW] {\"type\": \"service\", \"table\": \"sa_scan\"}\nD> Scans [SA] {\"table\": \"sa_scan\"}\nP> Fill the inventory [FLOW] {\"process\": \"sa_inventory\"}\n/> Scan finished\n",
+   "id": "pvd1ftc9a8e2",
+   "code": "// Solution Analyser: read every environment, every night or when someone asks.\n// Process Canvas: Import ▸ BPNL file, or Paste BPNL. Or import SolutionAnalyser.board.json for all four processes.\nProcess sa_scan {\n\tname: \"Scan every environment\"\n\tgroup: \"Solution Analyser\"\n\ttags: \"inventory, automated\"\n\tlinks: \"sa_inventory\"\n\towner: \"Platform team\"\n\tstatus: \"To be\"\n\tlanes {\n\t\tFLOW: \"Solution Analyser flows\" [color: purple]\n\t\tTGT: \"Each environment (Dataverse)\" [color: teal]\n\t\tSA: \"Solution Analyser tables\" [color: navy]\n\t}\n}\n\n\\> #night Every night at 02:00 [FLOW] {\"trigger\": \"schedule\", \"flow\": \"Solution Analyser - Scan every night\"}\n\t*> \"Scan now\" on the Inventory page, or adding an environment by URL, asks for the same scan straight away [color: blue]\n-> #ask Ask for a scan of each relevant environment with a URL [FLOW] {\"type\": \"service\", \"table\": \"sa_environment\", \"sets\": \"sa_scanrequestedon\", \"loop\": \"each environment\"}\n\t*> Environments and solutions left out under \"What's relevant\" on the Inventory page are not read [color: blue]\n-> #sols Read the installed solutions [TGT] {\"type\": \"service\", \"reads\": \"solution\", \"flow\": \"Solution Analyser - Scan an environment\", \"action\": \"List rows from selected environment\"}\n-> #comps Read the components of each relevant solution [TGT] {\"type\": \"service\", \"reads\": \"msdyn_solutioncomponentsummary\", \"loop\": \"each solution\"}\n-> #hist Read the deployments [TGT] {\"type\": \"service\", \"reads\": \"msdyn_solutionhistory\"}\n-> #more Read cloud flows, security groups, roles and service accounts [TGT] {\"type\": \"service\", \"reads\": \"workflow, team, role, systemuser\"}\n-> #pipe Read pipeline runs, on the pipelines host [TGT] {\"type\": \"service\", \"reads\": \"deploymentenvironment, deploymentstagerun\"}\n-> #save Save what was read, and note anything that couldn't be [FLOW] {\"type\": \"service\", \"table\": \"sa_scan\"}\nD> Scans [SA] {\"table\": \"sa_scan\"}\nP> Fill the inventory [FLOW] {\"process\": \"sa_inventory\"}\n/> Scan finished\n",
    "origin": {
     "x": 0,
     "y": 857.9795074462891
@@ -2568,7 +2601,7 @@
    "gedge": {}
   },
   {
-   "id": "p7svjdlrogg6",
+   "id": "pmu63h86a8ew",
    "code": "// Solution Analyser: work a scan into the inventory. Runs in the Inventory page (src/Inventory/core.js) when anyone opens it.\nProcess sa_inventory {\n\tname: \"Fill the inventory\"\n\tgroup: \"Solution Analyser\"\n\ttags: \"inventory, automated\"\n\tlinks: \"sa_scan, sa_autodoc\"\n\towner: \"Platform team\"\n\tstatus: \"To be\"\n\tlanes {\n\t\tAPP: \"Inventory page\" [color: blue]\n\t\tSA: \"Solution Analyser tables\" [color: navy]\n\t\tOWN: \"Solution owner\" [color: green]\n\t}\n}\n\n\\> #open Someone opens the Inventory [APP]\n-> #take Pick up finished scans [APP] {\"type\": \"service\", \"table\": \"sa_scan\"}\n-> #sol Add or update solutions, versions and what is installed where [APP] {\"type\": \"service\", \"table\": \"sa_solution, sa_solutionversion, sa_installation\"}\n-> #part Add or update apps, flows, reports and other components [APP] {\"type\": \"service\", \"table\": \"sa_component\", \"rule\": \"Never writes over a description, owner or link that is filled in\"}\n-> #dep Add each deployment once [APP] {\"type\": \"service\", \"table\": \"sa_deployment\", \"rule\": \"A pipeline run and its solution history are one deployment\"}\n-> #acc Add security groups, roles, service accounts, mailboxes and sites [APP] {\"type\": \"service\", \"table\": \"sa_securitygroup, sa_securityrole, sa_serviceaccount, sa_sharedmailbox, sa_usefullink\"}\nD> Inventory [SA] {\"table\": \"sa_solution\"}\nG> #new Anything different since the last scan?\n\tY>\n\t\t-> #chg Record each component added, updated, renamed or removed [APP] {\"type\": \"script\", \"table\": \"sa_componentchange\"}\n\t\tP> Write release notes [APP] {\"process\": \"sa_autodoc\"}\n\tN>\n\t\t-> #none Stamp the scan date [APP] {\"type\": \"service\", \"table\": \"sa_environment\", \"sets\": \"sa_lastscannedon\"}\n-> #att Show what needs attention [APP] @chg @none {\"type\": \"script\", \"checks\": [\"Failed imports\", \"Flows that are off\", \"Unmanaged outside Development\", \"Production behind\", \"Environments not scanned\", \"No purpose or stakeholder\"]}\n-> #fill Fill in what only a person knows [OWN] {\"type\": \"user\", \"sets\": \"purpose, key stakeholder, owners, documents, lessons learned\"}\n/> Inventory up to date\n",
    "origin": {
     "x": 0,
@@ -2578,7 +2611,7 @@
    "gedge": {}
   },
   {
-   "id": "p6vthu8poggl",
+   "id": "pyahea20a8f8",
    "code": "// Solution Analyser: write release notes from a deployment and its component changes.\nProcess sa_autodoc {\n\tname: \"Write release notes\"\n\tgroup: \"Solution Analyser\"\n\ttags: \"auto documentation\"\n\tlinks: \"sa_inventory\"\n\towner: \"Platform team\"\n\tstatus: \"To be\"\n\tlanes {\n\t\tAPP: \"Inventory page\" [color: blue]\n\t\tSA: \"Solution Analyser tables\" [color: navy]\n\t\tOWN: \"Solution owner\" [color: green]\n\t}\n}\n\n\\> #go New deployment found [APP] {\"trigger\": \"message\", \"from\": \"sa_inventory\"}\n-> #gather Gather the deployment, version and changes [APP] {\"type\": \"service\", \"reads\": \"sa_deployment, sa_solutionversion, sa_componentchange, sa_environment\"}\n-> #draft Write the note: what changed, where, by whom [APP] {\"type\": \"script\", \"sections\": [\"Summary\", \"Apps\", \"Cloud flows\", \"Tables, columns and choices\", \"Security\", \"To check\"]}\nD> Release Note [SA] {\"table\": \"sa_releasenote\"}\nG> #prod Deployed to Production?\n\tY>\n\t\t-> #review Review the draft [OWN] {\"type\": \"user\", \"sla\": \"2 working days\"}\n\t\t-> #pub Edit and publish the note [OWN] {\"type\": \"user\", \"sets\": \"sa_status = Published\"}\n\t\t/> Release notes published\n\tN>\n\t\t-> #auto Publish automatically [APP] {\"type\": \"service\", \"sets\": \"sa_status = Published\"}\n\t\t/> Environment history updated\n",
    "origin": {
     "x": 1761,
@@ -2588,7 +2621,7 @@
    "gedge": {}
   },
   {
-   "id": "p5oaqa3loggv",
+   "id": "pzuprh3wa8fh",
    "code": "// Solution Analyser: review a solution before it moves on, using the Solution Analyser apps.\nProcess sa_review {\n\tname: \"Solution review and sign-off\"\n\tgroup: \"Solution Analyser\"\n\ttags: \"review\"\n\tlinks: \"sa_scan\"\n\towner: \"Solution owner\"\n\tstatus: \"To be\"\n\tlanes {\n\t\tDEV: \"Maker\" [color: blue]\n\t\tAPP: \"Solution Analyser apps\" [color: purple]\n\t\tREV: \"Reviewer\" [color: teal]\n\t\tOWN: \"Solution owner\" [color: green]\n\t}\n}\n\n\\> #exp Export the solution from Development [DEV]\n-> #imp Import the zip into the Solution Analyser hub [DEV] {\"type\": \"user\", \"table\": \"sa_solutionimport\"}\n+> #par Review in parallel\n\t1> |Data model|\n\t\t-> #dd Check tables, forms and views in Dataverse Diagram [APP] {\"type\": \"user\", \"table\": \"sa_diagram\"}\n\t2> |Apps|\n\t\t-> #aa Review screens and formulas in App Atlas [APP] {\"type\": \"user\", \"table\": \"sa_appreview\"}\n\t3> |Flows|\n\t\t-> #pc Map the cloud flows in Process Canvas [APP] {\"type\": \"user\", \"table\": \"sa_processboard\"}\n-> #req Trace requirements to what was built [REV] @dd @aa @pc {\"type\": \"user\", \"table\": \"sa_requirementset\"}\nG> #pass Everything signed off?\n\tY>\n\t\t-> #sign Approve the version for Test [OWN] {\"type\": \"user\"}\n\t\t-> #dep Deploy to Test [DEV] {\"type\": \"user\", \"note\": \"The next scan records it and writes the release note\"}\n\t\t/> Ready to deploy\n\tN>\n\t\t-> #fix Fix and export again [DEV] {\"type\": \"user\"}\n\t\tG< @imp\n",
    "origin": {
     "x": 0,
@@ -2598,11 +2631,11 @@
    "gedge": {}
   }
  ],
- "cur": "p5oaqa3loggv",
+ "cur": "pzuprh3wa8fh",
  "recent": [
-  "p5oaqa3loggv",
-  "p6vthu8poggl",
-  "p7svjdlrogg6",
-  "px5zxytyogf3"
+  "pzuprh3wa8fh",
+  "pyahea20a8f8",
+  "pmu63h86a8ew",
+  "pvd1ftc9a8e2"
  ]
 }

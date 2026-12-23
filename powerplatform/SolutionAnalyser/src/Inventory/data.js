@@ -6,7 +6,7 @@
   const API = (window.SA_API_BASE || location.origin) + '/api/data/v9.2/';
   /* rows are written parents first, so a lookup never points at a row that isn't there yet */
   const ORDER = ['sa_environment', 'sa_solution', 'sa_installation', 'sa_component', 'sa_solutionversion', 'sa_deployment', 'sa_componentchange', 'sa_releasenote', 'sa_securitygroup', 'sa_securityrole', 'sa_serviceaccount', 'sa_sharedmailbox', 'sa_document', 'sa_lesson', 'sa_usefullink'];
-  const MAX = { sa_name: 400, sa_link: 850, sa_linkprod: 850, sa_url: 200, sa_bestpractice: 20000, sa_connectors: 850, sa_result: 100000, sa_details: 100000, sa_body: 1048576, sa_components: 1048576, sa_componentowner: 300, sa_publisher: 200, sa_uniquename: 200, sa_version: 50, sa_componentname: 400, sa_deployedbyname: 200, sa_stakeholder: 200, sa_email: 400, sa_mailboxowner: 400, sa_adminsecuritygroup: 850 };
+  const MAX = { sa_name: 400, sa_link: 850, sa_linkprod: 850, sa_url: 200, sa_bestpractice: 20000, sa_connectors: 850, sa_result: 100000, sa_details: 100000, sa_body: 1048576, sa_components: 1048576, sa_componentowner: 300, sa_publisher: 200, sa_uniquename: 200, sa_version: 50, sa_componentname: 400, sa_deployedbyname: 200, sa_stakeholder: 200, sa_email: 400, sa_mailboxowner: 400, sa_adminsecuritygroup: 850, sa_skipsolutions: 100000 };
   const cut = (k, v) => (typeof v === 'string' ? v.slice(0, MAX[k] || 4000) : v);
   const H = { Accept: 'application/json', 'Content-Type': 'application/json; charset=utf-8', 'OData-MaxVersion': '4.0', 'OData-Version': '4.0' };
   async function req(method, path, body, extra) {
@@ -62,12 +62,12 @@
     async zipRows() { return all('sa_solutionimports?$select=sa_solutionimportid,sa_uniquename,sa_version'); },
     async linkZips(reg) { for (const z of await DV.zipRows()) { const id = C.guid('sa_solutionversion', z.sa_uniquename + '|' + z.sa_version), v = reg.sa_solutionversion.get(id); if (v && !v.sa_solutionimportid) { await req('PATCH', `sa_solutionversions(${id})`, { 'sa_solutionimportid@odata.bind': `/sa_solutionimports(${z.sa_solutionimportid})` }); v.sa_solutionimportid = z.sa_solutionimportid; } } },
     /* reads the environment this page is in, in the same shape the cloud flow leaves */
-    async scanHere(say) {
+    async scanHere(say, wanted) {
       const parts = {}, failed = []; const step = async (kind, label, fn) => { say(label); try { parts[kind] = await fn(); } catch (e) { console.warn('Inventory scan:', kind, e); failed.push(kind); } };
       await step('org', 'Reading the environment', async () => { const d = (await req('GET', "RetrieveCurrentOrganization(AccessType=Microsoft.Dynamics.CRM.EndpointAccessType'Default')")).Detail; return [{ eid: d.EnvironmentId, n: d.FriendlyName, geo: d.Geo, ver: d.OrganizationVersion, type: String(d.OrganizationType), url: location.origin }]; });
       await step('solutions', 'Reading solutions', async () => (await all('solutions?$select=solutionid,uniquename,friendlyname,version,ismanaged,installedon,modifiedon,description&$expand=publisherid($select=uniquename,friendlyname)&$filter=isvisible eq true')).map(s => ({ id: s.solutionid, u: s.uniquename, n: s.friendlyname, v: s.version, m: s.ismanaged, i: s.installedon, c: s.modifiedon, d: s.description, p: (s.publisherid || {}).friendlyname, pu: (s.publisherid || {}).uniquename })));
       if (failed.includes('solutions')) throw new Error('Couldn’t read the solutions here. You need the System Administrator or System Customizer role to scan.');
-      const mine = parts.solutions.filter(C.isOurs); parts.components = []; let n = 0;
+      const mine = parts.solutions.filter(C.isOurs).filter(wanted(parts)); parts.components = []; let n = 0;
       await pool(mine, 4, async s => { try { const sel = 'msdyn_objectid,msdyn_componenttype,msdyn_componenttypename,msdyn_name,msdyn_displayname,msdyn_componentlogicalname,msdyn_workflowcategory,msdyn_subtype,msdyn_description,msdyn_owner,msdyn_statusname';
         parts.components.push(...(await all(`msdyn_solutioncomponentsummaries?$select=${sel}&$filter=(msdyn_solutionid eq ${s.id})`)).map(c => ({ s: s.id, o: c.msdyn_objectid, t: c.msdyn_componenttype, tn: c.msdyn_componenttypename, n: c.msdyn_name, dn: c.msdyn_displayname, l: c.msdyn_componentlogicalname, cat: c.msdyn_workflowcategory, sub: c.msdyn_subtype, d: c.msdyn_description, own: c.msdyn_owner, st: c.msdyn_statusname }))); } catch (e) { console.warn(e); failed.push('components:' + s.id.toLowerCase()); } say(`Reading components, ${++n} of ${mine.length} solutions`); });
       await step('history', 'Reading deployments', async () => (await all('msdyn_solutionhistories?$select=msdyn_name,msdyn_solutionversion,msdyn_operation,msdyn_suboperation,msdyn_status,msdyn_result,msdyn_starttime,msdyn_endtime,msdyn_ispatch,msdyn_exceptionmessage')).filter(h => h.msdyn_operation === 0 || h.msdyn_operation === 1).map(h => ({ id: h.msdyn_solutionhistoryid, n: h.msdyn_name, v: h.msdyn_solutionversion, op: h.msdyn_operation, sub: h.msdyn_suboperation, st: h.msdyn_status, ok: h.msdyn_result, s: h.msdyn_starttime, e: h.msdyn_endtime, patch: h.msdyn_ispatch, err: h.msdyn_exceptionmessage })));
@@ -88,10 +88,10 @@
     mode: 'test',
     async load() {
       let j = null; try { j = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-      const reg = C.newReg(); if (j && j.v === 1) { for (const [t, rs] of Object.entries(j.reg)) if (reg[t]) for (const r of rs) reg[t].set(r.id, r); TEST.next = j.next; TEST.v1done = j.v1done; TEST.reg = reg; return reg; }
+      const reg = C.newReg(); if (j && j.v >= 1) { for (const [t, rs] of Object.entries(j.reg)) if (reg[t]) for (const r of rs) reg[t].set(r.id, r); TEST.next = j.next; TEST.v1done = j.v1done; TEST.reg = reg; if (j.v < 2) { window.InventorySample.others(C, reg); TEST.write(); } return reg; }
       window.InventorySample.start(C, reg); TEST.next = 0; TEST.reg = reg; TEST.write(); return reg;
     },
-    write() { try { localStorage.setItem(KEY, JSON.stringify({ v: 1, next: TEST.next, v1done: TEST.v1done, reg: Object.fromEntries(Object.entries(TEST.reg).map(([t, m]) => [t, [...m.values()]])) })); } catch (e) { console.warn(e); } },
+    write() { try { localStorage.setItem(KEY, JSON.stringify({ v: 2, next: TEST.next, v1done: TEST.v1done, reg: Object.fromEntries(Object.entries(TEST.reg).map(([t, m]) => [t, [...m.values()]])) })); } catch (e) { console.warn(e); } },
     async save() { TEST.write(); }, async waiting() { return []; }, async drop() {}, async linkZips() {},
     async v1() { return TEST.v1done ? null : window.InventorySample.v1(); },
     tonight(reg) { const r = window.InventorySample.tonight(C, reg, TEST.next); TEST.next++; TEST.write(); return r; },

@@ -2,7 +2,7 @@
    what a scan of each environment would have read. Nothing here is real. */
 (function () {
   'use strict';
-  const g = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, E = { dev: g(1), test: g(2), prod: g(3), fdev: g(4) };
+  const g = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, E = { dev: g(1), test: g(2), prod: g(3), fdev: g(4), shared: g(5) };
   const day = (n, h) => { const d = new Date(); d.setHours(h || 2, 0, 0, 0); d.setDate(d.getDate() - n); return d.toISOString(); };
   const PUB = { p: 'Hydro Digital', pu: 'hydrodigital' };
   const flow = (trigger, conns, extra, note) => JSON.stringify({ properties: { connectionReferences: Object.fromEntries(conns.map(c => [c, { api: { name: c } }])), definition: { triggers: { T: { type: trigger } }, actions: { Note: { inputs: note || 'v1' }, ...(extra || {}) } } } });
@@ -34,15 +34,24 @@
   const NIGHTS = [
     () => [dev(5, '1.0.0.4', '1.1.0.0'), run(E.test, day(5), [['out', '1.0.0.4', true, day(12, 9), 1], ['lab', '1.1.0.0', true, day(33, 11), 1]], { history: H1.test }), run(E.prod, day(5), [['out', '1.0.0.3', true, day(30, 14), 1], ['lab', '1.1.0.0', true, day(26, 15), 1]], { history: H1.prod })],
     () => [dev(0, '1.1.0.1', '1.2.0.0'), run(E.test, day(0), [['out', '1.1.0.0', true, day(2, 10), 2], ['lab', '1.1.0.0', true, day(33, 11), 1]], { history: H2.test }), run(E.prod, day(0), [['out', '1.0.0.3', true, day(30, 14), 1], ['lab', '1.1.0.0', true, day(26, 15), 1]], { history: H2.prod })]];
-  function start(C, reg) {
+  function start(C, reg, own) {
     const add = (id, n, t, url) => reg.sa_environment.set(id, { id, sa_name: n, sa_url: url, sa_type: t }); add(E.dev, 'Hydro Dev', C.DEV, 'https://hydro-dev.crm11.dynamics.com'); add(E.test, 'Hydro Test', C.TEST, 'https://hydro-test.crm11.dynamics.com'); add(E.prod, 'Hydro Production', C.PROD, 'https://hydro.crm11.dynamics.com');
     for (const n of NIGHTS) for (const r of n()) C.processRun(reg, r);
+    if (!own) others(C, reg);
     for (const s of reg.sa_solution.values()) if (s.sa_uniquename === 'OutageRequest') s.sa_stakeholder = 'Priya Shah, Hydro Planning';
   }
+  /* an environment shared with other teams: most of what is in it is theirs */
+  const THEIRS = [['LeaveRequests', 'Leave Requests', 'HR Systems', '2.4.0.1'], ['OnboardingHub', 'Onboarding Hub', 'HR Systems', '1.8.0.0'], ['ExpenseApprovals', 'Expense Approvals', 'Group Finance', '3.0.2.0'], ['SupplierPortal', 'Supplier Portal', 'Group Finance', '1.0.0.9']];
+  function shared(when) {
+    const solutions = [...THEIRS.map(([u, n, p, v], i) => ({ id: g(540 + i), u, n, p, pu: p.replace(/ /g, '').toLowerCase(), v, m: true, i: day(200), c: day(20 + i) })), { id: g(550), ...S.lab, ...PUB, v: '1.0.0.0', m: true, i: day(300), c: day(300) }];
+    const components = THEIRS.flatMap(([, n], i) => [{ ...c(801 + i * 10, 300, n), s: g(540 + i) }, { ...c(802 + i * 10, 1, n.split(' ')[0]), s: g(540 + i) }, { ...c(803 + i * 10, 20, n + ' User'), s: g(540 + i) }]).concat([{ ...c(31, 300, 'Water Lab Results'), s: g(550) }]);
+    return { env: E.shared, when, failed: [], parts: { org: [{ eid: g(905), geo: 'EMEA', ver: '9.2.26121.180', type: '0', url: 'https://group-shared.crm11.dynamics.com' }], solutions, components, history: [], flows: [], users: [], teams: [{ id: g(65), n: 'HR Systems team', t: 3, g: g(75) }], roles: THEIRS.map(([, n], i) => ({ id: g(803 + i * 10), n: n + ' User', g: [] })) } };
+  }
+  function others(C, reg) { reg.sa_environment.set(E.shared, { id: E.shared, sa_name: 'Group Shared', sa_url: 'https://group-shared.crm11.dynamics.com', sa_type: C.PROD }); C.processRun(reg, shared(day(0))); }
   /* what "Scan" finds in the test copy: the first time, version 1.1.0.0 of Outage Request has reached Production */
   function tonight(C, reg) {
     const now = new Date().toISOString(), up = { ...hist(620, 'OutageRequest', '1.1.0.0', new Date(Date.now() - 6e5).toISOString(), 2) }; const runs = [dev(0, '1.1.0.1', '1.2.0.0'), run(E.test, now, [['out', '1.1.0.0', true, day(2, 10), 2], ['lab', '1.1.0.0', true, day(33, 11), 1]], { history: H2.test }), run(E.prod, now, [['out', '1.1.0.0', true, up.s, 2], ['lab', '1.1.0.0', true, day(26, 15), 1]], { history: [...H2.prod, up] })];
-    runs[0].when = now; const t = { deployments: 0, changes: 0, notes: 0 }; for (const r of runs) { const x = C.processRun(reg, r); for (const k in t) t[k] += x.stats[k]; } return t;
+    runs[0].when = now; if (reg.sa_environment.has(E.shared)) runs.push(shared(now)); const relevant = C.scope(reg); const t = { deployments: 0, changes: 0, notes: 0 }; for (const r of runs) { if (!relevant.env(r.env)) continue; const x = C.processRun(reg, r); for (const k in t) t[k] += x.stats[k]; } return t;
   }
   const P = 999990000;
   /* a few version 1 records, some about things the scan already found */
@@ -54,5 +63,5 @@
       isi_sharedmailboxes: [{ isi_sharedmailboxesid: g(741), isi_name: 'Outage requests', isi_email: 'outage.requests@example.com', isi_mailboxowner: 'Priya Shah' }] };
     return { rows, count: Object.values(rows).reduce((n, r) => n + r.length, 0) };
   }
-  window.InventorySample = { start, tonight, v1, NIGHTS, E };
+  window.InventorySample = { start, others, shared, tonight, v1, NIGHTS, E };
 })();

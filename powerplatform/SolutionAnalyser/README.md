@@ -7,7 +7,7 @@ Nothing under `docs/` is changed: the build copies the apps and transforms the c
 
 ## What the build does
 
-`python3 build.py --out dist --version 2.0.0.2`
+`python3 build.py --out dist --version 2.0.0.3`
 
 1. Copies the hub (Forge), App Atlas, Dataverse Diagram, Process Canvas, Project Planner and
    Requirements, with the shared `Forge/*.js` files, into `dist/webresources/`.
@@ -62,12 +62,20 @@ security roles and groups, service accounts, mailboxes, documents, lessons and l
 - **From version 1.** *Import ▸ Solution Inventory records* copies the `isi_` tables of the IMaaS
   Solution Inventory when it is in the same environment. That solution is not changed.
 
+- **What's relevant.** Choose which solutions are yours, in which environments. `sa_solution.sa_relevance` holds
+  the choice, `sa_installation.sa_relevance` the exceptions (ours in Test, someone else's in Shared) and
+  `sa_environment.sa_solutionscope` whether an environment counts and whether new solutions in it do. Empty means
+  relevant, so nothing disappears on an upgrade. The rest is hidden, not deleted, and not read: the page keeps
+  `sa_skipsolutions` on each environment for the flow. The app's *Relevant …* views go by the solution and the
+  environment; exceptions for one environment show only on the Inventory page.
+
 ### Setting it up
 
 1. Import `SolutionAnalyser`, then `SolutionAnalyserFlows` and give it a Dataverse connection. Its
    account needs to read solutions, flows, teams, roles and users in every environment to scan.
 2. Turn on both flows.
 3. Open the Inventory, choose *Scan now*, then *+ Add ▸ Environment* with the URL of each other one.
+4. Under *What's relevant*, untick what isn't yours and save.
 
 ## Files
 

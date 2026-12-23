@@ -16,9 +16,10 @@ Process sa_scan {
 
 \> #night Every night at 02:00 [FLOW] {"trigger": "schedule", "flow": "Solution Analyser - Scan every night"}
 	*> "Scan now" on the Inventory page, or adding an environment by URL, asks for the same scan straight away [color: blue]
--> #ask Ask for a scan of each environment with a URL [FLOW] {"type": "service", "table": "sa_environment", "sets": "sa_scanrequestedon", "loop": "each environment"}
+-> #ask Ask for a scan of each relevant environment with a URL [FLOW] {"type": "service", "table": "sa_environment", "sets": "sa_scanrequestedon", "loop": "each environment"}
+	*> Environments and solutions left out under "What's relevant" on the Inventory page are not read [color: blue]
 -> #sols Read the installed solutions [TGT] {"type": "service", "reads": "solution", "flow": "Solution Analyser - Scan an environment", "action": "List rows from selected environment"}
--> #comps Read the components of each of our solutions [TGT] {"type": "service", "reads": "msdyn_solutioncomponentsummary", "loop": "each solution"}
+-> #comps Read the components of each relevant solution [TGT] {"type": "service", "reads": "msdyn_solutioncomponentsummary", "loop": "each solution"}
 -> #hist Read the deployments [TGT] {"type": "service", "reads": "msdyn_solutionhistory"}
 -> #more Read cloud flows, security groups, roles and service accounts [TGT] {"type": "service", "reads": "workflow, team, role, systemuser"}
 -> #pipe Read pipeline runs, on the pipelines host [TGT] {"type": "service", "reads": "deploymentenvironment, deploymentstagerun"}

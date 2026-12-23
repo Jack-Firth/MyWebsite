@@ -134,6 +134,24 @@ def system_views(t):
 # The Solution Inventory's filtered component views: Active Apps, Flows, Reports and Reusable Components
 O = 417300000
 COMPONENT_VIEWS = [('Active Apps', 'sa_product', O), ('Active Flows', 'sa_product', O + 1), ('Active Reports', 'sa_product', O + 2), ('Active Reusable Components', 'sa_componenttype', O + 19)]
+# "Relevant ..." views follow the choices made on the Inventory page. Nothing chosen yet counts as relevant.
+# table: (own column, look at the solution's choice, look at the environment's choice)
+RELEVANT = {'sa_solution': ('sa_relevance', 0, 0), 'sa_environment': ('sa_solutionscope', 0, 0), 'sa_installation': ('sa_relevance', 1, 1), 'sa_component': (None, 1, 0), 'sa_deployment': (None, 1, 1), 'sa_componentchange': (None, 1, 1), 'sa_securityrole': (None, 1, 1)}
+def relevant_view(t):
+    if t['key'] not in RELEVANT: return []
+    own, sol, env = RELEVANT[t['key']]; off = {'sa_relevance': O + 1, 'sa_solutionscope': O + 2}
+    either = lambda col, alias='': '<filter type="or">' + ''.join(f'<condition {alias}attribute="{col}" operator="{op}" />' for op in ('null', f'ne" value="{off[col]}')) + '</filter>'
+    link = lambda table, a: f'<link-entity name="{table}" from="{table}id" to="{table}id" link-type="outer" alias="{a}" />'
+    cond = either(own) if own else ''; links = ''
+    if sol: cond += either('sa_relevance', 'entityname="rs" '); links += link('sa_solution', 'rs')
+    if env: cond += either('sa_solutionscope', 'entityname="re" '); links += link('sa_environment', 're')
+    pn = next(c['key'] for c in t['cols'] if c.get('primary')); keys = {c['key'] for c in t['cols']}
+    more = {'sa_solution': ['sa_latestversion', 'sa_devenvironmentid', 'sa_deployenvironmentid', 'sa_stakeholder', 'sa_purpose'], 'sa_environment': ['sa_type', 'sa_solutionscope', 'sa_purpose', 'sa_owner', 'sa_lastscannedon'], 'sa_component': ['sa_componenttype', 'sa_solutionid', 'sa_state', 'sa_componentowner', 'sa_link'],
+            'sa_installation': ['sa_solutionid', 'sa_environmentid', 'sa_version', 'sa_packagetype'], 'sa_deployment': ['sa_status', 'sa_completedon', 'sa_method', 'sa_deployedbyname'], 'sa_componentchange': ['sa_changetype', 'sa_solutionid', 'sa_environmentid', 'sa_changedon'], 'sa_securityrole': ['sa_solutionid', 'sa_environmentid', 'sa_securitygroupid']}[t['key']]
+    assert set(more) <= keys, (t['key'], set(more) - keys)
+    v = view(gid(t['key'], 'view', 'relevant'), f'Relevant {plural(t)}', t, 0, [(pn, 260)] + [(c, 150) for c in more], pn, 0, default=False, can_delete=1)
+    return [v.replace('value="0" /></filter></entity>', f'value="0" />{cond}</filter>{links}</entity>', 1)]
+
 def extra_views(t):
     if t['key'] != 'sa_component': return []
     cols = [('sa_name', 260), ('sa_componenttype', 130), ('sa_description', 220), ('sa_solutionid', 180), ('sa_state', 80), ('sa_componentowner', 140), ('sa_link', 140), ('sa_linkprod', 140), ('modifiedon', 125)]
@@ -275,7 +293,7 @@ def build(model, web, outdir, version, wr_root, titles):
         cols = ''.join(column_xml(c) for c in t['cols'])
         props = fill(TPL['entity_props'], t).replace('<IsQuickCreateEnabled>0</IsQuickCreateEnabled>', '<IsQuickCreateEnabled>1</IsQuickCreateEnabled>')
         fx = fv.get(k, {'forms': '', 'views': []})
-        views = fx['views'] + extra_views(t) + system_views(t)
+        views = fx['views'] + relevant_view(t) + extra_views(t) + system_views(t)
         ents.append(f"""    <Entity>
       <Name LocalizedName="{X(t['display'])}" OriginalName="{X(t['display'])}">{k}</Name>
       <EntityInfo>

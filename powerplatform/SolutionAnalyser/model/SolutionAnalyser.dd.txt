@@ -100,6 +100,17 @@ Choice sa_filledby "Filled In By" {
   SolutionZip = 417300003 "Solution zip" [color: purple]
 }
 
+Choice sa_relevance "Relevance" {
+  Relevant = 417300000 [color: green]
+  NotRelevant = 417300001 "Not relevant" [color: grey]
+}
+
+Choice sa_solutionscope "Relevant Solutions" {
+  Every = 417300000 "Every solution" [color: green]
+  Chosen = 417300001 "Only the ones chosen" [color: orange]
+  NotRelevant = 417300002 "Not relevant" [color: grey]
+}
+
 Choice sa_scanstatus "Scan Status" {
   Waiting = 417300000 [color: orange]
   Processed = 417300001 [color: green]
@@ -222,6 +233,7 @@ Table sa_solution "Solution" [ownership: user, color: teal, note: 'One row per s
   sa_lastdeployedon "Last Deployed On" datetime
   sa_componentcount "Components" int
   sa_filledby "Filled In By" choice(sa_filledby)
+  sa_relevance "Relevant" choice(sa_relevance) [note: 'Is it ours? Empty means nobody has chosen yet. Set on the Inventory page']
 }
 
 Table sa_installation "Installed Solution" [ownership: user, color: teal, note: 'Which version of a solution is in which environment now'] {
@@ -235,6 +247,7 @@ Table sa_installation "Installed Solution" [ownership: user, color: teal, note: 
   sa_lastseenon "Last Seen On" datetime
   sa_ppsolutionid "Solution ID" text(100)
   sa_components "Component List (JSON)" multiline(1048576) [note: 'What was in it at the last scan, to spot what changed at the next one']
+  sa_relevance "Relevant Here" choice(sa_relevance) [note: 'Only filled in where this environment differs from the choice on the solution']
 }
 
 Table sa_component "Component" [ownership: user, color: teal, note: 'An app, flow, report or other part of a solution'] {
@@ -271,6 +284,8 @@ Table sa_environment "Environment" [ownership: user, color: navy, note: 'A Power
   sa_lastscannedon "Last Scanned On" datetime
   sa_scanresult "Last Scan Result" multiline(4000)
   sa_filledby "Filled In By" choice(sa_filledby)
+  sa_solutionscope "Relevant Solutions" choice(sa_solutionscope) [note: 'Empty means every solution. Not relevant environments are never scanned']
+  sa_skipsolutions "Solutions to Skip" multiline(100000) [note: 'Worked out by the Inventory page: unique names the scan flow leaves unread']
 }
 
 Table sa_solutionversion "Solution Version" [ownership: user, color: navy, note: 'One version of one solution, the first time it is seen anywhere'] {
@@ -612,6 +627,7 @@ Form sa_solution "Solution" [type: main] {
       sa_uniquename, sa_publisher
       sa_devenvironmentid, sa_deployenvironmentid
       sa_componentcount, sa_link
+      sa_relevance
     }
     Section "Where it is installed" {
       subgrid sa_installation.sa_solutionid "Installed in" [view: "Active Installed Solutions"]
@@ -655,6 +671,7 @@ Form sa_installation "Installed Solution" [type: main] {
       sa_solutionid, sa_environmentid
       sa_packagetype, sa_installedon
       sa_modifiedon, sa_lastseenon
+      sa_relevance
     }
   }
 }
@@ -698,6 +715,7 @@ Form sa_environment "Environment" [type: main] {
       sa_requestedby, sa_requestedon
       sa_securitygroup, sa_adminsecuritygroup
       sa_region, sa_version
+      sa_solutionscope
     }
     Section "Scan" [fields: 2] {
       sa_scanrequestedon, sa_lastscannedon

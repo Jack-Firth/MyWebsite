@@ -18,9 +18,9 @@
   const lookups = { sol: ['sa_solutionid', 'sa_solution'], env: ['sa_environmentid', 'sa_environment'], comp: ['sa_componentid', 'sa_component'] };
   const T = (one, many, lk, cols, more) => ({ one, many, lk: Object.fromEntries(lk.map(x => (typeof x === 'string' ? lookups[x] : x))), cols, ...(more || {}) });
   const TABLES = {
-    sa_environment: T('Environment', 'Environments', [], L('sa_name', 'sa_url', 'sa_type', 'sa_purpose', 'sa_owner', 'sa_requestedby', 'sa_requestedon', 'sa_ppenvironmentid', 'sa_securitygroup', 'sa_adminsecuritygroup', 'sa_link', 'sa_region', 'sa_version', 'sa_scanrequestedon', 'sa_lastscannedon', 'sa_scanresult', 'sa_filledby')),
-    sa_solution: T('Solution', 'Solutions', [['sa_devenvironmentid', 'sa_environment'], ['sa_deployenvironmentid', 'sa_environment']], L('sa_name', 'sa_uniquename', 'sa_purpose', 'sa_stakeholder', 'sa_link', 'sa_publisher', 'sa_latestversion', 'sa_lastdeployedon', 'sa_componentcount', 'sa_filledby')),
-    sa_installation: T('Installed solution', 'Installed solutions', ['sol', 'env'], L('sa_name', 'sa_version', 'sa_packagetype', 'sa_installedon', 'sa_modifiedon', 'sa_lastseenon', 'sa_ppsolutionid', 'sa_components')),
+    sa_environment: T('Environment', 'Environments', [], L('sa_name', 'sa_url', 'sa_type', 'sa_purpose', 'sa_owner', 'sa_requestedby', 'sa_requestedon', 'sa_ppenvironmentid', 'sa_securitygroup', 'sa_adminsecuritygroup', 'sa_link', 'sa_region', 'sa_version', 'sa_scanrequestedon', 'sa_lastscannedon', 'sa_scanresult', 'sa_filledby', 'sa_solutionscope', 'sa_skipsolutions')),
+    sa_solution: T('Solution', 'Solutions', [['sa_devenvironmentid', 'sa_environment'], ['sa_deployenvironmentid', 'sa_environment']], L('sa_name', 'sa_uniquename', 'sa_purpose', 'sa_stakeholder', 'sa_link', 'sa_publisher', 'sa_latestversion', 'sa_lastdeployedon', 'sa_componentcount', 'sa_filledby', 'sa_relevance')),
+    sa_installation: T('Installed solution', 'Installed solutions', ['sol', 'env'], L('sa_name', 'sa_version', 'sa_packagetype', 'sa_installedon', 'sa_modifiedon', 'sa_lastseenon', 'sa_ppsolutionid', 'sa_components', 'sa_relevance')),
     sa_component: T('Component', 'Components', ['sol', 'env'], L('sa_name', 'sa_product', 'sa_componenttype', 'sa_description', 'sa_componentowner', 'sa_link', 'sa_linkprod', 'sa_state', 'sa_connectors', 'sa_objectid', 'sa_filledby')),
     sa_solutionversion: T('Solution version', 'Solution versions', ['sol', ['sa_solutionimportid', 'sa_solutionimport']], L('sa_name', 'sa_uniquename', 'sa_version', 'sa_packagetype', 'sa_publisher', 'sa_firstseenon', 'sa_componentcount', 'sa_summary')),
     sa_deployment: T('Deployment', 'Deployments', ['sol', 'env', ['sa_solutionversionid', 'sa_solutionversion'], ['sa_previousversionid', 'sa_solutionversion']], L('sa_name', 'sa_description', 'sa_method', 'sa_operation', 'sa_status', 'sa_startedon', 'sa_completedon', 'sa_deployedbyname', 'sa_sourcetable', 'sa_sourceid', 'sa_result')),
@@ -48,7 +48,8 @@
   const CTYPES = ch(['Table', 'Column', 'Relationship', 'Choice', 'Form', 'View', 'Model-driven app', 'Canvas app', 'Cloud flow', 'Web resource', 'Plug-in', 'Security role', 'Environment variable', 'Connection reference', 'Other', 'Automated flow', 'Scheduled flow', 'Instant flow', 'Custom page', 'Component', 'Report', 'Dashboard', 'Workspace', 'Process or business rule', 'Custom connector', 'Copilot agent']);
   CHOICES.sa_component.sa_componenttype = CTYPES; CHOICES.sa_componentchange.sa_componenttype = CTYPES;
   const PKG = ch(['Managed', 'Unmanaged']), BY = ch(['Scan', 'By hand', 'Solution Inventory', 'Solution zip']);
-  CHOICES.sa_installation = { sa_packagetype: PKG }; CHOICES.sa_solutionversion = { sa_packagetype: PKG };
+  const REL = ch(['Relevant', 'Not relevant']); CHOICES.sa_solution = { sa_relevance: REL }; CHOICES.sa_environment.sa_solutionscope = ch(['Every solution', 'Only the ones chosen', 'Not relevant']);
+  CHOICES.sa_installation = { sa_packagetype: PKG, sa_relevance: REL }; CHOICES.sa_solutionversion = { sa_packagetype: PKG };
   for (const [k, t] of Object.entries(TABLES)) if (t.cols.includes('sa_filledby')) (CHOICES[k] = CHOICES[k] || {}).sa_filledby = BY;
   const DEV = O(0), TEST = O(1), UAT = O(2), PROD = O(3), SAND = O(4), DEFAULT = O(5);
   const FLOWS = [O(8), O(15), O(16), O(17)], APPS = [O(6), O(7), O(18), O(19)], REPORTS = [O(20), O(21), O(22)];
@@ -167,11 +168,58 @@
   }
   const verId = (u, v) => guid('sa_solutionversion', u + '|' + v);
 
+  /* ---------- which solutions and environments are relevant ---------- */
+  /* An environment counts every solution, only the chosen ones, or none. A solution is relevant, not relevant or not
+     chosen yet, and one environment can differ from that (ours in Test, someone else's in Shared). Nothing is deleted:
+     what isn't relevant is left out of the lists and isn't read by scans. */
+  const REL_YES = O(0), REL_NO = O(1), CHOSEN = O(1), NO_ENV = O(2);
+  function scope(reg) {
+    const at = new Map(), of = new Map(); for (const i of rows(reg, 'sa_installation')) { at.set(i.sa_solutionid + '|' + i.sa_environmentid, i); if (!of.has(i.sa_solutionid)) of.set(i.sa_solutionid, []); of.get(i.sa_solutionid).push(i); }
+    const E = id => reg.sa_environment.get(id) || {}, env = id => E(id).sa_solutionscope !== NO_ENV;
+    const pair = (sid, eid) => { if (!env(eid)) return false; const i = at.get(sid + '|' + eid), s = reg.sa_solution.get(sid) || {}, v = (i && i.sa_relevance) ?? s.sa_relevance; return has(v) ? v === REL_YES : E(eid).sa_solutionscope !== CHOSEN; };
+    const memo = new Map(), sol = id => { if (!memo.has(id)) { const mine = of.get(id); memo.set(id, mine ? mine.some(i => pair(id, i.sa_environmentid)) : (reg.sa_solution.get(id) || {}).sa_relevance !== REL_NO); } return memo.get(id); };
+    let given; const viaRole = id => { if (!given) given = new Set(rows(reg, 'sa_securityrole').filter(r => row('sa_securityrole', r)).map(r => r.sa_securitygroupid)); return given.has(id); };
+    /* found by a scan, tied to no solution: noise in an environment where only some solutions are ours */
+    const loose = r => env(r.sa_environmentid) && !(E(r.sa_environmentid).sa_solutionscope === CHOSEN && r.sa_filledby === O(0));
+    function row(t, r) {
+      const s = r.sa_solutionid, e = r.sa_environmentid;
+      if (t === 'sa_environment') return env(r.id); if (t === 'sa_solution') return sol(r.id); if (t === 'sa_solutionversion') return !s || sol(s);
+      if (['sa_installation', 'sa_deployment', 'sa_componentchange', 'sa_securityrole'].includes(t)) return s ? (e ? pair(s, e) : sol(s)) : env(e);
+      if (t === 'sa_releasenote') { const d = reg.sa_deployment.get(r.sa_deploymentid), v = reg.sa_solutionversion.get(r.sa_solutionversionid); return d ? row('sa_deployment', d) : !v || row('sa_solutionversion', v); }
+      if (t === 'sa_securitygroup') return (s ? (e ? pair(s, e) : sol(s)) : loose(r)) || viaRole(r.id);
+      if (s) return sol(s); const c = r.sa_componentid && reg.sa_component.get(r.sa_componentid); return c ? row('sa_component', c) : loose(r);
+    }
+    return { env, pair, sol, row, chosen: id => E(id).sa_solutionscope === CHOSEN };
+  }
+  /* the register with only what is relevant */
+  function only(reg) { const S = scope(reg), out = newReg(); for (const t of Object.keys(TABLES)) for (const [id, r] of reg[t]) if (S.row(t, r)) out[t].set(id, r); return out; }
+  /* new solutions in an environment where each one is chosen, that nobody has looked at yet */
+  const undecided = reg => rows(reg, 'sa_installation').filter(i => (reg.sa_environment.get(i.sa_environmentid) || {}).sa_solutionscope === CHOSEN && !has(i.sa_relevance) && active(reg.sa_solution.get(i.sa_solutionid)) && !has(reg.sa_solution.get(i.sa_solutionid).sa_relevance));
+  const wants = (reg, envId, s) => { const x = solFor(reg, s.u, s.n); return scope(reg).pair(x ? x.id : '', envId); };
+  /* envs: Map(id -> O(0..2)); cells: Map(installation id -> ticked); alone: Map(id of a solution installed nowhere -> ticked) */
+  function choose(reg, { envs, cells, alone }) {
+    const X = tx(reg), by = new Map(); for (const [id, v] of envs || []) if ((reg.sa_environment.get(id).sa_solutionscope ?? O(0)) !== v) X.put('sa_environment', id, { sa_solutionscope: v });
+    for (const [id, on] of cells || []) { const s = reg.sa_installation.get(id).sa_solutionid; if (!by.has(s)) by.set(s, []); by.get(s).push([id, on]); }
+    for (const [s, list] of by) { const any = list.some(x => x[1]); X.put('sa_solution', s, { sa_relevance: any ? REL_YES : REL_NO }); for (const [id, on] of list) X.put('sa_installation', id, { sa_relevance: on === any ? null : REL_NO }); }
+    for (const [s, on] of alone || []) X.put('sa_solution', s, { sa_relevance: on ? REL_YES : REL_NO });
+    settle(reg, X); return X.ops();
+  }
+  /* what follows from the choices: figures on each solution, what the flow should leave unread, and which solution a shared part is listed under */
+  function settle(reg, X) {
+    const S = scope(reg), inst = rows(reg, 'sa_installation'), skip = new Map();
+    for (const i of inst) if (!S.pair(i.sa_solutionid, i.sa_environmentid)) { const u = lc((reg.sa_solution.get(i.sa_solutionid) || {}).sa_uniquename); if (u) skip.set(i.sa_environmentid, [...(skip.get(i.sa_environmentid) || []), u]); }
+    for (const e of rows(reg, 'sa_environment')) X.put('sa_environment', e.id, { sa_skipsolutions: skip.has(e.id) ? `|${uniq(skip.get(e.id)).sort().join('|')}|` : null });
+    const lost = rows(reg, 'sa_component').filter(c => c.sa_solutionid && has(c.sa_objectid) && !S.sol(c.sa_solutionid));
+    if (lost.length) { const home = new Map(); for (const i of inst) if (S.pair(i.sa_solutionid, i.sa_environmentid)) try { for (const x of JSON.parse(i.sa_components || '[]')) if (!home.has(x.o)) home.set(x.o, i.sa_solutionid); } catch (e) {}
+      for (const c of lost) { const s = home.get(lc(c.sa_objectid)); if (s) X.put('sa_component', c.id, { sa_solutionid: s }); } }
+    totals(reg, X);
+  }
+
   /* ---------- one scan of one environment ---------- */
   function processRun(reg, run) {
     const X = tx(reg), P = run.parts || {}, when = run.when || new Date().toISOString(), failed = new Set(run.failed || []);
     const env = reg.sa_environment.get(run.env); if (!env) throw new Error('That environment isn’t in the inventory any more');
-    const org = (P.org || [])[0], solsAll = P.solutions || [], ours = solsAll.filter(isOurs), stats = { solutions: ours.length, components: 0, changes: 0, deployments: 0, notes: 0 };
+    const org = (P.org || [])[0], solsAll = P.solutions || [], ours = solsAll.filter(isOurs), SC = scope(reg), stats = { solutions: 0, skipped: 0, components: 0, changes: 0, deployments: 0, notes: 0 };
     X.put('sa_environment', env.id, { sa_lastscannedon: when, sa_region: org ? org.geo : undefined, sa_version: org ? org.ver : undefined }, org ? { sa_ppenvironmentid: org.eid, sa_url: cleanUrl(org.url) } : {});
     /* the pipelines host may have listed this environment before anyone added it by URL: join the two */
     for (const twin of org && has(org.eid) ? rows(reg, 'sa_environment') : []) {
@@ -191,7 +239,10 @@
     for (const s of ours) {
       let sol = solFor(reg, s.u, s.n); const sid = sol ? sol.id : guid('sa_solution', s.u);
       sol = X.put('sa_solution', sid, { sa_uniquename: s.u, sa_publisher: s.p }, { sa_name: s.n || s.u, sa_purpose: s.d, sa_filledby: O(0) });
-      const man = isTrue(s.m), iid = instId(sid), old = reg.sa_installation.get(iid), was = old && active(old) ? { ver: old.sa_version, comps: old.sa_components, seen: old.sa_lastseenon } : null; seenInst.add(iid); if (was) lastLook.set(sid, was.seen);
+      const man = isTrue(s.m), iid = instId(sid), old = reg.sa_installation.get(iid), was = old && active(old) ? { ver: old.sa_version, comps: old.sa_components, seen: old.sa_lastseenon } : null; seenInst.add(iid);
+      if (!SC.pair(sid, env.id)) { // listed so it can be chosen later, but not read; its first scan after that starts afresh
+        stats.skipped++; X.put('sa_installation', iid, { sa_name: `${sol.sa_name} in ${env.sa_name}`, sa_solutionid: sid, sa_environmentid: env.id, sa_version: s.v, sa_packagetype: man ? O(0) : O(1), sa_installedon: s.i, sa_modifiedon: s.c, sa_lastseenon: when, sa_ppsolutionid: s.id, sa_components: null }); continue; }
+      stats.solutions++; if (was) lastLook.set(sid, was.seen);
       X.put('sa_solutionversion', verId(s.u, s.v), { sa_solutionid: sid }, { sa_name: `${s.u} ${s.v}`, sa_uniquename: s.u, sa_version: s.v, sa_packagetype: man ? O(0) : O(1), sa_publisher: s.p, sa_firstseenon: when });
       /* what is in it */
       const cs = (compsBy.get(lc(s.id)) || []).filter(c => has(c.o)); const usable = cs.length > 0 && !failed.has('components') && !failed.has('components:' + lc(s.id));
@@ -241,7 +292,7 @@
     }
     for (const h of P.history || []) {
       const op = +h.op, sub = +h.sub; if (op !== 0 && op !== 1) continue; if (op === 0 && sub === 4) continue;
-      const sol = ourName.get(lc(String(h.n || '').replace(/_Upgrade$/i, ''))); if (!sol) continue;
+      const sol = ourName.get(lc(String(h.n || '').replace(/_Upgrade$/i, ''))); if (!sol || !SC.pair(sol.id, env.id)) continue;
       const st = +h.st, status = st === 0 ? O(1) : st === 2 ? O(0) : isTrue(h.ok) ? O(2) : O(3);
       deployment({ src: 'msdyn_solutionhistory', sid: lc(h.id), envId: env.id, sol, v: h.v, start: h.s, end: h.e, status, op: op === 1 ? O(4) : isTrue(h.patch) ? O(3) : sub === 2 || sub === 5 ? O(1) : sub === 3 ? O(2) : O(0), err: h.err });
     }
@@ -252,13 +303,13 @@
       r = X.put('sa_environment', id, {}, { sa_name: p.n, sa_ppenvironmentid: p.eid, sa_type: guessType(p.n, r && r.sa_url) || (+p.t === 200000000 ? DEV : undefined), sa_filledby: O(0) }); X.put('sa_environment', id, {}, { sa_link: maker(r) }); hostEnv.set(lc(p.id), id);
     }
     for (const p of P.runs || []) {
-      if (+p.op === 200000201) continue; const sol = ourName.get(lc(p.sol)), envId = hostEnv.get(lc(p.env)); if (!sol || !envId) continue;
+      if (+p.op === 200000201) continue; const sol = ourName.get(lc(p.sol)), envId = hostEnv.get(lc(p.env)); if (!sol || !envId || !SC.pair(sol.id, envId)) continue;
       const status = { 200000000: O(0), 200000001: O(1), 200000002: O(2), 200000003: O(3) }[+p.st]; if (status === undefined) continue;
       const r = deployment({ src: 'deploymentstagerun', sid: lc(p.id), envId, sol, v: p.v, start: p.s, end: p.e, status, by: p.by, err: p.err, method: O(1) });
       X.put('sa_deployment', r.id, { sa_method: O(1) }, { sa_deployedbyname: p.by });
     }
     /* a version nobody logged (history can be trimmed): the installed solution itself is the evidence */
-    for (const s of ours) { if (!isTrue(s.m)) continue; const sol = solFor(reg, s.u, s.n), vid = verId(s.u, s.v);
+    for (const s of ours) { if (!isTrue(s.m)) continue; const sol = solFor(reg, s.u, s.n), vid = verId(s.u, s.v); if (!SC.pair(sol.id, env.id)) continue;
       if (!rows(reg, 'sa_deployment').some(x => x.sa_environmentid === env.id && x.sa_solutionid === sol.id && x.sa_solutionversionid === vid && x.sa_status === O(2))) deployment({ src: 'solution', sid: s.u + ' ' + s.v, envId: env.id, sol, v: s.v, start: s.c, end: s.c, status: O(2) }); }
     /* what was there before each one, and how it usually gets there */
     const groups = new Map(); for (const d of rows(reg, 'sa_deployment')) { if (!d.sa_solutionid || !d.sa_environmentid) continue; const k = d.sa_solutionid + '|' + d.sa_environmentid; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(d); }
@@ -282,8 +333,8 @@
     /* release notes for what this scan saw happen (not for history from before the first scan) */
     for (const d of rows(reg, 'sa_deployment')) if (d.sa_status === O(2) && d.sa_environmentid === env.id && d.sa_operation !== O(4) && !firstLook.has(d.sa_solutionid) && lastLook.has(d.sa_solutionid) && ms(d.sa_completedon || d.sa_startedon) > ms(lastLook.get(d.sa_solutionid))) touched.set(d.id, true);
     for (const id of touched.keys()) { const nid = guid('sa_releasenote', id); if (reg.sa_releasenote.has(nid)) continue; X.put('sa_releasenote', nid, noteFor(reg, id, when)); stats.notes++; }
-    totals(reg, X);
-    const bad = [...failed].map(k => k.split(':')[0]); const msg = `${stats.solutions} solution${stats.solutions === 1 ? '' : 's'}, ${stats.components} components read` + (bad.length ? `. Couldn’t read: ${uniq(bad).map(k => KINDS[k] || k).join(', ')}` : '');
+    settle(reg, X);
+    const bad = [...failed].map(k => k.split(':')[0]); const msg = `${stats.solutions} solution${stats.solutions === 1 ? '' : 's'}, ${stats.components} components read` + (stats.skipped ? `, ${stats.skipped} not relevant` : '') + (bad.length ? `. Couldn’t read: ${uniq(bad).map(k => KINDS[k] || k).join(', ')}` : '');
     X.put('sa_environment', env.id, { sa_scanresult: msg });
     return { ops: X.ops(), stats, message: msg };
 
@@ -297,10 +348,10 @@
         const mine = (r.g || []).map(t => teams.get(lc(typeof t === 'object' ? t.teamid || t.id : t))).filter(t => t && has(t.g)); const ids = mine.map(t => groupRow(t, sid));
         const ex = [...reg.sa_securityrole.values()].find(x => (lc(x.sa_objectid) === lc(r.id) || (!has(x.sa_objectid) && lc(x.sa_name) === lc(r.n))) && (!x.sa_environmentid || x.sa_environmentid === env.id));
         X.put('sa_securityrole', ex ? ex.id : guid('sa_securityrole', env.id + '|' + r.id), { sa_objectid: lc(r.id) }, { sa_name: r.n, sa_solutionid: sid, sa_environmentid: env.id, sa_securitygroupid: ids[0], sa_description: mine.length > 1 ? 'Given to: ' + mine.map(t => t.n).join(', ') : '', sa_link: has(env.sa_ppenvironmentid) ? `https://admin.powerplatform.microsoft.com/environments/${env.sa_ppenvironmentid}/securityroles/${r.id}/roleeditor` : '', sa_filledby: O(0) }); }
-      for (const t of teams.values()) groupRow(t);
+      const every = SC.env(env.id) && !SC.chosen(env.id); if (every) for (const t of teams.values()) groupRow(t);
       const acct = (key, name, facts, fill) => { const ex = [...reg.sa_serviceaccount.values()].find(r => (fill.sa_objectid && lc(r.sa_objectid) === lc(fill.sa_objectid)) || (fill.sa_email && lc(r.sa_email) === lc(fill.sa_email)) || lc(r.sa_name) === lc(name)); X.put('sa_serviceaccount', ex ? ex.id : guid('sa_serviceaccount', key), facts, { sa_name: name, sa_environmentid: env.id, sa_filledby: O(0), ...fill }); };
       const owns = new Map(); for (const [o, f] of flows) if (has(f.own) && solOfObj.has(o)) { if (!owns.has(f.own)) owns.set(f.own, []); owns.get(f.own).push(o); }
-      for (const u of P.users || []) { if (!has(u.a) || /^#/.test(u.n || '')) continue; const mine = owns.get(u.n) || [];
+      for (const u of P.users || []) { if (!has(u.a) || /^#/.test(u.n || '')) continue; const mine = owns.get(u.n) || []; if (!every && !mine.length) continue;
         acct(u.o || u.a, u.n, {}, { sa_objectid: u.o || u.a, sa_email: u.e, sa_description: `Application user, app ID ${u.a}` + (mine.length ? `. Owns ${mine.length} flow${mine.length === 1 ? '' : 's'}` : ''), sa_link: u.o ? `https://entra.microsoft.com/#view/Microsoft_AAD_IAM/ManagedAppMenuBlade/~/Overview/objectId/${u.o}/appId/${u.a}` : '', sa_solutionid: mine.length ? solOfObj.get(mine[0]) : null }); }
       for (const [n, mine] of owns) if (SVC.test(n)) acct('owner|' + n, n, {}, { sa_description: `Owns ${mine.length} flow${mine.length === 1 ? '' : 's'} in ${env.sa_name}`, sa_solutionid: solOfObj.get(mine[0]) });
     }
@@ -319,7 +370,7 @@
 
   /* ---------- the figures on each solution ---------- */
   function totals(reg, X) {
-    const inst = rows(reg, 'sa_installation'), deps = rows(reg, 'sa_deployment');
+    const S = scope(reg), inst = rows(reg, 'sa_installation').filter(i => S.pair(i.sa_solutionid, i.sa_environmentid)), deps = rows(reg, 'sa_deployment').filter(d => S.pair(d.sa_solutionid, d.sa_environmentid));
     for (const s of reg.sa_solution.values()) {
       if (!active(s)) continue; const mine = inst.filter(i => i.sa_solutionid === s.id); if (!mine.length) continue;
       const E = i => reg.sa_environment.get(i.sa_environmentid) || {}, un = mine.filter(i => i.sa_packagetype === O(1));
@@ -327,7 +378,7 @@
       const last = deps.filter(d => d.sa_solutionid === s.id && d.sa_status === O(2) && (!dev || d.sa_environmentid !== dev.sa_environmentid)).map(d => d.sa_completedon || d.sa_startedon).filter(has).sort((a, b) => ms(b) - ms(a))[0];
       const size = i => { try { return JSON.parse(i.sa_components || '[]').length; } catch (e) { return 0; } }, n = size(dev || {}) || Math.max(...mine.map(size));
       const facts = { sa_latestversion: mine.map(i => i.sa_version).sort((a, b) => cmpVer(b, a))[0], sa_componentcount: n || undefined, sa_lastdeployedon: last };
-      if (dev) facts.sa_devenvironmentid = dev.sa_environmentid; if (prod) facts.sa_deployenvironmentid = prod.sa_environmentid;
+      for (const [k, i] of [['sa_devenvironmentid', dev], ['sa_deployenvironmentid', prod]]) if (i) facts[k] = i.sa_environmentid; else if (s[k] && !S.pair(s.id, s[k])) facts[k] = null;
       const at = dev || prod || mine[0]; X.put('sa_solution', s.id, facts, { sa_link: maker(E(at)) && has(at.sa_ppsolutionid) ? `${maker(E(at))}/solutions/${at.sa_ppsolutionid}` : '' });
     }
   }
@@ -348,7 +399,8 @@
   }
 
   /* ---------- what needs someone's attention ---------- */
-  function attention(reg, now) {
+  function attention(whole, now) {
+    const reg = only(whole);
     const out = [], t0 = ms(now) || Date.now(), add = (sev, title, detail, t, id) => out.push({ sev, title, detail, t, id }), inst = rows(reg, 'sa_installation'), deps = rows(reg, 'sa_deployment');
     const latest = new Map(); for (const d of deps) { const k = d.sa_solutionid + '|' + d.sa_environmentid, x = latest.get(k); if (!x || ms(d.sa_startedon || d.sa_completedon) > ms(x.sa_startedon || x.sa_completedon)) latest.set(k, d); }
     for (const d of latest.values()) if (d.sa_status === O(3)) add('err', `${d.sa_name} failed`, String(d.sa_result || 'The last import failed').slice(0, 180), 'sa_deployment', d.id);
@@ -364,6 +416,8 @@
       if (e.sa_type === PROD) { let c = []; try { c = JSON.parse(i.sa_components || '[]').map(x => x.o); } catch (x) {} const S = new Set(c); for (const r of rows(reg, 'sa_component')) if (r.sa_state === 'Off' && S.has(lc(r.sa_objectid))) add('warn', `${r.sa_name} is off in ${e.sa_name}`, `Cloud flow in ${s.sa_name}`, 'sa_component', r.id); } }
     for (const n of rows(reg, 'sa_releasenote')) if (n.sa_status === O(0)) add('info', `Release note to review: ${n.sa_name}`, 'Written from the scan, not published yet', 'sa_releasenote', n.id);
     for (const s of rows(reg, 'sa_solution')) { const miss = [!has(s.sa_purpose) && 'purpose', !has(s.sa_stakeholder) && 'key stakeholder'].filter(Boolean); if (miss.length) add('info', `${s.sa_name} has no ${miss.join(' or ')}`, 'Only a person can fill this in', 'sa_solution', s.id); }
+    const fresh = new Map(); for (const i of undecided(whole)) fresh.set(i.sa_environmentid, (fresh.get(i.sa_environmentid) || 0) + 1);
+    for (const [e, n] of fresh) add('info', `${n} new solution${n === 1 ? '' : 's'} in ${whole.sa_environment.get(e).sa_name}`, 'Choose whether they are relevant', 'choose', e);
     const rank = { err: 0, warn: 1, info: 2 }; return out.sort((a, b) => rank[a.sev] - rank[b.sev]);
   }
 
@@ -417,6 +471,6 @@
       out.push(x); }
     return out.sort((a, b) => ms(a.when) - ms(b.when));
   }
-  const PUBLIC = { TABLES, CHOICES, O, FLOWS, APPS, REPORTS, KINDS, V1_SETS, DEV, TEST, UAT, PROD, guid, hash, cmpVer, host, cleanUrl, newReg, rows, active, tx, isOurs, readFlow, guessType, processRun: (reg, run) => { idx.clear(); return processRun(reg, run); }, noteFor, attention, importV1, importZips, assemble, totals };
+  const PUBLIC = { TABLES, CHOICES, O, FLOWS, APPS, REPORTS, KINDS, V1_SETS, DEV, TEST, UAT, PROD, guid, hash, cmpVer, host, cleanUrl, newReg, rows, active, tx, isOurs, readFlow, guessType, processRun: (reg, run) => { idx.clear(); return processRun(reg, run); }, noteFor, scope, only, undecided, wants, choose, settle, attention, importV1, importZips, assemble, totals };
   return PUBLIC;
 });

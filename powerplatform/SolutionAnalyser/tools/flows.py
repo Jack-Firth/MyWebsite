@@ -3,7 +3,7 @@
 They are kept apart from the main solution because they need a Dataverse connection when imported, and so that a problem
 with a flow can never stop the tables and apps from importing. Import the main solution first.
 
-  Scan every night      every day at 02:00: asks for a scan of each environment in the inventory that has a URL
+  Scan every night      every day at 02:00: asks for a scan of each relevant environment that has a URL
   Scan an environment   when a scan is asked for (sa_environment.sa_scanrequestedon is set): reads that environment
                         with "List rows from selected environment" and leaves the results in sa_scan
 
@@ -68,7 +68,9 @@ def scan_flow():
     scope('solutions', 'Solutions', sols)
     # components, one of our own solutions at a time (core.js isOurs() makes the final decision; this only saves calls)
     lo = lambda f: f"toLower(coalesce(item()?['{f}'], ''))"
-    keep = "@and(" + ', '.join([f"not(startsWith({lo('pu')}, '{p}'))" for p in ('microsoft', 'dynamics', 'msdyn', 'mscrm', 'mspp', 'adx')] + [f"not(startsWith({lo('p')}, 'microsoft'))", f"not(startsWith({lo('u')}, 'msdyn'))", f"not(equals({lo('u')}, 'default'))", f"not(equals({lo('n')}, 'common data services default solution'))"]) + ")"
+    keep = "@and(" + ', '.join([f"not(startsWith({lo('pu')}, '{p}'))" for p in ('microsoft', 'dynamics', 'msdyn', 'mscrm', 'mspp', 'adx')] + [f"not(startsWith({lo('p')}, 'microsoft'))", f"not(startsWith({lo('u')}, 'msdyn'))", f"not(equals({lo('u')}, 'default'))", f"not(equals({lo('n')}, 'common data services default solution'))",
+        # chosen on the Inventory page: solutions that aren't relevant in this environment
+        f"not(contains(coalesce(triggerOutputs()?['body/sa_skipsolutions'], ''), concat('|', {lo('u')}, '|')))"]) + ")"
     sid = "items('Each_solution')?['id']"
     each = {'List_components': lst('msdyn_solutioncomponentsummaries', 'msdyn_objectid,msdyn_componenttype,msdyn_componenttypename,msdyn_name,msdyn_displayname,msdyn_componentlogicalname,msdyn_workflowcategory,msdyn_subtype,msdyn_description,msdyn_owner,msdyn_statusname', f"(msdyn_solutionid eq @{{{sid}}})"),
         'Shape_components': {'type': 'Select', 'inputs': {'from': "@outputs('List_components')?['body/value']", 'select': {'o': it('msdyn_objectid'), 't': it('msdyn_componenttype'), 'tn': it('msdyn_componenttypename'), 'n': it('msdyn_name'), 'dn': it('msdyn_displayname'), 'l': it('msdyn_componentlogicalname'),
@@ -98,7 +100,7 @@ def scan_flow():
 
 def nightly_flow():
     trigger = {'Every_night': {'type': 'Recurrence', 'recurrence': {'frequency': 'Day', 'interval': 1, 'timeZone': 'GMT Standard Time', 'startTime': '2026-01-01T02:00:00', 'schedule': {'hours': ['2'], 'minutes': [0]}}}}
-    actions = {'List_environments': op('ListRecords', {'entityName': 'sa_environments', '$select': 'sa_environmentid', '$filter': 'statecode eq 0 and sa_url ne null'}),
+    actions = {'List_environments': op('ListRecords', {'entityName': 'sa_environments', '$select': 'sa_environmentid', '$filter': 'statecode eq 0 and sa_url ne null and (sa_solutionscope eq null or sa_solutionscope ne 417300002)'}),
         'Each_environment': {'type': 'Foreach', 'foreach': "@outputs('List_environments')?['body/value']", 'runAfter': {'List_environments': OK},
             'actions': {'Ask_for_a_scan': op('UpdateOnlyRecord', {'entityName': 'sa_environments', 'recordId': "@items('Each_environment')?['sa_environmentid']", 'item/sa_scanrequestedon': '@utcNow()'})}}}
     return trigger, actions
