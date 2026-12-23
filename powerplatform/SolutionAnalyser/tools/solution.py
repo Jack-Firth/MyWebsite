@@ -50,6 +50,9 @@ COMMON = """
               <IsDataSourceSecret>0</IsDataSourceSecret>
               <AutoNumberFormat></AutoNumberFormat>"""
 
+# An indexed text column can't be over 1700 bytes. Quick find columns get an index, and an import that breaks this fails.
+MAX_TEXT = 850
+
 def column_xml(c):
     t = c['type']; name = c['key']; primary = c.get('primary')
     req = 'required' if c.get('required') else 'none'
@@ -57,7 +60,8 @@ def column_xml(c):
     searchable = '1' if primary or t in ('text', 'url') else '0'
     ime = '' if t == 'lookup' else '\n              <ImeMode>auto</ImeMode>'
     if t in ('text', 'url'):
-        n = int(c['arg'] or 100) if t == 'text' else 1000
+        n = int(c['arg'] or (100 if t == 'text' else MAX_TEXT))
+        if n > MAX_TEXT: raise SystemExit(f"{name} is {n} long. Quick find puts an index on text columns, and those stop at {MAX_TEXT}; use multiline for longer text.")
         typ, extra = 'nvarchar', f"\n              <Format>{'url' if t == 'url' else 'text'}</Format>\n              <MaxLength>{n}</MaxLength>\n              <Length>{n * 2}</Length>"
     elif t == 'multiline':
         n = int(c['arg'] or 2000)
@@ -119,7 +123,7 @@ def view(id_, name, t, qt, cols, order, filt, default=True, quickfind=None, grid
 def system_views(t):
     pn = next(c['key'] for c in t['cols'] if c.get('primary'))
     base = [(pn, 300), ('createdon', 125)]
-    texts = [c['key'] for c in t['cols'] if c['type'] in ('text', 'url')][:4]
+    texts = [c['key'] for c in t['cols'] if c['type'] == 'text' or c['key'] == 'sa_url'][:4]
     k = t['key']; D = t['display']; P = plural(t)
     return [view(gid(k, 'view', 'inactive'), f'Inactive {P}', t, 0, base, pn, 1, default=False),
             view(gid(k, 'view', 'quickfind'), f'Quick Find Active {P}', t, 4, base, pn, 0, quickfind=texts),

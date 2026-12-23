@@ -6,7 +6,7 @@
   const API = (window.SA_API_BASE || location.origin) + '/api/data/v9.2/';
   /* rows are written parents first, so a lookup never points at a row that isn't there yet */
   const ORDER = ['sa_environment', 'sa_solution', 'sa_installation', 'sa_component', 'sa_solutionversion', 'sa_deployment', 'sa_componentchange', 'sa_releasenote', 'sa_securitygroup', 'sa_securityrole', 'sa_serviceaccount', 'sa_sharedmailbox', 'sa_document', 'sa_lesson', 'sa_usefullink'];
-  const MAX = { sa_name: 400, sa_link: 1000, sa_linkprod: 1000, sa_url: 1000, sa_bestpractice: 20000, sa_connectors: 2000, sa_result: 100000, sa_details: 100000, sa_body: 1048576, sa_components: 1048576, sa_componentowner: 300, sa_publisher: 200, sa_uniquename: 200, sa_version: 50, sa_componentname: 400, sa_deployedbyname: 200, sa_stakeholder: 200, sa_email: 400, sa_mailboxowner: 400, sa_adminsecuritygroup: 1000 };
+  const MAX = { sa_name: 400, sa_link: 850, sa_linkprod: 850, sa_url: 200, sa_bestpractice: 20000, sa_connectors: 850, sa_result: 100000, sa_details: 100000, sa_body: 1048576, sa_components: 1048576, sa_componentowner: 300, sa_publisher: 200, sa_uniquename: 200, sa_version: 50, sa_componentname: 400, sa_deployedbyname: 200, sa_stakeholder: 200, sa_email: 400, sa_mailboxowner: 400, sa_adminsecuritygroup: 850 };
   const cut = (k, v) => (typeof v === 'string' ? v.slice(0, MAX[k] || 4000) : v);
   const H = { Accept: 'application/json', 'Content-Type': 'application/json; charset=utf-8', 'OData-MaxVersion': '4.0', 'OData-Version': '4.0' };
   async function req(method, path, body, extra) {

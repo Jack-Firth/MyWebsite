@@ -248,14 +248,14 @@ Table sa_component "Component" [ownership: user, color: teal, note: 'An app, flo
   sa_link "Link (DEV)" url
   sa_linkprod "Link (PROD)" url
   sa_state "State" text(100) [note: 'On or off, for flows, in Production if it is there']
-  sa_connectors "Connectors" text(2000)
+  sa_connectors "Connectors" text(850)
   sa_objectid "Object ID" text(100)
   sa_filledby "Filled In By" choice(sa_filledby)
 }
 
 Table sa_environment "Environment" [ownership: user, color: navy, note: 'A Power Platform environment. Give it a URL and the scan fills in the rest it can'] {
   sa_name "Name" text(400) [primary, required]
-  sa_url "Environment URL" url [note: 'https://yourorg.crm.dynamics.com']
+  sa_url "Environment URL" url(200) [note: 'https://yourorg.crm.dynamics.com']
   sa_type "Environment Type" choice(sa_environmenttype)
   sa_purpose "Environment Purpose" multiline(4000)
   sa_owner "Environment Owner" text(200)
@@ -263,7 +263,7 @@ Table sa_environment "Environment" [ownership: user, color: navy, note: 'A Power
   sa_requestedon "Requested On" dateonly
   sa_ppenvironmentid "Environment ID" text(100) [note: 'The Power Platform environment ID. Needed for links to the maker portal']
   sa_securitygroup "Environment Security Group" text(200)
-  sa_adminsecuritygroup "Environment Admin Security Group" text(1000)
+  sa_adminsecuritygroup "Environment Admin Security Group" text(850)
   sa_link "Link" url
   sa_region "Region" text(100)
   sa_version "Dataverse Version" text(50)
