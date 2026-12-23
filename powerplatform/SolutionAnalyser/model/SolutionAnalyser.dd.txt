@@ -1,0 +1,627 @@
+// Solution Analyser: the Dataverse tables, forms and views of the Solution Analyser solution.
+// Paste this into Dataverse Diagram (Import ▸ Paste code), or open the .txt with Import.
+// The solution build (powerplatform/SolutionAnalyser/build.py) reads this same file, so what you see
+// here is what the solution creates.
+
+Project "Solution Analyser" {
+  prefix: sa
+  optionprefix: 41730
+  note: 'Solution Analyser keeps the work of its six apps in Dataverse, and records what is deployed where for auto documentation'
+}
+
+// ---------------------------------------------------------------- choices
+
+Choice sa_environmenttype "Environment Type" {
+  Development = 417300000 [color: blue]
+  Test = 417300001 [color: teal]
+  UAT = 417300002 [color: orange]
+  Production = 417300003 [color: red]
+  Sandbox = 417300004
+  Default = 417300005 [color: grey]
+}
+
+Choice sa_packagetype "Package Type" {
+  Managed = 417300000
+  Unmanaged = 417300001
+}
+
+Choice sa_deploymentmethod "Deployment Method" {
+  ManualImport = 417300000 "Manual import"
+  Pipelines = 417300001 "Power Platform Pipelines"
+  AzureDevOps = 417300002 "Azure DevOps"
+  GitHubActions = 417300003 "GitHub Actions"
+  PacCli = 417300004 "PAC CLI"
+  Other = 417300005
+}
+
+Choice sa_deploymentstatus "Deployment Status" {
+  Queued = 417300000 [color: grey]
+  Running = 417300001 [color: blue]
+  Succeeded = 417300002 [color: green]
+  Failed = 417300003 [color: red]
+  Cancelled = 417300004 [color: grey]
+}
+
+Choice sa_operation "Solution Operation" {
+  Install = 417300000
+  Upgrade = 417300001
+  Update = 417300002
+  Patch = 417300003
+  Uninstall = 417300004
+}
+
+Choice sa_componenttype "Component Type" {
+  Table = 417300000
+  Column = 417300001
+  Relationship = 417300002
+  Choice = 417300003
+  Form = 417300004
+  View = 417300005
+  ModelDrivenApp = 417300006 "Model-driven app"
+  CanvasApp = 417300007 "Canvas app"
+  CloudFlow = 417300008 "Cloud flow"
+  WebResource = 417300009 "Web resource"
+  PlugIn = 417300010 "Plug-in"
+  SecurityRole = 417300011 "Security role"
+  EnvironmentVariable = 417300012 "Environment variable"
+  ConnectionReference = 417300013 "Connection reference"
+  Other = 417300014
+}
+
+Choice sa_changetype "Change Type" {
+  Added = 417300000 [color: green]
+  Updated = 417300001 [color: orange]
+  Removed = 417300002 [color: red]
+}
+
+Choice sa_notestatus "Release Note Status" {
+  Draft = 417300000 [color: grey]
+  Published = 417300001 [color: green]
+}
+
+// ---------------------------------------------------------------- the apps' saved work
+
+Table sa_project "Project" [ownership: user, color: blue, note: 'A Solution Analyser project: the diagrams, boards, plans, requirement sets and solutions that belong together'] {
+  sa_name "Name" text(400) [primary, required]
+  sa_itemkey "Item Key" text(100) [required, note: 'The ID the apps use for this project']
+  sa_description "Description" multiline(4000)
+  sa_itemcount "Items" int
+  sa_updatedon "Updated On" datetime
+  sa_data "Data (JSON)" multiline(1048576) [note: 'The whole project as the apps save it. @notes means it is in the attached notes']
+}
+
+Table sa_solutionimport "Solution Import" [ownership: user, color: blue, note: 'A solution zip imported into Solution Analyser. The zip itself is attached as notes'] {
+  sa_name "Name" text(400) [primary, required]
+  sa_itemkey "Item Key" text(400) [required, note: 'The solution unique name, lower case']
+  sa_uniquename "Unique Name" text(200)
+  sa_version "Version" text(50)
+  sa_prefix "Publisher Prefix" text(20)
+  sa_filename "File Name" text(400)
+  sa_importedon "Imported On" datetime
+  sa_tablecount "Tables" int
+  sa_flowcount "Cloud Flows" int
+  sa_appcount "Apps" int
+  sa_projectkey "Project Key" text(100)
+  sa_projectid "Project" lookup(sa_project)
+  sa_environmentid "Environment" lookup(sa_environment) [note: 'Where the zip was exported from, when known']
+  sa_updatedon "Updated On" datetime
+  sa_data "Data (JSON)" multiline(1048576)
+}
+
+Table sa_diagram "Diagram" [ownership: user, color: blue, note: 'A Dataverse Diagram'] {
+  sa_name "Name" text(400) [primary, required]
+  sa_itemkey "Item Key" text(100) [required]
+  sa_source "Diagram Code" multiline(1048576)
+  sa_projectkey "Project Key" text(100)
+  sa_projectid "Project" lookup(sa_project)
+  sa_updatedon "Updated On" datetime
+  sa_data "Data (JSON)" multiline(1048576)
+}
+
+Table sa_processboard "Process Board" [ownership: user, color: orange, note: 'A Process Canvas board'] {
+  sa_name "Name" text(400) [primary, required]
+  sa_itemkey "Item Key" text(100) [required]
+  sa_source "BPNL" multiline(1048576)
+  sa_projectkey "Project Key" text(100)
+  sa_projectid "Project" lookup(sa_project)
+  sa_updatedon "Updated On" datetime
+  sa_data "Data (JSON)" multiline(1048576)
+}
+
+Table sa_plan "Plan" [ownership: user, color: purple, note: 'A Project Planner plan'] {
+  sa_name "Name" text(400) [primary, required]
+  sa_itemkey "Item Key" text(100) [required]
+  sa_source "PPML" multiline(1048576)
+  sa_projectkey "Project Key" text(100)
+  sa_projectid "Project" lookup(sa_project)
+  sa_updatedon "Updated On" datetime
+  sa_data "Data (JSON)" multiline(1048576)
+}
+
+Table sa_requirementset "Requirement Set" [ownership: user, color: green, note: 'A Requirements set'] {
+  sa_name "Name" text(400) [primary, required]
+  sa_itemkey "Item Key" text(100) [required]
+  sa_source "RQML" multiline(1048576)
+  sa_projectkey "Project Key" text(100)
+  sa_projectid "Project" lookup(sa_project)
+  sa_updatedon "Updated On" datetime
+  sa_data "Data (JSON)" multiline(1048576)
+}
+
+Table sa_appreview "App Review" [ownership: user, color: teal, note: 'App Atlas review sign-off for one app'] {
+  sa_name "Name" text(400) [primary, required]
+  sa_itemkey "Item Key" text(400) [required]
+  sa_projectkey "Project Key" text(100)
+  sa_projectid "Project" lookup(sa_project)
+  sa_updatedon "Updated On" datetime
+  sa_data "Data (JSON)" multiline(1048576)
+}
+
+Table sa_storeditem "Stored Item" [ownership: user, color: grey, note: 'Values the apps cache, such as parsed app versions. The value is attached as notes'] {
+  sa_name "Name" text(400) [primary, required]
+  sa_store "Store" text(100) [required]
+  sa_itemkey "Item Key" text(400) [required]
+}
+
+Table sa_usersetting "User Setting" [ownership: user, color: grey, note: 'One per user per setting: theme, pane widths, the open item'] {
+  sa_name "Name" text(400) [primary, required]
+  sa_itemkey "Key" text(400) [required]
+  sa_value "Value" multiline(1048576)
+}
+
+// ---------------------------------------------------------------- deployments, for auto documentation
+
+Table sa_environment "Environment" [ownership: user, color: navy, note: 'A Power Platform environment Solution Analyser tracks'] {
+  sa_name "Name" text(400) [primary, required]
+  sa_ppenvironmentid "Environment ID" text(100) [required, note: 'The Power Platform environment GUID']
+  sa_url "URL" url
+  sa_type "Type" choice(sa_environmenttype)
+  sa_region "Region" text(100)
+  sa_version "Dataverse Version" text(50)
+  sa_lastscannedon "Last Scanned On" datetime
+}
+
+Table sa_solutionversion "Solution Version" [ownership: user, color: navy, note: 'One version of one solution, the first time it is seen anywhere'] {
+  sa_name "Name" text(400) [primary, required, note: 'Unique name and version, e.g. RenewablesDigitalProductsModel 1.0.0.64']
+  sa_uniquename "Unique Name" text(200) [required]
+  sa_version "Version" text(50) [required]
+  sa_packagetype "Package Type" choice(sa_packagetype)
+  sa_publisher "Publisher" text(200)
+  sa_firstseenon "First Seen On" datetime
+  sa_componentcount "Components" int
+  sa_solutionimportid "Analysed Zip" lookup(sa_solutionimport)
+  sa_summary "Summary" multiline(100000)
+}
+
+Table sa_deployment "Deployment" [ownership: user, color: navy, note: 'A solution going into an environment, from solution history or a pipeline run'] {
+  sa_name "Name" text(400) [primary, required]
+  sa_environmentid "Environment" lookup(sa_environment) [required]
+  sa_solutionversionid "Solution Version" lookup(sa_solutionversion) [required]
+  sa_previousversionid "Previous Version" lookup(sa_solutionversion) [relationship: sa_deployment_previousversion]
+  sa_method "Method" choice(sa_deploymentmethod)
+  sa_operation "Operation" choice(sa_operation)
+  sa_status "Status" choice(sa_deploymentstatus)
+  sa_startedon "Started On" datetime
+  sa_completedon "Completed On" datetime
+  sa_deployedbyid "Deployed By" lookup(systemuser)
+  sa_sourcetable "Source Table" text(100) [note: 'deploymentstagerun (Pipelines) or msdyn_solutionhistory (other imports)']
+  sa_sourceid "Source Record ID" text(100)
+  sa_result "Result" multiline(100000)
+}
+
+Table sa_componentchange "Component Change" [ownership: user, color: navy, note: 'What one deployment added, changed or removed'] {
+  sa_name "Name" text(400) [primary, required]
+  sa_deploymentid "Deployment" lookup(sa_deployment) [required]
+  sa_componenttype "Component Type" choice(sa_componenttype)
+  sa_changetype "Change" choice(sa_changetype)
+  sa_componentname "Component" text(400)
+  sa_objectid "Object ID" text(100)
+  sa_tablename "Table" text(100)
+  sa_details "Details" multiline(100000) [note: 'Before and after, as JSON']
+}
+
+Table sa_releasenote "Release Note" [ownership: user, color: navy, note: 'Documentation written from a deployment and its changes'] {
+  sa_name "Title" text(400) [primary, required]
+  sa_deploymentid "Deployment" lookup(sa_deployment)
+  sa_solutionversionid "Solution Version" lookup(sa_solutionversion)
+  sa_status "Status" choice(sa_notestatus)
+  sa_generatedon "Generated On" datetime
+  sa_body "Body (Markdown)" multiline(1048576)
+}
+
+Group "Saved work" [color: blue] {
+  sa_project, sa_solutionimport, sa_diagram, sa_processboard, sa_plan, sa_requirementset, sa_appreview
+  note: 'What the apps save. One row per item; the JSON column holds it whole and the readable columns sit beside it'
+}
+Group "App storage" [color: grey] {
+  sa_storeditem, sa_usersetting
+}
+Group "Deployments" [color: navy] {
+  sa_environment, sa_solutionversion, sa_deployment, sa_componentchange, sa_releasenote
+  note: 'Filled in by the Solution Analyser flows from msdyn_solutionhistory and the Pipelines tables in each environment'
+}
+
+Note app 'Model-driven app “Solution Analyser” (sa_SolutionAnalyser). Site map: Tools (Solution Analyser hub, App Atlas, Dataverse Diagram, Process Canvas, Project Planner, Requirements: one web resource page each), Saved work (Projects, Solution Imports, Diagrams, Process Boards, Plans, Requirement Sets, App Reviews), Deployments (Environments, Solution Versions, Deployments, Component Changes, Release Notes), Settings (User Settings, Stored Items)' [color: blue, width: 360]
+Note roles 'Security roles. Solution Analyser User: create, read, write and delete their own saved work and settings (user level); read deployments (organisation). Solution Analyser Admin: everything at organisation level, including deployments and other people’s work' [color: purple, width: 360]
+
+// ---------------------------------------------------------------- forms
+
+Form sa_project "Project" [type: main] {
+  header: ownerid, sa_updatedon
+  Tab "General" {
+    Section "Project" [fields: 2] {
+      sa_name, sa_itemcount
+      sa_description
+    }
+    Section "Work in this project" {
+      subgrid sa_diagram.sa_projectid "Diagrams" [view: "Active Diagrams"]
+      subgrid sa_processboard.sa_projectid "Process Boards" [view: "Active Process Boards"]
+      subgrid sa_plan.sa_projectid "Plans" [view: "Active Plans"]
+      subgrid sa_requirementset.sa_projectid "Requirement Sets" [view: "Active Requirement Sets"]
+      subgrid sa_solutionimport.sa_projectid "Solutions" [view: "Active Solution Imports"]
+    }
+  }
+  Tab "Data" {
+    Section "Saved by the apps" {
+      sa_itemkey [readonly]
+      sa_data [readonly]
+    }
+  }
+}
+Form sa_project "Quick create" [type: quick create] {
+  Tab "General" {
+    Section "Project" {
+      sa_name, sa_itemkey, sa_description
+    }
+  }
+}
+
+Form sa_solutionimport "Solution Import" [type: main] {
+  header: ownerid, sa_importedon
+  Tab "General" {
+    Section "Solution" [fields: 2] {
+      sa_name, sa_uniquename
+      sa_version, sa_prefix
+      sa_filename, sa_environmentid
+      sa_projectid
+    }
+    Section "Contents" [fields: 3] {
+      sa_tablecount, sa_flowcount, sa_appcount
+    }
+  }
+  Tab "Data" {
+    Section "Saved by the apps" {
+      sa_itemkey [readonly]
+      sa_projectkey [readonly]
+      sa_data [readonly]
+    }
+  }
+}
+
+Form sa_diagram "Diagram" [type: main] {
+  header: ownerid, sa_updatedon
+  Tab "General" {
+    Section "Diagram" [fields: 2] {
+      sa_name, sa_projectid
+    }
+    Section "Diagram code" {
+      sa_source
+    }
+  }
+  Tab "Data" {
+    Section "Saved by the apps" {
+      sa_itemkey [readonly]
+      sa_projectkey [readonly]
+      sa_data [readonly]
+    }
+  }
+}
+
+Form sa_processboard "Process Board" [type: main] {
+  header: ownerid, sa_updatedon
+  Tab "General" {
+    Section "Board" [fields: 2] {
+      sa_name, sa_projectid
+    }
+    Section "BPNL" {
+      sa_source
+    }
+  }
+  Tab "Data" {
+    Section "Saved by the apps" {
+      sa_itemkey [readonly]
+      sa_projectkey [readonly]
+      sa_data [readonly]
+    }
+  }
+}
+
+Form sa_plan "Plan" [type: main] {
+  header: ownerid, sa_updatedon
+  Tab "General" {
+    Section "Plan" [fields: 2] {
+      sa_name, sa_projectid
+    }
+    Section "PPML" {
+      sa_source
+    }
+  }
+  Tab "Data" {
+    Section "Saved by the apps" {
+      sa_itemkey [readonly]
+      sa_projectkey [readonly]
+      sa_data [readonly]
+    }
+  }
+}
+
+Form sa_requirementset "Requirement Set" [type: main] {
+  header: ownerid, sa_updatedon
+  Tab "General" {
+    Section "Requirement set" [fields: 2] {
+      sa_name, sa_projectid
+    }
+    Section "RQML" {
+      sa_source
+    }
+  }
+  Tab "Data" {
+    Section "Saved by the apps" {
+      sa_itemkey [readonly]
+      sa_projectkey [readonly]
+      sa_data [readonly]
+    }
+  }
+}
+
+Form sa_appreview "App Review" [type: main] {
+  header: ownerid, sa_updatedon
+  Tab "General" {
+    Section "Review" [fields: 2] {
+      sa_name, sa_projectid
+      sa_itemkey [readonly]
+    }
+    Section "Review data" {
+      sa_data [readonly]
+    }
+  }
+}
+
+Form sa_storeditem "Stored Item" [type: main] {
+  Tab "General" {
+    Section "Stored item" [fields: 2] {
+      sa_name, sa_store
+      sa_itemkey, ownerid
+    }
+  }
+}
+
+Form sa_usersetting "User Setting" [type: main] {
+  Tab "General" {
+    Section "Setting" [fields: 2] {
+      sa_itemkey, ownerid
+      sa_name
+    }
+    Section "Value" {
+      sa_value
+    }
+  }
+}
+
+Form sa_environment "Environment" [type: main] {
+  header: sa_type, sa_lastscannedon
+  Tab "General" {
+    Section "Environment" [fields: 2] {
+      sa_name, sa_type
+      sa_ppenvironmentid, sa_url
+      sa_region, sa_version
+    }
+    Section "Deployments" {
+      subgrid sa_deployment.sa_environmentid "Deployments" [view: "Recent Deployments"]
+    }
+  }
+}
+Form sa_environment "Quick create" [type: quick create] {
+  Tab "General" {
+    Section "Environment" {
+      sa_name, sa_ppenvironmentid, sa_url, sa_type
+    }
+  }
+}
+
+Form sa_solutionversion "Solution Version" [type: main] {
+  header: sa_packagetype, sa_firstseenon
+  Tab "General" {
+    Section "Version" [fields: 2] {
+      sa_name, sa_uniquename
+      sa_version, sa_publisher
+      sa_componentcount, sa_solutionimportid
+    }
+    Section "Summary" {
+      sa_summary
+    }
+    Section "Where it is deployed" {
+      subgrid sa_deployment.sa_solutionversionid "Deployments" [view: "Recent Deployments"]
+      subgrid sa_releasenote.sa_solutionversionid "Release notes" [view: "Active Release Notes"]
+    }
+  }
+}
+
+Form sa_deployment "Deployment" [type: main] {
+  header: sa_status, sa_completedon, sa_environmentid
+  Tab "General" {
+    Section "Deployment" [fields: 2] {
+      sa_name, sa_status
+      sa_environmentid, sa_solutionversionid
+      sa_previousversionid, sa_operation
+      sa_method, sa_deployedbyid
+      sa_startedon, sa_completedon
+    }
+    Section "What changed" {
+      subgrid sa_componentchange.sa_deploymentid "Component changes" [view: "Active Component Changes"]
+    }
+  }
+  Tab "Source" {
+    Section "Where this came from" [fields: 2] {
+      sa_sourcetable, sa_sourceid
+    }
+    Section "Result" {
+      sa_result
+    }
+  }
+}
+
+Form sa_componentchange "Component Change" [type: main] {
+  header: sa_changetype, sa_componenttype
+  Tab "General" {
+    Section "Change" [fields: 2] {
+      sa_name, sa_deploymentid
+      sa_componenttype, sa_changetype
+      sa_componentname, sa_tablename
+      sa_objectid
+    }
+    Section "Details" {
+      sa_details
+    }
+  }
+}
+
+Form sa_releasenote "Release Note" [type: main] {
+  header: sa_status, sa_generatedon
+  Tab "General" {
+    Section "Release note" [fields: 2] {
+      sa_name, sa_status
+      sa_deploymentid, sa_solutionversionid
+    }
+    Section "Body" {
+      sa_body
+    }
+  }
+}
+
+// ---------------------------------------------------------------- views
+
+View sa_project "Active Projects" [filter: active, default] {
+  sa_name 260
+  sa_itemcount 80
+  sa_updatedon 140
+  ownerid 140
+  sort: sa_updatedon desc
+}
+View sa_project "My Projects" [filter: mine] {
+  sa_name 260
+  sa_itemcount 80
+  sa_updatedon 140
+  sort: sa_updatedon desc
+}
+
+View sa_solutionimport "Active Solution Imports" [filter: active, default] {
+  sa_name 240
+  sa_uniquename 200
+  sa_version 100
+  sa_tablecount 70
+  sa_flowcount 70
+  sa_appcount 70
+  sa_importedon 140
+  sa_projectid 160
+  sort: sa_importedon desc
+}
+
+View sa_diagram "Active Diagrams" [filter: active, default] {
+  sa_name 260
+  sa_projectid 180
+  sa_updatedon 140
+  ownerid 140
+  sort: sa_updatedon desc
+}
+View sa_processboard "Active Process Boards" [filter: active, default] {
+  sa_name 260
+  sa_projectid 180
+  sa_updatedon 140
+  ownerid 140
+  sort: sa_updatedon desc
+}
+View sa_plan "Active Plans" [filter: active, default] {
+  sa_name 260
+  sa_projectid 180
+  sa_updatedon 140
+  ownerid 140
+  sort: sa_updatedon desc
+}
+View sa_requirementset "Active Requirement Sets" [filter: active, default] {
+  sa_name 260
+  sa_projectid 180
+  sa_updatedon 140
+  ownerid 140
+  sort: sa_updatedon desc
+}
+View sa_appreview "Active App Reviews" [filter: active, default] {
+  sa_name 260
+  sa_projectid 180
+  sa_updatedon 140
+  ownerid 140
+  sort: sa_updatedon desc
+}
+View sa_storeditem "Active Stored Items" [filter: active, default] {
+  sa_store 160
+  sa_itemkey 300
+  ownerid 140
+  modifiedon 140
+  sort: sa_store asc
+}
+View sa_usersetting "Active User Settings" [filter: active, default] {
+  sa_itemkey 240
+  ownerid 160
+  modifiedon 140
+  sort: sa_itemkey asc
+}
+
+View sa_environment "Active Environments" [filter: active, default] {
+  sa_name 220
+  sa_type 110
+  sa_url 260
+  sa_region 100
+  sa_lastscannedon 140
+  sort: sa_name asc
+}
+View sa_solutionversion "Active Solution Versions" [filter: active, default] {
+  sa_name 260
+  sa_uniquename 200
+  sa_version 100
+  sa_packagetype 100
+  sa_firstseenon 140
+  sort: sa_firstseenon desc
+}
+View sa_deployment "Recent Deployments" [filter: active, default] {
+  sa_name 260
+  sa_environmentid 160
+  sa_solutionversionid 200
+  sa_status 100
+  sa_method 140
+  sa_completedon 140
+  sa_deployedbyid 140
+  sort: sa_completedon desc
+}
+View sa_deployment "All Deployments" [filter: all] {
+  sa_name 260
+  sa_environmentid 160
+  sa_solutionversionid 200
+  sa_completedon 140
+  sa_result 300
+  sort: sa_completedon desc
+}
+View sa_componentchange "Active Component Changes" [filter: active, default] {
+  sa_componentname 240
+  sa_componenttype 140
+  sa_changetype 100
+  sa_tablename 140
+  sa_deploymentid 220
+  sort: sa_componenttype asc
+}
+View sa_releasenote "Active Release Notes" [filter: active, default] {
+  sa_name 280
+  sa_solutionversionid 200
+  sa_status 100
+  sa_generatedon 140
+  sort: sa_generatedon desc
+}

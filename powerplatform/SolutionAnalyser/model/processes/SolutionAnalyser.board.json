@@ -1,0 +1,3081 @@
+{
+ "id": "g3nru79q0tg",
+ "name": "Solution Analyser processes",
+ "updated": 1797974715371,
+ "items": [
+  {
+   "id": "grp_1riijhj",
+   "t": "frame",
+   "gf": "Solution Analyser",
+   "n": 4,
+   "x": -30,
+   "y": -62,
+   "w": 3442,
+   "h": 3356,
+   "c": "grey",
+   "text": "Solution Analyser"
+  },
+  {
+   "id": "gpom05du7q0tl_pool",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "pool": 1,
+   "t": "frame",
+   "x": 0,
+   "y": 30,
+   "w": 3021,
+   "h": 1157.6616668701172,
+   "c": "white",
+   "text": "Capture deployments",
+   "tags": [
+    "deployments",
+    "auto documentation"
+   ],
+   "grp": "Solution Analyser"
+  },
+  {
+   "id": "gpom05du7q0tl_lane_ce1ajn",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "t": "frame",
+   "lane": true,
+   "x": 0,
+   "y": 30,
+   "w": 3021,
+   "h": 364,
+   "c": "#0f6cbd",
+   "text": "Pipelines host environment"
+  },
+  {
+   "id": "gpom05du7q0tl_lane_cs0c71",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "t": "frame",
+   "lane": true,
+   "x": 0,
+   "y": 394,
+   "w": 3021,
+   "h": 232.92706298828125,
+   "c": "#038387",
+   "text": "Target environment (Dataverse)"
+  },
+  {
+   "id": "gpom05du7q0tl_lane_2f4jde",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "t": "frame",
+   "lane": true,
+   "x": 0,
+   "y": 626.9270629882812,
+   "w": 3021,
+   "h": 246,
+   "c": "#8764b8",
+   "text": "Solution Analyser flows"
+  },
+  {
+   "id": "gpom05du7q0tl_lane_tdu11g",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "t": "frame",
+   "lane": true,
+   "x": 0,
+   "y": 872.9270629882812,
+   "w": 3021,
+   "h": 185.97950744628906,
+   "c": "#243a5e",
+   "text": "Solution Analyser tables"
+  },
+  {
+   "id": "gpom05du7q0tl_lane_1c66xpx",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "t": "frame",
+   "lane": true,
+   "x": 0,
+   "y": 1058.9065704345703,
+   "w": 3021,
+   "h": 128.75509643554688,
+   "c": "#ca5010",
+   "text": "Platform admin"
+  },
+  {
+   "id": "gprweqtnuq0uv_pool",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "pool": 1,
+   "t": "frame",
+   "x": 0,
+   "y": 1357.6616668701172,
+   "w": 1621,
+   "h": 946.5018920898438,
+   "c": "white",
+   "text": "Nightly environment scan",
+   "tags": [
+    "deployments",
+    "auto documentation"
+   ],
+   "grp": "Solution Analyser"
+  },
+  {
+   "id": "gprweqtnuq0uv_lane_2f4jde",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "t": "frame",
+   "lane": true,
+   "x": 0,
+   "y": 1357.6616668701172,
+   "w": 1621,
+   "h": 336,
+   "c": "#8764b8",
+   "text": "Solution Analyser flows"
+  },
+  {
+   "id": "gprweqtnuq0uv_lane_1e3xjsq",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "t": "frame",
+   "lane": true,
+   "x": 0,
+   "y": 1693.6616668701172,
+   "w": 1621,
+   "h": 200.78411865234375,
+   "c": "#0f6cbd",
+   "text": "Power Platform admin API"
+  },
+  {
+   "id": "gprweqtnuq0uv_lane_n3rhb1",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "t": "frame",
+   "lane": true,
+   "x": 0,
+   "y": 1894.445785522461,
+   "w": 1621,
+   "h": 223.73826599121094,
+   "c": "#038387",
+   "text": "Each environment (Dataverse)"
+  },
+  {
+   "id": "gprweqtnuq0uv_lane_tdu11g",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "t": "frame",
+   "lane": true,
+   "x": 0,
+   "y": 2118.184051513672,
+   "w": 1621,
+   "h": 185.97950744628906,
+   "c": "#243a5e",
+   "text": "Solution Analyser tables"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_pool",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "pool": 1,
+   "t": "frame",
+   "x": 1761,
+   "y": 1357.6616668701172,
+   "w": 1621,
+   "h": 754.0622711181641,
+   "c": "white",
+   "text": "Solution review and sign-off",
+   "tags": [
+    "review"
+   ],
+   "grp": "Solution Analyser"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_lane_1gyvonb",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "t": "frame",
+   "lane": true,
+   "x": 1761,
+   "y": 1357.6616668701172,
+   "w": 1621,
+   "h": 156,
+   "c": "#0f6cbd",
+   "text": "Maker"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_lane_1fxaqa5",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "t": "frame",
+   "lane": true,
+   "x": 1761,
+   "y": 1513.6616668701172,
+   "w": 1621,
+   "h": 336,
+   "c": "#8764b8",
+   "text": "Solution Analyser apps"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_lane_oz4j0a",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "t": "frame",
+   "lane": true,
+   "x": 1761,
+   "y": 1849.6616668701172,
+   "w": 1621,
+   "h": 136,
+   "c": "#038387",
+   "text": "Reviewer"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_lane_63m545",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "t": "frame",
+   "lane": true,
+   "x": 1761,
+   "y": 1985.6616668701172,
+   "w": 1621,
+   "h": 126.06227111816406,
+   "c": "#107c10",
+   "text": "Solution owner"
+  },
+  {
+   "id": "gpy32k1i6q0u9_pool",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "pool": 1,
+   "t": "frame",
+   "x": 0,
+   "y": 2474.163558959961,
+   "w": 2221,
+   "h": 789.9814910888672,
+   "c": "white",
+   "text": "Write release notes",
+   "tags": [
+    "auto documentation"
+   ],
+   "grp": "Solution Analyser"
+  },
+  {
+   "id": "gpy32k1i6q0u9_lane_2f4jde",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "t": "frame",
+   "lane": true,
+   "x": 0,
+   "y": 2474.163558959961,
+   "w": 2221,
+   "h": 180.78643798828125,
+   "c": "#8764b8",
+   "text": "Solution Analyser flows"
+  },
+  {
+   "id": "gpy32k1i6q0u9_lane_tdu11g",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "t": "frame",
+   "lane": true,
+   "x": 0,
+   "y": 2654.949996948242,
+   "w": 2221,
+   "h": 185.97950744628906,
+   "c": "#243a5e",
+   "text": "Solution Analyser tables"
+  },
+  {
+   "id": "gpy32k1i6q0u9_lane_1fxaqa5",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "t": "frame",
+   "lane": true,
+   "x": 0,
+   "y": 2840.9295043945312,
+   "w": 2221,
+   "h": 177.21554565429688,
+   "c": "#0f6cbd",
+   "text": "Solution Analyser apps"
+  },
+  {
+   "id": "gpy32k1i6q0u9_lane_63m545",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "t": "frame",
+   "lane": true,
+   "x": 0,
+   "y": 3018.145050048828,
+   "w": 2221,
+   "h": 246,
+   "c": "#107c10",
+   "text": "Solution owner"
+  },
+  {
+   "id": "gpom05du7q0tl_1hcq6q1",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "1hcq6q1",
+   "gl": "Pipelines host environment",
+   "ln": 19,
+   "sid": "start",
+   "js": {
+    "trigger": "message",
+    "connector": "Microsoft Dataverse: When an action is performed",
+    "catalog": "Microsoft Dataverse Common",
+    "category": "Power Platform Pipelines",
+    "action": "OnDeploymentCompleted"
+   },
+   "f": [
+    [
+     "trigger",
+     "message"
+    ],
+    [
+     "connector",
+     "Microsoft Dataverse: When an action is performed"
+    ],
+    [
+     "catalog",
+     "Microsoft Dataverse Common"
+    ],
+    [
+     "category",
+     "Power Platform Pipelines"
+    ],
+    [
+     "action",
+     "OnDeploymentCompleted"
+    ]
+   ],
+   "x": 137,
+   "y": 294,
+   "w": 44,
+   "h": 44,
+   "t": "shape",
+   "fs": "s",
+   "text": "Pipeline deployment completes",
+   "k": "start",
+   "c": "green",
+   "lb": "b",
+   "ic": "receive"
+  },
+  {
+   "id": "gpom05du7q0tl_pnxa3h",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "pnxa3h",
+   "gl": "Pipelines host environment",
+   "ln": 20,
+   "x": 84,
+   "y": 56,
+   "w": 150,
+   "h": 150,
+   "t": "shape",
+   "fs": "s",
+   "text": "Manual imports, PAC CLI and DevOps imports raise no event: the nightly scan finds them in msdyn_solutionhistory and calls this process",
+   "k": "note",
+   "c": "blue"
+  },
+  {
+   "id": "gpom05du7q0tl_48dvpg",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "48dvpg",
+   "gl": "Solution Analyser flows",
+   "ln": 21,
+   "sid": "run",
+   "js": {
+    "type": "service",
+    "reads": "deploymentstagerun: artifactname, artifactversion, operation, operationstatus, stagerunstatus, starttime, endtime, errormessage, targetdeploymentenvironment, deploymentsettingsjson"
+   },
+   "f": [
+    [
+     "type",
+     "service"
+    ],
+    [
+     "reads",
+     "deploymentstagerun: artifactname, artifactversion, operation, operationstatus, stagerunstatus, starttime, endtime, errormessage, targetdeploymentenvironment, deploymentsettingsjson"
+    ]
+   ],
+   "x": 284,
+   "y": 673,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Read the stage run",
+   "k": "round",
+   "c": "white",
+   "ic": "service"
+  },
+  {
+   "id": "gpom05du7q0tl_nznq1l",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "nznq1l",
+   "gl": "Target environment (Dataverse)",
+   "ln": 22,
+   "sid": "read",
+   "js": {
+    "type": "service",
+    "reads": "msdyn_solutionhistory (virtual table): msdyn_name, msdyn_solutionversion, msdyn_operation, msdyn_suboperation, msdyn_status, msdyn_result, msdyn_starttime, msdyn_endtime, msdyn_ismanaged, msdyn_publishername, msdyn_exceptionmessage"
+   },
+   "f": [
+    [
+     "type",
+     "service"
+    ],
+    [
+     "reads",
+     "msdyn_solutionhistory (virtual table): msdyn_name, msdyn_solutionversion, msdyn_operation, msdyn_suboperation, msdyn_status, msdyn_result, msdyn_starttime, msdyn_endtime, msdyn_ismanaged, msdyn_publishername, msdyn_exceptionmessage"
+    ]
+   ],
+   "x": 484,
+   "y": 420,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Read the target's solution history",
+   "k": "round",
+   "c": "white",
+   "ic": "service"
+  },
+  {
+   "id": "gpom05du7q0tl_y07dm6",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "y07dm6",
+   "gl": "Solution Analyser flows",
+   "ln": 23,
+   "sid": "env",
+   "js": {
+    "type": "service",
+    "table": "sa_environment",
+    "match": "sa_ppenvironmentid"
+   },
+   "f": [
+    [
+     "type",
+     "service"
+    ],
+    [
+     "table",
+     "sa_environment"
+    ],
+    [
+     "match",
+     "sa_ppenvironmentid"
+    ]
+   ],
+   "x": 684,
+   "y": 673,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Find or add the environment",
+   "k": "round",
+   "c": "white",
+   "ic": "service"
+  },
+  {
+   "id": "gpom05du7q0tl_c9lcho",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "c9lcho",
+   "gl": "Solution Analyser flows",
+   "ln": 24,
+   "sid": "ver",
+   "js": {
+    "type": "service",
+    "table": "sa_solutionversion",
+    "match": "sa_uniquename + sa_version"
+   },
+   "f": [
+    [
+     "type",
+     "service"
+    ],
+    [
+     "table",
+     "sa_solutionversion"
+    ],
+    [
+     "match",
+     "sa_uniquename + sa_version"
+    ]
+   ],
+   "x": 884,
+   "y": 673,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Find or add the solution version",
+   "k": "round",
+   "c": "white",
+   "ic": "service"
+  },
+  {
+   "id": "gpom05du7q0tl_1v6y5zz",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "1v6y5zz",
+   "gl": "Solution Analyser flows",
+   "ln": 25,
+   "sid": "isnew",
+   "x": 1131,
+   "y": 677,
+   "w": 56,
+   "h": 56,
+   "t": "shape",
+   "fs": "s",
+   "text": "First time this version is seen?",
+   "k": "gw",
+   "c": "yellow",
+   "lb": "a"
+  },
+  {
+   "id": "gpom05du7q0tl_hgsfyl",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "hgsfyl",
+   "gl": "Solution Analyser flows",
+   "ln": 27,
+   "sid": "snap",
+   "js": {
+    "type": "service",
+    "reads": "solution, solutioncomponent, msdyn_solutioncomponentsummary, dependency"
+   },
+   "f": [
+    [
+     "type",
+     "service"
+    ],
+    [
+     "reads",
+     "solution, solutioncomponent, msdyn_solutioncomponentsummary, dependency"
+    ]
+   ],
+   "x": 1284,
+   "y": 673,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Snapshot the components",
+   "k": "round",
+   "c": "white",
+   "ic": "service"
+  },
+  {
+   "id": "gpom05du7q0tl_sg0db3",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "sg0db3",
+   "gl": "Solution Analyser tables",
+   "ln": 28,
+   "js": {
+    "table": "sa_solutionversion"
+   },
+   "f": [
+    [
+     "table",
+     "sa_solutionversion"
+    ]
+   ],
+   "x": 1507,
+   "y": 918,
+   "w": 104,
+   "h": 66,
+   "t": "shape",
+   "fs": "s",
+   "text": "Solution Version",
+   "k": "doc",
+   "c": "white"
+  },
+  {
+   "id": "gpom05du7q0tl_16wtuze",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "16wtuze",
+   "gl": "Solution Analyser flows",
+   "ln": 30,
+   "x": 1284,
+   "y": 783,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Use the existing version",
+   "k": "round",
+   "c": "white"
+  },
+  {
+   "id": "gpom05du7q0tl_12lg0iw",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "12lg0iw",
+   "gl": "Solution Analyser flows",
+   "ln": 31,
+   "sid": "dep",
+   "js": {
+    "type": "service",
+    "table": "sa_deployment",
+    "sets": "environment, version, previous version, operation, method, status, started, completed, deployed by, source table and row"
+   },
+   "f": [
+    [
+     "type",
+     "service"
+    ],
+    [
+     "table",
+     "sa_deployment"
+    ],
+    [
+     "sets",
+     "environment, version, previous version, operation, method, status, started, completed, deployed by, source table and row"
+    ]
+   ],
+   "x": 1484,
+   "y": 673,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Add the deployment",
+   "k": "round",
+   "c": "white",
+   "ic": "service"
+  },
+  {
+   "id": "gpom05du7q0tl_1f9wq3v",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "1f9wq3v",
+   "gl": "Solution Analyser tables",
+   "ln": 32,
+   "js": {
+    "table": "sa_deployment"
+   },
+   "f": [
+    [
+     "table",
+     "sa_deployment"
+    ]
+   ],
+   "x": 1707,
+   "y": 918,
+   "w": 104,
+   "h": 66,
+   "t": "shape",
+   "fs": "s",
+   "text": "Deployment",
+   "k": "doc",
+   "c": "white"
+  },
+  {
+   "id": "gpom05du7q0tl_f64mvv",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "f64mvv",
+   "gl": "Solution Analyser tables",
+   "ln": 33,
+   "sid": "ok",
+   "x": 1931,
+   "y": 923,
+   "w": 56,
+   "h": 56,
+   "t": "shape",
+   "fs": "s",
+   "text": "Import succeeded?",
+   "k": "gw",
+   "c": "yellow",
+   "lb": "a"
+  },
+  {
+   "id": "gpom05du7q0tl_1ize8be",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "1ize8be",
+   "gl": "Solution Analyser flows",
+   "ln": 35,
+   "sid": "diff",
+   "js": {
+    "type": "script",
+    "compares": "component snapshot of sa_previousversionid with sa_solutionversionid"
+   },
+   "f": [
+    [
+     "type",
+     "script"
+    ],
+    [
+     "compares",
+     "component snapshot of sa_previousversionid with sa_solutionversionid"
+    ]
+   ],
+   "x": 2084,
+   "y": 673,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Compare with the version that was there before",
+   "k": "round",
+   "c": "white",
+   "ic": "script"
+  },
+  {
+   "id": "gpom05du7q0tl_11jbmr5",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "11jbmr5",
+   "gl": "Solution Analyser flows",
+   "ln": 36,
+   "sid": "chg",
+   "js": {
+    "type": "service",
+    "table": "sa_componentchange",
+    "loop": "each added, updated or removed component"
+   },
+   "f": [
+    [
+     "type",
+     "service"
+    ],
+    [
+     "table",
+     "sa_componentchange"
+    ],
+    [
+     "loop",
+     "each added, updated or removed component"
+    ]
+   ],
+   "x": 2284,
+   "y": 673,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Add a component change per difference",
+   "k": "round",
+   "c": "white",
+   "ic": "service",
+   "loop": 1
+  },
+  {
+   "id": "gpom05du7q0tl_jgacg8",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "jgacg8",
+   "gl": "Solution Analyser tables",
+   "ln": 37,
+   "js": {
+    "table": "sa_componentchange"
+   },
+   "f": [
+    [
+     "table",
+     "sa_componentchange"
+    ]
+   ],
+   "x": 2507,
+   "y": 918,
+   "w": 104,
+   "h": 66,
+   "t": "shape",
+   "fs": "s",
+   "text": "Component Changes",
+   "k": "doc",
+   "c": "white"
+  },
+  {
+   "id": "gpom05du7q0tl_1j98ed1",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "1j98ed1",
+   "gl": "Solution Analyser flows",
+   "ln": 38,
+   "js": {
+    "process": "sa_autodoc"
+   },
+   "f": [
+    [
+     "process",
+     "sa_autodoc"
+    ]
+   ],
+   "x": 2684,
+   "y": 673,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Write release notes",
+   "k": "round",
+   "c": "white",
+   "sp": 1
+  },
+  {
+   "id": "gpom05du7q0tl_11i31a0",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "11i31a0",
+   "gl": "Solution Analyser flows",
+   "ln": 39,
+   "x": 2937,
+   "y": 683,
+   "w": 44,
+   "h": 44,
+   "t": "shape",
+   "fs": "s",
+   "text": "Deployment documented",
+   "k": "end",
+   "c": "red",
+   "lb": "b"
+  },
+  {
+   "id": "gpom05du7q0tl_nlmdwh",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "nlmdwh",
+   "gl": "Solution Analyser flows",
+   "ln": 41,
+   "sid": "fail",
+   "js": {
+    "type": "service",
+    "sets": "sa_status = Failed, sa_result = msdyn_exceptionmessage"
+   },
+   "f": [
+    [
+     "type",
+     "service"
+    ],
+    [
+     "sets",
+     "sa_status = Failed, sa_result = msdyn_exceptionmessage"
+    ]
+   ],
+   "x": 2084,
+   "y": 783,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Record the error",
+   "k": "round",
+   "c": "white",
+   "ic": "service"
+  },
+  {
+   "id": "gpom05du7q0tl_1c8r1bp",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "1c8r1bp",
+   "gl": "Platform admin",
+   "ln": 42,
+   "js": {
+    "type": "send",
+    "channel": "Teams"
+   },
+   "f": [
+    [
+     "type",
+     "send"
+    ],
+    [
+     "channel",
+     "Teams"
+    ]
+   ],
+   "x": 2337,
+   "y": 1085,
+   "w": 44,
+   "h": 44,
+   "t": "shape",
+   "fs": "s",
+   "text": "Tell the platform team",
+   "k": "msg",
+   "c": "blue",
+   "lb": "b"
+  },
+  {
+   "id": "gpom05du7q0tl_1auvqq1",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "1auvqq1",
+   "gl": "Platform admin",
+   "ln": 43,
+   "x": 2537,
+   "y": 1085,
+   "w": 44,
+   "h": 44,
+   "t": "shape",
+   "fs": "s",
+   "text": "Failure on record",
+   "k": "end",
+   "c": "red",
+   "lb": "b"
+  },
+  {
+   "id": "gpom05du7q0tl_ewe9614",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "1hcq6q1>pnxa3h:assoc:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_1hcq6q1"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_pnxa3h"
+   },
+   "st": "straight",
+   "ah": "none",
+   "dash": "dot"
+  },
+  {
+   "id": "gpom05du7q0tl_e1eunudh",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "1hcq6q1>48dvpg:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_1hcq6q1",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_48dvpg",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpom05du7q0tl_e1rlz5fo",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "48dvpg>nznq1l:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_48dvpg",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_nznq1l",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpom05du7q0tl_e1ncghv8",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "nznq1l>y07dm6:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_nznq1l",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_y07dm6",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpom05du7q0tl_euwb2fi",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "y07dm6>c9lcho:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_y07dm6",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_c9lcho",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpom05du7q0tl_e1h2mify",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "c9lcho>1v6y5zz:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_c9lcho",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_1v6y5zz",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpom05du7q0tl_ebathi5",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "1v6y5zz>hgsfyl:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_1v6y5zz",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_hgsfyl",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "lbl": "Yes"
+  },
+  {
+   "id": "gpom05du7q0tl_e7ukod6",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "hgsfyl>sg0db3:data:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_hgsfyl",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_sg0db3",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "dash": "dot"
+  },
+  {
+   "id": "gpom05du7q0tl_e72ylma",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "1v6y5zz>16wtuze:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_1v6y5zz",
+    "s": "b"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_16wtuze",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "lbl": "No"
+  },
+  {
+   "id": "gpom05du7q0tl_egwo4ky",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "1v6y5zz>12lg0iw:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_1v6y5zz",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_12lg0iw",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpom05du7q0tl_e8zm9qb",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "12lg0iw>1f9wq3v:data:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_12lg0iw",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_1f9wq3v",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "dash": "dot"
+  },
+  {
+   "id": "gpom05du7q0tl_edesj18",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "1f9wq3v>f64mvv:data:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_1f9wq3v",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_f64mvv",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "dash": "dot"
+  },
+  {
+   "id": "gpom05du7q0tl_eusphy0",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "f64mvv>1ize8be:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_f64mvv",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_1ize8be",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "lbl": "Yes"
+  },
+  {
+   "id": "gpom05du7q0tl_e1mj4afx",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "1ize8be>11jbmr5:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_1ize8be",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_11jbmr5",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpom05du7q0tl_eg3p136",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "11jbmr5>jgacg8:data:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_11jbmr5",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_jgacg8",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "dash": "dot"
+  },
+  {
+   "id": "gpom05du7q0tl_epvu8p0",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "jgacg8>1j98ed1:data:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_jgacg8",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_1j98ed1",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "dash": "dot"
+  },
+  {
+   "id": "gpom05du7q0tl_e1gx9db",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "1j98ed1>11i31a0:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_1j98ed1",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_11i31a0",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpom05du7q0tl_edfv8kw",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "f64mvv>nlmdwh:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_f64mvv",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_nlmdwh",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "lbl": "No"
+  },
+  {
+   "id": "gpom05du7q0tl_e1oo5mva",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "nlmdwh>1c8r1bp:msg:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_nlmdwh",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_1c8r1bp",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "dash": true,
+   "sc": 1
+  },
+  {
+   "id": "gpom05du7q0tl_eh2heq8",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "1c8r1bp>1auvqq1:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_1c8r1bp",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_1auvqq1",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpom05du7q0tl_e1n5gdx",
+   "g": 1,
+   "gp": "pom05du7q0tl",
+   "gk": "16wtuze>12lg0iw:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpom05du7q0tl_16wtuze",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpom05du7q0tl_12lg0iw",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gprweqtnuq0uv_1dlfsjf",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "1dlfsjf",
+   "gl": "Solution Analyser flows",
+   "ln": 17,
+   "sid": "night",
+   "js": {
+    "trigger": "schedule"
+   },
+   "f": [
+    [
+     "trigger",
+     "schedule"
+    ]
+   ],
+   "x": 137,
+   "y": 1394,
+   "w": 44,
+   "h": 44,
+   "t": "shape",
+   "fs": "s",
+   "text": "Every night at 02:00",
+   "k": "start",
+   "c": "green",
+   "lb": "b",
+   "ic": "timer"
+  },
+  {
+   "id": "gprweqtnuq0uv_1hugscl",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "1hugscl",
+   "gl": "Power Platform admin API",
+   "ln": 18,
+   "sid": "list",
+   "js": {
+    "type": "service",
+    "api": "Power Platform for Admins: List environments as admin"
+   },
+   "f": [
+    [
+     "type",
+     "service"
+    ],
+    [
+     "api",
+     "Power Platform for Admins: List environments as admin"
+    ]
+   ],
+   "x": 284,
+   "y": 1720,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "List the environments",
+   "k": "round",
+   "c": "white",
+   "ic": "service"
+  },
+  {
+   "id": "gprweqtnuq0uv_1qhwepa",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "1qhwepa",
+   "gl": "Solution Analyser flows",
+   "ln": 19,
+   "sid": "upsert",
+   "js": {
+    "type": "service",
+    "table": "sa_environment",
+    "loop": "each environment"
+   },
+   "f": [
+    [
+     "type",
+     "service"
+    ],
+    [
+     "table",
+     "sa_environment"
+    ],
+    [
+     "loop",
+     "each environment"
+    ]
+   ],
+   "x": 484,
+   "y": 1384,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Add or update each environment",
+   "k": "round",
+   "c": "white",
+   "ic": "service",
+   "loop": 1
+  },
+  {
+   "id": "gprweqtnuq0uv_13k4dtu",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "13k4dtu",
+   "gl": "Each environment (Dataverse)",
+   "ln": 20,
+   "sid": "sols",
+   "js": {
+    "type": "service",
+    "reads": "solution (isvisible = true); msdyn_solutionhistory where msdyn_operation = 0 (Import), msdyn_status = 1 (Completed), msdyn_endtime after the last scan",
+    "loop": "each environment"
+   },
+   "f": [
+    [
+     "type",
+     "service"
+    ],
+    [
+     "reads",
+     "solution (isvisible = true); msdyn_solutionhistory where msdyn_operation = 0 (Import), msdyn_status = 1 (Completed), msdyn_endtime after the last scan"
+    ],
+    [
+     "loop",
+     "each environment"
+    ]
+   ],
+   "x": 684,
+   "y": 1940,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Read the installed solutions",
+   "k": "round",
+   "c": "white",
+   "ic": "service",
+   "loop": 1
+  },
+  {
+   "id": "gprweqtnuq0uv_1mw3t64",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "1mw3t64",
+   "gl": "Each environment (Dataverse)",
+   "ln": 21,
+   "sid": "missed",
+   "x": 931,
+   "y": 1944,
+   "w": 56,
+   "h": 56,
+   "t": "shape",
+   "fs": "s",
+   "text": "Any import with no deployment row?",
+   "k": "gw",
+   "c": "yellow",
+   "lb": "a"
+  },
+  {
+   "id": "gprweqtnuq0uv_1cvpcje",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "1cvpcje",
+   "gl": "Solution Analyser flows",
+   "ln": 23,
+   "sid": "add",
+   "js": {
+    "type": "service",
+    "table": "sa_deployment",
+    "sets": "sa_method = Other, sa_sourcetable = msdyn_solutionhistory"
+   },
+   "f": [
+    [
+     "type",
+     "service"
+    ],
+    [
+     "table",
+     "sa_deployment"
+    ],
+    [
+     "sets",
+     "sa_method = Other, sa_sourcetable = msdyn_solutionhistory"
+    ]
+   ],
+   "x": 1084,
+   "y": 1384,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Add the missing deployments",
+   "k": "round",
+   "c": "white",
+   "ic": "service"
+  },
+  {
+   "id": "gprweqtnuq0uv_3m9z50",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "3m9z50",
+   "gl": "Solution Analyser flows",
+   "ln": 24,
+   "js": {
+    "process": "sa_capture"
+   },
+   "f": [
+    [
+     "process",
+     "sa_capture"
+    ]
+   ],
+   "x": 1284,
+   "y": 1384,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Capture deployments",
+   "k": "round",
+   "c": "white",
+   "sp": 1
+  },
+  {
+   "id": "gprweqtnuq0uv_1y3yzxq",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "1y3yzxq",
+   "gl": "Solution Analyser flows",
+   "ln": 26,
+   "x": 1084,
+   "y": 1494,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Nothing to add",
+   "k": "round",
+   "c": "white"
+  },
+  {
+   "id": "gprweqtnuq0uv_jpjz62",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "jpjz62",
+   "gl": "Solution Analyser flows",
+   "ln": 27,
+   "sid": "stamp",
+   "js": {
+    "type": "service",
+    "sets": "sa_environment.sa_lastscannedon"
+   },
+   "f": [
+    [
+     "type",
+     "service"
+    ],
+    [
+     "sets",
+     "sa_environment.sa_lastscannedon"
+    ]
+   ],
+   "x": 1084,
+   "y": 1604,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Stamp the last scan time",
+   "k": "round",
+   "c": "white",
+   "ic": "service"
+  },
+  {
+   "id": "gprweqtnuq0uv_3y2pry",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "3y2pry",
+   "gl": "Solution Analyser tables",
+   "ln": 28,
+   "js": {
+    "table": "sa_environment"
+   },
+   "f": [
+    [
+     "table",
+     "sa_environment"
+    ]
+   ],
+   "x": 1307,
+   "y": 2144,
+   "w": 104,
+   "h": 66,
+   "t": "shape",
+   "fs": "s",
+   "text": "Environments",
+   "k": "doc",
+   "c": "white"
+  },
+  {
+   "id": "gprweqtnuq0uv_1jjhmtt",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "1jjhmtt",
+   "gl": "Solution Analyser tables",
+   "ln": 29,
+   "x": 1537,
+   "y": 2155,
+   "w": 44,
+   "h": 44,
+   "t": "shape",
+   "fs": "s",
+   "text": "Scan complete",
+   "k": "end",
+   "c": "red",
+   "lb": "b"
+  },
+  {
+   "id": "gprweqtnuq0uv_ebd8tb4",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "1dlfsjf>1hugscl:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gprweqtnuq0uv_1dlfsjf",
+    "s": "r"
+   },
+   "b": {
+    "id": "gprweqtnuq0uv_1hugscl",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gprweqtnuq0uv_ef6syrt",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "1hugscl>1qhwepa:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gprweqtnuq0uv_1hugscl",
+    "s": "r"
+   },
+   "b": {
+    "id": "gprweqtnuq0uv_1qhwepa",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gprweqtnuq0uv_ep5iwsu",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "1qhwepa>13k4dtu:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gprweqtnuq0uv_1qhwepa",
+    "s": "r"
+   },
+   "b": {
+    "id": "gprweqtnuq0uv_13k4dtu",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gprweqtnuq0uv_e18tpds1",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "13k4dtu>1mw3t64:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gprweqtnuq0uv_13k4dtu",
+    "s": "r"
+   },
+   "b": {
+    "id": "gprweqtnuq0uv_1mw3t64",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gprweqtnuq0uv_e1qqniwl",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "1mw3t64>1cvpcje:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gprweqtnuq0uv_1mw3t64",
+    "s": "r"
+   },
+   "b": {
+    "id": "gprweqtnuq0uv_1cvpcje",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "lbl": "Yes"
+  },
+  {
+   "id": "gprweqtnuq0uv_e2v3o7r",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "1cvpcje>3m9z50:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gprweqtnuq0uv_1cvpcje",
+    "s": "r"
+   },
+   "b": {
+    "id": "gprweqtnuq0uv_3m9z50",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gprweqtnuq0uv_ect9jw0",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "1mw3t64>1y3yzxq:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gprweqtnuq0uv_1mw3t64",
+    "s": "r"
+   },
+   "b": {
+    "id": "gprweqtnuq0uv_1y3yzxq",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "lbl": "No"
+  },
+  {
+   "id": "gprweqtnuq0uv_eop12ej",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "1mw3t64>jpjz62:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gprweqtnuq0uv_1mw3t64",
+    "s": "r"
+   },
+   "b": {
+    "id": "gprweqtnuq0uv_jpjz62",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gprweqtnuq0uv_e12jzd6b",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "jpjz62>3y2pry:data:1",
+   "t": "line",
+   "a": {
+    "id": "gprweqtnuq0uv_jpjz62",
+    "s": "r"
+   },
+   "b": {
+    "id": "gprweqtnuq0uv_3y2pry",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "dash": "dot"
+  },
+  {
+   "id": "gprweqtnuq0uv_e1ptnsgz",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "3y2pry>1jjhmtt:data:1",
+   "t": "line",
+   "a": {
+    "id": "gprweqtnuq0uv_3y2pry",
+    "s": "r"
+   },
+   "b": {
+    "id": "gprweqtnuq0uv_1jjhmtt",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "dash": "dot"
+  },
+  {
+   "id": "gprweqtnuq0uv_e1ckx6xb",
+   "g": 1,
+   "gp": "prweqtnuq0uv",
+   "gk": "jpjz62>1cvpcje:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gprweqtnuq0uv_jpjz62",
+    "s": "b"
+   },
+   "b": {
+    "id": "gprweqtnuq0uv_1cvpcje",
+    "s": "b"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "bend": "max"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_p5dxzy",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "p5dxzy",
+   "gl": "Maker",
+   "ln": 17,
+   "sid": "exp",
+   "x": 1898,
+   "y": 1414,
+   "w": 44,
+   "h": 44,
+   "t": "shape",
+   "fs": "s",
+   "text": "Export the solution from Development",
+   "k": "start",
+   "c": "green",
+   "lb": "b"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_3kqhcz",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "3kqhcz",
+   "gl": "Maker",
+   "ln": 18,
+   "sid": "imp",
+   "js": {
+    "type": "user",
+    "table": "sa_solutionimport"
+   },
+   "f": [
+    [
+     "type",
+     "user"
+    ],
+    [
+     "table",
+     "sa_solutionimport"
+    ]
+   ],
+   "x": 2045,
+   "y": 1404,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Import the zip into the Solution Analyser hub",
+   "k": "round",
+   "c": "white",
+   "ic": "user"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_9jae5q",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "9jae5q",
+   "gl": "Maker",
+   "ln": 19,
+   "sid": "par",
+   "x": 2292,
+   "y": 1408,
+   "w": 56,
+   "h": 56,
+   "t": "shape",
+   "fs": "s",
+   "text": "Review in parallel",
+   "k": "pgw",
+   "c": "yellow",
+   "lb": "a"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_f2p5xd",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "f2p5xd",
+   "gl": "Solution Analyser apps",
+   "ln": 21,
+   "sid": "dd",
+   "js": {
+    "type": "user",
+    "table": "sa_diagram"
+   },
+   "f": [
+    [
+     "type",
+     "user"
+    ],
+    [
+     "table",
+     "sa_diagram"
+    ]
+   ],
+   "x": 2445,
+   "y": 1540,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Check tables, forms and views in Dataverse Diagram",
+   "k": "round",
+   "c": "white",
+   "ic": "user"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_1pwpqx3",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "1pwpqx3",
+   "gl": "Solution Analyser apps",
+   "ln": 23,
+   "sid": "aa",
+   "js": {
+    "type": "user",
+    "table": "sa_appreview"
+   },
+   "f": [
+    [
+     "type",
+     "user"
+    ],
+    [
+     "table",
+     "sa_appreview"
+    ]
+   ],
+   "x": 2445,
+   "y": 1650,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Review screens and formulas in App Atlas",
+   "k": "round",
+   "c": "white",
+   "ic": "user"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_11e12l4",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "11e12l4",
+   "gl": "Solution Analyser apps",
+   "ln": 25,
+   "sid": "pc",
+   "js": {
+    "type": "user",
+    "table": "sa_processboard"
+   },
+   "f": [
+    [
+     "type",
+     "user"
+    ],
+    [
+     "table",
+     "sa_processboard"
+    ]
+   ],
+   "x": 2445,
+   "y": 1760,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Map the cloud flows in Process Canvas",
+   "k": "round",
+   "c": "white",
+   "ic": "user"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_1t88x5",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "1t88x5",
+   "gl": "Reviewer",
+   "ln": 26,
+   "sid": "req",
+   "js": {
+    "type": "user",
+    "table": "sa_requirementset"
+   },
+   "f": [
+    [
+     "type",
+     "user"
+    ],
+    [
+     "table",
+     "sa_requirementset"
+    ]
+   ],
+   "x": 2445,
+   "y": 1896,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Trace requirements to what was built",
+   "k": "round",
+   "c": "white",
+   "ic": "user"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_xhfkgk",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "xhfkgk",
+   "gl": "Reviewer",
+   "ln": 27,
+   "sid": "pass",
+   "x": 2692,
+   "y": 1900,
+   "w": 56,
+   "h": 56,
+   "t": "shape",
+   "fs": "s",
+   "text": "Everything signed off?",
+   "k": "gw",
+   "c": "yellow",
+   "lb": "a"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_dyxh4o",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "dyxh4o",
+   "gl": "Solution owner",
+   "ln": 29,
+   "sid": "sign",
+   "js": {
+    "type": "user"
+   },
+   "f": [
+    [
+     "type",
+     "user"
+    ]
+   ],
+   "x": 2845,
+   "y": 2012,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Approve the version for Test",
+   "k": "round",
+   "c": "white",
+   "ic": "user"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_9f3rmw",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "9f3rmw",
+   "gl": "Maker",
+   "ln": 30,
+   "js": {
+    "process": "sa_capture"
+   },
+   "f": [
+    [
+     "process",
+     "sa_capture"
+    ]
+   ],
+   "x": 3045,
+   "y": 1404,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Deploy with Pipelines",
+   "k": "round",
+   "c": "white",
+   "sp": 1
+  },
+  {
+   "id": "gpp7k4hj5q0ul_1dqcbwi",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "1dqcbwi",
+   "gl": "Maker",
+   "ln": 31,
+   "x": 3298,
+   "y": 1414,
+   "w": 44,
+   "h": 44,
+   "t": "shape",
+   "fs": "s",
+   "text": "Ready to deploy",
+   "k": "end",
+   "c": "red",
+   "lb": "b"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_1bpr5da",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "1bpr5da",
+   "gl": "Maker",
+   "ln": 33,
+   "sid": "fix",
+   "js": {
+    "type": "user"
+   },
+   "f": [
+    [
+     "type",
+     "user"
+    ]
+   ],
+   "x": 2845,
+   "y": 1404,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Fix and export again",
+   "k": "round",
+   "c": "white",
+   "ic": "user"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_e16ypyj5",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "p5dxzy>3kqhcz:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpp7k4hj5q0ul_p5dxzy",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpp7k4hj5q0ul_3kqhcz",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_ezwkakg",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "3kqhcz>9jae5q:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpp7k4hj5q0ul_3kqhcz",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpp7k4hj5q0ul_9jae5q",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_e1rcknvv",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "9jae5q>f2p5xd:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpp7k4hj5q0ul_9jae5q",
+    "s": "b"
+   },
+   "b": {
+    "id": "gpp7k4hj5q0ul_f2p5xd",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "lbl": "Data model"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_e187j2ls",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "9jae5q>1pwpqx3:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpp7k4hj5q0ul_9jae5q",
+    "s": "b"
+   },
+   "b": {
+    "id": "gpp7k4hj5q0ul_1pwpqx3",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "lbl": "Apps"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_ex4vidq",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "9jae5q>11e12l4:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpp7k4hj5q0ul_9jae5q",
+    "s": "b"
+   },
+   "b": {
+    "id": "gpp7k4hj5q0ul_11e12l4",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "lbl": "Flows"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_ej8p4fq",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "9jae5q>1t88x5:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpp7k4hj5q0ul_9jae5q",
+    "s": "b"
+   },
+   "b": {
+    "id": "gpp7k4hj5q0ul_1t88x5",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_esk8xwu",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "1t88x5>xhfkgk:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpp7k4hj5q0ul_1t88x5",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpp7k4hj5q0ul_xhfkgk",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_ea1os7o",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "xhfkgk>dyxh4o:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpp7k4hj5q0ul_xhfkgk",
+    "s": "b"
+   },
+   "b": {
+    "id": "gpp7k4hj5q0ul_dyxh4o",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "lbl": "Yes"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_e1dzfpuh",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "dyxh4o>9f3rmw:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpp7k4hj5q0ul_dyxh4o",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpp7k4hj5q0ul_9f3rmw",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_e18rk5ek",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "9f3rmw>1dqcbwi:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpp7k4hj5q0ul_9f3rmw",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpp7k4hj5q0ul_1dqcbwi",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_e10gnp11",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "xhfkgk>1bpr5da:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpp7k4hj5q0ul_xhfkgk",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpp7k4hj5q0ul_1bpr5da",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "lbl": "No"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_e1gsnf3o",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "1bpr5da>3kqhcz:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpp7k4hj5q0ul_1bpr5da",
+    "s": "b"
+   },
+   "b": {
+    "id": "gpp7k4hj5q0ul_3kqhcz",
+    "s": "b"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "bend": "max"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_eskeju8",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "1t88x5>f2p5xd:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpp7k4hj5q0ul_1t88x5",
+    "s": "b"
+   },
+   "b": {
+    "id": "gpp7k4hj5q0ul_f2p5xd",
+    "s": "b"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "bend": "max"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_e1itym4x",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "1t88x5>1pwpqx3:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpp7k4hj5q0ul_1t88x5",
+    "s": "b"
+   },
+   "b": {
+    "id": "gpp7k4hj5q0ul_1pwpqx3",
+    "s": "b"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "bend": "max"
+  },
+  {
+   "id": "gpp7k4hj5q0ul_ebylg43",
+   "g": 1,
+   "gp": "pp7k4hj5q0ul",
+   "gk": "1t88x5>11e12l4:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpp7k4hj5q0ul_1t88x5",
+    "s": "b"
+   },
+   "b": {
+    "id": "gpp7k4hj5q0ul_11e12l4",
+    "s": "b"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "bend": "max"
+  },
+  {
+   "id": "gpy32k1i6q0u9_15ciqsf",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "15ciqsf",
+   "gl": "Solution Analyser flows",
+   "ln": 17,
+   "sid": "go",
+   "js": {
+    "trigger": "message",
+    "from": "sa_capture"
+   },
+   "f": [
+    [
+     "trigger",
+     "message"
+    ],
+    [
+     "from",
+     "sa_capture"
+    ]
+   ],
+   "x": 137,
+   "y": 2510,
+   "w": 44,
+   "h": 44,
+   "t": "shape",
+   "fs": "s",
+   "text": "Deployment documented",
+   "k": "start",
+   "c": "green",
+   "lb": "b",
+   "ic": "receive"
+  },
+  {
+   "id": "gpy32k1i6q0u9_t07o02",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "t07o02",
+   "gl": "Solution Analyser flows",
+   "ln": 18,
+   "sid": "gather",
+   "js": {
+    "type": "service",
+    "reads": "sa_deployment, sa_solutionversion, sa_componentchange, sa_environment"
+   },
+   "f": [
+    [
+     "type",
+     "service"
+    ],
+    [
+     "reads",
+     "sa_deployment, sa_solutionversion, sa_componentchange, sa_environment"
+    ]
+   ],
+   "x": 284,
+   "y": 2500,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Gather the deployment, version and changes",
+   "k": "round",
+   "c": "white",
+   "ic": "service"
+  },
+  {
+   "id": "gpy32k1i6q0u9_s78qcg",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "s78qcg",
+   "gl": "Solution Analyser flows",
+   "ln": 19,
+   "sid": "prev",
+   "js": {
+    "type": "service",
+    "table": "sa_releasenote"
+   },
+   "f": [
+    [
+     "type",
+     "service"
+    ],
+    [
+     "table",
+     "sa_releasenote"
+    ]
+   ],
+   "x": 484,
+   "y": 2500,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Find the last release note for this solution",
+   "k": "round",
+   "c": "white",
+   "ic": "service"
+  },
+  {
+   "id": "gpy32k1i6q0u9_1poa036",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "1poa036",
+   "gl": "Solution Analyser flows",
+   "ln": 20,
+   "sid": "draft",
+   "js": {
+    "type": "script",
+    "sections": [
+     "Summary",
+     "Tables and columns",
+     "Forms and views",
+     "Apps",
+     "Cloud flows",
+     "Security",
+     "Environment variables and connections",
+     "Known issues"
+    ]
+   },
+   "f": [
+    [
+     "type",
+     "script"
+    ],
+    [
+     "sections",
+     "[\n  \"Summary\",\n  \"Tables and columns\",\n  \"Forms and views\",\n  \"Apps\",\n  \"Cloud flows\",\n  \"Security\",\n  \"Environment variables and connections\",\n  \"Known issues\"\n]"
+    ]
+   ],
+   "x": 684,
+   "y": 2500,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Draft the note: what changed, where, by whom",
+   "k": "round",
+   "c": "white",
+   "ic": "script"
+  },
+  {
+   "id": "gpy32k1i6q0u9_lm20kx",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "lm20kx",
+   "gl": "Solution Analyser tables",
+   "ln": 21,
+   "js": {
+    "table": "sa_releasenote",
+    "status": "Draft"
+   },
+   "f": [
+    [
+     "table",
+     "sa_releasenote"
+    ],
+    [
+     "status",
+     "Draft"
+    ]
+   ],
+   "x": 907,
+   "y": 2681,
+   "w": 104,
+   "h": 66,
+   "t": "shape",
+   "fs": "s",
+   "text": "Release Note (Draft)",
+   "k": "doc",
+   "c": "white"
+  },
+  {
+   "id": "gpy32k1i6q0u9_1qzgvz0",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "1qzgvz0",
+   "gl": "Solution Analyser apps",
+   "ln": 22,
+   "sid": "links",
+   "js": {
+    "type": "service",
+    "reads": "sa_solutionimport, sa_diagram, sa_processboard, sa_plan, sa_requirementset"
+   },
+   "f": [
+    [
+     "type",
+     "service"
+    ],
+    [
+     "reads",
+     "sa_solutionimport, sa_diagram, sa_processboard, sa_plan, sa_requirementset"
+    ]
+   ],
+   "x": 1084,
+   "y": 2887,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Link the diagram, boards and plan from the matching Solution Analyser project",
+   "k": "round",
+   "c": "white",
+   "ic": "service"
+  },
+  {
+   "id": "gpy32k1i6q0u9_wvxj0g",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "wvxj0g",
+   "gl": "Solution Analyser apps",
+   "ln": 23,
+   "sid": "prod",
+   "x": 1331,
+   "y": 2891,
+   "w": 56,
+   "h": 56,
+   "t": "shape",
+   "fs": "s",
+   "text": "Deployed to Production?",
+   "k": "gw",
+   "c": "yellow",
+   "lb": "a"
+  },
+  {
+   "id": "gpy32k1i6q0u9_1gycell",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "1gycell",
+   "gl": "Solution owner",
+   "ln": 25,
+   "sid": "review",
+   "js": {
+    "type": "user",
+    "sla": "2 working days"
+   },
+   "f": [
+    [
+     "type",
+     "user"
+    ],
+    [
+     "sla",
+     "2 working days"
+    ]
+   ],
+   "x": 1484,
+   "y": 3064,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Review the note",
+   "k": "round",
+   "c": "white",
+   "ic": "user"
+  },
+  {
+   "id": "gpy32k1i6q0u9_187woms",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "187woms",
+   "gl": "Solution owner",
+   "ln": 26,
+   "x": 1731,
+   "y": 3068,
+   "w": 56,
+   "h": 56,
+   "t": "shape",
+   "fs": "s",
+   "text": "Ready to publish?",
+   "k": "gw",
+   "c": "yellow",
+   "lb": "a"
+  },
+  {
+   "id": "gpy32k1i6q0u9_1h7l0j6",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "1h7l0j6",
+   "gl": "Solution owner",
+   "ln": 28,
+   "sid": "pub",
+   "js": {
+    "type": "user",
+    "sets": "sa_status = Published"
+   },
+   "f": [
+    [
+     "type",
+     "user"
+    ],
+    [
+     "sets",
+     "sa_status = Published"
+    ]
+   ],
+   "x": 1884,
+   "y": 3064,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Publish the note",
+   "k": "round",
+   "c": "white",
+   "ic": "user"
+  },
+  {
+   "id": "gpy32k1i6q0u9_1i7s3en",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "1i7s3en",
+   "gl": "Solution owner",
+   "ln": 29,
+   "x": 2137,
+   "y": 3074,
+   "w": 44,
+   "h": 44,
+   "t": "shape",
+   "fs": "s",
+   "text": "Release notes published",
+   "k": "end",
+   "c": "red",
+   "lb": "b"
+  },
+  {
+   "id": "gpy32k1i6q0u9_15kddvy",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "15kddvy",
+   "gl": "Solution owner",
+   "ln": 31,
+   "js": {
+    "type": "user"
+   },
+   "f": [
+    [
+     "type",
+     "user"
+    ]
+   ],
+   "x": 1884,
+   "y": 3174,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Edit the note",
+   "k": "round",
+   "c": "white",
+   "ic": "user"
+  },
+  {
+   "id": "gpy32k1i6q0u9_16kpbt2",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "16kpbt2",
+   "gl": "Solution Analyser flows",
+   "ln": 34,
+   "sid": "auto",
+   "js": {
+    "type": "service"
+   },
+   "f": [
+    [
+     "type",
+     "service"
+    ]
+   ],
+   "x": 1484,
+   "y": 2500,
+   "w": 150,
+   "h": 64,
+   "t": "shape",
+   "fs": "s",
+   "text": "Publish automatically",
+   "k": "round",
+   "c": "white",
+   "ic": "service"
+  },
+  {
+   "id": "gpy32k1i6q0u9_i3ssin",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "i3ssin",
+   "gl": "Solution Analyser flows",
+   "ln": 35,
+   "x": 1737,
+   "y": 2510,
+   "w": 44,
+   "h": 44,
+   "t": "shape",
+   "fs": "s",
+   "text": "Environment history updated",
+   "k": "end",
+   "c": "red",
+   "lb": "b"
+  },
+  {
+   "id": "gpy32k1i6q0u9_e1i6nxpv",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "15ciqsf>t07o02:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpy32k1i6q0u9_15ciqsf",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpy32k1i6q0u9_t07o02",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpy32k1i6q0u9_ea0wfg2",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "t07o02>s78qcg:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpy32k1i6q0u9_t07o02",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpy32k1i6q0u9_s78qcg",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpy32k1i6q0u9_e19zbfa2",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "s78qcg>1poa036:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpy32k1i6q0u9_s78qcg",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpy32k1i6q0u9_1poa036",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpy32k1i6q0u9_e1snchn6",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "1poa036>lm20kx:data:1",
+   "t": "line",
+   "a": {
+    "id": "gpy32k1i6q0u9_1poa036",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpy32k1i6q0u9_lm20kx",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "dash": "dot"
+  },
+  {
+   "id": "gpy32k1i6q0u9_ex3lo6h",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "lm20kx>1qzgvz0:data:1",
+   "t": "line",
+   "a": {
+    "id": "gpy32k1i6q0u9_lm20kx",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpy32k1i6q0u9_1qzgvz0",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "dash": "dot"
+  },
+  {
+   "id": "gpy32k1i6q0u9_ebn021c",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "1qzgvz0>wvxj0g:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpy32k1i6q0u9_1qzgvz0",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpy32k1i6q0u9_wvxj0g",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpy32k1i6q0u9_e1hseamm",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "wvxj0g>1gycell:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpy32k1i6q0u9_wvxj0g",
+    "s": "b"
+   },
+   "b": {
+    "id": "gpy32k1i6q0u9_1gycell",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "lbl": "Yes"
+  },
+  {
+   "id": "gpy32k1i6q0u9_e17yyuha",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "1gycell>187woms:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpy32k1i6q0u9_1gycell",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpy32k1i6q0u9_187woms",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpy32k1i6q0u9_e1s3w7kv",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "187woms>1h7l0j6:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpy32k1i6q0u9_187woms",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpy32k1i6q0u9_1h7l0j6",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "lbl": "Yes"
+  },
+  {
+   "id": "gpy32k1i6q0u9_exf55a1",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "1h7l0j6>1i7s3en:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpy32k1i6q0u9_1h7l0j6",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpy32k1i6q0u9_1i7s3en",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpy32k1i6q0u9_e1w8oguz",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "187woms>15kddvy:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpy32k1i6q0u9_187woms",
+    "s": "b"
+   },
+   "b": {
+    "id": "gpy32k1i6q0u9_15kddvy",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "lbl": "No"
+  },
+  {
+   "id": "gpy32k1i6q0u9_e55jdpt",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "wvxj0g>16kpbt2:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpy32k1i6q0u9_wvxj0g",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpy32k1i6q0u9_16kpbt2",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "lbl": "No"
+  },
+  {
+   "id": "gpy32k1i6q0u9_e1kiqfei",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "16kpbt2>i3ssin:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpy32k1i6q0u9_16kpbt2",
+    "s": "r"
+   },
+   "b": {
+    "id": "gpy32k1i6q0u9_i3ssin",
+    "s": "l"
+   },
+   "st": "elbow",
+   "ah": "end"
+  },
+  {
+   "id": "gpy32k1i6q0u9_e73qpc",
+   "g": 1,
+   "gp": "py32k1i6q0u9",
+   "gk": "15kddvy>1gycell:seq:1",
+   "t": "line",
+   "a": {
+    "id": "gpy32k1i6q0u9_15kddvy",
+    "s": "b"
+   },
+   "b": {
+    "id": "gpy32k1i6q0u9_1gycell",
+    "s": "b"
+   },
+   "st": "elbow",
+   "ah": "end",
+   "bend": "max"
+  }
+ ],
+ "sols": [],
+ "procs": [
+  {
+   "id": "pom05du7q0tl",
+   "code": "// Solution Analyser: capture every deployment, in every environment, as it happens.\n// Process Canvas: Import ▸ BPNL file, or Paste BPNL. Or import SolutionAnalyser.board.json for all four processes.\nProcess sa_capture {\n\tname: \"Capture deployments\"\n\tgroup: \"Solution Analyser\"\n\ttags: \"deployments, auto documentation\"\n\tlinks: \"sa_scan, sa_autodoc\"\n\towner: \"Platform team\"\n\tstatus: \"To be\"\n\tlanes {\n\t\tHOST: \"Pipelines host environment\" [color: blue]\n\t\tTGT: \"Target environment (Dataverse)\" [color: teal]\n\t\tFLOW: \"Solution Analyser flows\" [color: purple]\n\t\tSA: \"Solution Analyser tables\" [color: navy]\n\t\tADM: \"Platform admin\" [color: orange]\n\t}\n}\n\n\\> #start Pipeline deployment completes [HOST] {\"trigger\": \"message\", \"connector\": \"Microsoft Dataverse: When an action is performed\", \"catalog\": \"Microsoft Dataverse Common\", \"category\": \"Power Platform Pipelines\", \"action\": \"OnDeploymentCompleted\"}\n\t*> Manual imports, PAC CLI and DevOps imports raise no event: the nightly scan finds them in msdyn_solutionhistory and calls this process [color: blue]\n-> #run Read the stage run [FLOW] {\"type\": \"service\", \"reads\": \"deploymentstagerun: artifactname, artifactversion, operation, operationstatus, stagerunstatus, starttime, endtime, errormessage, targetdeploymentenvironment, deploymentsettingsjson\"}\n-> #read Read the target's solution history [TGT] {\"type\": \"service\", \"reads\": \"msdyn_solutionhistory (virtual table): msdyn_name, msdyn_solutionversion, msdyn_operation, msdyn_suboperation, msdyn_status, msdyn_result, msdyn_starttime, msdyn_endtime, msdyn_ismanaged, msdyn_publishername, msdyn_exceptionmessage\"}\n-> #env Find or add the environment [FLOW] {\"type\": \"service\", \"table\": \"sa_environment\", \"match\": \"sa_ppenvironmentid\"}\n-> #ver Find or add the solution version [FLOW] {\"type\": \"service\", \"table\": \"sa_solutionversion\", \"match\": \"sa_uniquename + sa_version\"}\nG> #isnew First time this version is seen?\n\tY>\n\t\t-> #snap Snapshot the components [FLOW] {\"type\": \"service\", \"reads\": \"solution, solutioncomponent, msdyn_solutioncomponentsummary, dependency\"}\n\t\tD> Solution Version [SA] {\"table\": \"sa_solutionversion\"}\n\tN>\n\t\t-> Use the existing version [FLOW] @dep\n-> #dep Add the deployment [FLOW] {\"type\": \"service\", \"table\": \"sa_deployment\", \"sets\": \"environment, version, previous version, operation, method, status, started, completed, deployed by, source table and row\"}\nD> Deployment [SA] {\"table\": \"sa_deployment\"}\nG> #ok Import succeeded?\n\tY>\n\t\t-> #diff Compare with the version that was there before [FLOW] {\"type\": \"script\", \"compares\": \"component snapshot of sa_previousversionid with sa_solutionversionid\"}\n\t\t-> #chg Add a component change per difference [FLOW] {\"type\": \"service\", \"table\": \"sa_componentchange\", \"loop\": \"each added, updated or removed component\"}\n\t\tD> Component Changes [SA] {\"table\": \"sa_componentchange\"}\n\t\tP> Write release notes [FLOW] {\"process\": \"sa_autodoc\"}\n\t\t/> Deployment documented\n\tN>\n\t\t-> #fail Record the error [FLOW] {\"type\": \"service\", \"sets\": \"sa_status = Failed, sa_result = msdyn_exceptionmessage\"}\n\t\t_> Tell the platform team [ADM] {\"type\": \"send\", \"channel\": \"Teams\"}\n\t\t/> Failure on record\n",
+   "origin": {
+    "x": 0,
+    "y": 30
+   },
+   "gpos": {},
+   "gedge": {}
+  },
+  {
+   "id": "py32k1i6q0u9",
+   "code": "// Solution Analyser: write release notes from a deployment and its component changes.\nProcess sa_autodoc {\n\tname: \"Write release notes\"\n\tgroup: \"Solution Analyser\"\n\ttags: \"auto documentation\"\n\tlinks: \"sa_capture\"\n\towner: \"Platform team\"\n\tstatus: \"To be\"\n\tlanes {\n\t\tFLOW: \"Solution Analyser flows\" [color: purple]\n\t\tSA: \"Solution Analyser tables\" [color: navy]\n\t\tAPP: \"Solution Analyser apps\" [color: blue]\n\t\tOWN: \"Solution owner\" [color: green]\n\t}\n}\n\n\\> #go Deployment documented [FLOW] {\"trigger\": \"message\", \"from\": \"sa_capture\"}\n-> #gather Gather the deployment, version and changes [FLOW] {\"type\": \"service\", \"reads\": \"sa_deployment, sa_solutionversion, sa_componentchange, sa_environment\"}\n-> #prev Find the last release note for this solution [FLOW] {\"type\": \"service\", \"table\": \"sa_releasenote\"}\n-> #draft Draft the note: what changed, where, by whom [FLOW] {\"type\": \"script\", \"sections\": [\"Summary\", \"Tables and columns\", \"Forms and views\", \"Apps\", \"Cloud flows\", \"Security\", \"Environment variables and connections\", \"Known issues\"]}\nD> Release Note (Draft) [SA] {\"table\": \"sa_releasenote\", \"status\": \"Draft\"}\n-> #links Link the diagram, boards and plan from the matching Solution Analyser project [APP] {\"type\": \"service\", \"reads\": \"sa_solutionimport, sa_diagram, sa_processboard, sa_plan, sa_requirementset\"}\nG> #prod Deployed to Production?\n\tY>\n\t\t-> #review Review the note [OWN] {\"type\": \"user\", \"sla\": \"2 working days\"}\n\t\tG> Ready to publish?\n\t\t\tY>\n\t\t\t\t-> #pub Publish the note [OWN] {\"type\": \"user\", \"sets\": \"sa_status = Published\"}\n\t\t\t\t/> Release notes published\n\t\t\tN>\n\t\t\t\t-> Edit the note [OWN] {\"type\": \"user\"}\n\t\t\t\tG< @review\n\tN>\n\t\t-> #auto Publish automatically [FLOW] {\"type\": \"service\"}\n\t\t/> Environment history updated\n",
+   "origin": {
+    "x": 0,
+    "y": 2474.163558959961
+   },
+   "gpos": {},
+   "gedge": {}
+  },
+  {
+   "id": "pp7k4hj5q0ul",
+   "code": "// Solution Analyser: review a solution before it moves on, using the Solution Analyser apps.\nProcess sa_review {\n\tname: \"Solution review and sign-off\"\n\tgroup: \"Solution Analyser\"\n\ttags: \"review\"\n\tlinks: \"sa_capture\"\n\towner: \"Solution owner\"\n\tstatus: \"To be\"\n\tlanes {\n\t\tDEV: \"Maker\" [color: blue]\n\t\tAPP: \"Solution Analyser apps\" [color: purple]\n\t\tREV: \"Reviewer\" [color: teal]\n\t\tOWN: \"Solution owner\" [color: green]\n\t}\n}\n\n\\> #exp Export the solution from Development [DEV]\n-> #imp Import the zip into the Solution Analyser hub [DEV] {\"type\": \"user\", \"table\": \"sa_solutionimport\"}\n+> #par Review in parallel\n\t1> |Data model|\n\t\t-> #dd Check tables, forms and views in Dataverse Diagram [APP] {\"type\": \"user\", \"table\": \"sa_diagram\"}\n\t2> |Apps|\n\t\t-> #aa Review screens and formulas in App Atlas [APP] {\"type\": \"user\", \"table\": \"sa_appreview\"}\n\t3> |Flows|\n\t\t-> #pc Map the cloud flows in Process Canvas [APP] {\"type\": \"user\", \"table\": \"sa_processboard\"}\n-> #req Trace requirements to what was built [REV] @dd @aa @pc {\"type\": \"user\", \"table\": \"sa_requirementset\"}\nG> #pass Everything signed off?\n\tY>\n\t\t-> #sign Approve the version for Test [OWN] {\"type\": \"user\"}\n\t\tP> Deploy with Pipelines [DEV] {\"process\": \"sa_capture\"}\n\t\t/> Ready to deploy\n\tN>\n\t\t-> #fix Fix and export again [DEV] {\"type\": \"user\"}\n\t\tG< @imp\n",
+   "origin": {
+    "x": 1761,
+    "y": 1357.6616668701172
+   },
+   "gpos": {},
+   "gedge": {}
+  },
+  {
+   "id": "prweqtnuq0uv",
+   "code": "// Solution Analyser: nightly check that nothing was deployed without being captured.\nProcess sa_scan {\n\tname: \"Nightly environment scan\"\n\tgroup: \"Solution Analyser\"\n\ttags: \"deployments, auto documentation\"\n\tlinks: \"sa_capture\"\n\towner: \"Platform team\"\n\tstatus: \"To be\"\n\tlanes {\n\t\tFLOW: \"Solution Analyser flows\" [color: purple]\n\t\tPPAC: \"Power Platform admin API\" [color: blue]\n\t\tTGT: \"Each environment (Dataverse)\" [color: teal]\n\t\tSA: \"Solution Analyser tables\" [color: navy]\n\t}\n}\n\n\\> #night Every night at 02:00 [FLOW] {\"trigger\": \"schedule\"}\n-> #list List the environments [PPAC] {\"type\": \"service\", \"api\": \"Power Platform for Admins: List environments as admin\"}\n-> #upsert Add or update each environment [FLOW] {\"type\": \"service\", \"table\": \"sa_environment\", \"loop\": \"each environment\"}\n-> #sols Read the installed solutions [TGT] {\"type\": \"service\", \"reads\": \"solution (isvisible = true); msdyn_solutionhistory where msdyn_operation = 0 (Import), msdyn_status = 1 (Completed), msdyn_endtime after the last scan\", \"loop\": \"each environment\"}\nG> #missed Any import with no deployment row?\n\tY>\n\t\t-> #add Add the missing deployments [FLOW] {\"type\": \"service\", \"table\": \"sa_deployment\", \"sets\": \"sa_method = Other, sa_sourcetable = msdyn_solutionhistory\"}\n\t\tP> Capture deployments [FLOW] {\"process\": \"sa_capture\"}\n\tN>\n\t\t-> Nothing to add [FLOW]\n-> #stamp Stamp the last scan time [FLOW] @add {\"type\": \"service\", \"sets\": \"sa_environment.sa_lastscannedon\"}\nD> Environments [SA] {\"table\": \"sa_environment\"}\n/> Scan complete\n",
+   "origin": {
+    "x": 0,
+    "y": 1357.6616668701172
+   },
+   "gpos": {},
+   "gedge": {}
+  }
+ ],
+ "cur": "prweqtnuq0uv",
+ "recent": [
+  "prweqtnuq0uv",
+  "pp7k4hj5q0ul",
+  "py32k1i6q0u9",
+  "pom05du7q0tl"
+ ]
+}
