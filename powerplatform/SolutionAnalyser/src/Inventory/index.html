@@ -94,8 +94,13 @@ td.cell{min-width:128px}td.cell .tag{margin:2px 4px 0 0}td.cell .v{font:500 13px
 .nil{color:var(--muted);padding:18px 14px;margin:0}
 .busy{display:flex;gap:10px;align-items:center;background:var(--accent-soft);color:var(--ink);border-radius:8px;padding:10px 14px;margin-bottom:16px}.busy[hidden]{display:none}.busy.bad{background:color-mix(in srgb,var(--err) 12%,transparent)}
 .busy progress{accent-color:var(--accent);width:160px}
+/* a list fills the page and scrolls inside its own box, so its headings and both scrollbars are always in view */
+.sheet.full{height:100%;display:flex;flex-direction:column;padding-bottom:22px}.sheet.full>*{flex:none}.sheet.full>#sheet{flex:1 1 0;min-height:300px;display:flex;flex-direction:column}.sheet.full>#sheet>*{flex:none}.sheet.full>#sheet>.box{flex:0 1 auto;min-height:0;margin-bottom:0}
+.box thead th{position:sticky;top:0;z-index:2;box-shadow:inset 0 -1px var(--line)}.matrix{max-height:max(320px,calc(100dvh - 190px))}
+.matrix th:first-child,.matrix td:first-child{position:sticky;left:0;z-index:1;background:var(--panel)}.matrix thead th:first-child{z-index:3}.matrix tr:hover td:first-child{background:var(--soft)}.matrix tr.on td:first-child{background:var(--accent-soft)}
+@media (max-width:640px){.matrix td:first-child{min-width:130px;max-width:150px}}
 /* choosing what is relevant */
-.sheet>#sheet>.sub{max-width:760px}.pick{max-height:calc(100dvh - 230px);margin-bottom:0}.pick tbody tr{cursor:default}.pick thead th{position:sticky;top:0;z-index:2;vertical-align:top;white-space:normal;min-width:140px}
+.sheet>#sheet>.sub{max-width:760px}.pick tbody tr{cursor:default}.pick thead th{vertical-align:top;white-space:normal;min-width:140px}
 .pick th:first-child,.pick td:first-child{position:sticky;left:0;z-index:1;background:var(--panel);min-width:220px}.pick thead th:first-child{z-index:3}.pick tr:hover td:first-child{background:var(--soft)}
 .pick .pub td{background:var(--soft);position:static}.pick .pub .tk{position:sticky;left:12px;width:max-content;max-width:300px}.pick th select{margin-top:6px;height:28px;width:100%;border:1px solid var(--line);border-radius:6px;background:var(--panel);font-size:12.5px;padding:0 4px}.pick th b{color:var(--ink)}.pick th small{display:block;font-weight:400}.pick .pub small{display:inline}
 .tk{display:flex;gap:9px;align-items:flex-start;cursor:pointer}.tk input{width:16px;height:16px;margin:2px 0 0;accent-color:var(--accent);flex:none}.tk>span{overflow-wrap:anywhere}.pick .out .tk>span{opacity:.6}

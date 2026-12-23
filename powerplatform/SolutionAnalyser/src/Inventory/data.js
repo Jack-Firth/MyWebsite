@@ -51,6 +51,7 @@
         });
       }
     },
+    async imported() { const j = await req('GET', "solutions?$select=version&$filter=uniquename eq 'SolutionAnalyser'"); return (j.value[0] || {}).version; },
     async waiting() { // scan results left by the cloud flow
       const head = await all(`sa_scans?$select=sa_scanid,sa_run,sa_kind&$filter=sa_kind eq 'done' and statecode eq 0`); const runs = [];
       for (const h of head) { const rs = await all(`sa_scans?$select=sa_scanid,sa_run,sa_kind,sa_scope,sa_scannedon,sa_data,_sa_environmentid_value&$filter=sa_run eq '${h.sa_run.replace(/'/g, "''")}'`);
@@ -92,7 +93,7 @@
       window.InventorySample.start(C, reg); TEST.next = 0; TEST.reg = reg; TEST.write(); return reg;
     },
     write() { try { localStorage.setItem(KEY, JSON.stringify({ v: 2, next: TEST.next, v1done: TEST.v1done, reg: Object.fromEntries(Object.entries(TEST.reg).map(([t, m]) => [t, [...m.values()]])) })); } catch (e) { console.warn(e); } },
-    async save() { TEST.write(); }, async waiting() { return []; }, async drop() {}, async linkZips() {},
+    async save() { TEST.write(); }, async waiting() { return []; }, async imported() { return ''; }, async drop() {}, async linkZips() {},
     async v1() { return TEST.v1done ? null : window.InventorySample.v1(); },
     tonight(reg) { const r = window.InventorySample.tonight(C, reg, TEST.next); TEST.next++; TEST.write(); return r; },
     reset() { localStorage.removeItem(KEY); }

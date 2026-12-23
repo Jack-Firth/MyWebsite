@@ -1,6 +1,6 @@
 """Build Solution Analyser from the website's Forge apps.
 
-    python3 build.py [--out dist] [--version 2.0.0.3] [--label "master @ abc1234"]
+    python3 build.py [--out dist] [--version 2.0.0.4] [--label "master @ abc1234"]
 
 Writes, under --out (default ./dist):
   webresources/   the apps as Dataverse web resources (sa_/SolutionAnalyser/<App>/...)
@@ -90,7 +90,7 @@ def add_inventory(s):
 def leftover_google(s):
     return sorted(set(m.group(0) for m in re.finditer(r'.{0,30}(google|firebase|gstatic|FBX).{0,30}', s, re.I)))
 
-def build_apps(out):
+def build_apps(out, version):
     """Copy the apps into out/<App>/ transformed, plus out/shared/."""
     problems = []
     for app in APPS:
@@ -104,7 +104,7 @@ def build_apps(out):
                 depth = rel.count(os.sep)
                 s = transform_html(s, depth) if fn.endswith('.html') else transform_js(s) if fn.endswith('.js') else s
                 if rel == os.path.join('Forge', 'suite.js'): s = add_inventory(s)
-                if app == INVENTORY: s = s.replace('__LOGO__', INV_LOGO)
+                if app == INVENTORY: s = s.replace('__LOGO__', INV_LOGO).replace('__VERSION__', version)
                 left = leftover_google(s)
                 if left: problems.append((rel, left))
                 open(dst, 'w', encoding='utf-8').write(s)
@@ -158,12 +158,12 @@ def gid(*parts):
     return str(uuid.UUID(hashlib.md5(('solutionanalyser|' + '|'.join(parts)).encode()).hexdigest()))
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--out', default=os.path.join(HERE, 'dist')); ap.add_argument('--version', default='2.0.0.3')
+    ap = argparse.ArgumentParser(); ap.add_argument('--out', default=os.path.join(HERE, 'dist')); ap.add_argument('--version', default='2.0.0.4')
     ap.add_argument('--label', default=None); ap.add_argument('--skip-model', action='store_true')
     a = ap.parse_args()
     label = a.label or subprocess.run(['git', '-C', REPO, 'log', '-1', '--format=%h %cd', '--date=format:%d %b'], capture_output=True, text=True).stdout.strip()
     shutil.rmtree(a.out, ignore_errors=True)
-    web = os.path.join(a.out, 'webresources'); build_apps(web)
+    web = os.path.join(a.out, 'webresources'); build_apps(web, a.version)
     build_tests(web, os.path.join(a.out, 'test'), label)
     sys.path.insert(0, os.path.join(HERE, 'tools'))
     import solution  # noqa: E402  (tools/solution.py)
