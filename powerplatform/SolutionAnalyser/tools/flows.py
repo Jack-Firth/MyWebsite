@@ -5,7 +5,11 @@ with a flow can never stop the tables and apps from importing. Import the main s
 
   Scan every night      every day at 02:00: asks for a scan of each relevant environment that has a URL
   Scan an environment   when a scan is asked for (sa_environment.sa_scanrequestedon is set): reads that environment
-                        with "List rows from selected environment" and leaves the results in sa_scan
+                        with "List rows from selected environment" and leaves the results in sa_scan, then asks
+                        for the relevant unmanaged solutions the apps don't have yet
+  Fetch a solution      when a zip is asked for (a sa_scan row of kind zipask, from the scan or from a page): exports that
+                        one solution from its environment and leaves the zip in sa_scan. Kept apart from the scan so that
+                        someone waiting for it gets it in a minute or two
 
 The flow only collects. Working the results into the inventory (what changed, release notes, links) is done by the
 Inventory page (src/Inventory/core.js), so those rules live in one tested place. Each kind of data is read in its own
@@ -91,11 +95,55 @@ def scan_flow():
     scope('envs', 'Pipeline environments', kind_scope('envs', '', 'deploymentenvironments', 'deploymentenvironmentid,name,environmentid,environmenttype', {'id': it('deploymentenvironmentid'), 'eid': it('environmentid'), 'n': it('name'), 't': it('environmenttype')}), optional=True)
     scope('runs', 'Pipeline runs', kind_scope('runs', '', 'deploymentstageruns', 'deploymentstagerunid,artifactname,artifactversion,operation,stagerunstatus,starttime,endtime,errormessage,_targetdeploymentenvironment_value,_createdby_value',
         {'id': it('deploymentstagerunid'), 'sol': it('artifactname'), 'v': it('artifactversion'), 'op': it('operation'), 'st': it('stagerunstatus'), 's': it('starttime'), 'e': it('endtime'), 'err': "@take(coalesce(item()?['errormessage'], ''), 1500)", 'env': it('_targetdeploymentenvironment_value'), 'by': fv('_createdby_value')}), optional=True)
-    # last, so the inventory only picks up a scan that has finished
+    # the inventory only picks up a scan that has finished
     actions['Scan_finished'] = add_scan('done', '[]', 0, '', prev)
+    # after that, the zip of each relevant unmanaged solution whose version the apps don't have yet (shared/sa-pull.js takes them in).
+    # The "Fetch a solution" flow does the fetching. Nothing is asked for until someone has chosen what is relevant.
+    key = "toLower(concat(item()?['u'], '|', item()?['v']))"
+    ask = add_scan('zipask', '[]', 0, "@{items('Each_zip')?['u']}|@{items('Each_zip')?['v']}"); ask['inputs']['parameters']['item/sa_run'] = '@guid()'
+    text = lambda src, sel, after: {'type': 'Select', 'inputs': {'from': f"@outputs('{src}')?['body/value']", 'select': sel}, 'runAfter': {after: OK}}
+    actions['Ask_for_zips'] = {'type': 'Scope', 'runAfter': {'Scan_finished': OK}, 'actions': {
+        'List_chosen': op('ListRecords', {'entityName': 'sa_solutions', '$select': 'sa_solutionid', '$filter': 'statecode eq 0 and sa_relevance ne null', '$top': 1}),
+        'List_kept': op('ListRecords', {'entityName': 'sa_solutionimports', '$select': 'sa_itemkey,sa_version'}, {'List_chosen': OK}, 5000),
+        'Kept': text('List_kept', "@toLower(concat(item()?['sa_itemkey'], '|', item()?['sa_version']))", 'List_kept'),
+        # an old question nobody answered (the fetching flow was off) is asked again
+        'List_waiting': op('ListRecords', {'entityName': 'sa_scans', '$select': 'sa_scope', '$filter': "statecode eq 0 and (sa_kind eq 'zipdone' or (sa_kind eq 'zipask' and sa_scannedon ge @{addHours(utcNow(), -12)}))"}, {'Kept': OK}, 5000),
+        'Waiting': text('List_waiting', "@toLower(item()?['sa_scope'])", 'List_waiting'),
+        'Zips_to_get': {'type': 'Query', 'inputs': {'from': "@body('Our_solutions')", 'where': f"@and(equals(item()?['m'], false), greater(length(outputs('List_chosen')?['body/value']), 0), not(contains(body('Kept'), {key})), not(contains(body('Waiting'), {key})))"}, 'runAfter': {'Waiting': OK}},
+        'Each_zip': {'type': 'Foreach', 'foreach': "@body('Zips_to_get')", 'actions': {'Ask_for_zip': ask}, 'runAfter': {'Zips_to_get': OK}}}}
     trigger = {'When_a_scan_is_asked_for': {'type': 'OpenApiConnectionWebhook', 'inputs': {'parameters': {'subscriptionRequest/message': 4, 'subscriptionRequest/entityname': 'sa_environment', 'subscriptionRequest/scope': 4,
         'subscriptionRequest/filteringattributes': 'sa_scanrequestedon', 'subscriptionRequest/filterexpression': 'sa_scanrequestedon ne null and sa_url ne null'},
         'host': {'apiId': API, 'connectionName': 'shared_commondataserviceforapps', 'operationId': 'SubscribeWebhookTrigger'}, 'authentication': "@parameters('$authentication')"}}}
+    return trigger, actions
+
+def fetch_flow():
+    t = lambda f: f"triggerOutputs()?['body/{f}']"
+    def add(kind, data, count, after=None):
+        a = add_scan(kind, data, count, f"@{{{t('sa_scope')}}}", after); p = a['inputs']['parameters']
+        p['item/sa_name'] = f"{kind} for @{{{t('sa_scope')}}}"[:400]; p['item/sa_run'] = f"@{t('sa_run')}"; p['item/sa_scannedon'] = '@utcNow()'
+        p['item/sa_environmentid@odata.bind'] = f"/sa_environments(@{{{t('_sa_environmentid_value')}}})"; return a
+    job = "first(outputs('Check_export')?['body/value'])"
+    fetch = {'Get_environment': op('GetItem', {'entityName': 'sa_environments', 'recordId': f"@{t('_sa_environmentid_value')}", '$select': 'sa_url'}),
+        'Environment_URL': {'type': 'Compose', 'inputs': "@concat('https://', uriHost(outputs('Get_environment')?['body/sa_url']))", 'runAfter': {'Get_environment': OK}},
+        # exports run in the background: a large one outlasts a single action
+        'Start_export': op('PerformUnboundActionWithOrganization', {'organization': URL, 'actionName': 'ExportSolutionAsync', 'item/SolutionName': f"@first(split({t('sa_scope')}, '|'))", 'item/Managed': False}, {'Environment_URL': OK}),
+        'Wait_for_export': {'type': 'Until', 'expression': f"@equals({job}?['statecode'], 3)", 'limit': {'count': 180, 'timeout': 'PT30M'}, 'runAfter': {'Start_export': OK}, 'actions': {
+            'Pause': {'type': 'Wait', 'inputs': {'interval': {'count': 10, 'unit': 'Second'}}, 'runAfter': {}},
+            'Check_export': op('ListRecordsWithOrganization', {'organization': URL, 'entityName': 'asyncoperations', '$select': 'statecode,statuscode,message', '$filter': "asyncoperationid eq @{outputs('Start_export')?['body/AsyncOperationId']}"}, {'Pause': OK})}},
+        'Get_zip': op('PerformUnboundActionWithOrganization', {'organization': URL, 'actionName': 'DownloadSolutionExportData', 'item/ExportJobId': "@outputs('Start_export')?['body/ExportJobId']"}, {'Wait_for_export': OK}),
+        # base64 cut at a multiple of four, to fit the column
+        'Zip_parts': {'type': 'Compose', 'inputs': "@chunk(outputs('Get_zip')?['body/ExportSolutionFile'], 1000000)", 'runAfter': {'Get_zip': OK}},
+        'Save_zip': {'type': 'Foreach', 'foreach': "@range(0, length(outputs('Zip_parts')))", 'actions': {'Add_zip': add('zip', "@{outputs('Zip_parts')[items('Save_zip')]}", "@items('Save_zip')")}, 'runAfter': {'Zip_parts': OK}},
+        'Zip_saved': add('zipdone', '[]', "@length(outputs('Zip_parts'))", {'Save_zip': OK})}
+    bad = ['Failed', 'TimedOut']
+    actions = {'Say_it_has_started': op('UpdateOnlyRecord', {'entityName': 'sa_scans', 'recordId': f"@{t('sa_scanid')}", 'item/sa_status': 417300001}),
+        'Fetch': {'type': 'Scope', 'actions': fetch, 'runAfter': {'Say_it_has_started': ANY}},
+        # the step that failed, with what Dataverse said, so the page can show it
+        'What_failed': {'type': 'Query', 'inputs': {'from': "@result('Fetch')", 'where': "@or(equals(item()?['status'], 'Failed'), equals(item()?['status'], 'TimedOut'))"}, 'runAfter': {'Fetch': bad}},
+        'Note_failure': add('zipfail', "@take(string(body('What_failed')), 4000)", 0, {'What_failed': OK}),
+        'Question_answered': op('DeleteRecord', {'entityName': 'sa_scans', 'recordId': f"@{t('sa_scanid')}"}, {'Note_failure': ANY})}
+    trigger = {'When_a_zip_is_asked_for': {'type': 'OpenApiConnectionWebhook', 'inputs': {'parameters': {'subscriptionRequest/message': 1, 'subscriptionRequest/entityname': 'sa_scan', 'subscriptionRequest/scope': 4,
+        'subscriptionRequest/filterexpression': "sa_kind eq 'zipask'"}, 'host': {'apiId': API, 'connectionName': 'shared_commondataserviceforapps', 'operationId': 'SubscribeWebhookTrigger'}, 'authentication': "@parameters('$authentication')"}}}
     return trigger, actions
 
 def nightly_flow():
@@ -105,7 +153,7 @@ def nightly_flow():
             'actions': {'Ask_for_a_scan': op('UpdateOnlyRecord', {'entityName': 'sa_environments', 'recordId': "@items('Each_environment')?['sa_environmentid']", 'item/sa_scanrequestedon': '@utcNow()'})}}}
     return trigger, actions
 
-FLOWS = [('Solution Analyser - Scan every night', 'ScanEveryNight', nightly_flow), ('Solution Analyser - Scan an environment', 'ScanAnEnvironment', scan_flow)]
+FLOWS = [('Solution Analyser - Scan every night', 'ScanEveryNight', nightly_flow), ('Solution Analyser - Scan an environment', 'ScanAnEnvironment', scan_flow), ('Solution Analyser - Fetch a solution', 'FetchASolution', fetch_flow)]
 
 def check(actions, seen=None):
     """Every runAfter names a sibling, and every action name is used once in the flow (Power Automate insists on both)."""
