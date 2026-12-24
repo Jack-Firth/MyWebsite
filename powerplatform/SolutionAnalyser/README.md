@@ -7,7 +7,7 @@ Nothing under `docs/` is changed: the build copies the apps and transforms the c
 
 ## What the build does
 
-`python3 build.py --out dist --version 2.0.0.6`
+`python3 build.py --out dist --version 2.0.0.7`
 
 1. Copies the hub (Forge), App Atlas, Dataverse Diagram, Process Canvas, Project Planner and
    Requirements, with the shared `Forge/*.js` files, into `dist/webresources/`.
@@ -23,7 +23,7 @@ Nothing under `docs/` is changed: the build copies the apps and transforms the c
    `dist/SolutionAnalyser_<version>.zip` (unmanaged). Two security roles, a model-driven app
    and a sitemap that opens each tool as a web resource.
 6. Adds the Inventory page from `src/Inventory/` (written for this solution, not a copy of a Forge app).
-7. Generates `dist/SolutionAnalyserFlows_<version>.zip` with `tools/flows.py`: the two scan flows.
+7. Generates `dist/SolutionAnalyserFlows_<version>.zip` with `tools/flows.py`: the three flows.
 8. Builds the test copies in `dist/test/<App>/` (one per app, for the Claude artifacts).
 
 Check the zip with `pac solution unpack` / `pac solution pack` (passes with PAC CLI 1.39.3).
@@ -71,8 +71,8 @@ security roles and groups, service accounts, mailboxes, documents, lessons and l
 
 - **Relevant solutions in every app.** `src/sa-pull.js` runs on every page and brings each relevant solution into the hub,
   App Atlas, Process Canvas and the rest, and again when its version changes. Unmanaged here: the page exports it
-  (`ExportSolutionAsync`). Unmanaged elsewhere: *Scan an environment* exports it and leaves the zip in `sa_scan`, and the next
-  page to open takes it in. Nothing is exported until a choice has been saved under *What's relevant*. The rules are `toPull()`
+  (`ExportSolutionAsync`). Unmanaged elsewhere: the page or the nightly scan asks *Fetch a solution* (an `sa_scan` row of kind
+  `zipask`), which exports it and leaves the zip in `sa_scan`. A page that is waiting takes it in as it lands, any other when it opens. Nothing is exported until a choice has been saved under *What's relevant*. The rules are `toPull()`
   in `core.js`; the hub's *Solutions* list says what isn't there and why.
   A solution's details in the Inventory have *Open in*: Dataverse Diagram, App Atlas, Process Canvas and the hub, at that solution.
   Limits: managed-only solutions can't be exported; an edit without a new version number isn't noticed; exporting needs
@@ -83,7 +83,7 @@ security roles and groups, service accounts, mailboxes, documents, lessons and l
 
 1. Import `SolutionAnalyser`, then `SolutionAnalyserFlows` and give it a Dataverse connection. Its
    account needs to read solutions, flows, teams, roles and users in every environment to scan.
-2. Turn on both flows.
+2. Turn on all three flows.
 3. Open the Inventory, choose *Scan now*, then *+ Add ▸ Environment* with the URL of each other one.
 4. Under *What's relevant*, untick what isn't yours and save. The apps pull in the rest.
 

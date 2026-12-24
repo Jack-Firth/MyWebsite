@@ -207,11 +207,11 @@
     for (const i of rows(reg, 'sa_installation')) if (S.pair(i.sa_solutionid, i.sa_environmentid)) { if (!by.has(i.sa_solutionid)) by.set(i.sa_solutionid, []); by.get(i.sa_solutionid).push(i); }
     for (const s of rows(reg, 'sa_solution')) {
       const key = lc(s.sa_uniquename); if (!key || !S.sol(s.id)) continue; const inst = by.get(s.id) || [];
-      const open = inst.filter(i => i.sa_packagetype === O(1) && i.sa_environmentid !== at.here).map(i => ({ env: i.sa_environmentid, v: i.sa_version })); if (at.here && at.live.has(key) && S.pair(s.id, at.here)) open.unshift({ env: at.here, v: at.live.get(key) });
+      const open = inst.filter(i => i.sa_packagetype === O(1) && i.sa_environmentid !== at.here).map(i => ({ env: i.sa_environmentid, v: i.sa_version })); if (at.live.has(key) && (!at.here || S.pair(s.id, at.here))) open.unshift({ env: at.here, v: at.live.get(key) });
       const best = open.reduce((a, b) => (!a || cmpVer(b.v, a.v) > 0 ? b : a), null), w = at.waiting.get(key), held = at.held.get(key), newer = v => !has(held) || cmpVer(v, held) > 0;
       const p = { id: s.id, key, u: s.sa_uniquename, n: s.sa_name, held, v: held, env: null }, set = (state, v, env) => Object.assign(p, { state, v, env: env || null });
       const left = w && newer(w.v) && (!best || cmpVer(w.v, best.v) >= 0);
-      if (left) set('waiting', w.v); else if (best && newer(best.v)) set(best.env === at.here ? 'here' : w && newer(w.v) ? 'waiting' : 'flow', best.env !== at.here && w && newer(w.v) ? w.v : best.v, best.env); else p.state = has(held) ? 'have' : inst.length ? 'managed' : 'nowhere';
+      if (left) set('waiting', w.v); else if (best && newer(best.v)) set(at.live.has(key) && best.env === at.here ? 'here' : w && newer(w.v) ? 'waiting' : 'flow', best.env !== at.here && w && newer(w.v) ? w.v : best.v, best.env); else p.state = has(held) ? 'have' : inst.length ? 'managed' : 'nowhere';
       if (p.state !== 'have' && at.off[key]) p.state = 'off'; else if (['here', 'waiting', 'flow'].includes(p.state) && at.empty[key] === p.v) p.state = 'empty';
       out.push(p);
     }

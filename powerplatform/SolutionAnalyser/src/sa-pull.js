@@ -1,7 +1,8 @@
 /* Brings every solution marked relevant in the Inventory into the apps, so nobody has to export and import zips.
    Runs on every page a moment after it opens. Which solutions, and from where, is decided by toPull() in Inventory/core.js:
      - unmanaged in this environment: exported here, in the background
-     - unmanaged somewhere else: exported by the scan flow, which leaves the zip in sa_scan; taken in here
+     - unmanaged somewhere else: exported by the "Fetch a solution" flow, asked by the nightly scan or by
+       this page, which leaves the zip in sa_scan; taken in here, and watched for while someone waits
      - managed everywhere: Dataverse can't export it, so the hub says to import its zip by hand
    Each is fetched once per version. A solution someone removes from the hub stays removed until they bring it back.
    In the test copies the zips are made up (Inventory/sample.js). */
@@ -11,7 +12,7 @@
   const ROOT = document.currentScript.src.replace(/shared\/sa-pull\.js(\?.*)?$/, ''), IV = !!window.InventoryData, HUB = document.querySelector('.lpane[data-p="sol"]');
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = ROOT + src; s.onload = ok; s.onerror = () => no(new Error('Couldn’t load ' + src)); document.head.appendChild(s); });
-  let C, D, plan, look, working = null, again = null, note = '', trouble = '';
+  let C, D, plan, look, flow = null, working = null, again = null, note = '', trouble = '';
   async function parts() { if (!window.InventoryCore) await script('Inventory/core.js'); if (!window.InventorySample && SAStore.mode === 'test') await script('Inventory/sample.js'); if (!window.InventoryData) await script('Inventory/data.js'); C = window.InventoryCore; D = window.InventoryData.pull; }
 
   /* ---------- what people decided, shared by everyone: {off: {name: 1}, empty: {name: version}} ---------- */
@@ -31,8 +32,9 @@
 
   async function round(o) {
     await parts(); look = await D.look(); await line.catch(() => {}); const n = await notes(); plan = C.toPull(look.reg, { ...look, off: n.off, empty: n.empty }); trouble = ''; draw(); if (!plan) return;
+    if (plan.some(p => p.state === 'flow')) flow = await D.flow();
     const f = fails(), todo = plan.filter(p => p.state === 'here' || p.state === 'waiting');
-    for (const p of plan) { const x = f[p.key], y = look.failed.get(p.key); if (p.state === 'flow' && y && y.v === p.v) p.err = y.why; if (!o.force && todo.includes(p) && x && x.v === p.v && Date.now() - x.at < 36e5) { p.err = x.why; todo.splice(todo.indexOf(p), 1); } }
+    for (const p of plan) { const x = f[p.key], y = look.failed.get(p.key); if (p.state === 'flow') { const a = look.asked.get(p.key); if (a && a.v === p.v && Date.now() - Date.parse(a.when) < 432e5) { p.asked = Date.parse(a.when); p.begun = a.begun; } else if (y && y.v === p.v) p.err = y.why; } if (!o.force && todo.includes(p) && x && x.v === p.v && Date.now() - x.at < 36e5) { p.err = x.why; todo.splice(todo.indexOf(p), 1); } }
     let i = 0; for (const p of todo) {
       note = `Getting ${p.n}${todo.length > 1 ? ` (${++i} of ${todo.length})` : ''}…`; SAStore.say(note); draw(); const w = p.state === 'waiting' ? look.waiting.get(p.key) : null;
       try {
@@ -51,18 +53,33 @@
     for (const [k, w] of look.waiting) { const p = by.get(k); if (!p || (p.state === 'have' && p.held && C.cmpVer(p.held, w.v) >= 0)) done.push(w); }
     for (const [k, w] of look.failed) { const p = by.get(k); if (!p || p.state !== 'flow' || p.v !== w.v) done.push(w); }
     for (const w of done) await D.drop(w).catch(e => console.warn('Clearing up', e));
-    if (o.ask) { const envs = [...new Set(plan.filter(p => p.state === 'flow').map(p => p.env))]; if (envs.length) { await D.ask(envs); for (const p of plan) if (p.state === 'flow') { p.asked = true; p.err = ''; } } }
+    for (const [k, w] of look.asked) { const p = by.get(k); if ((!p || !p.asked) && Date.now() - Date.parse(w.when) > 36e5) await D.drop(w).catch(console.warn); }
+    if (o.ask && flow !== 'off' && flow !== 'missing') for (const p of plan) if (p.state === 'flow' && !p.asked && hasUrl(p) && (!o.only || o.only === p.key)) try {
+      const old = look.failed.get(p.key); if (old) await D.drop(old).catch(console.warn); await D.ask(p); p.asked = Date.now(); p.begun = false; p.err = ''; } catch (e) { p.err = e.message || String(e); }
+    watch();
+  }
+  /* while something is on its way, look every few seconds and take it in when it lands */
+  let timer = null; const hasUrl = p => !!(look.reg.sa_environment.get(p.env) || {}).sa_url, due = () => (plan || []).filter(p => p.state === 'flow' && p.asked && !p.err && Date.now() - p.asked < 24e5);
+  function watch() {
+    if (timer || !due().length) return; timer = setTimeout(async () => {
+      timer = null; if (working) { return watch(); } let landed = false;
+      if (!document.hidden) try { const rs = await D.asked(); for (const p of due()) { const mine = rs.filter(r => r.scope === `${p.key}|${String(p.v).toLowerCase()}`), a = mine.find(r => r.kind === 'zipask'); if (a) p.begun = a.begun; else landed = true; if (mine.some(r => r.kind === 'zipdone')) landed = true; } } catch (e) { console.warn('Watching for a solution', e); }
+      if (landed) run(); else { draw(); watch(); }
+    }, window.SA_PULL_EVERY || 6000);
   }
   /* one page at a time in this browser; a second call while one runs goes round once more */
   function run(o) {
-    o = o || {}; if (working) { again = { ...(again || {}), ...(o.ask ? { ask: true } : {}), ...(o.force ? { force: true } : {}) }; return working; }
+    o = o || {}; if (working) { again = { ...(again || {}), ...(o.ask ? { ask: true } : {}), ...(o.force ? { force: true } : {}) }; if (o.ask) again.only = o.only; return working; }
     const go = () => round(o).catch(e => { console.warn('Pulling in solutions', e); trouble = e.message || String(e); });
     working = (navigator.locks ? navigator.locks.request('sa-pull', { ifAvailable: !(o.ask || o.force) }, l => (l ? go() : null)) : go()).finally(() => { working = null; if (note) SAStore.say(''); note = ''; draw(); if (again) { const x = again; again = null; run(x); } }); draw(); return working;
   }
 
   /* ---------- the hub's Solutions list says how it stands ---------- */
   let box; const envName = id => ((look && look.reg.sa_environment.get(id)) || {}).sa_name || 'another environment';
-  const why = p => (p.err ? p.err : p.state === 'flow' ? (p.asked ? `asked the scan flow to get it from ${envName(p.env)}. Come back in a few minutes` : `the scan flow gets it from ${envName(p.env)} tonight`) : p.state === 'managed' ? 'only managed copies found, which can’t be exported. Import its .zip' : p.state === 'nowhere' ? 'not found in any scanned environment' : p.state === 'empty' ? 'no tables, cloud flows or apps in it' : 'removed by hand');
+  const FLOW = '“Solution Analyser - Fetch a solution”', slow = p => p.asked && !p.begun && Date.now() - p.asked > 12e4;
+  const away = p => (p.asked && p.begun ? `${envName(p.env)} is exporting it now. It appears here when it is ready` : flow === 'missing' ? `the flow that fetches it from ${envName(p.env)} isn’t in this environment. Import the newest SolutionAnalyserFlows zip and turn on ${FLOW}` : flow === 'off' ? `the flow that fetches it from ${envName(p.env)} is turned off. Turn on ${FLOW} in Power Automate, then try again` : !hasUrl(p) ? `${envName(p.env)} has no URL in the Inventory, so the flow can’t reach it` :
+    slow(p) ? `asked ${FLOW} to get it from ${envName(p.env)} ${Math.round((Date.now() - p.asked) / 6e4)} minutes ago, but it hasn’t started. Check its run history and its Dataverse connection in Power Automate` : p.asked ? `asked for it from ${envName(p.env)}. Waiting for the flow to start` : `it is in ${envName(p.env)}, and the nightly scan fetches it`);
+  const why = p => (p.err ? p.err : p.state === 'flow' ? away(p) : p.state === 'managed' ? 'only managed copies found, which can’t be exported. Import its .zip' : p.state === 'nowhere' ? 'not found in any scanned environment' : p.state === 'empty' ? 'no tables, cloud flows or apps in it' : 'removed by hand');
   function draw() {
     dispatchEvent(new Event('sa-pull')); if (!HUB) return; if (!box) { box = document.createElement('div'); box.id = 'sapull'; box.style.cssText = 'font-size:12.5px;padding:8px 12px;border-bottom:1px solid var(--line);color:var(--muted);max-height:40vh;overflow:auto'; HUB.style.gridTemplateRows = 'auto auto minmax(0,1fr)'; HUB.insertBefore(box, HUB.querySelector('.list')); }
     const out = (plan || []).filter(p => p.state !== 'have' && (p.err || !['here', 'waiting'].includes(p.state))), n = (plan || []).filter(p => p.held || p.state === 'have').length, btn = (a, t, k) => `<button class="btn sm" data-pull="${a}"${k ? ` data-k="${esc(k)}"` : ''} style="margin:4px 6px 0 0">${t}</button>`;
@@ -73,8 +90,8 @@
   if (HUB) HUB.addEventListener('click', async e => { const b = e.target.closest('[data-pull]'); if (!b) return; if (b.dataset.pull === 'back') get(b.dataset.k); else run({ force: true, ask: true }); });
 
   /* how one solution stands, for the Inventory's details */
-  const of = k => { const p = (plan || []).find(x => x.key === k); return p ? { state: p.state, busy: working && ['here', 'waiting'].includes(p.state) && !p.err ? note || 'Checking…' : '', why: p.err || !['have', 'here', 'waiting'].includes(p.state) ? why(p) : '' } : null; };
-  const get = async k => { const p = (plan || []).find(x => x.key === k); if (p && p.state === 'off') await change(n => { delete n.off[k]; }).catch(console.warn); return run({ force: true, ask: true }); };
+  const of = k => { const p = (plan || []).find(x => x.key === k); return p ? { state: p.state, coming: !!p.asked && !p.err && !slow(p) && flow !== 'off' && flow !== 'missing', busy: working && ['here', 'waiting'].includes(p.state) && !p.err ? note || 'Checking…' : '', why: p.err || !['have', 'here', 'waiting'].includes(p.state) ? why(p) : '' } : null; };
+  const get = async k => { const p = (plan || []).find(x => x.key === k); if (p && p.state === 'off') await change(n => { delete n.off[k]; }).catch(console.warn); if (p && slow(p)) p.asked = 0; return run({ force: true, ask: true, only: k }); };
   window.SAPull = { run, of, get, get plan() { return plan; } };
   /* the Inventory starts it itself, once its own rows are in */
   if (!IV) setTimeout(() => run(), 1200);

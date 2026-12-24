@@ -92,15 +92,18 @@
     /* an admin sees everyone's copies: the newest counts */
     const out = new Map(); for (const z of zs) { const x = n.get(z.sa_solutionimportid), k = lc(z.sa_itemkey); if (z.sa_version && x && x.got >= x.of && !(out.has(k) && C.cmpVer(out.get(k), z.sa_version) >= 0)) out.set(k, z.sa_version); } return out;
   }
+  const FETCH = 'Solution Analyser - Fetch a solution';
+  /* the flow notes the failed step as it was; people want the sentence in it */
+  const reason = s => { const m = [...String(s || '').matchAll(/\\*"message\\*"\s*:\s*\\*"(.*?)\\*"\s*[,}]/g)].map(x => x[1].replace(/\\+/g, '')).filter(x => x && !/^An action failed/.test(x)), step = (/"name"\s*:\s*"(\w+)"/.exec(s) || [])[1]; return 'the export failed' + (m[0] ? `: ${m[0].slice(0, 300)}` : step ? ` at the step “${step.replace(/_/g, ' ')}”. Look at the run history of “${FETCH}”` : ''); };
   const lc = s => String(s ?? '').toLowerCase(), bytes = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }, wait = ms => new Promise(r => setTimeout(r, ms));
   DV.pull = {
     kept,
     async look() {
-      const reg = C.newReg(); const [held, live, raw] = await Promise.all([kept(), all('solutions?$select=uniquename,version&$filter=ismanaged eq false and isvisible eq true'), all("sa_scans?$select=sa_scanid,sa_run,sa_kind,sa_scope,sa_count,sa_scannedon,sa_data&$filter=(sa_kind eq 'zipdone' or sa_kind eq 'zipfail') and statecode eq 0"),
+      const reg = C.newReg(); const [held, live, raw] = await Promise.all([kept(), all('solutions?$select=uniquename,version&$filter=ismanaged eq false and isvisible eq true'), all("sa_scans?$select=sa_scanid,sa_run,sa_kind,sa_scope,sa_count,sa_status,sa_scannedon,sa_data&$filter=(sa_kind eq 'zipdone' or sa_kind eq 'zipfail' or sa_kind eq 'zipask') and statecode eq 0"),
         some(reg, 'sa_environment', ['sa_name', 'sa_url', 'sa_solutionscope']), some(reg, 'sa_solution', ['sa_name', 'sa_uniquename', 'sa_relevance']), some(reg, 'sa_installation', ['sa_version', 'sa_packagetype', 'sa_relevance'])]);
-      const here = C.rows(reg, 'sa_environment').find(e => C.host(e.sa_url) === location.host), waiting = new Map(), failed = new Map(), old = [];
-      for (const r of raw) { const [u, v] = String(r.sa_scope || '').split('|'), k = lc(u), x = { v, run: r.sa_run, id: r.sa_scanid, n: r.sa_count, when: r.sa_scannedon, why: r.sa_data }, m = r.sa_kind === 'zipdone' ? waiting : failed, was = m.get(k), newer = !was || C.cmpVer(v, was.v) > 0 || (v === was.v && String(x.when) > String(was.when)); if (was) old.push(newer ? was : x); if (newer) m.set(k, x); }
-      return { reg, here: here && here.id, live: new Map(live.map(s => [lc(s.uniquename), s.version])), held, waiting, failed, old };
+      const here = C.rows(reg, 'sa_environment').find(e => C.host(e.sa_url) === location.host), waiting = new Map(), failed = new Map(), asked = new Map(), old = [];
+      for (const r of raw) { const [u, v] = String(r.sa_scope || '').split('|'), k = lc(u), x = { v, run: r.sa_run, id: r.sa_scanid, n: r.sa_count, when: r.sa_scannedon, why: r.sa_kind === 'zipfail' ? reason(r.sa_data) : '', begun: r.sa_status === C.O(1) }, m = r.sa_kind === 'zipdone' ? waiting : r.sa_kind === 'zipfail' ? failed : asked, was = m.get(k), newer = !was || C.cmpVer(v, was.v) > 0 || (v === was.v && String(x.when) > String(was.when)); if (was) old.push(newer ? was : x); if (newer) m.set(k, x); }
+      return { reg, here: here && here.id, live: new Map(live.map(s => [lc(s.uniquename), s.version])), held, waiting, failed, asked, old };
     },
     /* the background export: a large solution takes longer than one call may */
     async file(p) {
@@ -112,8 +115,12 @@
     async left(w) { // the parts of one zip left by the flow
       const rs = (await all(`sa_scans?$select=sa_scanid,sa_count,sa_data&$filter=sa_run eq '${w.run}' and sa_kind eq 'zip'`)).sort((a, b) => a.sa_count - b.sa_count); if (rs.length !== w.n) throw new Error('Part of the export is missing'); return bytes(rs.map(r => r.sa_data).join(''));
     },
-    async drop(w) { const rs = await all(`sa_scans?$select=sa_scanid&$filter=sa_run eq '${w.run}'`); await DV.drop({ rows: rs.map(r => r.sa_scanid), last: w.id }); },
-    async ask(envs) { const now = new Date().toISOString(); for (const id of envs) await req('PATCH', `sa_environments(${id})`, { sa_scanrequestedon: now }); }
+    async drop(w) { /* the flow removes its own question; one it never got to is removed here later */ const rs = await all(`sa_scans?$select=sa_scanid&$filter=sa_run eq '${w.run}' and sa_kind ne 'zipask'`); await DV.drop({ rows: rs.map(r => r.sa_scanid), last: w.id }); },
+    /* the flow that fetches one solution from another environment: 'on', 'off' or 'missing'. Null when this person may not look */
+    async flow() { try { const f = await all(`workflows?$select=workflowid,statecode&$filter=category eq 5 and type eq 1 and name eq '${FETCH}'`); return !f.length ? 'missing' : f.some(x => x.statecode === 1) ? 'on' : 'off'; } catch (e) { return null; } },
+    async ask(p) { const run = C.guid('zipask', p.key + '|' + p.v + '|' + Date.now() + Math.random()); await req('POST', 'sa_scans', { sa_name: `zipask for ${p.u}`.slice(0, 400), sa_run: run, sa_kind: 'zipask', sa_scope: `${p.u}|${p.v}`, sa_count: 0, sa_status: C.O(0), sa_scannedon: new Date().toISOString(), sa_data: '[]', 'sa_environmentid@odata.bind': `/sa_environments(${p.env})` }); },
+    /* how the questions stand: what is still open, and whether an answer has come */
+    async asked() { return (await all("sa_scans?$select=sa_kind,sa_scope,sa_status&$filter=(sa_kind eq 'zipdone' or sa_kind eq 'zipfail' or sa_kind eq 'zipask') and statecode eq 0")).map(r => ({ kind: r.sa_kind, scope: lc(r.sa_scope), begun: r.sa_status === C.O(1) })); }
   };
 
   /* ---------- test copy ---------- */
@@ -137,8 +144,8 @@
   const has = () => new Map(window.Suite.list().filter(s => s.ver).map(s => [s.key, s.ver]));
   TEST.pull = {
     async kept() { return has(); },
-    async look() { const reg = TEST.peek() || (await TEST.load()), here = window.InventorySample.E.dev; return { reg, here, live: new Map(C.rows(reg, 'sa_installation').filter(i => i.sa_environmentid === here).map(i => [lc(reg.sa_solution.get(i.sa_solutionid).sa_uniquename), i.sa_version])), held: has(), waiting: new Map(), failed: new Map(), old: [] }; },
-    async file(p) { await wait(700); return window.InventorySample.zip(p); }, async drop() {}, async ask() {}
+    async look() { const reg = TEST.peek() || (await TEST.load()), here = window.InventorySample.E.dev; return { reg, here, live: new Map(C.rows(reg, 'sa_installation').filter(i => i.sa_environmentid === here).map(i => [lc(reg.sa_solution.get(i.sa_solutionid).sa_uniquename), i.sa_version])), held: has(), waiting: new Map(), failed: new Map(), asked: new Map(), old: [] }; },
+    async file(p) { await wait(700); return window.InventorySample.zip(p); }, async drop() {}, async ask() {}, async asked() { return []; }, async flow() { return 'on'; }
   };
   window.InventoryData = inDV ? DV : TEST;
 })();
