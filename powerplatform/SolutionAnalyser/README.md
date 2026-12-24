@@ -7,7 +7,7 @@ Nothing under `docs/` is changed: the build copies the apps and transforms the c
 
 ## What the build does
 
-`python3 build.py --out dist --version 2.0.0.5`
+`python3 build.py --out dist --version 2.0.0.6`
 
 1. Copies the hub (Forge), App Atlas, Dataverse Diagram, Process Canvas, Project Planner and
    Requirements, with the shared `Forge/*.js` files, into `dist/webresources/`.
