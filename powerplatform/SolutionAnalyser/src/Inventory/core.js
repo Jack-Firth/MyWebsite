@@ -196,6 +196,27 @@
   /* new solutions in an environment where each one is chosen, that nobody has looked at yet */
   const undecided = reg => rows(reg, 'sa_installation').filter(i => (reg.sa_environment.get(i.sa_environmentid) || {}).sa_solutionscope === CHOSEN && !has(i.sa_relevance) && active(reg.sa_solution.get(i.sa_solutionid)) && !has(reg.sa_solution.get(i.sa_solutionid).sa_relevance));
   const wants = (reg, envId, s) => { const x = solFor(reg, s.u, s.n); return scope(reg).pair(x ? x.id : '', envId); };
+  /* nobody has said yet what is relevant, so everything counts */
+  const chosenYet = reg => rows(reg, 'sa_solution').some(s => has(s.sa_relevance));
+  /* Which relevant solutions the apps should have, and where the newest copy can be had. Only an unmanaged solution can be
+     exported. at: {here: this environment, live: Map(name -> version unmanaged here now), held: Map(name -> version the apps
+     have), waiting: Map(name -> {v} left by the flow), off: {name: 1} removed by a person, empty: {name: version} with nothing
+     in it to show}. Names are lower case. Null until someone has chosen what is relevant. */
+  function toPull(reg, at) {
+    if (!chosenYet(reg)) return null; const S = scope(reg), by = new Map(), out = [];
+    for (const i of rows(reg, 'sa_installation')) if (S.pair(i.sa_solutionid, i.sa_environmentid)) { if (!by.has(i.sa_solutionid)) by.set(i.sa_solutionid, []); by.get(i.sa_solutionid).push(i); }
+    for (const s of rows(reg, 'sa_solution')) {
+      const key = lc(s.sa_uniquename); if (!key || !S.sol(s.id)) continue; const inst = by.get(s.id) || [];
+      const open = inst.filter(i => i.sa_packagetype === O(1) && i.sa_environmentid !== at.here).map(i => ({ env: i.sa_environmentid, v: i.sa_version })); if (at.here && at.live.has(key) && S.pair(s.id, at.here)) open.unshift({ env: at.here, v: at.live.get(key) });
+      const best = open.reduce((a, b) => (!a || cmpVer(b.v, a.v) > 0 ? b : a), null), w = at.waiting.get(key), held = at.held.get(key), newer = v => !has(held) || cmpVer(v, held) > 0;
+      const p = { id: s.id, key, u: s.sa_uniquename, n: s.sa_name, held, v: held, env: null }, set = (state, v, env) => Object.assign(p, { state, v, env: env || null });
+      const left = w && newer(w.v) && (!best || cmpVer(w.v, best.v) >= 0);
+      if (left) set('waiting', w.v); else if (best && newer(best.v)) set(best.env === at.here ? 'here' : w && newer(w.v) ? 'waiting' : 'flow', best.env !== at.here && w && newer(w.v) ? w.v : best.v, best.env); else p.state = has(held) ? 'have' : inst.length ? 'managed' : 'nowhere';
+      if (p.state !== 'have' && at.off[key]) p.state = 'off'; else if (['here', 'waiting', 'flow'].includes(p.state) && at.empty[key] === p.v) p.state = 'empty';
+      out.push(p);
+    }
+    return out.sort((a, b) => lc(a.n).localeCompare(lc(b.n)));
+  }
   /* envs: Map(id -> O(0..2)); cells: Map(installation id -> ticked); alone: Map(id of a solution installed nowhere -> ticked) */
   function choose(reg, { envs, cells, alone }) {
     const X = tx(reg), by = new Map(); for (const [id, v] of envs || []) if ((reg.sa_environment.get(id).sa_solutionscope ?? O(0)) !== v) X.put('sa_environment', id, { sa_solutionscope: v });
@@ -471,6 +492,6 @@
       out.push(x); }
     return out.sort((a, b) => ms(a.when) - ms(b.when));
   }
-  const PUBLIC = { TABLES, CHOICES, O, FLOWS, APPS, REPORTS, KINDS, V1_SETS, DEV, TEST, UAT, PROD, guid, hash, cmpVer, host, cleanUrl, newReg, rows, active, tx, isOurs, readFlow, guessType, processRun: (reg, run) => { idx.clear(); return processRun(reg, run); }, noteFor, scope, only, undecided, wants, choose, settle, attention, importV1, importZips, assemble, totals };
+  const PUBLIC = { TABLES, CHOICES, O, FLOWS, APPS, REPORTS, KINDS, V1_SETS, DEV, TEST, UAT, PROD, guid, hash, cmpVer, host, cleanUrl, newReg, rows, active, tx, isOurs, readFlow, guessType, processRun: (reg, run) => { idx.clear(); return processRun(reg, run); }, noteFor, scope, only, undecided, wants, choose, settle, chosenYet, toPull, attention, importV1, importZips, assemble, totals };
   return PUBLIC;
 });

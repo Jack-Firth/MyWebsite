@@ -85,8 +85,8 @@
   function shownSols() { const d = now(), m = cellsOf(), words = lc(pickQ).split(/\s+/).filter(Boolean); return every('sa_solution').filter(s => { const t = solTick(s, d, m); return (pickF === 'all' || (pickF === 'on' ? t > 0 : pickF === 'off' ? t < 1 : isNew(s))) && words.every(w => lc([s.sa_name, s.sa_uniquename, s.sa_publisher].join(' ')).includes(w)); }).sort(byName); }
   function choose() {
     return `<div class="head"><h1>What’s relevant</h1><span class="grow"></span><select id="pf" aria-label="Show">${[['all', 'All solutions'], ['on', 'Ticked'], ['off', 'Not ticked'], ['new', 'New since you last saved']].map(([k, l]) => `<option value="${k}" ${k === pickF ? 'selected' : ''}>${l}</option>`).join('')}</select><input id="pq" type="search" placeholder="Name or publisher" aria-label="Find a solution" value="${esc(pickQ)}"><button class="btn" data-pick="1">Tick all shown</button><button class="btn" data-pick="0">Untick all shown</button></div>
-      <p class="sub">Tick the solutions that are yours in each environment. What you leave out disappears from the lists, counts and alerts, and scans stop reading it. Nothing is deleted, and everyone who uses the inventory sees the same choice.</p>
-      <div class="box pick" id="pb" tabindex="0">${pickTable()}</div><div class="savebar" id="sb" hidden><span>Not saved yet</span><span class="grow"></span><button class="btn" data-act="undopick">Undo</button><button class="btn pri" data-act="savepick">Save</button></div>`;
+      <p class="sub">Tick the solutions that are yours in each environment. What you leave out disappears from the lists, counts and alerts, and scans stop reading it. Nothing is deleted, and everyone who uses the inventory sees the same choice. The ones you tick are pulled into the hub, App Atlas and the other apps, so you don’t have to import their zips.</p>
+      <div class="box pick" id="pb" tabindex="0">${pickTable()}</div><div class="savebar" id="sb" hidden><span>${draft ? 'Not saved yet' : 'Nothing chosen yet: everything counts, and nothing is pulled into the apps until you save'}</span><span class="grow"></span><button class="btn" data-act="undopick">Undo</button><button class="btn pri" data-act="savepick">Save</button></div>`;
   }
   function pickTable() {
     const d = now(), envs = every('sa_environment').sort(ORD), m = cellsOf(), groups = new Map(); for (const s of shownSols()) { const p = s.sa_publisher || 'Publisher not known'; if (!groups.has(p)) groups.set(p, []); groups.get(p).push(s); }
@@ -101,16 +101,18 @@
     for (const b of document.querySelectorAll('#pb [data-pr]')) { const v = of(b.dataset.pr); set(b, v); b.closest('td').classList.toggle('out', !v); }
     for (const b of document.querySelectorAll('#pb [data-pp]')) { const v = b.dataset.pp.split(',').map(of), n = v.reduce((x, y) => x + y, 0); set(b, n === v.length ? 1 : n ? 0.5 : 0); }
     for (const b of document.querySelectorAll('#pb [data-ps]')) { const v = d.envs.get(b.dataset.ps); b.disabled = v === O(2); if (v !== O(2)) b.value = v; } for (const b of document.querySelectorAll('#pb [data-pe]')) b.checked = d.envs.get(b.dataset.pe) !== O(2);
-    $('#sb').hidden = !draft;
+    $('#sb').hidden = !draft && (C.chosenYet(reg) || !every('sa_solution').length);
   }
   function tickSols(ids, v) { const d = edit(), m = cellsOf(); for (const id of ids) { const l = m.get(id); if (!l) d.alone.set(id, v); else for (const i of l) if (d.envs.get(i.sa_environmentid) !== O(2) || l.every(x => d.envs.get(x.sa_environmentid) === O(2))) d.cells.set(i.id, v); } }
   function picked() { if (draft && same(draft, saved())) draft = null; ticks(); drawNav(); }
   function pickChange(b) {
     const x = b.dataset; if (x.pc) edit().cells.set(x.pc, b.checked); else if (x.pr) tickSols([x.pr], b.checked); else if (x.pp) tickSols(x.pp.split(','), b.checked); else if (x.pe) edit().envs.set(x.pe, b.checked ? O(0) : O(2)); else if (x.ps) edit().envs.set(x.ps, +b.value); else return false; picked(); return true;
   }
-  async function savePick() { const ops = C.choose(reg, draft); if (!(await commit(ops))) { return; } draft = null; busy(''); draw(); if (sel) details(); toast(`Saved: ${C.rows(C.only(reg), 'sa_solution').length} of ${every('sa_solution').length} solutions are relevant`, 5000); }
+  /* the apps get what has just been marked relevant; other environments are asked for theirs */
+  const pull = ask => { if (window.SAPull) SAPull.run({ ask }); else addEventListener('DOMContentLoaded', () => window.SAPull && SAPull.run({ ask }), { once: true }); };
+  async function savePick() { const ops = C.choose(reg, now()); if (!(await commit(ops))) { return; } draft = null; busy(''); draw(); if (sel) details(); toast(`Saved: ${C.rows(C.only(reg), 'sa_solution').length} of ${every('sa_solution').length} solutions are relevant. The apps pull them in now.`, 6000); pull(true); }
   /* the same choice for one solution, from its details */
-  async function setSol(id, v) { const d = saved(), m = cellsOf().get(id); const ops = C.choose(reg, { cells: new Map((m || []).map(i => [i.id, v])), alone: m ? [] : [[id, v]] }); if (!(await commit(ops, true))) return; draft = null; draw(); details(); toast(v ? 'Marked relevant. The next scan reads what is in it.' : 'Marked not relevant. Change it back under What’s relevant.', 5000); }
+  async function setSol(id, v) { const d = saved(), m = cellsOf().get(id); const ops = C.choose(reg, { cells: new Map((m || []).map(i => [i.id, v])), alone: m ? [] : [[id, v]] }); if (!(await commit(ops, true))) return; draft = null; draw(); details(); if (v) pull(true); toast(v ? 'Marked relevant. The apps pull it in, and the next scan reads what is in it.' : 'Marked not relevant. Change it back under What’s relevant.', 5000); }
 
   const on = (t, id) => (sel && sel.t === t && sel.id === id ? 'on' : '');
   function td(t, r, k, i) { const s = text(t, r, k), c = tone(t, k, r[k]); return `<td>${i === 0 ? `<b class="clip">${esc(s || r.sa_name)}</b>` : c && s ? `<span class="tag ${c}">${esc(s)}</span>` : LINKS.includes(k) && safe(r[k]) ? `<a class="clip" href="${esc(r[k])}" target="_blank" rel="noopener">${esc(s.replace(/^https?:\/\//, ''))}</a>` : `<span class="clip">${esc(s)}</span>`}</td>`; }
@@ -198,7 +200,7 @@
     const here = every('sa_environment').find(e => C.host(e.sa_url) === location.host), skip = here && !C.scope(reg).env(here.id); let t = null, run = { env: here && here.id };
     if (!skip) { run = await D.scanHere(m => busy(m), wanted); run.env = await hereEnv(run); t = await take([run]); if (!t) return; await D.linkZips(reg).catch(console.warn); }
     const others = C.rows(C.only(reg), 'sa_environment').filter(e => e.sa_url && e.id !== run.env), X = C.tx(reg), now = new Date().toISOString(); for (const e of others) X.put('sa_environment', e.id, { sa_scanrequestedon: now }); if (!(await commit(X.ops(), true))) return; busy('');
-    toast((t ? found(t) : 'This environment isn’t marked relevant, so it wasn’t read') + (others.length ? '. ' + asked(others.length) : ''), 8000);
+    toast((t ? found(t) : 'This environment isn’t marked relevant, so it wasn’t read') + (others.length ? '. ' + asked(others.length) : ''), 8000); pull(false);
   });
   const scanOne = id => guard(async () => { const e = row('sa_environment', id); if (D.mode === 'test') { const t = D.tonight(reg); toast(found(t), 6000); return; } if (C.host(e.sa_url) === location.host) { const run = await D.scanHere(m => busy(m), wanted); run.env = id; const t = await take([run]); if (t) { busy(''); toast(found(t), 6000); } return; } if (await change('sa_environment', id, { sa_scanrequestedon: new Date().toISOString() })) toast('Asked the scan flow to read it. Reopen this page in a few minutes.', 6000); });
   const bringV1 = () => guard(async () => { busy('Looking for Solution Inventory records'); const v = await D.v1(); busy(''); if (!v || !v.count) { toast(D.mode === 'test' ? 'The example records are already in' : 'No Solution Inventory records in this environment', 5000); return; }
@@ -232,7 +234,7 @@
   function left(o) { $('#left').hidden = !o; $('#listb').setAttribute('aria-pressed', String(o)); }
   $('#listb').onclick = () => left($('#left').hidden); $('#sideb').onclick = () => { showSide($('#side').hidden); details(); }; $('#sidex').onclick = () => showSide(false); $('#scan').onclick = scan;
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ([...document.querySelectorAll('.menu')].some(m => !m.hidden)) closeMenus(); else if (!document.querySelector('.dlgb') && innerWidth <= 900) showSide(false); } });
-  $('#helpb').onclick = () => dialog('Inventory', `<p>Every solution, environment, app, flow, role and deployment in one place. It does what the Solution Inventory did, and fills itself in.</p><ul><li><b>Scan now</b> reads this environment and asks the scan flow to read the others.</li><li><b>Every night</b> the “Scan every night” flow does the same. Results are worked in when anyone opens this page.</li><li><b>What’s relevant</b> is where you choose which solutions and environments are yours. The rest is left out of the lists and not read.</li><li>The scan never writes over a purpose, owner, description or link that is already filled in.</li><li>A <b>release note</b> is written for each new deployment. Production ones wait as drafts for you to publish.</li></ul><p>Version __VERSION__</p>`, [{ t: 'Close', pri: true }]);
+  $('#helpb').onclick = () => dialog('Inventory', `<p>Every solution, environment, app, flow, role and deployment in one place. It does what the Solution Inventory did, and fills itself in.</p><ul><li><b>Scan now</b> reads this environment and asks the scan flow to read the others.</li><li><b>Every night</b> the “Scan every night” flow does the same. Results are worked in when anyone opens this page.</li><li><b>What’s relevant</b> is where you choose which solutions and environments are yours. The rest is left out of the lists and not read. The relevant ones are pulled into the other apps by themselves, and again when their version changes.</li><li>The scan never writes over a purpose, owner, description or link that is already filled in.</li><li>A <b>release note</b> is written for each new deployment. Production ones wait as drafts for you to publish.</li></ul><p>Version __VERSION__</p>`, [{ t: 'Close', pri: true }]);
 
   /* ---------- start ---------- */
   if (window.Suite) { Suite.switcher('iv'); Suite.links('iv'); window.DOCK = Suite.dock({ app: 'iv', host: $('.main'), canvas: $('#cv'), panes: [{ id: 'code', el: $('#left'), home: 'left', head: '.ltabs', label: 'Lists' }, { id: 'det', el: $('#side'), home: 'right', head: '.tabs', label: 'Details' }] }); }
@@ -240,7 +242,8 @@
   (async () => {
     busy('Opening the inventory'); try { reg = await D.load((n, of) => busy('Opening the inventory', n, of)); } catch (e) { console.error(e); busy('Couldn’t open the inventory: ' + e.message, 0, 0, true); return; } busy(''); draw();
     await guard(async () => { const w = await D.waiting(); if (!w.length) return; busy(`Working in ${w.length} scan${w.length === 1 ? '' : 's'} from last night`); const known = w.filter(r => reg.sa_environment.has(r.env)); const t = await take(known); if (t) { busy(''); toast(found(t), 7000); } });
-    await fromZips(true);
+    await fromZips(true); pull(false);
+    if (window.Suite) Suite.on(() => { if (sel && sel.t === 'sa_solution' && !$('#det').contains(document.activeElement)) details(); });
     /* an import that hasn't been published leaves the old page in place: say so rather than leave people guessing */
     const v = await D.imported().catch(() => ''); if (v && v !== '__VERSION__') toast(`This page is version __VERSION__, but Solution Analyser ${v} is imported. If you have just imported it, choose “Publish all customizations” and press Ctrl+F5 here.`, 12000);
   })();
