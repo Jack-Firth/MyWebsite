@@ -64,15 +64,18 @@
   let box; const envName = id => ((look && look.reg.sa_environment.get(id)) || {}).sa_name || 'another environment';
   const why = p => (p.err ? p.err : p.state === 'flow' ? (p.asked ? `asked the scan flow to get it from ${envName(p.env)}. Come back in a few minutes` : `the scan flow gets it from ${envName(p.env)} tonight`) : p.state === 'managed' ? 'only managed copies found, which can’t be exported. Import its .zip' : p.state === 'nowhere' ? 'not found in any scanned environment' : p.state === 'empty' ? 'no tables, cloud flows or apps in it' : 'removed by hand');
   function draw() {
-    if (!HUB) return; if (!box) { box = document.createElement('div'); box.id = 'sapull'; box.style.cssText = 'font-size:12.5px;padding:8px 12px;border-bottom:1px solid var(--line);color:var(--muted);max-height:40vh;overflow:auto'; HUB.style.gridTemplateRows = 'auto auto minmax(0,1fr)'; HUB.insertBefore(box, HUB.querySelector('.list')); }
+    dispatchEvent(new Event('sa-pull')); if (!HUB) return; if (!box) { box = document.createElement('div'); box.id = 'sapull'; box.style.cssText = 'font-size:12.5px;padding:8px 12px;border-bottom:1px solid var(--line);color:var(--muted);max-height:40vh;overflow:auto'; HUB.style.gridTemplateRows = 'auto auto minmax(0,1fr)'; HUB.insertBefore(box, HUB.querySelector('.list')); }
     const out = (plan || []).filter(p => p.state !== 'have' && (p.err || !['here', 'waiting'].includes(p.state))), n = (plan || []).filter(p => p.held || p.state === 'have').length, btn = (a, t, k) => `<button class="btn sm" data-pull="${a}"${k ? ` data-k="${esc(k)}"` : ''} style="margin:4px 6px 0 0">${t}</button>`;
     box.hidden = !plan && plan !== null && !trouble; const open = box.querySelector('details') && box.querySelector('details').open;
     box.innerHTML = trouble ? `Couldn’t check for relevant solutions: ${esc(trouble)}<br>${btn('force', 'Try again')}` : !plan ? `Choose which solutions are yours under <a href="${ROOT}Inventory/index.html">What’s relevant</a> in the Inventory, and they are pulled in here.` :
       `<div role="status">${note ? esc(note) : `${n} of ${plan.length} relevant solution${plan.length === 1 ? '' : 's'} pulled in`}</div>${out.length ? `<details${open ? ' open' : ''}><summary style="cursor:pointer">${out.length} not here${out.some(p => p.held) ? ' or out of date' : ''}</summary>${out.map(p => `<div style="margin-top:6px"><b style="color:var(--ink)">${esc(p.n)}</b>: ${esc(why(p))}${p.state === 'off' ? '<br>' + btn('back', 'Bring back', p.key) : ''}</div>`).join('')}</details>` : ''}${note ? '' : btn('force', 'Check now')}`;
   }
-  if (HUB) HUB.addEventListener('click', async e => { const b = e.target.closest('[data-pull]'); if (!b) return; if (b.dataset.pull === 'back') await change(n => { delete n.off[b.dataset.k]; }).catch(console.warn); run({ force: true, ask: true }); });
+  if (HUB) HUB.addEventListener('click', async e => { const b = e.target.closest('[data-pull]'); if (!b) return; if (b.dataset.pull === 'back') get(b.dataset.k); else run({ force: true, ask: true }); });
 
-  window.SAPull = { run, get plan() { return plan; } };
+  /* how one solution stands, for the Inventory's details */
+  const of = k => { const p = (plan || []).find(x => x.key === k); return p ? { state: p.state, busy: working && ['here', 'waiting'].includes(p.state) && !p.err ? note || 'Checking…' : '', why: p.err || !['have', 'here', 'waiting'].includes(p.state) ? why(p) : '' } : null; };
+  const get = async k => { const p = (plan || []).find(x => x.key === k); if (p && p.state === 'off') await change(n => { delete n.off[k]; }).catch(console.warn); return run({ force: true, ask: true }); };
+  window.SAPull = { run, of, get, get plan() { return plan; } };
   /* the Inventory starts it itself, once its own rows are in */
   if (!IV) setTimeout(() => run(), 1200);
 })();

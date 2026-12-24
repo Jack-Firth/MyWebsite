@@ -74,6 +74,7 @@ security roles and groups, service accounts, mailboxes, documents, lessons and l
   (`ExportSolutionAsync`). Unmanaged elsewhere: *Scan an environment* exports it and leaves the zip in `sa_scan`, and the next
   page to open takes it in. Nothing is exported until a choice has been saved under *What's relevant*. The rules are `toPull()`
   in `core.js`; the hub's *Solutions* list says what isn't there and why.
+  A solution's details in the Inventory have *Open in*: Dataverse Diagram, App Atlas, Process Canvas and the hub, at that solution.
   Limits: managed-only solutions can't be exported; an edit without a new version number isn't noticed; exporting needs
   a role that may export solutions. Solution imports belong to the person whose page saved them, so someone with only
   *Solution Analyser User* sees the ones their own pages took in.
