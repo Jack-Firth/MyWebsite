@@ -3,7 +3,7 @@ Process sa_review {
 	name: "Solution review and sign-off"
 	group: "Solution Analyser"
 	tags: "review"
-	links: "sa_capture"
+	links: "sa_scan"
 	owner: "Solution owner"
 	status: "To be"
 	lanes {
@@ -27,7 +27,7 @@ Process sa_review {
 G> #pass Everything signed off?
 	Y>
 		-> #sign Approve the version for Test [OWN] {"type": "user"}
-		P> Deploy with Pipelines [DEV] {"process": "sa_capture"}
+		-> #dep Deploy to Test [DEV] {"type": "user", "note": "The next scan records it and writes the release note"}
 		/> Ready to deploy
 	N>
 		-> #fix Fix and export again [DEV] {"type": "user"}

@@ -13,8 +13,8 @@ TPL = {k: open(os.path.join(HERE, 'templates', f'{k}.xml'), encoding='utf-8').re
        ('entity_attributes', 'entity_props', 'entity_ribbon', 'relationships_system')}
 PUBLISHER = {'unique': 'SolutionAnalyser', 'name': 'Solution Analyser', 'prefix': 'sa', 'optprefix': '41730'}
 SOLUTION = {'unique': 'SolutionAnalyser', 'name': 'Solution Analyser',
-            'desc': 'Solution Analyser: the Forge apps (hub, App Atlas, Dataverse Diagram, Process Canvas, Project Planner, Requirements) as web resources, '
-                    'with their saved work and deployment tracking in Dataverse tables.'}
+            'desc': 'Solution Inventory, version 2: solutions, environments, apps, flows, access and deployments, filled in by scanning each environment, '
+                    'with App Atlas, Dataverse Diagram, Process Canvas, Project Planner and Requirements beside it.'}
 APP = {'unique': 'sa_SolutionAnalyser', 'name': 'Solution Analyser'}
 X = lambda s: html.escape(str(s if s is not None else ''), quote=True)
 
@@ -50,6 +50,9 @@ COMMON = """
               <IsDataSourceSecret>0</IsDataSourceSecret>
               <AutoNumberFormat></AutoNumberFormat>"""
 
+# An indexed text column can't be over 1700 bytes. Quick find columns get an index, and an import that breaks this fails.
+MAX_TEXT = 850
+
 def column_xml(c):
     t = c['type']; name = c['key']; primary = c.get('primary')
     req = 'required' if c.get('required') else 'none'
@@ -57,7 +60,8 @@ def column_xml(c):
     searchable = '1' if primary or t in ('text', 'url') else '0'
     ime = '' if t == 'lookup' else '\n              <ImeMode>auto</ImeMode>'
     if t in ('text', 'url'):
-        n = int(c['arg'] or 100) if t == 'text' else 200
+        n = int(c['arg'] or (100 if t == 'text' else MAX_TEXT))
+        if n > MAX_TEXT: raise SystemExit(f"{name} is {n} long. Quick find puts an index on text columns, and those stop at {MAX_TEXT}; use multiline for longer text.")
         typ, extra = 'nvarchar', f"\n              <Format>{'url' if t == 'url' else 'text'}</Format>\n              <MaxLength>{n}</MaxLength>\n              <Length>{n * 2}</Length>"
     elif t == 'multiline':
         n = int(c['arg'] or 2000)
@@ -119,13 +123,43 @@ def view(id_, name, t, qt, cols, order, filt, default=True, quickfind=None, grid
 def system_views(t):
     pn = next(c['key'] for c in t['cols'] if c.get('primary'))
     base = [(pn, 300), ('createdon', 125)]
-    texts = [c['key'] for c in t['cols'] if c['type'] in ('text', 'url')][:4]
+    texts = [c['key'] for c in t['cols'] if c['type'] == 'text' or c['key'] == 'sa_url'][:4]
     k = t['key']; D = t['display']; P = plural(t)
     return [view(gid(k, 'view', 'inactive'), f'Inactive {P}', t, 0, base, pn, 1, default=False),
             view(gid(k, 'view', 'quickfind'), f'Quick Find Active {P}', t, 4, base, pn, 0, quickfind=texts),
             view(gid(k, 'view', 'advancedfind'), f'{P} Advanced Find View', t, 1, base, pn, None),
             view(gid(k, 'view', 'associated'), f'{D} Associated View', t, 2, base, pn, 0, grid_name=entity_set(t), row_name=k),
             view(gid(k, 'view', 'lookup'), f'{D} Lookup View', t, 64, [(pn, 300)], pn, 0)]
+
+# The Solution Inventory's filtered component views: Active Apps, Flows, Reports and Reusable Components
+O = 417300000
+COMPONENT_VIEWS = [('Active Apps', 'sa_product', O), ('Active Flows', 'sa_product', O + 1), ('Active Reports', 'sa_product', O + 2), ('Active Reusable Components', 'sa_componenttype', O + 19)]
+# "Relevant ..." views follow the choices made on the Inventory page. Nothing chosen yet counts as relevant.
+# table: (own column, look at the solution's choice, look at the environment's choice)
+RELEVANT = {'sa_solution': ('sa_relevance', 0, 0), 'sa_environment': ('sa_solutionscope', 0, 0), 'sa_installation': ('sa_relevance', 1, 1), 'sa_component': (None, 1, 0), 'sa_deployment': (None, 1, 1), 'sa_componentchange': (None, 1, 1), 'sa_securityrole': (None, 1, 1)}
+def relevant_view(t):
+    if t['key'] not in RELEVANT: return []
+    own, sol, env = RELEVANT[t['key']]; off = {'sa_relevance': O + 1, 'sa_solutionscope': O + 2}
+    either = lambda col, alias='': '<filter type="or">' + ''.join(f'<condition {alias}attribute="{col}" operator="{op}" />' for op in ('null', f'ne" value="{off[col]}')) + '</filter>'
+    link = lambda table, a: f'<link-entity name="{table}" from="{table}id" to="{table}id" link-type="outer" alias="{a}" />'
+    cond = either(own) if own else ''; links = ''
+    if sol: cond += either('sa_relevance', 'entityname="rs" '); links += link('sa_solution', 'rs')
+    if env: cond += either('sa_solutionscope', 'entityname="re" '); links += link('sa_environment', 're')
+    pn = next(c['key'] for c in t['cols'] if c.get('primary')); keys = {c['key'] for c in t['cols']}
+    more = {'sa_solution': ['sa_latestversion', 'sa_devenvironmentid', 'sa_deployenvironmentid', 'sa_stakeholder', 'sa_purpose'], 'sa_environment': ['sa_type', 'sa_solutionscope', 'sa_purpose', 'sa_owner', 'sa_lastscannedon'], 'sa_component': ['sa_componenttype', 'sa_solutionid', 'sa_state', 'sa_componentowner', 'sa_link'],
+            'sa_installation': ['sa_solutionid', 'sa_environmentid', 'sa_version', 'sa_packagetype'], 'sa_deployment': ['sa_status', 'sa_completedon', 'sa_method', 'sa_deployedbyname'], 'sa_componentchange': ['sa_changetype', 'sa_solutionid', 'sa_environmentid', 'sa_changedon'], 'sa_securityrole': ['sa_solutionid', 'sa_environmentid', 'sa_securitygroupid']}[t['key']]
+    assert set(more) <= keys, (t['key'], set(more) - keys)
+    v = view(gid(t['key'], 'view', 'relevant'), f'Relevant {plural(t)}', t, 0, [(pn, 260)] + [(c, 150) for c in more], pn, 0, default=False, can_delete=1)
+    return [v.replace('value="0" /></filter></entity>', f'value="0" />{cond}</filter>{links}</entity>', 1)]
+
+def extra_views(t):
+    if t['key'] != 'sa_component': return []
+    cols = [('sa_name', 260), ('sa_componenttype', 130), ('sa_description', 220), ('sa_solutionid', 180), ('sa_state', 80), ('sa_componentowner', 140), ('sa_link', 140), ('sa_linkprod', 140), ('modifiedon', 125)]
+    out = []
+    for name, col, val in COMPONENT_VIEWS:
+        v = view(gid(t['key'], 'view', name), name, t, 0, cols, 'sa_name', 0, default=False, can_delete=1)
+        out.append(v.replace('value="0" /></filter>', f'value="0" /><condition attribute="{col}" operator="eq" value="{val}" /></filter>', 1))
+    return out
 
 # ---------------------------------------------------------------- relationships, choices
 def lookup_rel(r, req_tables):
@@ -207,7 +241,7 @@ def web_resources(web, root):
             out.append({'name': name, 'id': id_, 'type': WR_TYPE[ext], 'path': p, 'file': fname, 'display': rel})
     return out
 
-ICONS = {  # the apps' own logos (Forge/suite.js LOGO), as site map icons
+ICONS = {'Inventory': 'iv',  # the apps' own logos (Forge/suite.js LOGO), as site map icons
     'Forge': 'hub', 'AppAtlas': 'aa', 'DataverseDiagram': 'dd', 'ProcessCanvas': 'pc', 'ProjectPlanner': 'pp', 'Requirements': 'rq'}
 def app_icons(web, root):
     s = open(os.path.join(web, 'Forge', 'suite.js'), encoding='utf-8').read()
@@ -225,17 +259,18 @@ def app_icons(web, root):
 
 # ---------------------------------------------------------------- roles
 PRIVS = ['Create', 'Read', 'Write', 'Delete', 'Append', 'AppendTo', 'Assign', 'Share']
-DEPLOY = {'sa_environment', 'sa_solutionversion', 'sa_deployment', 'sa_componentchange', 'sa_releasenote'}
+# the inventory is shared: everyone reads it and adds to it, and whoever opens it works the waiting scans in
+INVENTORY = {'sa_environment', 'sa_solution', 'sa_installation', 'sa_component', 'sa_solutionversion', 'sa_deployment', 'sa_componentchange', 'sa_releasenote',
+             'sa_securitygroup', 'sa_securityrole', 'sa_serviceaccount', 'sa_sharedmailbox', 'sa_document', 'sa_lesson', 'sa_usefullink', 'sa_scan'}
 def roles(tables):
     user, admin = [], []
     for t in tables:
         k = t['key']
         for p in PRIVS:
             admin.append((f'prv{p}{k}', 'Global'))
-            if k in DEPLOY: lvl = 'Global' if p in ('Read', 'AppendTo') else None
+            if k in INVENTORY: lvl = 'Global' if p in ('Create', 'Read', 'Write', 'Append', 'AppendTo') or k == 'sa_scan' else 'Basic'
             else: lvl = 'Basic' if p != 'AppendTo' else 'Global'
-            if k in DEPLOY and p == 'Append': lvl = 'Global'
-            if lvl: user.append((f'prv{p}{k}', lvl))
+            user.append((f'prv{p}{k}', lvl))
     def role(name, privs):
         id_ = gid('role', name)
         return id_, (f'<Role id="{{{id_}}}" name="{X(name)}"><IsCustomizable>1</IsCustomizable><IsAutoAssigned>0</IsAutoAssigned><RolePrivileges>'
@@ -258,7 +293,7 @@ def build(model, web, outdir, version, wr_root, titles):
         cols = ''.join(column_xml(c) for c in t['cols'])
         props = fill(TPL['entity_props'], t).replace('<IsQuickCreateEnabled>0</IsQuickCreateEnabled>', '<IsQuickCreateEnabled>1</IsQuickCreateEnabled>')
         fx = fv.get(k, {'forms': '', 'views': []})
-        views = fx['views'] + system_views(t)
+        views = fx['views'] + relevant_view(t) + extra_views(t) + system_views(t)
         ents.append(f"""    <Entity>
       <Name LocalizedName="{X(t['display'])}" OriginalName="{X(t['display'])}">{k}</Name>
       <EntityInfo>
@@ -312,12 +347,16 @@ def build(model, web, outdir, version, wr_root, titles):
         i = f' VectorIcon="$webresource:{ic}" Icon="$webresource:{ic}"' if ic else ''
         return (f'<SubArea Id="sa_tool_{folder.lower()}" Url="$webresource:{n}"{i} Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA">'
                 f'<Titles><Title LCID="1033" Title="{X(titles[folder])}" /></Titles></SubArea>')
-    def sub_t(k):
-        return f'<SubArea Id="sa_table_{k}" Entity="{k}" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" />'
-    groups = [('tools', 'Tools', [sub_wr(f) for f in ['Forge', 'AppAtlas', 'DataverseDiagram', 'ProcessCanvas', 'ProjectPlanner', 'Requirements']]),
+    def sub_t(k, title=None):
+        tag = f'<SubArea Id="sa_table_{k}" Entity="{k}" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA"'
+        return tag + (f'><Titles><Title LCID="1033" Title="{X(title)}" /></Titles></SubArea>' if title else ' />')
+    groups = [('inventory', 'Inventory', [sub_wr('Inventory')] + [sub_t(k) for k in ['sa_environment', 'sa_solution']] + [sub_t('sa_component', 'Apps | Flows | Reports'), sub_t('sa_installation')]),
+              ('access', 'Access', [sub_t(k) for k in ['sa_securitygroup', 'sa_securityrole', 'sa_serviceaccount', 'sa_sharedmailbox']]),
+              ('deploy', 'Deployments', [sub_t(k) for k in ['sa_deployment', 'sa_componentchange', 'sa_solutionversion', 'sa_releasenote']]),
+              ('knowledge', 'Knowledge', [sub_t(k) for k in ['sa_document', 'sa_lesson', 'sa_usefullink']]),
+              ('tools', 'Tools', [sub_wr(f) for f in ['Forge', 'AppAtlas', 'DataverseDiagram', 'ProcessCanvas', 'ProjectPlanner', 'Requirements']]),
               ('work', 'Saved work', [sub_t(k) for k in ['sa_project', 'sa_solutionimport', 'sa_diagram', 'sa_processboard', 'sa_plan', 'sa_requirementset', 'sa_appreview']]),
-              ('deploy', 'Deployments', [sub_t(k) for k in ['sa_environment', 'sa_solutionversion', 'sa_deployment', 'sa_componentchange', 'sa_releasenote']]),
-              ('settings', 'Settings', [sub_t(k) for k in ['sa_usersetting', 'sa_storeditem']])]
+              ('settings', 'Settings', [sub_t(k) for k in ['sa_usersetting', 'sa_storeditem', 'sa_scan']])]
     sitemap = ('<SiteMap IntroducedVersion="7.0.0.0"><Area Id="sa_area" ShowGroups="true" IntroducedVersion="7.0.0.0"><Titles><Title LCID="1033" Title="Solution Analyser" /></Titles>'
                + ''.join(f'<Group Id="sa_group_{gid_}" IntroducedVersion="7.0.0.0" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown"><Titles><Title LCID="1033" Title="{X(gt)}" /></Titles>{"".join(subs)}</Group>' for gid_, gt, subs in groups)
                + '</Area></SiteMap>')
