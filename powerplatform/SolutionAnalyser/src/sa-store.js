@@ -72,8 +72,9 @@
       get length() { return Object.keys(real).filter(k => k.startsWith(PREFIX_TEST)).length; }
     };
     try { Object.defineProperty(window, 'localStorage', { configurable: true, get: () => shim }); } catch (e) {}
-    window.SAStore = { mode: 'test', ready: Promise.resolve(), flush: async () => {} };
-    status('Test copy: no Dataverse here, data stays in this browser');
+    const plain = 'Test copy: no Dataverse here, data stays in this browser';
+    window.SAStore = { mode: 'test', ready: Promise.resolve(), flush: async () => {}, say: t => status(t || plain) };
+    status(plain);
     return;
   }
 
@@ -106,7 +107,12 @@
   async function ensureRow(set, key, fields) {
     const r = rows.get(rk(set, key)) || {}; rows.set(rk(set, key), r);
     if (r.id) { if (fields) await req('PATCH', `${set}(${r.id})`, fields); return r.id; }
-    if (!r.pending) r.pending = req('POST', set, { sa_itemkey: key, sa_name: String(key).slice(0, 400), ...(fields || {}) }).then(x => { r.id = x.id || x[SINGLE[set]]; r.pending = null; return r.id; });
+    if (!r.pending) r.pending = (async () => {
+      const body = { sa_itemkey: key, sa_name: String(key).slice(0, 400), ...(fields || {}) };
+      /* solutions are pulled in by every open page, so someone else may have added this one since we started */
+      const there = set === 'sa_solutionimports' ? (await getAll(`${set}?$select=${SINGLE[set]}&$filter=sa_itemkey eq '${esc(key)}'`))[0] : null;
+      if (there) { r.id = there[SINGLE[set]]; await req('PATCH', `${set}(${r.id})`, fields || {}); } else { const x = await req('POST', set, body); r.id = x.id || x[SINGLE[set]]; }
+      return r.id; })().finally(() => { r.pending = null; });
     else if (fields) { const id = await r.pending; await req('PATCH', `${set}(${id})`, fields); return id; }
     return r.pending;
   }
@@ -254,6 +260,7 @@
     idbMem.set(path + '|' + key, value); const rt = IDB_ROUTES[path];
     const id = rt ? await ensureRow(rt.set, key) : await ensureRow(ITEMS, path + '|' + key, { sa_store: path, sa_itemkey: key, sa_name: (path + ' ' + key).slice(0, 400) });
     await writeNotes(rt ? rt.set : ITEMS, id, 'value', new TextEncoder().encode(enc(value)));
+    if (rt) idbMem.delete(path + '|' + key); // zips are big: read them again when needed
   }
   async function idbDelete(path, key) {
     idbMem.delete(path + '|' + key); const rt = IDB_ROUTES[path];
@@ -300,6 +307,6 @@
 
   async function flush() { for (const [k, t] of [...timers]) { clearTimeout(t); timers.delete(k); track(write(k)); } await Promise.allSettled([...inflight]); }
   addEventListener('pagehide', () => { flush(); });
-  window.SAStore = { mode: 'dataverse', user: USER, ready: Promise.resolve(), flush, routes: ROUTES };
+  window.SAStore = { mode: 'dataverse', user: USER, ready: Promise.resolve(), flush, routes: ROUTES, say: t => status(t || 'Saved in Dataverse') };
   status(loadErr ? 'Couldn’t load from Dataverse: ' + loadErr : 'Saved in Dataverse', !!loadErr);
 })();

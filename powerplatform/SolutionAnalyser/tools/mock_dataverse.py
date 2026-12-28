@@ -4,7 +4,8 @@
 
 Serves the built web resources at /WebResources/sa_/SolutionAnalyser/... (as Dataverse does) and answers the
 Web API calls the data layer makes: WhoAmI, GET with $select/$filter/$orderby (the filters sa-store.js uses),
-POST, PATCH, DELETE, and @odata.bind on lookups. GET /__dump returns every row, for test checks;
+POST, PATCH, DELETE, and @odata.bind on lookups. ExportSolutionAsync and DownloadSolutionExportData answer with the zips seeded as __zips ({name: base64}).
+GET /__dump returns every row, for test checks;
 POST /__seed adds rows as they are ({"solutions": [...]}), to stand in for the system tables a scan reads.
 With the solution zip, a table, column, lookup or text length the solution doesn't have is refused, as Dataverse would.
 """
@@ -129,17 +130,23 @@ class H(BaseHTTPRequestHandler):
             if k.endswith('@odata.bind'):
                 nav = k[:-len('@odata.bind')]; g = re.search(r'\(([0-9a-f-]{36})\)', v).group(1) if v else None
                 row['_objectid_value' if nav.startswith('objectid_') else f'_{nav}_value'] = g
+                if nav.startswith('objectid_'): row['objecttypecode'] = nav[len('objectid_'):]
             else: row[k] = v
     def do_POST(self):
         u, p, m = self.route()
         if p == '/__seed':
             for s, rows in self.body().items():
-                if s == '__org': DB[s] = rows; continue
+                if s in ('__org', '__zips'): DB[s] = rows; continue
                 for r in rows: DB.setdefault(s, {})[r[PK(s)]] = r
                 DB.setdefault(s, {})
             return self.send(204)
         if not m: return self.send(404, {})
         s = m.group(1); data = self.body(); id_ = str(uuid.uuid4())
+        if s == 'ExportSolutionAsync':  # as Dataverse: only an unmanaged solution can be exported, and it takes a moment
+            sol = next((x for x in DB.get('solutions', {}).values() if x['uniquename'] == data['SolutionName']), None); ok = sol and not sol['ismanaged'] and data['SolutionName'] in DB.get('__zips', {})
+            DB.setdefault('asyncoperations', {})[id_] = {'asyncoperationid': id_, 'statecode': 3, 'statuscode': 30 if ok else 31, 'message': None if ok else 'Cannot export ' + data['SolutionName']}; DB.setdefault('__jobs', {})[id_] = data['SolutionName']
+            DB['__exports'] = DB.get('__exports', []) + [data['SolutionName']]; return self.send(200, {'AsyncOperationId': id_, 'ExportJobId': id_})
+        if s == 'DownloadSolutionExportData': return self.send(200, {'ExportSolutionFile': DB['__zips'][DB['__jobs'][data['ExportJobId']]]})
         if self.check(s, data): return self.send(400, {'error': {'message': self.check(s, data)}})
         row = {PK(s): id_, '_ownerid_value': USER}
         self.write(s, row, data)
